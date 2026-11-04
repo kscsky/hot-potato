@@ -1,0 +1,124 @@
+package httpapi
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"hotpotato/api/internal/apperr"
+	"hotpotato/api/internal/config"
+	"hotpotato/api/internal/ratelimit"
+	"hotpotato/api/internal/realtime"
+	"hotpotato/api/internal/service"
+	"hotpotato/api/internal/store"
+)
+
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
+type Dependencies struct {
+	DB         Pinger
+	Store      *store.Store
+	Hub        *realtime.Hub
+	Auth       *service.Auth
+	Workspaces *service.Workspaces
+	Agents     *service.Agents
+	Issues     *service.Issues
+}
+
+type Server struct {
+	cfg          config.Config
+	db           Pinger
+	store        *store.Store
+	hub          *realtime.Hub
+	logger       *slog.Logger
+	auth         *service.Auth
+	workspaces   *service.Workspaces
+	agents       *service.Agents
+	issues       *service.Issues
+	authLimiter  *ratelimit.Limiter
+	writeLimiter *ratelimit.Limiter
+}
+
+func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
+	return &Server{
+		cfg:          cfg,
+		db:           deps.DB,
+		store:        deps.Store,
+		hub:          deps.Hub,
+		logger:       logger,
+		auth:         deps.Auth,
+		workspaces:   deps.Workspaces,
+		agents:       deps.Agents,
+		issues:       deps.Issues,
+		authLimiter:  ratelimit.New(20, time.Minute),
+		writeLimiter: ratelimit.New(60, time.Minute),
+	}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /readyz", s.handleReady)
+
+	if s.auth != nil && s.workspaces != nil {
+		mux.HandleFunc("POST /api/auth/register", s.handleRegister)
+		mux.HandleFunc("POST /api/auth/login", s.handleLogin)
+		mux.Handle("POST /api/auth/logout", s.requireUser(http.HandlerFunc(s.handleLogout)))
+		mux.Handle("GET /api/me", s.requireUser(http.HandlerFunc(s.handleMe)))
+
+		mux.Handle("GET /api/workspaces", s.requireUser(http.HandlerFunc(s.handleListWorkspaces)))
+		mux.Handle("POST /api/workspaces", s.requireUser(http.HandlerFunc(s.handleCreateWorkspace)))
+		mux.Handle("GET /api/workspaces/{ws}", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleGetWorkspace)),
+		))
+		mux.Handle("GET /api/workspaces/{ws}/members", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleMembers)),
+		))
+	}
+
+	if s.agents != nil {
+		agentRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/agents", agentRoute(s.handleListAgents))
+		mux.Handle("POST /api/workspaces/{ws}/agents", agentRoute(s.handleCreateAgent))
+		mux.Handle("GET /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleGetAgent))
+		mux.Handle("PATCH /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleUpdateAgent))
+		mux.Handle("DELETE /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleDeleteAgent))
+	}
+
+	if s.issues != nil {
+		issueRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/issues", issueRoute(s.handleListIssues))
+		mux.Handle("POST /api/workspaces/{ws}/issues", issueRoute(s.handleCreateIssue))
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}", issueRoute(s.handleGetIssue))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/pass", issueRoute(s.handlePassTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/approve", issueRoute(s.handleApproveTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign", issueRoute(s.handleAssignTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip", issueRoute(s.handleSkipTurn))
+		if s.store != nil && s.hub != nil {
+			mux.Handle("GET /api/workspaces/{ws}/issues/{id}/events", issueRoute(s.handleIssueEvents))
+		}
+	}
+
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		s.writeServiceError(w, r, apperr.NotFound("not_found", "找不到该路由"))
+	})
+
+	var handler http.Handler = mux
+	handler = s.withIdempotency(handler)
+	handler = s.withCSRF(handler)
+	handler = s.withSession(handler)
+	handler = s.withRateLimits(handler)
+	handler = withSecurityHeaders(handler)
+	handler = withCORS(s.cfg.WebOrigin, handler)
+	handler = withLogging(s.logger, handler)
+	handler = withRecovery(s.logger, handler)
+	handler = withRequestID(handler)
+	return handler
+}

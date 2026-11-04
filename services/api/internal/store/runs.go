@@ -1,0 +1,207 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"hotpotato/api/internal/domain"
+)
+
+type RunContext struct {
+	RunID       string
+	WorkspaceID string
+	IssueID     string
+	TurnID      string
+	AgentID     string
+	AgentName   string
+	TurnTitle   string
+	TurnBrief   string
+	Attempt     int
+	MaxAttempts int
+	HasNext     bool
+}
+
+func (s *Store) ClaimRun(ctx context.Context) (*RunContext, error) {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var rc RunContext
+	err = tx.QueryRow(ctx, `
+		SELECT r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text,
+		       r.agent_id::text, a.name, t.title, t.brief, r.attempt, r.max_attempts,
+		       EXISTS (
+		           SELECT 1 FROM turns later
+		           WHERE later.issue_id = t.issue_id AND later.position > t.position
+		       )
+		FROM runs r
+		JOIN agents a ON a.id = r.agent_id
+		JOIN turns t ON t.id = r.turn_id
+		WHERE r.status = 'queued'
+		  AND r.available_at <= now()
+		  AND t.state IN ('ready', 'running', 'waiting')
+		  AND t.holder_kind = 'agent'
+		  AND t.holder_id = r.agent_id
+		ORDER BY r.created_at ASC, r.id ASC
+		FOR UPDATE OF r SKIP LOCKED
+		LIMIT 1
+	`).Scan(
+		&rc.RunID, &rc.WorkspaceID, &rc.IssueID, &rc.TurnID,
+		&rc.AgentID, &rc.AgentName, &rc.TurnTitle, &rc.TurnBrief,
+		&rc.Attempt, &rc.MaxAttempts, &rc.HasNext,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE runs SET status = 'running', claimed_at = now(), heartbeat_at = now()
+		WHERE id = $1::uuid
+	`, rc.RunID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE turns
+		SET state = 'running', waiting_reason = NULL, updated_at = now()
+		WHERE id = $1::uuid AND state IN ('ready', 'waiting', 'running')
+	`, rc.TurnID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &rc, nil
+}
+
+func (s *Store) HeartbeatRun(ctx context.Context, runID string) error {
+	_, err := s.Pool.Exec(ctx, `
+		UPDATE runs SET heartbeat_at = now()
+		WHERE id = $1::uuid AND status = 'running'
+	`, runID)
+	return err
+}
+
+func (s *Store) SucceedRun(ctx context.Context, db DB, runID string, output map[string]any) (bool, error) {
+	body, err := json.Marshal(output)
+	if err != nil {
+		return false, err
+	}
+	tag, err := db.Exec(ctx, `
+		UPDATE runs
+		SET status = 'succeeded', output = $2::jsonb, finished_at = now(), heartbeat_at = now()
+		WHERE id = $1::uuid AND status = 'running'
+	`, runID, string(body))
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (s *Store) FailRun(ctx context.Context, db DB, runID, code, message string) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE runs
+		SET status = 'failed', error_code = $2, error_message = $3,
+		    finished_at = now(), heartbeat_at = now()
+		WHERE id = $1::uuid AND status = 'running'
+	`, runID, code, message)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (s *Store) RequeueRun(ctx context.Context, runID string) error {
+	_, err := s.Pool.Exec(ctx, `
+		UPDATE runs
+		SET status = 'queued', claimed_at = NULL, heartbeat_at = NULL
+		WHERE id = $1::uuid AND status = 'running'
+	`, runID)
+	return err
+}
+
+func (s *Store) CreateRetryRun(ctx context.Context, db DB, rc *RunContext, availableAt time.Time) error {
+	_, err := db.Exec(ctx, `
+		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, status, attempt, max_attempts, available_at)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'queued', $5, $6, $7)
+	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.Attempt+1, rc.MaxAttempts, availableAt)
+	return err
+}
+
+func (s *Store) TurnByIDForUpdateLoose(ctx context.Context, db DB, turnID string) (domain.Turn, error) {
+	var turn domain.Turn
+	err := db.QueryRow(ctx, `
+		SELECT `+turnColumns+`
+		FROM turns t
+		WHERE t.id = $1::uuid
+		FOR UPDATE
+	`, turnID).Scan(
+		&turn.ID, &turn.IssueID, &turn.Position, &turn.Title, &turn.Brief,
+		&turn.HolderKind, &turn.HolderID, &turn.HolderLabelSnapshot, &turn.HolderColorSnapshot,
+		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
+		&turn.CreatedAt, &turn.UpdatedAt,
+	)
+	return turn, err
+}
+
+func (s *Store) SetTurnReview(ctx context.Context, db DB, turnID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET state = 'review', waiting_reason = NULL, updated_at = now()
+		WHERE id = $1::uuid AND state = 'running'
+	`, turnID)
+	return err
+}
+
+func (s *Store) SetTurnWaiting(ctx context.Context, db DB, turnID, reason string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET state = 'waiting', waiting_reason = $2, updated_at = now()
+		WHERE id = $1::uuid AND state = 'running'
+	`, turnID, reason)
+	return err
+}
+
+type StaleRun struct {
+	RunContext
+}
+
+func (s *Store) StaleRuns(ctx context.Context, lease time.Duration) ([]StaleRun, error) {
+	rows, err := s.Pool.Query(ctx, `
+		SELECT r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text,
+		       r.agent_id::text, COALESCE(a.name, ''), COALESCE(t.title, ''), COALESCE(t.brief, ''),
+		       r.attempt, r.max_attempts
+		FROM runs r
+		LEFT JOIN agents a ON a.id = r.agent_id
+		LEFT JOIN turns t ON t.id = r.turn_id
+		WHERE r.status = 'running'
+		  AND COALESCE(r.heartbeat_at, r.claimed_at, r.created_at) < now() - $1::interval
+		ORDER BY r.created_at ASC
+		LIMIT 50
+	`, lease.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	stale := []StaleRun{}
+	for rows.Next() {
+		var run StaleRun
+		if err := rows.Scan(
+			&run.RunID, &run.WorkspaceID, &run.IssueID, &run.TurnID,
+			&run.AgentID, &run.AgentName, &run.TurnTitle, &run.TurnBrief,
+			&run.Attempt, &run.MaxAttempts,
+		); err != nil {
+			return nil, err
+		}
+		stale = append(stale, run)
+	}
+	return stale, rows.Err()
+}

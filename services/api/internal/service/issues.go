@@ -1,0 +1,797 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"hotpotato/api/internal/apperr"
+	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/relay"
+	"hotpotato/api/internal/store"
+)
+
+const (
+	maxRouteTurns = 20
+	maxTurnBrief  = 2000
+	maxTurnTitle  = 120
+	maxIssueTitle = 200
+	maxIssueBody  = 10000
+)
+
+type Actor struct {
+	UserID         string
+	DisplayName    string
+	CanManage      bool
+	IsIssueCreator bool
+}
+
+type CreateTurnInput struct {
+	HolderKind string
+	HolderID   string
+	Title      string
+	Brief      string
+}
+
+type CreateIssueInput struct {
+	Title       string
+	Description string
+	Turns       []CreateTurnInput
+}
+
+type PassInput struct {
+	Summary       string
+	NextBrief     string
+	OpenQuestions []string
+}
+
+type AssignInput struct {
+	HolderKind string
+	HolderID   string
+}
+
+type TurnWithHandoff struct {
+	Turn    domain.Turn
+	Handoff *domain.Handoff
+}
+
+type IssueDetail struct {
+	Issue         domain.Issue
+	Turns         []TurnWithHandoff
+	LatestHandoff *domain.Handoff
+	Activities    []domain.Activity
+}
+
+type Issues struct {
+	Store *store.Store
+}
+
+func NewIssues(st *store.Store) *Issues {
+	return &Issues{Store: st}
+}
+
+type holderLookup struct {
+	Kind    relay.HolderKind
+	ID      string
+	Label   string
+	Color   string
+	Exists  bool
+	Deleted bool
+	Enabled bool
+}
+
+func (h holderLookup) relayHolder() relay.Holder {
+	return relay.Holder{
+		Kind:    h.Kind,
+		ID:      h.ID,
+		Exists:  h.Exists,
+		Deleted: h.Deleted,
+		Enabled: h.Enabled,
+	}
+}
+
+func (s *Issues) Create(ctx context.Context, workspaceID string, actor Actor, input CreateIssueInput) (string, error) {
+	title := strings.TrimSpace(input.Title)
+	description := strings.TrimSpace(input.Description)
+
+	fields := map[string]string{}
+	if title == "" {
+		fields["title"] = "请填写标题。"
+	} else if utf8.RuneCountInString(title) > maxIssueTitle {
+		fields["title"] = "标题最多 200 个字符。"
+	}
+	if utf8.RuneCountInString(description) > maxIssueBody {
+		fields["description"] = "说明最多 10000 个字符。"
+	}
+	if len(input.Turns) == 0 {
+		fields["turns"] = "至少添加一棒。"
+	} else if len(input.Turns) > maxRouteTurns {
+		fields["turns"] = "路线最多 20 棒。"
+	}
+	for index, turn := range input.Turns {
+		kind := relay.HolderKind(turn.HolderKind)
+		if !relay.ValidHolderKind(kind) {
+			fields[fmt.Sprintf("turns[%d].holder_kind", index)] = "请选择成员或智能体。"
+		}
+		if kind == relay.HolderMember && strings.TrimSpace(turn.HolderID) == "" {
+			fields[fmt.Sprintf("turns[%d].holder_id", index)] = "请为这一棒选择一位成员。"
+		}
+		if utf8.RuneCountInString(strings.TrimSpace(turn.Title)) > maxTurnTitle {
+			fields[fmt.Sprintf("turns[%d].title", index)] = "回合标题最多 120 个字符。"
+		}
+		if utf8.RuneCountInString(turn.Brief) > maxTurnBrief {
+			fields[fmt.Sprintf("turns[%d].brief", index)] = "本棒说明最多 2000 个字符。"
+		}
+	}
+	if len(fields) > 0 {
+		return "", apperr.Validation(fields)
+	}
+
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return "", apperr.Internal()
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, err := s.Store.CreateIssue(ctx, tx, workspaceID, title, description, actor.UserID)
+	if err != nil {
+		return "", apperr.Internal()
+	}
+
+	turns := make([]domain.Turn, 0, len(input.Turns))
+	holders := make([]holderLookup, 0, len(input.Turns))
+	for index, inputTurn := range input.Turns {
+		holder, resolveErr := s.resolveHolderForRoute(ctx, tx, workspaceID, inputTurn.HolderKind, inputTurn.HolderID, index)
+		if resolveErr != nil {
+			return "", resolveErr
+		}
+		turnTitle := strings.TrimSpace(inputTurn.Title)
+		if turnTitle == "" {
+			turnTitle = fmt.Sprintf("第 %d 棒", index+1)
+		}
+		brief := strings.TrimSpace(inputTurn.Brief)
+		turn, err := s.Store.CreateTurn(
+			ctx, tx, issue.ID, index+1, turnTitle, brief,
+			string(holder.Kind), holder.ID, holder.Label, holder.Color,
+		)
+		if err != nil {
+			return "", apperr.Internal()
+		}
+		turns = append(turns, turn)
+		holders = append(holders, holder)
+	}
+
+	createdPayload := map[string]any{
+		"issue_id":    issue.ID,
+		"title":       issue.Title,
+		"turn_count":  len(turns),
+		"actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issue.ID, "member", &actor.UserID, "issue.created", createdPayload,
+	); err != nil {
+		return "", apperr.Internal()
+	}
+	if err := s.Store.InsertOutboxEvent(
+		ctx, tx, workspaceID, issue.ID, "issue.created", createdPayload,
+	); err != nil {
+		return "", apperr.Internal()
+	}
+
+	if err := s.applyActivation(
+		ctx, tx, workspaceID, issue, turns[0], holders[0], nil,
+		"member", &actor.UserID, actor.DisplayName,
+	); err != nil {
+		return "", err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return "", apperr.Internal()
+	}
+	return issue.ID, nil
+}
+
+func (s *Issues) Get(ctx context.Context, workspaceID, issueID string) (IssueDetail, error) {
+	issue, err := s.Store.IssueByID(ctx, s.Store.Pool, workspaceID, issueID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return IssueDetail{}, apperr.NotFound("issue_not_found", "找不到任务")
+		}
+		return IssueDetail{}, apperr.Internal()
+	}
+
+	turns, err := s.Store.TurnsForIssue(ctx, s.Store.Pool, issueID)
+	if err != nil {
+		return IssueDetail{}, apperr.Internal()
+	}
+	handoffs, err := s.Store.LatestHandoffsForIssue(ctx, s.Store.Pool, issueID)
+	if err != nil {
+		return IssueDetail{}, apperr.Internal()
+	}
+	activities, err := s.Store.ActivitiesForIssue(ctx, s.Store.Pool, issueID, 50)
+	if err != nil {
+		return IssueDetail{}, apperr.Internal()
+	}
+
+	detail := IssueDetail{Issue: issue, Activities: activities}
+	detail.Turns = make([]TurnWithHandoff, 0, len(turns))
+	for _, turn := range turns {
+		view := TurnWithHandoff{Turn: turn}
+		if handoff, ok := handoffs[turn.ID]; ok {
+			h := handoff
+			view.Handoff = &h
+			if detail.LatestHandoff == nil || h.CreatedAt.After(detail.LatestHandoff.CreatedAt) {
+				latest := h
+				detail.LatestHandoff = &latest
+			}
+		}
+		detail.Turns = append(detail.Turns, view)
+	}
+	return detail, nil
+}
+
+func (s *Issues) List(ctx context.Context, workspaceID string, limit int, before *store.IssueCursor) ([]domain.IssueSummary, bool, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	rows, err := s.Store.ListIssues(ctx, s.Store.Pool, workspaceID, limit+1, before)
+	if err != nil {
+		return nil, false, apperr.Internal()
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	return rows, hasMore, nil
+}
+
+func (s *Issues) Pass(ctx context.Context, workspaceID, issueID, turnID string, actor Actor, input PassInput) error {
+	summary := strings.TrimSpace(input.Summary)
+	nextBrief := strings.TrimSpace(input.NextBrief)
+	questions := make([]string, 0, len(input.OpenQuestions))
+	for _, question := range input.OpenQuestions {
+		if trimmed := strings.TrimSpace(question); trimmed != "" {
+			questions = append(questions, trimmed)
+		}
+	}
+
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	isHolder := turn.HolderKind == string(relay.HolderMember) && turn.HolderID == actor.UserID
+	if err := relay.GuardPass(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}, isHolder); err != nil {
+		return mapGuardError(err)
+	}
+
+	hasNext, err := s.Store.HasLaterTurn(ctx, tx, issueID, turn.Position)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	if fields := relay.ValidateHandoff(summary, nextBrief, hasNext, questions); len(fields) > 0 {
+		return apperr.Validation(fields)
+	}
+
+	handoff, err := s.Store.CreateHandoff(
+		ctx, tx, turn.ID, "member", actor.UserID, summary, nextBrief, questions, &actor.UserID,
+	)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.CompleteTurn(ctx, tx, turn.ID, string(relay.StateDone)); err != nil {
+		return apperr.Cause(err)
+	}
+
+	payload := map[string]any{
+		"turn_id":     turn.ID,
+		"handoff_id":  handoff.ID,
+		"position":    turn.Position,
+		"actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.passed", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.passed", payload); err != nil {
+		return apperr.Cause(err)
+	}
+
+	var brief *string
+	if hasNext && handoff.NextBrief != "" {
+		brief = &handoff.NextBrief
+	}
+	if err := s.advance(ctx, tx, workspaceID, issue, turn, brief, "member", &actor.UserID, actor.DisplayName); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) Approve(ctx context.Context, workspaceID, issueID, turnID string, actor Actor) error {
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if err := relay.GuardApprove(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}); err != nil {
+		return mapGuardError(err)
+	}
+
+	handoff, err := s.Store.LatestHandoffForTurn(ctx, tx, turn.ID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Conflict("turn_state_changed", "这一棒没有可审核的交接，请刷新后重试。")
+		}
+		return apperr.Cause(err)
+	}
+	if err := s.Store.AcceptHandoff(ctx, tx, handoff.ID, actor.UserID); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.CompleteTurn(ctx, tx, turn.ID, string(relay.StateDone)); err != nil {
+		return apperr.Cause(err)
+	}
+
+	payload := map[string]any{
+		"turn_id":     turn.ID,
+		"handoff_id":  handoff.ID,
+		"position":    turn.Position,
+		"actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.approved", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.approved", payload); err != nil {
+		return apperr.Cause(err)
+	}
+
+	var brief *string
+	if handoff.NextBrief != "" {
+		brief = &handoff.NextBrief
+	}
+	if err := s.advance(ctx, tx, workspaceID, issue, turn, brief, "member", &actor.UserID, actor.DisplayName); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string, actor Actor, input AssignInput) error {
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if err := relay.GuardAssign(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}); err != nil {
+		return mapGuardError(err)
+	}
+
+	holder, err := s.resolveHolderForAssignment(ctx, tx, workspaceID, input.HolderKind, input.HolderID)
+	if err != nil {
+		return err
+	}
+	if err := s.Store.CancelRunsForTurn(ctx, tx, turn.ID); err != nil {
+		return apperr.Cause(err)
+	}
+
+	activation := relay.Activate(holder.relayHolder())
+	reason := waitingReasonPointer(activation.Reason)
+	if err := s.Store.ReassignTurn(
+		ctx, tx, turn.ID, string(holder.Kind), holder.ID, holder.Label, holder.Color,
+		string(activation.State), reason,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if activation.NeedsRun {
+		if err := s.Store.CreateQueuedRun(
+			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, 1, 2,
+		); err != nil {
+			return apperr.Cause(err)
+		}
+	}
+
+	payload := map[string]any{
+		"turn_id":      turn.ID,
+		"holder_kind":  string(holder.Kind),
+		"holder_id":    holder.ID,
+		"holder_label": holder.Label,
+		"state":        string(activation.State),
+		"actor_label":  actor.DisplayName,
+	}
+	if activation.State == relay.StateWaiting {
+		payload["reason"] = string(activation.Reason)
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.reassigned", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.reassigned", payload); err != nil {
+		return apperr.Cause(err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) Skip(ctx context.Context, workspaceID, issueID, turnID string, actor Actor, reason string) error {
+	reason = strings.TrimSpace(reason)
+
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if err := relay.GuardSkip(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}); err != nil {
+		return mapGuardError(err)
+	}
+	if fields := relay.ValidateSkipReason(reason); len(fields) > 0 {
+		return apperr.Validation(fields)
+	}
+
+	if err := s.Store.CancelRunsForTurn(ctx, tx, turn.ID); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.CompleteTurn(ctx, tx, turn.ID, string(relay.StateSkipped)); err != nil {
+		return apperr.Cause(err)
+	}
+
+	payload := map[string]any{
+		"turn_id":     turn.ID,
+		"position":    turn.Position,
+		"reason":      reason,
+		"actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.skipped", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.skipped", payload); err != nil {
+		return apperr.Cause(err)
+	}
+
+	if err := s.advance(ctx, tx, workspaceID, issue, turn, nil, "member", &actor.UserID, actor.DisplayName); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) lockIssueAndTurn(
+	ctx context.Context,
+	tx store.DB,
+	workspaceID, issueID, turnID string,
+) (domain.Issue, domain.Turn, error) {
+	issue, err := s.Store.IssueByIDForUpdate(ctx, tx, workspaceID, issueID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.Issue{}, domain.Turn{}, apperr.NotFound("issue_not_found", "找不到任务")
+		}
+		return domain.Issue{}, domain.Turn{}, apperr.Internal()
+	}
+	turn, err := s.Store.TurnByIDForUpdate(ctx, tx, issueID, turnID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.Issue{}, domain.Turn{}, apperr.NotFound("turn_not_found", "找不到这一棒")
+		}
+		return domain.Issue{}, domain.Turn{}, apperr.Internal()
+	}
+	return issue, turn, nil
+}
+
+func (s *Issues) resolveHolderForRoute(
+	ctx context.Context,
+	db store.DB,
+	workspaceID, kindRaw, holderID string,
+	index int,
+) (holderLookup, error) {
+	kind := relay.HolderKind(kindRaw)
+	holderID = strings.TrimSpace(holderID)
+
+	if kind == relay.HolderMember {
+		member, err := s.Store.WorkspaceMemberByID(ctx, db, workspaceID, holderID)
+		if err != nil {
+			if store.IsNotFound(err) {
+				return holderLookup{}, apperr.Validation(map[string]string{
+					fmt.Sprintf("turns[%d].holder_id", index): "这位成员不在当前工作区。",
+				})
+			}
+			return holderLookup{}, apperr.Internal()
+		}
+		return holderLookup{
+			Kind:   relay.HolderMember,
+			ID:     member.UserID,
+			Label:  member.DisplayName,
+			Color:  "",
+			Exists: true,
+		}, nil
+	}
+
+	if holderID == "" {
+		return holderLookup{
+			Kind:  relay.HolderAgent,
+			Label: "未绑定",
+		}, nil
+	}
+
+	agent, err := s.Store.AgentByID(ctx, db, workspaceID, holderID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return holderLookup{}, apperr.Validation(map[string]string{
+				fmt.Sprintf("turns[%d].holder_id", index): "请选择当前工作区的智能体。",
+			})
+		}
+		return holderLookup{}, apperr.Internal()
+	}
+	if !agent.Enabled {
+		return holderLookup{}, apperr.Validation(map[string]string{
+			fmt.Sprintf("turns[%d].holder_id", index): "请选择已启用的智能体。",
+		})
+	}
+	return holderLookup{
+		Kind:    relay.HolderAgent,
+		ID:      agent.ID,
+		Label:   agent.Name,
+		Color:   agent.Color,
+		Exists:  true,
+		Enabled: true,
+	}, nil
+}
+
+func (s *Issues) resolveHolderForAssignment(
+	ctx context.Context,
+	db store.DB,
+	workspaceID, kindRaw, holderID string,
+) (holderLookup, error) {
+	kind := relay.HolderKind(kindRaw)
+	if !relay.ValidHolderKind(kind) {
+		return holderLookup{}, apperr.Validation(map[string]string{
+			"holder_kind": "请选择成员或智能体。",
+		})
+	}
+	holderID = strings.TrimSpace(holderID)
+	if holderID == "" {
+		return holderLookup{}, apperr.Validation(map[string]string{
+			"holder_id": "请选择这一棒的承接人。",
+		})
+	}
+
+	if kind == relay.HolderMember {
+		member, err := s.Store.WorkspaceMemberByID(ctx, db, workspaceID, holderID)
+		if err != nil {
+			if store.IsNotFound(err) {
+				return holderLookup{}, apperr.Validation(map[string]string{
+					"holder_id": "这位成员不在当前工作区。",
+				})
+			}
+			return holderLookup{}, apperr.Internal()
+		}
+		return holderLookup{
+			Kind: relay.HolderMember, ID: member.UserID, Label: member.DisplayName, Exists: true,
+		}, nil
+	}
+
+	exists, deleted, enabled, err := s.Store.AgentAvailability(ctx, db, workspaceID, holderID)
+	if err != nil {
+		return holderLookup{}, apperr.Internal()
+	}
+	if !exists || deleted {
+		return holderLookup{}, apperr.Validation(map[string]string{
+			"holder_id": "这个智能体当前不可用。",
+		})
+	}
+	if !enabled {
+		return holderLookup{}, apperr.Validation(map[string]string{
+			"holder_id": "这个智能体已被停用。",
+		})
+	}
+	agent, err := s.Store.AgentByID(ctx, db, workspaceID, holderID)
+	if err != nil {
+		return holderLookup{}, apperr.Internal()
+	}
+	return holderLookup{
+		Kind: relay.HolderAgent, ID: agent.ID, Label: agent.Name, Color: agent.Color,
+		Exists: true, Enabled: true,
+	}, nil
+}
+
+func (s *Issues) holderForActivation(
+	ctx context.Context,
+	db store.DB,
+	workspaceID string,
+	turn domain.Turn,
+) (holderLookup, error) {
+	holder := holderLookup{
+		Kind:  relay.HolderKind(turn.HolderKind),
+		ID:    turn.HolderID,
+		Label: turn.HolderLabelSnapshot,
+		Color: turn.HolderColorSnapshot,
+	}
+	if turn.HolderID == "" {
+		return holder, nil
+	}
+	if holder.Kind == relay.HolderMember {
+		if _, err := s.Store.WorkspaceMemberByID(ctx, db, workspaceID, turn.HolderID); err != nil {
+			if store.IsNotFound(err) {
+				return holder, nil
+			}
+			return holderLookup{}, apperr.Internal()
+		}
+		holder.Exists = true
+		return holder, nil
+	}
+	exists, deleted, enabled, err := s.Store.AgentAvailability(ctx, db, workspaceID, turn.HolderID)
+	if err != nil {
+		return holderLookup{}, apperr.Internal()
+	}
+	holder.Exists = exists
+	holder.Deleted = deleted
+	holder.Enabled = enabled
+	return holder, nil
+}
+
+func (s *Issues) applyActivation(
+	ctx context.Context,
+	tx store.DB,
+	workspaceID string,
+	issue domain.Issue,
+	turn domain.Turn,
+	holder holderLookup,
+	brief *string,
+	actorKind string,
+	actorID *string,
+	actorLabel string,
+) error {
+	activation := relay.Activate(holder.relayHolder())
+	state := string(activation.State)
+	reason := waitingReasonPointer(activation.Reason)
+
+	if err := s.Store.ActivateTurn(ctx, tx, turn.ID, state, reason, brief); err != nil {
+		return apperr.Cause(err)
+	}
+	if activation.NeedsRun {
+		if err := s.Store.CreateQueuedRun(ctx, tx, workspaceID, issue.ID, turn.ID, holder.ID, 1, 2); err != nil {
+			return apperr.Cause(err)
+		}
+	}
+	turn.State = state
+	turn.WaitingReason = reason
+
+	payload := map[string]any{
+		"turn_id":      turn.ID,
+		"position":     turn.Position,
+		"state":        state,
+		"holder_kind":  string(holder.Kind),
+		"holder_id":    holder.ID,
+		"holder_label": holder.Label,
+		"actor_label":  actorLabel,
+	}
+	verb := "turn.started"
+	if activation.State == relay.StateWaiting {
+		verb = "turn.waiting"
+		payload["reason"] = string(activation.Reason)
+	}
+	if err := s.Store.InsertActivity(ctx, tx, workspaceID, issue.ID, actorKind, actorID, verb, payload); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issue.ID, verb, payload); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) advance(
+	ctx context.Context,
+	tx store.DB,
+	workspaceID string,
+	issue domain.Issue,
+	completed domain.Turn,
+	brief *string,
+	actorKind string,
+	actorID *string,
+	actorLabel string,
+) error {
+	next, err := s.Store.NextPendingTurnForUpdate(ctx, tx, issue.ID, completed.Position)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			if err := s.Store.CompleteIssue(ctx, tx, issue.ID); err != nil {
+				return apperr.Cause(err)
+			}
+			issue.Status = "done"
+			payload := map[string]any{
+				"issue_id":    issue.ID,
+				"actor_label": actorLabel,
+			}
+			if err := s.Store.InsertActivity(
+				ctx, tx, workspaceID, issue.ID, actorKind, actorID, "issue.completed", payload,
+			); err != nil {
+				return apperr.Cause(err)
+			}
+			return s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issue.ID, "issue.completed", payload)
+		}
+		return apperr.Cause(err)
+	}
+
+	holder, err := s.holderForActivation(ctx, tx, workspaceID, next)
+	if err != nil {
+		return err
+	}
+	return s.applyActivation(ctx, tx, workspaceID, issue, next, holder, brief, actorKind, actorID, actorLabel)
+}
+
+func waitingReasonPointer(reason relay.WaitingReason) *string {
+	if reason == "" {
+		return nil
+	}
+	value := string(reason)
+	return &value
+}
+
+func mapGuardError(err error) error {
+	var guardErr *relay.GuardError
+	if errors.As(err, &guardErr) {
+		switch guardErr.Code {
+		case "turn_state_changed":
+			return apperr.Conflict(guardErr.Code, guardErr.Message)
+		case "not_turn_holder", "not_reviewer":
+			return apperr.Forbidden(guardErr.Code, guardErr.Message)
+		default:
+			return apperr.Forbidden(guardErr.Code, guardErr.Message)
+		}
+	}
+	return apperr.Cause(err)
+}

@@ -1,0 +1,27 @@
+{
+  "name": "hot-potato",
+  "private": true,
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "cd services/api && go run ./cmd/api",
+    "test": "pnpm run test:go && pnpm run test:web",
+    "test:go": "cd services/api && go test ./...",
+    "test:web": "pnpm --filter web test",
+    "typecheck": "pnpm --filter web typecheck",
+    "lint": "pnpm --filter web lint",
+    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx,css}\" \"apps/web/e2e/**/*.ts\" \"apps/web/*.{ts,mjs,json}\" \"scripts/*.mjs\" \"package.json\" \"pnpm-workspace.yaml\"",
+    "format:check": "prettier --check \"apps/web/src/**/*.{ts,tsx,css}\" \"apps/web/e2e/**/*.ts\" \"apps/web/*.{ts,mjs,json}\" \"scripts/*.mjs\" \"package.json\" \"pnpm-workspace.yaml\"",
+    "build": "pnpm --filter web build",
+    "contracts:gen": "pnpm --filter web contracts:gen",
+    "demo:seed": "node scripts/seed.mjs",
+    "e2e": "pnpm --filter web e2e"
+  },
+  "devDependencies": {
+    "prettier": "3.9.10"
+  }
+}

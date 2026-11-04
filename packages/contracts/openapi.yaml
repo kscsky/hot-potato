@@ -1,0 +1,1138 @@
+openapi: 3.1.0
+info:
+  title: Hot Potato API
+  version: 0.1.0
+  description: >
+    Single source of truth for the Hot Potato HTTP contract. Successful
+    responses are wrapped in { data, error: null }; failures use
+    { data: null, error: { code, message, fields?, request_id? } }.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+security:
+  - cookieAuth: []
+
+paths:
+  /api/auth/register:
+    post:
+      operationId: register
+      summary: Create an account and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/Internal'
+
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Sign in and rotate the session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/Internal'
+
+  /api/auth/logout:
+    post:
+      operationId: logout
+      summary: End the current session
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Current user and workspace memberships
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: Workspaces the current user belongs to
+      responses:
+        '200':
+          description: Workspace list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkspacesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace and become its owner
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkspaceRequest'
+      responses:
+        '201':
+          description: Workspace created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}:
+    get:
+      operationId: getWorkspace
+      summary: One workspace the current user belongs to
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/members:
+    get:
+      operationId: listMembers
+      summary: Members of a workspace
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Member list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MembersResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/agents:
+    get:
+      operationId: listAgents
+      summary: Agent roster
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Agent list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AgentsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createAgent
+      summary: Create an agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAgentRequest'
+      responses:
+        '201':
+          description: Agent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/agents/{id}:
+    get:
+      operationId: getAgent
+      summary: Read one agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Agent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateAgent
+      summary: Update an agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAgentRequest'
+      responses:
+        '200':
+          description: Agent updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteAgent
+      summary: Soft-delete an agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Agent deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues:
+    get:
+      operationId: listIssues
+      summary: Issue list with cursor pagination
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Issue summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IssueListResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createIssue
+      summary: Create an issue with an ordered route
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIssueRequest'
+      responses:
+        '201':
+          description: Issue created with its aggregate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}:
+    get:
+      operationId: getIssue
+      summary: Authoritative issue aggregate for the detail page
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Issue aggregate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/pass:
+    post:
+      operationId: passTurn
+      summary: Complete a human turn and hand off
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PassRequest'
+      responses:
+        '200':
+          description: Turn passed; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/approve:
+    post:
+      operationId: approveTurn
+      summary: Accept an agent handoff and advance the route
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Turn approved; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign:
+    post:
+      operationId: assignTurn
+      summary: Reassign a waiting or ready turn
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+      responses:
+        '200':
+          description: Turn reassigned; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip:
+    post:
+      operationId: skipTurn
+      summary: Skip a ready, waiting, or reviewed turn
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkipRequest'
+      responses:
+        '200':
+          description: Turn skipped; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/events:
+    get:
+      operationId: issueEvents
+      summary: Server-Sent Events for one issue
+      description: >
+        Sends a snapshot event first, then outbox events with monotonically
+        increasing ids. Reconnect with Last-Event-ID; if the cursor is outside
+        the one hour retention window the server sends a fresh snapshot.
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: Last-Event-ID
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: hp_session
+
+  parameters:
+    Workspace:
+      name: ws
+      in: path
+      required: true
+      description: Workspace slug or UUID
+      schema:
+        type: string
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    Turn:
+      name: turn
+      in: path
+      required: true
+      schema:
+        type: string
+    CSRFToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Must match the hp_csrf cookie (double submit)
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Replaying the same key and body within 24 hours returns the original response
+      schema:
+        type: string
+        maxLength: 200
+
+  responses:
+    BadRequest:
+      description: Validation or malformed input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: No valid session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Authenticated but not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Resource not found in this workspace
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Duplicate value, state change, or idempotency conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Internal:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    ErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+        request_id:
+          type: string
+    ErrorEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          type: 'null'
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+    MeEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/MeResponse'
+        error:
+          type: 'null'
+    WorkspaceEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Workspace'
+        error:
+          type: 'null'
+    AgentEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Agent'
+        error:
+          type: 'null'
+    IssueDetailEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/IssueDetail'
+        error:
+          type: 'null'
+
+    Role:
+      type: string
+      enum: [owner, admin, member]
+    HolderKind:
+      type: string
+      enum: [member, agent]
+    AgentColor:
+      type: string
+      enum: [potato, ember, butter, leaf, ink]
+    TurnState:
+      type: string
+      enum: [pending, ready, running, review, waiting, done, skipped]
+    WaitingReason:
+      type: [string, 'null']
+      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, null]
+    IssueStatus:
+      type: string
+      enum: [draft, active, done, cancelled]
+    NullableTime:
+      type: [string, 'null']
+      format: date-time
+    NullableString:
+      type: [string, 'null']
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+
+    RegisterRequest:
+      type: object
+      required: [email, password, display_name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        display_name:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, email, display_name, created_at]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Membership:
+      type: object
+      required: [workspace_id, workspace_name, workspace_slug, role]
+      properties:
+        workspace_id:
+          type: string
+        workspace_name:
+          type: string
+        workspace_slug:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    MeResponse:
+      type: object
+      required: [user, memberships, csrf_token]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+        csrf_token:
+          type: string
+
+    CreateWorkspaceRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+    Workspace:
+      type: object
+      required: [id, name, slug, role, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        created_at:
+          type: string
+          format: date-time
+    WorkspacesResponse:
+      type: object
+      required: [workspaces]
+      properties:
+        workspaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workspace'
+
+    Member:
+      type: object
+      required: [user_id, display_name, email, role, created_at]
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        created_at:
+          type: string
+          format: date-time
+    MembersResponse:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+
+    CreateAgentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        color:
+          $ref: '#/components/schemas/AgentColor'
+        initials:
+          type: string
+        instructions:
+          type: string
+    UpdateAgentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          $ref: '#/components/schemas/AgentColor'
+        initials:
+          type: string
+        instructions:
+          type: string
+        enabled:
+          type: boolean
+    Agent:
+      type: object
+      required: [id, name, color, initials, instructions, enabled, usage_count, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          $ref: '#/components/schemas/AgentColor'
+        initials:
+          type: string
+        instructions:
+          type: string
+        enabled:
+          type: boolean
+        usage_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AgentsResponse:
+      type: object
+      required: [agents]
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+
+    CreateTurnRequest:
+      type: object
+      required: [holder_kind, holder_id]
+      properties:
+        holder_kind:
+          $ref: '#/components/schemas/HolderKind'
+        holder_id:
+          type: string
+          description: Person user id, agent id, or empty for an unassigned agent turn
+        title:
+          type: string
+        brief:
+          type: string
+    CreateIssueRequest:
+      type: object
+      required: [title, turns]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        turns:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CreateTurnRequest'
+    PassRequest:
+      type: object
+      required: [summary]
+      properties:
+        summary:
+          type: string
+          maxLength: 4000
+        next_brief:
+          type: string
+          maxLength: 2000
+        open_questions:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+    AssignRequest:
+      type: object
+      required: [holder_kind, holder_id]
+      properties:
+        holder_kind:
+          $ref: '#/components/schemas/HolderKind'
+        holder_id:
+          type: string
+    SkipRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
+    Handoff:
+      type: object
+      required: [id, turn_id, author_kind, author_id, summary, next_brief, open_questions, created_at]
+      properties:
+        id:
+          type: string
+        turn_id:
+          type: string
+        author_kind:
+          $ref: '#/components/schemas/HolderKind'
+        author_id:
+          type: string
+        summary:
+          type: string
+        next_brief:
+          type: string
+        open_questions:
+          type: array
+          items:
+            type: string
+        accepted_at:
+          $ref: '#/components/schemas/NullableTime'
+        accepted_by:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+    Turn:
+      type: object
+      required: [id, position, title, brief, holder_kind, holder_id, holder_label, holder_color, state, started_at, completed_at, handoff]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        title:
+          type: string
+        brief:
+          type: string
+        holder_kind:
+          $ref: '#/components/schemas/HolderKind'
+        holder_id:
+          type: string
+        holder_label:
+          type: string
+        holder_color:
+          type: string
+        state:
+          $ref: '#/components/schemas/TurnState'
+        waiting_reason:
+          $ref: '#/components/schemas/WaitingReason'
+        started_at:
+          $ref: '#/components/schemas/NullableTime'
+        completed_at:
+          $ref: '#/components/schemas/NullableTime'
+        handoff:
+          oneOf:
+            - $ref: '#/components/schemas/Handoff'
+            - type: 'null'
+    Issue:
+      type: object
+      required: [id, workspace_id, title, description, status, created_by, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/IssueStatus'
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Activity:
+      type: object
+      required: [id, actor_kind, actor_label, verb, payload, created_at]
+      properties:
+        id:
+          type: string
+        actor_kind:
+          type: string
+          enum: [member, agent, system]
+        actor_label:
+          type: string
+        verb:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    IssueDetail:
+      type: object
+      required: [issue, turns, latest_handoff, activities]
+      properties:
+        issue:
+          $ref: '#/components/schemas/Issue'
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+        current_turn_id:
+          $ref: '#/components/schemas/NullableString'
+        latest_handoff:
+          oneOf:
+            - $ref: '#/components/schemas/Handoff'
+            - type: 'null'
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+    TurnSummary:
+      type: object
+      required: [id, position, title, holder_kind, holder_id, holder_label, holder_color, state]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        title:
+          type: string
+        holder_kind:
+          $ref: '#/components/schemas/HolderKind'
+        holder_id:
+          type: string
+        holder_label:
+          type: string
+        holder_color:
+          type: string
+        state:
+          $ref: '#/components/schemas/TurnState'
+        waiting_reason:
+          $ref: '#/components/schemas/WaitingReason'
+    IssueSummary:
+      type: object
+      required: [id, title, status, created_at, updated_at, turn_count, done_count, current_turn]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/IssueStatus'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        turn_count:
+          type: integer
+        done_count:
+          type: integer
+        current_turn:
+          oneOf:
+            - $ref: '#/components/schemas/TurnSummary'
+            - type: 'null'
+    IssueListResponse:
+      type: object
+      required: [issues, next_cursor]
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueSummary'
+        next_cursor:
+          $ref: '#/components/schemas/NullableString'

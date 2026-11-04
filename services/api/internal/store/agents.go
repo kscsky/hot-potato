@@ -1,0 +1,194 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"hotpotato/api/internal/domain"
+)
+
+const agentSelectColumns = `
+	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
+	a.enabled, a.created_by::text, a.created_at, a.updated_at, a.deleted_at
+`
+
+const agentReturningColumns = `
+	id::text, workspace_id::text, name, color, initials, instructions,
+	enabled, created_by::text, created_at, updated_at, deleted_at
+`
+
+func scanAgent(row interface {
+	Scan(dest ...any) error
+}, agent *domain.Agent) error {
+	return row.Scan(
+		&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
+		&agent.Instructions, &agent.Enabled, &agent.CreatedBy, &agent.CreatedAt,
+		&agent.UpdatedAt, &agent.DeletedAt,
+	)
+}
+
+func (s *Store) CreateAgent(
+	ctx context.Context,
+	db DB,
+	workspaceID, name, color, initials, instructions, createdBy string,
+) (domain.Agent, error) {
+	var agent domain.Agent
+	err := scanAgent(db.QueryRow(ctx, `
+		INSERT INTO agents (workspace_id, name, color, initials, instructions, created_by)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid)
+		RETURNING `+agentReturningColumns,
+		workspaceID, name, color, initials, instructions, createdBy,
+	), &agent)
+	return agent, err
+}
+
+func (s *Store) ListAgents(ctx context.Context, db DB, workspaceID string) ([]domain.Agent, error) {
+	rows, err := db.Query(ctx, `
+		SELECT `+agentSelectColumns+`,
+		       COALESCE(COUNT(DISTINCT t.issue_id), 0)::int AS usage_count
+		FROM agents a
+		LEFT JOIN turns t ON t.holder_kind = 'agent' AND t.holder_id = a.id
+		WHERE a.workspace_id = $1::uuid AND a.deleted_at IS NULL
+		GROUP BY a.id
+		ORDER BY a.created_at ASC, a.id ASC
+	`, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	agents := []domain.Agent{}
+	for rows.Next() {
+		var agent domain.Agent
+		if err := rows.Scan(
+			&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
+			&agent.Instructions, &agent.Enabled, &agent.CreatedBy, &agent.CreatedAt,
+			&agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
+		); err != nil {
+			return nil, err
+		}
+		agents = append(agents, agent)
+	}
+	return agents, rows.Err()
+}
+
+func (s *Store) AgentByID(ctx context.Context, db DB, workspaceID, agentID string) (domain.Agent, error) {
+	var agent domain.Agent
+	err := scanAgent(db.QueryRow(ctx, `
+		SELECT `+agentSelectColumns+`
+		FROM agents a
+		WHERE a.id = $1::uuid AND a.workspace_id = $2::uuid AND a.deleted_at IS NULL
+	`, agentID, workspaceID), &agent)
+	return agent, err
+}
+
+// AgentAvailability reports whether an agent can hold a turn right now.
+// It includes soft-deleted rows so the UI can explain why a turn stopped.
+func (s *Store) AgentAvailability(ctx context.Context, db DB, workspaceID, agentID string) (exists, deleted, enabled bool, err error) {
+	var deletedAt *time.Time
+	err = db.QueryRow(ctx, `
+		SELECT enabled, deleted_at
+		FROM agents
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+	`, agentID, workspaceID).Scan(&enabled, &deletedAt)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return false, false, false, nil
+		}
+		return false, false, false, err
+	}
+	return true, deletedAt != nil, enabled, nil
+}
+
+func (s *Store) AgentByIDForUpdate(ctx context.Context, db DB, workspaceID, agentID string) (domain.Agent, error) {
+	var agent domain.Agent
+	err := scanAgent(db.QueryRow(ctx, `
+		SELECT `+agentSelectColumns+`
+		FROM agents a
+		WHERE a.id = $1::uuid AND a.workspace_id = $2::uuid AND a.deleted_at IS NULL
+		FOR UPDATE
+	`, agentID, workspaceID), &agent)
+	return agent, err
+}
+
+func (s *Store) UpdateAgent(
+	ctx context.Context,
+	db DB,
+	agentID, name, color, initials, instructions string,
+	enabled bool,
+) (domain.Agent, error) {
+	var agent domain.Agent
+	err := scanAgent(db.QueryRow(ctx, `
+		UPDATE agents
+		SET name = $2, color = $3, initials = $4, instructions = $5,
+		    enabled = $6, updated_at = now()
+		WHERE id = $1::uuid AND deleted_at IS NULL
+		RETURNING `+agentReturningColumns,
+		agentID, name, color, initials, instructions, enabled,
+	), &agent)
+	return agent, err
+}
+
+func (s *Store) SoftDeleteAgent(ctx context.Context, db DB, workspaceID, agentID string) (time.Time, error) {
+	var deletedAt time.Time
+	err := db.QueryRow(ctx, `
+		UPDATE agents
+		SET deleted_at = now(), enabled = false, updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND deleted_at IS NULL
+		RETURNING deleted_at
+	`, agentID, workspaceID).Scan(&deletedAt)
+	return deletedAt, err
+}
+
+type HeldTurn struct {
+	ID      string
+	IssueID string
+}
+
+func (s *Store) StopTurnsForAgent(ctx context.Context, db DB, agentID, reason string) ([]HeldTurn, error) {
+	rows, err := db.Query(ctx, `
+		UPDATE turns
+		SET state = 'waiting', waiting_reason = $2, updated_at = now()
+		WHERE holder_kind = 'agent' AND holder_id = $1::uuid
+		  AND state IN ('ready', 'running')
+		RETURNING id::text, issue_id::text
+	`, agentID, reason)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	turns := []HeldTurn{}
+	for rows.Next() {
+		var turn HeldTurn
+		if err := rows.Scan(&turn.ID, &turn.IssueID); err != nil {
+			return nil, err
+		}
+		turns = append(turns, turn)
+	}
+	return turns, rows.Err()
+}
+
+func (s *Store) CancelRunsForTurn(ctx context.Context, db DB, turnID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runs
+		SET status = 'cancelled', finished_at = now()
+		WHERE turn_id = $1::uuid AND status IN ('queued', 'running')
+	`, turnID)
+	return err
+}
+
+func (s *Store) CreateQueuedRun(
+	ctx context.Context,
+	db DB,
+	workspaceID, issueID, turnID, agentID string,
+	attempt, maxAttempts int,
+) error {
+	_, err := db.Exec(ctx, `
+		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, status, attempt, max_attempts)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'queued', $5, $6)
+	`, workspaceID, issueID, turnID, agentID, attempt, maxAttempts)
+	return err
+}

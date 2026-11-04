@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: hot-potato-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hotpotato
+      POSTGRES_PASSWORD: ${HP_DB_PASSWORD:?HP_DB_PASSWORD is required}
+      POSTGRES_DB: hotpotato
+    ports:
+      - "127.0.0.1:${HP_DB_PORT:-55432}:5432"
+    volumes:
+      - hot-potato-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotpotato -d hotpotato"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  hot-potato-db:

@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ApiError, apiFetch } from "@/lib/api/client";
+import type { Agent } from "@/lib/api/types";
+import {
+  AGENT_COLORS,
+  AGENT_COLOR_LABELS,
+  AGENT_COLOR_NAMES,
+  foregroundFor,
+  type AgentColorName,
+} from "@/lib/agent-colors";
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  FormError,
+  inputClass,
+  TextField,
+} from "@/components/ui/form";
+
+type CreateAgentDialogProps = {
+  slug: string;
+  open: boolean;
+  onClose: () => void;
+};
+
+export function CreateAgentDialog({
+  slug,
+  open,
+  onClose,
+}: CreateAgentDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [color, setColor] = useState<AgentColorName>("potato");
+  const [instructions, setInstructions] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  function close() {
+    if (pending) return;
+    setError(null);
+    setFieldErrors({});
+    setName("");
+    setColor("potato");
+    setInstructions("");
+    onClose();
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      await apiFetch<Agent>(
+        `/api/workspaces/${encodeURIComponent(slug)}/agents`,
+        { method: "POST", body: { name, color, instructions } },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
+      setPending(false);
+      close();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setFieldErrors(err.fields);
+      } else {
+        setError("出了点问题，请重试。");
+      }
+      setPending(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      aria-labelledby="create-agent-title"
+      className="w-[min(92vw,500px)] rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2
+            id="create-agent-title"
+            className="font-display text-2xl font-semibold"
+          >
+            添加一个智能体。
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            智能体负责接力中的回合。它们是工作区队友，不是模型端点。
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={close}
+          className="rounded-md border border-line px-2.5 py-1 text-sm text-ink-muted hover:border-potato hover:text-ink"
+          aria-label="关闭弹窗"
+        >
+          关闭
+        </button>
+      </div>
+
+      <form className="mt-5 space-y-4" onSubmit={onSubmit} noValidate>
+        <TextField
+          id="agent-name"
+          name="name"
+          label="名称"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          error={fieldErrors.name}
+          placeholder="土豆泥"
+          required
+        />
+
+        <fieldset>
+          <legend className="text-sm font-medium">颜色</legend>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {AGENT_COLOR_NAMES.map((colorName) => (
+              <label key={colorName} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="agent-color"
+                  value={colorName}
+                  checked={color === colorName}
+                  onChange={() => setColor(colorName)}
+                  className="peer sr-only"
+                />
+                <span
+                  className="flex h-9 w-9 items-center justify-center rounded-md border-2 border-transparent ring-offset-2 ring-offset-paper-raised peer-checked:border-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ember"
+                  style={{ backgroundColor: AGENT_COLORS[colorName] }}
+                  aria-hidden="true"
+                >
+                  <span
+                    className="font-mono text-[10px] font-medium"
+                    style={{ color: foregroundFor(colorName) }}
+                  >
+                    {colorName.slice(0, 1).toUpperCase()}
+                  </span>
+                </span>
+                <span className="sr-only">{AGENT_COLOR_LABELS[colorName]}</span>
+              </label>
+            ))}
+          </div>
+          {fieldErrors.color ? (
+            <p className="mt-1.5 text-sm text-danger">{fieldErrors.color}</p>
+          ) : null}
+        </fieldset>
+
+        <div>
+          <label
+            htmlFor="agent-instructions"
+            className="block text-sm font-medium"
+          >
+            职责说明{" "}
+            <span className="font-normal text-ink-muted">（可选）</span>
+          </label>
+          <textarea
+            id="agent-instructions"
+            rows={3}
+            value={instructions}
+            onChange={(event) => setInstructions(event.target.value)}
+            className={inputClass}
+            placeholder="这个智能体负责什么？"
+          />
+          {fieldErrors.instructions ? (
+            <p className="mt-1.5 text-sm text-danger">
+              {fieldErrors.instructions}
+            </p>
+          ) : null}
+        </div>
+
+        {error ? <FormError>{error}</FormError> : null}
+
+        <div className="flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            className={buttonPrimaryClass}
+            disabled={pending}
+          >
+            {pending ? "正在添加…" : "确认添加"}
+          </button>
+          <button
+            type="button"
+            className={buttonSecondaryClass}
+            onClick={close}
+            disabled={pending}
+          >
+            取消
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

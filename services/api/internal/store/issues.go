@@ -1,0 +1,437 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"hotpotato/api/internal/domain"
+)
+
+const issueColumns = `
+	i.id::text, i.workspace_id::text, i.title, i.description, i.status,
+	i.created_by::text, i.created_at, i.updated_at
+`
+
+const turnColumns = `
+	t.id::text, t.issue_id::text, t.position, t.title, t.brief,
+	t.holder_kind, COALESCE(t.holder_id::text, ''), t.holder_label_snapshot, t.holder_color_snapshot,
+	t.state, t.waiting_reason, t.started_at, t.completed_at, t.created_at, t.updated_at
+`
+
+const turnReturningColumns = `
+	id::text, issue_id::text, position, title, brief,
+	holder_kind, COALESCE(holder_id::text, ''), holder_label_snapshot, holder_color_snapshot,
+	state, waiting_reason, started_at, completed_at, created_at, updated_at
+`
+
+func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) error {
+	return row.Scan(
+		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
+		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
+	)
+}
+
+func scanTurn(row interface{ Scan(dest ...any) error }, turn *domain.Turn) error {
+	return row.Scan(
+		&turn.ID, &turn.IssueID, &turn.Position, &turn.Title, &turn.Brief,
+		&turn.HolderKind, &turn.HolderID, &turn.HolderLabelSnapshot, &turn.HolderColorSnapshot,
+		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
+		&turn.CreatedAt, &turn.UpdatedAt,
+	)
+}
+
+func (s *Store) CreateIssue(ctx context.Context, db DB, workspaceID, title, description, createdBy string) (domain.Issue, error) {
+	var issue domain.Issue
+	err := db.QueryRow(ctx, `
+		INSERT INTO issues (workspace_id, title, description, status, created_by)
+		VALUES ($1::uuid, $2, $3, 'active', $4::uuid)
+		RETURNING id::text, workspace_id::text, title, description, status,
+		          created_by::text, created_at, updated_at
+	`, workspaceID, title, description, createdBy).Scan(
+		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
+		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
+	)
+	return issue, err
+}
+
+func (s *Store) IssueByID(ctx context.Context, db DB, workspaceID, issueID string) (domain.Issue, error) {
+	var issue domain.Issue
+	err := db.QueryRow(ctx, `
+		SELECT `+issueColumns+`
+		FROM issues i
+		WHERE i.id = $1::uuid AND i.workspace_id = $2::uuid
+	`, issueID, workspaceID).Scan(
+		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
+		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
+	)
+	return issue, err
+}
+
+func (s *Store) IssueByIDForUpdate(ctx context.Context, db DB, workspaceID, issueID string) (domain.Issue, error) {
+	var issue domain.Issue
+	err := db.QueryRow(ctx, `
+		SELECT `+issueColumns+`
+		FROM issues i
+		WHERE i.id = $1::uuid AND i.workspace_id = $2::uuid
+		FOR UPDATE
+	`, issueID, workspaceID).Scan(
+		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
+		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
+	)
+	return issue, err
+}
+
+func (s *Store) CreateTurn(
+	ctx context.Context,
+	db DB,
+	issueID string,
+	position int,
+	title, brief, holderKind, holderID, holderLabel, holderColor string,
+) (domain.Turn, error) {
+	var turn domain.Turn
+	err := db.QueryRow(ctx, `
+		INSERT INTO turns (
+			issue_id, position, title, brief, holder_kind, holder_id,
+			holder_label_snapshot, holder_color_snapshot, state
+		)
+		VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, '')::uuid, $7, $8, 'pending')
+		RETURNING `+turnReturningColumns,
+		issueID, position, title, brief, holderKind, holderID, holderLabel, holderColor,
+	).Scan(
+		&turn.ID, &turn.IssueID, &turn.Position, &turn.Title, &turn.Brief,
+		&turn.HolderKind, &turn.HolderID, &turn.HolderLabelSnapshot, &turn.HolderColorSnapshot,
+		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
+		&turn.CreatedAt, &turn.UpdatedAt,
+	)
+	return turn, err
+}
+
+func (s *Store) TurnsForIssue(ctx context.Context, db DB, issueID string) ([]domain.Turn, error) {
+	rows, err := db.Query(ctx, `
+		SELECT `+turnColumns+`
+		FROM turns t
+		WHERE t.issue_id = $1::uuid
+		ORDER BY t.position ASC
+	`, issueID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	turns := []domain.Turn{}
+	for rows.Next() {
+		var turn domain.Turn
+		if err := scanTurn(rows, &turn); err != nil {
+			return nil, err
+		}
+		turns = append(turns, turn)
+	}
+	return turns, rows.Err()
+}
+
+func (s *Store) TurnByIDForUpdate(ctx context.Context, db DB, issueID, turnID string) (domain.Turn, error) {
+	var turn domain.Turn
+	err := db.QueryRow(ctx, `
+		SELECT `+turnColumns+`
+		FROM turns t
+		WHERE t.id = $1::uuid AND t.issue_id = $2::uuid
+		FOR UPDATE
+	`, turnID, issueID).Scan(
+		&turn.ID, &turn.IssueID, &turn.Position, &turn.Title, &turn.Brief,
+		&turn.HolderKind, &turn.HolderID, &turn.HolderLabelSnapshot, &turn.HolderColorSnapshot,
+		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
+		&turn.CreatedAt, &turn.UpdatedAt,
+	)
+	return turn, err
+}
+
+func (s *Store) NextPendingTurnForUpdate(ctx context.Context, db DB, issueID string, afterPosition int) (domain.Turn, error) {
+	var turn domain.Turn
+	err := db.QueryRow(ctx, `
+		SELECT `+turnColumns+`
+		FROM turns t
+		WHERE t.issue_id = $1::uuid AND t.position > $2 AND t.state = 'pending'
+		ORDER BY t.position ASC
+		LIMIT 1
+		FOR UPDATE
+	`, issueID, afterPosition).Scan(
+		&turn.ID, &turn.IssueID, &turn.Position, &turn.Title, &turn.Brief,
+		&turn.HolderKind, &turn.HolderID, &turn.HolderLabelSnapshot, &turn.HolderColorSnapshot,
+		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
+		&turn.CreatedAt, &turn.UpdatedAt,
+	)
+	return turn, err
+}
+
+func (s *Store) HasLaterTurn(ctx context.Context, db DB, issueID string, position int) (bool, error) {
+	var exists bool
+	err := db.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM turns WHERE issue_id = $1::uuid AND position > $2
+		)
+	`, issueID, position).Scan(&exists)
+	return exists, err
+}
+
+// ActivateTurn applies the state machine's decision to the current turn.
+// brief is only overwritten when non-nil; a new activation clears completion.
+func (s *Store) ActivateTurn(
+	ctx context.Context,
+	db DB,
+	turnID string,
+	state string,
+	reason *string,
+	brief *string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET state = $2,
+		    waiting_reason = $3,
+		    brief = COALESCE($4, brief),
+		    started_at = CASE WHEN $2 IN ('ready', 'running') THEN now() ELSE started_at END,
+		    completed_at = NULL,
+		    updated_at = now()
+		WHERE id = $1::uuid
+	`, turnID, state, reason, brief)
+	return err
+}
+
+func (s *Store) CompleteTurn(ctx context.Context, db DB, turnID, state string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET state = $2, waiting_reason = NULL, completed_at = now(), updated_at = now()
+		WHERE id = $1::uuid
+	`, turnID, state)
+	return err
+}
+
+func (s *Store) ReassignTurn(
+	ctx context.Context,
+	db DB,
+	turnID, holderKind, holderID, holderLabel, holderColor, state string,
+	reason *string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET holder_kind = $2,
+		    holder_id = $3::uuid,
+		    holder_label_snapshot = $4,
+		    holder_color_snapshot = $5,
+		    state = $6,
+		    waiting_reason = $7,
+		    started_at = now(),
+		    completed_at = NULL,
+		    updated_at = now()
+		WHERE id = $1::uuid
+	`, turnID, holderKind, holderID, holderLabel, holderColor, state, reason)
+	return err
+}
+
+func (s *Store) CompleteIssue(ctx context.Context, db DB, issueID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE issues SET status = 'done', updated_at = now()
+		WHERE id = $1::uuid
+	`, issueID)
+	return err
+}
+
+func (s *Store) CreateHandoff(
+	ctx context.Context,
+	db DB,
+	turnID, authorKind, authorID, summary, nextBrief string,
+	questions []string,
+	acceptedBy *string,
+) (domain.Handoff, error) {
+	var handoff domain.Handoff
+	accepted := acceptedBy != nil
+	if questions == nil {
+		questions = []string{}
+	}
+	err := db.QueryRow(ctx, `
+		INSERT INTO handoffs (
+			turn_id, author_kind, author_id, summary, next_brief, open_questions,
+			accepted_at, accepted_by
+		)
+		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, CASE WHEN $7 THEN now() ELSE NULL END, $8::uuid)
+		RETURNING id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
+		          open_questions, accepted_at, accepted_by::text, created_at
+	`, turnID, authorKind, authorID, summary, nextBrief, questions, accepted, acceptedBy).Scan(
+		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
+		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+		&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
+	)
+	return handoff, err
+}
+
+func (s *Store) LatestHandoffForTurn(ctx context.Context, db DB, turnID string) (domain.Handoff, error) {
+	var handoff domain.Handoff
+	err := db.QueryRow(ctx, `
+		SELECT id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
+		       open_questions, accepted_at, accepted_by::text, created_at
+		FROM handoffs
+		WHERE turn_id = $1::uuid
+		ORDER BY created_at DESC
+		LIMIT 1
+	`, turnID).Scan(
+		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
+		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+		&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
+	)
+	return handoff, err
+}
+
+func (s *Store) AcceptHandoff(ctx context.Context, db DB, handoffID, acceptedBy string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE handoffs
+		SET accepted_at = now(), accepted_by = $2::uuid
+		WHERE id = $1::uuid AND accepted_at IS NULL
+	`, handoffID, acceptedBy)
+	return err
+}
+
+func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID string) (map[string]domain.Handoff, error) {
+	rows, err := db.Query(ctx, `
+		SELECT DISTINCT ON (h.turn_id)
+		       h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
+		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text, h.created_at
+		FROM handoffs h
+		JOIN turns t ON t.id = h.turn_id
+		WHERE t.issue_id = $1::uuid
+		ORDER BY h.turn_id, h.created_at DESC
+	`, issueID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	handoffs := map[string]domain.Handoff{}
+	for rows.Next() {
+		var handoff domain.Handoff
+		if err := rows.Scan(
+			&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
+			&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+			&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		handoffs[handoff.TurnID] = handoff
+	}
+	return handoffs, rows.Err()
+}
+
+func (s *Store) ActivitiesForIssue(ctx context.Context, db DB, issueID string, limit int) ([]domain.Activity, error) {
+	rows, err := db.Query(ctx, `
+		SELECT id::text, workspace_id::text, issue_id::text, actor_kind,
+		       actor_id::text, verb, payload, created_at
+		FROM activities
+		WHERE issue_id = $1::uuid
+		ORDER BY seq DESC
+		LIMIT $2
+	`, issueID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	activities := []domain.Activity{}
+	for rows.Next() {
+		var activity domain.Activity
+		if err := rows.Scan(
+			&activity.ID, &activity.WorkspaceID, &activity.IssueID, &activity.ActorKind,
+			&activity.ActorID, &activity.Verb, &activity.Payload, &activity.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		activities = append(activities, activity)
+	}
+	return activities, rows.Err()
+}
+
+type IssueCursor struct {
+	CreatedAt time.Time
+	ID        string
+}
+
+func (s *Store) ListIssues(
+	ctx context.Context,
+	db DB,
+	workspaceID string,
+	limit int,
+	before *IssueCursor,
+) ([]domain.IssueSummary, error) {
+	var rows pgx.Rows
+	var err error
+	baseQuery := `
+		SELECT i.id::text, i.workspace_id::text, i.title, i.description, i.status,
+		       i.created_by::text, i.created_at, i.updated_at,
+		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id)::int AS turn_count,
+		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id AND t.state = 'done')::int AS done_count,
+		       ct.id::text, ct.position, ct.title, ct.holder_kind, COALESCE(ct.holder_id::text, ''),
+		       ct.holder_label_snapshot, ct.holder_color_snapshot, ct.state, ct.waiting_reason
+		FROM issues i
+		LEFT JOIN LATERAL (
+			SELECT * FROM turns t
+			WHERE t.issue_id = i.id AND t.state IN ('ready', 'running', 'review', 'waiting')
+			ORDER BY t.position ASC
+			LIMIT 1
+		) ct ON true
+		WHERE i.workspace_id = $1::uuid
+	`
+	if before != nil {
+		rows, err = db.Query(ctx, baseQuery+`
+			AND (i.created_at, i.id) < ($2::timestamptz, $3::uuid)
+			ORDER BY i.created_at DESC, i.id DESC
+			LIMIT $4
+		`, workspaceID, before.CreatedAt, before.ID, limit)
+	} else {
+		rows, err = db.Query(ctx, baseQuery+`
+			ORDER BY i.created_at DESC, i.id DESC
+			LIMIT $2
+		`, workspaceID, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	issues := []domain.IssueSummary{}
+	for rows.Next() {
+		var summary domain.IssueSummary
+		var currentID, currentTitle, currentHolderKind, currentHolderID, currentHolderLabel, currentHolderColor, currentState *string
+		var currentPosition *int
+		var currentReason *string
+		if err := rows.Scan(
+			&summary.ID, &summary.WorkspaceID, &summary.Title, &summary.Description, &summary.Status,
+			&summary.CreatedBy, &summary.CreatedAt, &summary.UpdatedAt,
+			&summary.TurnCount, &summary.DoneCount,
+			&currentID, &currentPosition, &currentTitle, &currentHolderKind, &currentHolderID,
+			&currentHolderLabel, &currentHolderColor, &currentState, &currentReason,
+		); err != nil {
+			return nil, err
+		}
+		if currentID != nil {
+			summary.Current = &domain.TurnSummary{
+				ID:            *currentID,
+				Position:      *currentPosition,
+				Title:         deref(currentTitle),
+				HolderKind:    deref(currentHolderKind),
+				HolderID:      deref(currentHolderID),
+				HolderLabel:   deref(currentHolderLabel),
+				HolderColor:   deref(currentHolderColor),
+				State:         deref(currentState),
+				WaitingReason: currentReason,
+			}
+		}
+		issues = append(issues, summary)
+	}
+	return issues, rows.Err()
+}
+
+func deref(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}

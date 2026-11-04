@@ -1,0 +1,154 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3"
+)
+
+const specPath = "../../../../packages/contracts/openapi.yaml"
+
+func loadSpec(t *testing.T) *openapi3.T {
+	t.Helper()
+	loader := openapi3.NewLoader()
+	doc, err := loader.LoadFromFile(specPath)
+	if err != nil {
+		t.Fatalf("load openapi: %v", err)
+	}
+	if err := doc.Validate(loader.Context); err != nil {
+		t.Fatalf("validate openapi: %v", err)
+	}
+	return doc
+}
+
+func TestOpenAPICoversRoutes(t *testing.T) {
+	doc := loadSpec(t)
+
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/auth/register"},
+		{http.MethodPost, "/api/auth/login"},
+		{http.MethodPost, "/api/auth/logout"},
+		{http.MethodGet, "/api/me"},
+		{http.MethodGet, "/api/workspaces"},
+		{http.MethodPost, "/api/workspaces"},
+		{http.MethodGet, "/api/workspaces/{ws}"},
+		{http.MethodGet, "/api/workspaces/{ws}/members"},
+		{http.MethodGet, "/api/workspaces/{ws}/agents"},
+		{http.MethodPost, "/api/workspaces/{ws}/agents"},
+		{http.MethodGet, "/api/workspaces/{ws}/agents/{id}"},
+		{http.MethodPatch, "/api/workspaces/{ws}/agents/{id}"},
+		{http.MethodDelete, "/api/workspaces/{ws}/agents/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/pass"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/approve"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/events"},
+	}
+
+	documented := map[string]bool{}
+	for path, item := range doc.Paths.Map() {
+		for method := range item.Operations() {
+			documented[method+" "+path] = true
+		}
+	}
+
+	for _, route := range routes {
+		item := doc.Paths.Find(route.path)
+		if item == nil {
+			t.Errorf("openapi is missing path %s", route.path)
+			continue
+		}
+		if item.GetOperation(route.method) == nil {
+			t.Errorf("openapi is missing %s %s", route.method, route.path)
+		}
+		if !documented[route.method+" "+route.path] {
+			t.Errorf("openapi operation not enumerated: %s %s", route.method, route.path)
+		}
+	}
+
+	if len(documented) != len(routes) {
+		t.Errorf("openapi documents %d operations, router exposes %d", len(documented), len(routes))
+	}
+}
+
+func TestOpenAPIResponseSamples(t *testing.T) {
+	doc := loadSpec(t)
+	now := time.Now().UTC().Truncate(time.Second)
+
+	validate := func(schemaName string, value any) {
+		t.Helper()
+		ref := doc.Components.Schemas[schemaName]
+		if ref == nil || ref.Value == nil {
+			t.Fatalf("missing schema %s", schemaName)
+		}
+		raw, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var generic any
+		if err := json.Unmarshal(raw, &generic); err != nil {
+			t.Fatal(err)
+		}
+		if err := ref.Value.VisitJSON(generic); err != nil {
+			t.Errorf("%s does not match the contract: %v", schemaName, err)
+		}
+	}
+
+	validate("MeResponse", meResponse{
+		User: userDTO{ID: "u1", Email: "a@example.com", DisplayName: "Ada", CreatedAt: now},
+		Memberships: []membershipDTO{{
+			WorkspaceID: "w1", WorkspaceName: "Spud Lab", WorkspaceSlug: "spud-lab", Role: "owner",
+		}},
+		CSRFToken: "token",
+	})
+	validate("Workspace", workspaceDTO{
+		ID: "w1", Name: "Spud Lab", Slug: "spud-lab", Role: "owner", CreatedAt: now,
+	})
+	validate("Agent", agentDTO{
+		ID: "a1", Name: "Mash", Color: "potato", Initials: "M", Instructions: "",
+		Enabled: true, UsageCount: 0, CreatedAt: now, UpdatedAt: now,
+	})
+	validate("ErrorBody", ErrorBody{
+		Code: "validation_failed", Message: "Check the fields.", Fields: map[string]string{"email": "Required"}, RequestID: "req_1",
+	})
+
+	handoff := handoffDTO{
+		ID: "h1", TurnID: "t1", AuthorKind: "agent", AuthorID: "a1",
+		Summary: "Delivered.", NextBrief: "", OpenQuestions: []string{}, CreatedAt: now,
+	}
+	turn := turnDTO{
+		ID: "t1", Position: 1, Title: "Draft", Brief: "", HolderKind: "agent", HolderID: "a1",
+		HolderLabel: "Mash", HolderColor: "potato", State: "review",
+		WaitingReason: nil, StartedAt: &now, CompletedAt: nil, Handoff: &handoff,
+	}
+	validate("IssueDetail", issueDetailDTO{
+		Issue: issueDTO{
+			ID: "i1", WorkspaceID: "w1", Title: "Release", Description: "",
+			Status: "active", CreatedBy: "u1", CreatedAt: now, UpdatedAt: now,
+		},
+		Turns:         []turnDTO{turn},
+		CurrentTurnID: &turn.ID,
+		LatestHandoff: &handoff,
+		Activities: []activityDTO{{
+			ID: "act1", ActorKind: "member", ActorLabel: "Ada", Verb: "issue.created",
+			Payload: map[string]any{"issue_id": "i1"}, CreatedAt: now,
+		}},
+	})
+
+	validate("IssueListResponse", issueListResponse{
+		Issues: []issueSummaryDTO{{
+			ID: "i1", Title: "Release", Status: "done", CreatedAt: now, UpdatedAt: now,
+			TurnCount: 2, DoneCount: 2, CurrentTurn: nil,
+		}},
+		NextCursor: nil,
+	})
+}

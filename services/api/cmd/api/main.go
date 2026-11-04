@@ -1,0 +1,125 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"hotpotato/api/internal/config"
+	"hotpotato/api/internal/httpapi"
+	"hotpotato/api/internal/realtime"
+	"hotpotato/api/internal/runner"
+	"hotpotato/api/internal/service"
+	"hotpotato/api/internal/store"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: cfg.LogLevel,
+	}))
+	slog.SetDefault(logger)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	startCtx, cancelStart := context.WithTimeout(ctx, 20*time.Second)
+	defer cancelStart()
+
+	db, err := store.Open(startCtx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	if cfg.AutoMigrate {
+		if err := db.Migrate(startCtx, logger); err != nil {
+			return err
+		}
+	}
+
+	hub := realtime.NewHub()
+	publisher := realtime.NewPublisher(db, hub, logger)
+	go publisher.Run(ctx)
+
+	deps := httpapi.Dependencies{
+		DB:         db,
+		Store:      db,
+		Hub:        hub,
+		Auth:       service.NewAuth(db, cfg.SessionSecret),
+		Workspaces: service.NewWorkspaces(db),
+		Agents:     service.NewAgents(db),
+		Issues:     service.NewIssues(db),
+	}
+
+	server := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpapi.New(cfg, deps, logger).Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
+
+	workerDone := make(chan struct{})
+	if cfg.MockRunner {
+		worker := runner.NewWorker(
+			db,
+			runner.NewMockRunner(cfg.MockRunnerSeed),
+			logger,
+			runner.DefaultConfig(),
+		)
+		go func() {
+			defer close(workerDone)
+			worker.Run(ctx)
+		}()
+		logger.Info("mock runner enabled")
+	} else {
+		close(workerDone)
+	}
+
+	serverErr := make(chan error, 1)
+	go func() {
+		logger.Info("api listening", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		serverErr <- server.ListenAndServe()
+	}()
+
+	select {
+	case <-ctx.Done():
+		logger.Info("shutdown requested")
+	case err := <-serverErr:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("http server: %w", err)
+		}
+	}
+
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelShutdown()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("graceful shutdown: %w", err)
+	}
+
+	select {
+	case <-workerDone:
+	case <-time.After(5 * time.Second):
+		logger.Warn("mock runner did not stop within 5s")
+	}
+
+	logger.Info("api stopped")
+	return nil
+}

@@ -1,0 +1,158 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hotpotato
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: hotpotato
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotpotato -d hotpotato"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://hotpotato:ci-test-password@127.0.0.1:5432/hotpotato?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - name: Format check
+        working-directory: services/api
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        working-directory: services/api
+        run: go vet ./...
+      - name: Unit and integration tests
+        working-directory: services/api
+        run: go test -p 1 ./...
+      - name: Build
+        working-directory: services/api
+        run: go build ./...
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Contract types are current
+        run: |
+          pnpm contracts:gen
+          git diff --exit-code -- apps/web/src/lib/api/schema.d.ts
+      - name: Format check
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Component tests
+        run: pnpm test:web
+      - name: Build
+        run: pnpm --filter web build
+
+  e2e:
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hotpotato
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: hotpotato
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotpotato -d hotpotato"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      HP_ENV: test
+      HP_HTTP_ADDR: 127.0.0.1:8080
+      HP_DATABASE_URL: postgres://hotpotato:ci-test-password@127.0.0.1:5432/hotpotato?sslmode=disable
+      HP_SESSION_SECRET: ci-session-secret-that-is-long-enough-for-tests
+      HP_WEB_ORIGIN: http://localhost:3000
+      HP_API_BASE_URL: http://localhost:8080
+      HP_MOCK_RUNNER: "1"
+      HP_MOCK_RUNNER_SEED: "20260901"
+      HP_AUTO_MIGRATE: "1"
+      HP_DEMO_PASSWORD: hot-potato-demo
+      PW_DEMO_PASSWORD: hot-potato-demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Seed demo data
+        run: pnpm demo:seed
+      - name: Start API
+        working-directory: services/api
+        run: |
+          go build -o /tmp/hot-potato-api ./cmd/api
+          nohup /tmp/hot-potato-api > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/readyz > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat api.log
+          exit 1
+      - name: Start web
+        run: |
+          nohup pnpm --filter web dev > web.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:3000 > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat web.log
+          exit 1
+      - name: Install Playwright
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Playwright
+        run: pnpm --filter web e2e
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            services/api/api.log
+            web.log
+          if-no-files-found: ignore

@@ -1,0 +1,117 @@
+# Hot Potato — 架构说明
+
+本文描述仓库中已经实现的系统。`docs/execution/` 下的任务方案仍记录产品意图和执行过程。
+
+## 结构
+
+```text
+apps/web/                 Next.js 16 App Router（TypeScript、Tailwind 4）
+services/api/             Go API
+  cmd/api/                HTTP 服务和模拟执行器装配
+  cmd/seed/               显式演示数据种子与清理
+  internal/auth/          Argon2id、session token、CSRF token、slug
+  internal/relay/         纯回合状态机（无 I/O）
+  internal/service/       基于事务的命令与不变量
+  internal/store/         SQL 数据访问（pgx）
+  internal/httpapi/       路由、中间件、DTO、SSE
+  internal/realtime/      进程内事件中心和 outbox 发布器
+  internal/runner/        Runner 接口、Postgres 队列 worker、MockRunner
+  internal/ratelimit/     公共写路径的固定窗口限流
+  migrations/             内嵌、有序的 SQL 迁移
+packages/contracts/       openapi.yaml（唯一 HTTP 契约来源）
+```
+
+开发环境中 Web 直接访问 API。API 只允许一个浏览器来源 `HP_WEB_ORIGIN`，并允许携带 cookie，从而让两端都运行在 `localhost` 时保持 same-site。生产环境预期把 Web 和 API 放在同一个来源下。
+
+## 领域模型
+
+```text
+users ──< sessions
+users ──< memberships >── workspaces
+workspaces ──< agents
+workspaces ──< issues ──< turns ──< handoffs
+issues ──< activities
+issues ──< outbox_events
+turns ──< runs >── agents
+users ──< idempotency_keys
+```
+
+**路线**是 Issue 上按顺序排列的回合集合。每个**回合**只有一个承接人（成员或智能体）和一个状态。**交接**记录完成回合留下的摘要、下一棒说明和未决问题。智能体产出先进入 `review`，人工接受后路线才前进。
+
+`turns_one_active_per_issue` 是覆盖 `ready/running/review/waiting` 的部分唯一索引。即使应用层出现回归，数据库也会拒绝第二个 active 回合。
+
+## 回合状态机
+
+`internal/relay` 是无外部依赖的纯包，使用表驱动测试。守卫和激活判定都在这里完成，service 只负责执行决策。
+
+```text
+pending ──激活──> ready|running|waiting
+ready ──pass──> done ──> 激活下一棒
+running ──执行成功──> review ──approve──> done
+running ──执行失败──> retry | waiting(agent_failed)
+ready|waiting ──assign──> ready|running
+ready|waiting|review ──skip──> skipped
+没有下一棒 ──> issue.done
+```
+
+由 service 强制执行的规则：
+
+- 只有 `ready` 的人类回合可以交棒；操作者必须是当前持有者或工作区管理者。
+- 每次交棒都必须写 handoff；只要后面还有回合，`next_brief` 就必填。
+- Approve 只允许工作区管理者或 Issue 创建者执行。
+- 等待是显式状态。停用或删除智能体会让当前 `ready/running` 回合进入 `agent_disabled` / `agent_deleted`。
+- 已审核的智能体回合可以重新指派，这是第一阶段的“退回修改”路径。
+- 跨工作区资源统一返回 `404`，不返回 `403`。
+
+## 事务与并发
+
+每个命令：
+
+1. 用 `FOR UPDATE` 锁住 Issue 行和当前回合行。
+2. 在事务内重新检查状态。
+3. 在同一事务内写 handoff、turn 状态、Issue 状态、activity 和 outbox 事件。
+4. 提交后返回权威 Issue 聚合。
+
+过期命令返回 `409 turn_state_changed`。`Idempotency-Key` 的 reserve/complete 行按用户和键隔离，保留 24 小时；重复请求返回原始状态和响应体，同一个键配不同请求体会被拒绝。
+
+## 实时事件
+
+写操作在命令事务中追加 `outbox_events`。发布器轮询未派发记录并推给进程内 hub；SSE handler 按 Issue 订阅。连接先收到 `snapshot` 事件，之后收到单调递增的 outbox ID。`Last-Event-ID` 会重放新于游标的事件；如果游标早于一小时保留窗口，服务端发送新的 snapshot。SSE 只负责通知：客户端收到事件后重新拉取聚合。
+
+发布器和 hub 都是单进程的。多节点部署需要 Postgres `LISTEN/NOTIFY` 或消息 broker。
+
+## 执行器边界
+
+```go
+type Runner interface {
+    Run(ctx context.Context, req RunRequest) (RunResult, error)
+}
+```
+
+`MockRunner` 是第一阶段的唯一实现。worker 用 `FOR UPDATE SKIP LOCKED` 领取 queued run，标记 running，每五秒心跳，并把成功、重试或失败与 turn/handoff 变化原子提交。超过租约且无心跳的 run 会以 `worker_lost` 失败；最多两次尝试，之后回合进入 `waiting(agent_failed)`。API 和 UI 不依赖 mock 类型，未来可以用 daemon transport 替换实现。
+
+## 认证与租户
+
+- 邮箱统一规范化；密码使用 Argon2id（64 MiB、3 次迭代）。
+- session token 为 32 字节随机值，数据库只存 SHA-256 哈希。
+- `hp_session` 为 HttpOnly、SameSite=Lax，生产环境 Secure，空闲 30 天过期。
+- `hp_csrf` 是签名的 double-submit token；已认证写操作必须携带匹配的 `X-CSRF-Token`。
+- workspace 路由按 slug 或 UUID 解析 `{ws}`，并要求 membership。成员关系本身就是资源存在性的证明。
+
+固定窗口限流覆盖登录/注册（20 次/分钟/IP）以及工作区、智能体、Issue 创建（60 次/分钟/IP）。这是刻意的单进程实现。
+
+## Web
+
+- Next.js App Router；落地页和认证页公开。
+- `NEXT_PUBLIC_HP_API_BASE_URL` 由 `HP_API_BASE_URL` 派生，浏览器不会接触服务端密钥。
+- TanStack Query 负责服务器数据；本地 state 负责弹窗、tabs 和草稿。
+- 每个打开的 Issue 维持一个 `EventSource`，收到 snapshot 时 `setQueryData`，收到增量事件时失效查询。
+- 设计 tokens 在 `globals.css`；智能体颜色使用共享的命名 palette。
+- 客户端防御式解析响应 envelope，并展示稳定错误码对应的中文信息。
+
+## 刻意的限制
+
+- 演示级认证：没有邮箱验证、密码重置或邀请。
+- 只有模拟执行；没有真实智能体 CLI、沙箱或凭证。
+- SSE、限流和 worker 都只支持单 API 进程。
+- 第一阶段只实现 owner/member；admin 字段保留。

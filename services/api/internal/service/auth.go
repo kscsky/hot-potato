@@ -1,0 +1,209 @@
+package service
+
+import (
+	"context"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"hotpotato/api/internal/apperr"
+	"hotpotato/api/internal/auth"
+	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/store"
+)
+
+const SessionTTL = 30 * 24 * time.Hour
+
+type Auth struct {
+	Store      *store.Store
+	Secret     []byte
+	SessionTTL time.Duration
+}
+
+func NewAuth(st *store.Store, secret []byte) *Auth {
+	return &Auth{Store: st, Secret: secret, SessionTTL: SessionTTL}
+}
+
+type RegisterInput struct {
+	Email       string
+	Password    string
+	DisplayName string
+}
+
+type LoginInput struct {
+	Email         string
+	Password      string
+	PreviousToken string
+}
+
+type AuthResult struct {
+	User         domain.User
+	Memberships  []domain.MeMembership
+	SessionToken string
+	CSRFToken    string
+}
+
+func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, error) {
+	email := auth.NormalizeEmail(input.Email)
+	displayName := strings.TrimSpace(input.DisplayName)
+
+	fields := map[string]string{}
+	if !auth.ValidEmail(email) {
+		fields["email"] = "请输入有效的邮箱地址。"
+	}
+	if len(input.Password) < 8 {
+		fields["password"] = "密码至少 8 个字符。"
+	} else if len(input.Password) > 200 {
+		fields["password"] = "密码最多 200 个字符。"
+	}
+	if displayName == "" {
+		fields["display_name"] = "请填写显示名称。"
+	} else if utf8.RuneCountInString(displayName) > 80 {
+		fields["display_name"] = "显示名称最多 80 个字符。"
+	}
+	if len(fields) > 0 {
+		return AuthResult{}, apperr.Validation(fields)
+	}
+
+	passwordHash, err := auth.HashPassword(input.Password)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	rawToken, tokenHash, err := auth.NewSessionToken()
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	csrfToken, err := auth.NewCSRFToken(a.Secret)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+
+	tx, err := a.Store.Pool.Begin(ctx)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	user, err := a.Store.CreateUser(ctx, tx, email, passwordHash, displayName)
+	if err != nil {
+		if store.IsUniqueViolation(err) {
+			return AuthResult{}, apperr.Conflict("email_taken", "这个邮箱已经注册过了。")
+		}
+		return AuthResult{}, apperr.Internal()
+	}
+	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+
+	return AuthResult{
+		User:         user,
+		Memberships:  []domain.MeMembership{},
+		SessionToken: rawToken,
+		CSRFToken:    csrfToken,
+	}, nil
+}
+
+func (a *Auth) Login(ctx context.Context, input LoginInput) (AuthResult, error) {
+	email := auth.NormalizeEmail(input.Email)
+
+	fields := map[string]string{}
+	if !auth.ValidEmail(email) {
+		fields["email"] = "请输入有效的邮箱地址。"
+	}
+	if input.Password == "" {
+		fields["password"] = "请输入密码。"
+	}
+	if len(fields) > 0 {
+		return AuthResult{}, apperr.Validation(fields)
+	}
+
+	user, err := a.Store.UserByEmail(ctx, a.Store.Pool, email)
+	if err != nil {
+		if store.IsNotFound(err) {
+			auth.BurnPasswordCheck(input.Password)
+			return AuthResult{}, invalidCredentials()
+		}
+		return AuthResult{}, apperr.Internal()
+	}
+	if !auth.VerifyPassword(user.PasswordHash, input.Password) {
+		return AuthResult{}, invalidCredentials()
+	}
+
+	rawToken, tokenHash, err := auth.NewSessionToken()
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	csrfToken, err := auth.NewCSRFToken(a.Secret)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+
+	tx, err := a.Store.Pool.Begin(ctx)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	if input.PreviousToken != "" && input.PreviousToken != rawToken {
+		if err := a.Store.DeleteSessionByHash(ctx, tx, auth.HashToken(input.PreviousToken)); err != nil {
+			return AuthResult{}, apperr.Internal()
+		}
+	}
+	memberships, err := a.Store.MembershipsForUser(ctx, tx, user.ID)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+
+	return AuthResult{
+		User:         user,
+		Memberships:  memberships,
+		SessionToken: rawToken,
+		CSRFToken:    csrfToken,
+	}, nil
+}
+
+func (a *Auth) Logout(ctx context.Context, rawToken string) error {
+	if rawToken == "" {
+		return nil
+	}
+	if err := a.Store.DeleteSessionByHash(ctx, a.Store.Pool, auth.HashToken(rawToken)); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (a *Auth) Authenticate(ctx context.Context, rawToken string) (domain.User, error) {
+	if rawToken == "" {
+		return domain.User{}, apperr.Unauthorized()
+	}
+	session, user, err := a.Store.SessionWithUser(ctx, a.Store.Pool, auth.HashToken(rawToken))
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.User{}, apperr.Unauthorized()
+		}
+		return domain.User{}, apperr.Internal()
+	}
+	_ = a.Store.TouchSession(ctx, a.Store.Pool, session.ID, time.Now().Add(a.SessionTTL))
+	return user, nil
+}
+
+func (a *Auth) MembershipsForUser(ctx context.Context, userID string) ([]domain.MeMembership, error) {
+	memberships, err := a.Store.MembershipsForUser(ctx, a.Store.Pool, userID)
+	if err != nil {
+		return nil, apperr.Internal()
+	}
+	return memberships, nil
+}
+
+func invalidCredentials() *apperr.Error {
+	return apperr.New(401, "invalid_credentials", "邮箱或密码不正确。")
+}
