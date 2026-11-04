@@ -115,6 +115,13 @@ func (w *Worker) execute(ctx context.Context, runCtx *store.RunContext) error {
 		})
 	}
 
+	if w.store.RunCancelRequested(ctx, runCtx.RunID) {
+		return w.handleFailure(ctx, runCtx, &Failure{
+			Code:    "cancelled",
+			Message: "用户取消了这次运行。",
+		})
+	}
+
 	return w.handleSuccess(ctx, runCtx, result)
 }
 
@@ -218,7 +225,28 @@ func (w *Worker) handleFailure(ctx context.Context, runCtx *store.RunContext, fa
 		return err
 	}
 	if turn.State == "running" {
-		if runCtx.Attempt < runCtx.MaxAttempts {
+		if failure.Code == "cancelled" {
+			if err := w.store.SetTurnWaiting(ctx, tx, runCtx.TurnID, string(relay.ReasonAgentFailed)); err != nil {
+				return err
+			}
+			payload := map[string]any{
+				"turn_id":     runCtx.TurnID,
+				"run_id":      runCtx.RunID,
+				"reason":      string(relay.ReasonAgentFailed),
+				"error_code":  failure.Code,
+				"actor_label": runCtx.AgentName,
+			}
+			if err := w.store.InsertActivity(
+				ctx, tx, runCtx.WorkspaceID, runCtx.IssueID, "system", nil, "turn.waiting", payload,
+			); err != nil {
+				return err
+			}
+			if err := w.store.InsertOutboxEvent(
+				ctx, tx, runCtx.WorkspaceID, runCtx.IssueID, "turn.waiting", payload,
+			); err != nil {
+				return err
+			}
+		} else if runCtx.Attempt < runCtx.MaxAttempts {
 			if err := w.store.CreateRetryRun(ctx, tx, runCtx, time.Now().Add(w.cfg.RetryDelay)); err != nil {
 				return err
 			}

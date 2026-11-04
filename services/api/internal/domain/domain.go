@@ -55,18 +55,81 @@ type MemberView struct {
 }
 
 type Agent struct {
-	ID           string
-	WorkspaceID  string
-	Name         string
-	Color        string
-	Initials     string
-	Instructions string
-	Enabled      bool
-	CreatedBy    string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	DeletedAt    *time.Time
-	UsageCount   int
+	ID            string
+	WorkspaceID   string
+	Name          string
+	Color         string
+	Initials      string
+	Instructions  string
+	Enabled       bool
+	RuntimeID     *string
+	RuntimeName   string
+	RuntimeOnline bool
+	ExecutionMode string
+	CreatedBy     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     *time.Time
+	UsageCount    int
+}
+
+type Runtime struct {
+	ID          string
+	WorkspaceID string
+	Name        string
+	TokenHash   string
+	Status      string
+	Version     string
+	LastSeenAt  *time.Time
+	CreatedBy   string
+	RevokedAt   *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	AgentCount  int
+}
+
+const RuntimeOfflineAfter = 30 * time.Second
+
+func (r Runtime) IsOnline(now time.Time) bool {
+	return r.Status == "online" &&
+		r.RevokedAt == nil &&
+		r.LastSeenAt != nil &&
+		now.Sub(*r.LastSeenAt) <= RuntimeOfflineAfter
+}
+
+type Run struct {
+	ID                string
+	WorkspaceID       string
+	IssueID           string
+	TurnID            string
+	AgentID           string
+	RuntimeID         *string
+	RuntimeName       string
+	Status            string
+	Attempt           int
+	MaxAttempts       int
+	Output            map[string]any
+	ErrorCode         *string
+	ErrorMessage      *string
+	AvailableAt       *time.Time
+	ClaimedAt         *time.Time
+	HeartbeatAt       *time.Time
+	StartedAt         *time.Time
+	FinishedAt        *time.Time
+	CancelRequestedAt *time.Time
+	LeaseID           *string
+	LeaseExpiresAt    *time.Time
+	CreatedAt         time.Time
+}
+
+type RunEvent struct {
+	ID        int64
+	RunID     string
+	Seq       int
+	Kind      string
+	Content   string
+	Payload   map[string]any
+	CreatedAt time.Time
 }
 
 type Issue struct {

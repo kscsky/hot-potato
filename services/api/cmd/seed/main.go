@@ -81,7 +81,7 @@ func run(reset bool) error {
 		return err
 	}
 
-	issues := service.NewIssues(db)
+	issues := service.NewIssues(db, true)
 	actor := service.Actor{
 		UserID: user.ID, DisplayName: user.DisplayName, CanManage: true,
 	}
@@ -263,7 +263,7 @@ func ensureAgent(ctx context.Context, db *store.Store, workspaceID, userID, name
 			return agent.ID, nil
 		}
 	}
-	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", userID)
+	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", nil, userID)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
 			return "", nil

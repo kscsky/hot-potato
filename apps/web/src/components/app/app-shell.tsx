@@ -14,6 +14,7 @@ function navItems(slug: string): NavItem[] {
     { href: `/w/${slug}`, label: "总览", exact: true },
     { href: `/w/${slug}/issues`, label: "任务" },
     { href: `/w/${slug}/agents`, label: "智能体" },
+    { href: `/w/${slug}/runtimes`, label: "运行时" },
     { href: `/w/${slug}/members`, label: "成员" },
     { href: `/w/${slug}/settings`, label: "设置" },
   ];

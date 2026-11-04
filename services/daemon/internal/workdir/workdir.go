@@ -1,0 +1,58 @@
+package workdir
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"hotpotato/daemon/internal/adapter"
+)
+
+func Prepare(root string, inv adapter.Invocation) (string, error) {
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return "", err
+	}
+	dir := filepath.Join(root, inv.RunID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+
+	var issue strings.Builder
+	issue.WriteString("# ")
+	issue.WriteString(inv.IssueTitle)
+	issue.WriteString("\n\n")
+	if strings.TrimSpace(inv.IssueDescription) != "" {
+		issue.WriteString(inv.IssueDescription)
+		issue.WriteString("\n\n")
+	}
+	issue.WriteString("## 当前回合\n\n")
+	issue.WriteString(fmt.Sprintf("第 %d 棒：%s\n\n", inv.TurnPosition, inv.TurnTitle))
+	if strings.TrimSpace(inv.TurnBrief) != "" {
+		issue.WriteString(inv.TurnBrief)
+		issue.WriteString("\n\n")
+	}
+	if strings.TrimSpace(inv.AgentInstructions) != "" {
+		issue.WriteString("## 智能体职责\n\n")
+		issue.WriteString(inv.AgentInstructions)
+		issue.WriteString("\n")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ISSUE.md"), []byte(issue.String()), 0o600); err != nil {
+		return "", err
+	}
+
+	handoff := map[string]any{
+		"previous_summary":    inv.PreviousSummary,
+		"previous_next_brief": inv.PreviousNextBrief,
+		"open_questions":      inv.PreviousQuestions,
+	}
+	body, err := json.MarshalIndent(handoff, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "HANDOFF.json"), body, 0o600); err != nil {
+		return "", err
+	}
+	return dir, nil
+}

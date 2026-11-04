@@ -284,6 +284,194 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/runtimes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 运行时列表与在线状态 */
+    get: operations["listRuntimes"];
+    put?: never;
+    /** 创建运行时并返回一次性 token */
+    post: operations["createRuntime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runtimes/{runtimeID}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** 撤销运行时并下线 */
+    delete: operations["revokeRuntime"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 任务最近运行记录 */
+    get: operations["listIssueRuns"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runs/{runID}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 按序号分页读取运行日志 */
+    get: operations["listRunEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runs/{runID}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 请求取消一次运行 */
+    post: operations["cancelRun"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/heartbeat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** daemon 上线心跳（Bearer runtime token） */
+    post: operations["daemonHeartbeat"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 长轮询领取属于本运行时的一次运行 */
+    get: operations["daemonClaim"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/{runID}/heartbeat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 续租并查询取消请求 */
+    post: operations["daemonRunHeartbeat"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/{runID}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 批量上传运行日志（按 seq 幂等） */
+    post: operations["daemonEvents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/{runID}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 提交运行结果（幂等） */
+    post: operations["daemonComplete"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/{runID}/fail": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 上报运行失败（幂等） */
+    post: operations["daemonFail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -338,6 +526,8 @@ export interface components {
       | "agent_deleted"
       | "agent_failed"
       | "no_holder"
+      | "runtime_offline"
+      | "no_runtime"
       | null;
     /** @enum {string} */
     IssueStatus: "draft" | "active" | "done" | "cancelled";
@@ -407,6 +597,7 @@ export interface components {
       color?: components["schemas"]["AgentColor"];
       initials?: string;
       instructions?: string;
+      runtime_id?: string;
     };
     UpdateAgentRequest: {
       name?: string;
@@ -414,6 +605,7 @@ export interface components {
       initials?: string;
       instructions?: string;
       enabled?: boolean;
+      runtime_id?: string;
     };
     Agent: {
       id: string;
@@ -422,6 +614,11 @@ export interface components {
       initials: string;
       instructions: string;
       enabled: boolean;
+      runtime_id: components["schemas"]["NullableString"];
+      runtime_name: string;
+      runtime_online: boolean;
+      /** @enum {string} */
+      execution_mode: "mock" | "runtime";
       usage_count: number;
       /** Format: date-time */
       created_at: string;
@@ -512,6 +709,7 @@ export interface components {
       turns: components["schemas"]["Turn"][];
       current_turn_id?: components["schemas"]["NullableString"];
       latest_handoff: components["schemas"]["Handoff"] | null;
+      latest_run?: components["schemas"]["Run"] | null;
       activities: components["schemas"]["Activity"][];
     };
     TurnSummary: {
@@ -540,6 +738,144 @@ export interface components {
     IssueListResponse: {
       issues: components["schemas"]["IssueSummary"][];
       next_cursor: components["schemas"]["NullableString"];
+    };
+    Runtime: {
+      id: string;
+      name: string;
+      /** @enum {string} */
+      status: "online" | "offline";
+      online: boolean;
+      version: string;
+      last_seen_at?: components["schemas"]["NullableTime"];
+      /** Format: date-time */
+      created_at: string;
+      agent_count: number;
+    };
+    RuntimesResponse: {
+      runtimes: components["schemas"]["Runtime"][];
+    };
+    CreateRuntimeRequest: {
+      name: string;
+    };
+    CreateRuntimeResponse: {
+      runtime: components["schemas"]["Runtime"];
+      token: string;
+    };
+    Run: {
+      id: string;
+      issue_id: string;
+      turn_id: string;
+      agent_id: string;
+      runtime_id: components["schemas"]["NullableString"];
+      runtime_name: string;
+      /** @enum {string} */
+      status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+      attempt: number;
+      max_attempts: number;
+      error_code?: components["schemas"]["NullableString"];
+      error_message?: components["schemas"]["NullableString"];
+      started_at?: components["schemas"]["NullableTime"];
+      finished_at?: components["schemas"]["NullableTime"];
+      cancel_requested_at?: components["schemas"]["NullableTime"];
+      /** Format: date-time */
+      created_at: string;
+    };
+    RunsResponse: {
+      runs: components["schemas"]["Run"][];
+    };
+    RunEvent: {
+      id: number;
+      seq: number;
+      /** @enum {string} */
+      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      content: string;
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      created_at: string;
+    };
+    RunEventsResponse: {
+      events: components["schemas"]["RunEvent"][];
+      next_after: number;
+    };
+    DaemonHeartbeatRequest: {
+      version?: string;
+    };
+    DaemonHeartbeatResponse: {
+      runtime_id: string;
+      name: string;
+      reactivated: number;
+      /** Format: date-time */
+      server_time: string;
+    };
+    DaemonPreviousHandoff: {
+      summary: string;
+      next_brief: string;
+      open_questions: string[];
+    };
+    DaemonClaim: {
+      run_id: string;
+      lease_id: string;
+      /** Format: date-time */
+      lease_expires_at: string;
+      attempt: number;
+      max_attempts: number;
+      has_next: boolean;
+      issue: {
+        [key: string]: unknown;
+      };
+      turn: {
+        [key: string]: unknown;
+      };
+      agent: {
+        [key: string]: unknown;
+      };
+      runtime: {
+        [key: string]: unknown;
+      };
+      previous_handoff?: components["schemas"]["DaemonPreviousHandoff"] | null;
+    };
+    DaemonLeaseRequest: {
+      lease_id: string;
+    };
+    DaemonRunHeartbeatResponse: {
+      cancel_requested: boolean;
+      /** Format: date-time */
+      lease_expires_at: string;
+    };
+    DaemonEvent: {
+      seq: number;
+      /** @enum {string} */
+      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      content?: string;
+      payload?: {
+        [key: string]: unknown;
+      };
+    };
+    DaemonEventsRequest: {
+      lease_id: string;
+      events: components["schemas"]["DaemonEvent"][];
+    };
+    DaemonEventsResponse: {
+      accepted: number;
+    };
+    DaemonCompleteRequest: {
+      lease_id: string;
+      result: {
+        delivered?: string;
+        summary: string;
+        next_brief?: string;
+        open_questions?: string[];
+      };
+    };
+    DaemonFailRequest: {
+      lease_id: string;
+      error_code: string;
+      error_message: string;
+    };
+    DaemonStatusResponse: {
+      status: string;
     };
   };
   responses: {
@@ -605,6 +941,8 @@ export interface components {
     Turn: string;
     /** @description Must match the hp_csrf cookie (double submit) */
     CSRFToken: string;
+    /** @description Runtime token (Bearer) */
+    RuntimeBearer: string;
     /** @description Replaying the same key and body within 24 hours returns the original response */
     IdempotencyKey: string;
   };
@@ -1263,6 +1601,405 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listRuntimes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 运行时列表 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RuntimesResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRuntimeRequest"];
+      };
+    };
+    responses: {
+      /** @description 运行时已创建 */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CreateRuntimeResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  revokeRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runtimeID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 已撤销 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OkResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listIssueRuns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 运行列表 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RunsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listRunEvents: {
+    parameters: {
+      query?: {
+        after?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 运行日志 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RunEventsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  cancelRun: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 取消请求已记录 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Run"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonHeartbeat: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DaemonHeartbeatRequest"];
+      };
+    };
+    responses: {
+      /** @description 在线状态 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonHeartbeatResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  daemonClaim: {
+    parameters: {
+      query?: {
+        wait?: string;
+      };
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 领取到运行 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonClaim"];
+            error: null;
+          };
+        };
+      };
+      /** @description 等待窗口内没有可领取的运行 */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  daemonRunHeartbeat: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonLeaseRequest"];
+      };
+    };
+    responses: {
+      /** @description 租约已续期 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonRunHeartbeatResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonEvents: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonEventsRequest"];
+      };
+    };
+    responses: {
+      /** @description 已接收 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonEventsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonComplete: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonCompleteRequest"];
+      };
+    };
+    responses: {
+      /** @description 已提交 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonStatusResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonFail: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonFailRequest"];
+      };
+    };
+    responses: {
+      /** @description 已上报 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonStatusResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
     };
   };
 }

@@ -47,6 +47,23 @@ jobs:
         working-directory: services/api
         run: go build ./...
 
+  daemon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/daemon/go.mod
+      - name: Format check
+        working-directory: services/daemon
+        run: test -z "$(gofmt -l .)"
+      - name: Vet and test
+        working-directory: services/daemon
+        run: |
+          go vet ./...
+          go test ./...
+          go build ./...
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -76,7 +93,7 @@ jobs:
         run: pnpm --filter web build
 
   e2e:
-    needs: [api, web]
+    needs: [api, daemon, web]
     runs-on: ubuntu-latest
     services:
       db:
@@ -104,6 +121,7 @@ jobs:
       HP_AUTO_MIGRATE: "1"
       HP_DEMO_PASSWORD: hot-potato-demo
       PW_DEMO_PASSWORD: hot-potato-demo
+      PW_API_URL: http://localhost:8080
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

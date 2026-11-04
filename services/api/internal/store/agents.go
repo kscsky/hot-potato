@@ -11,12 +11,12 @@ import (
 
 const agentSelectColumns = `
 	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
-	a.enabled, a.created_by::text, a.created_at, a.updated_at, a.deleted_at
+	a.enabled, a.runtime_id::text, a.created_by::text, a.created_at, a.updated_at, a.deleted_at
 `
 
 const agentReturningColumns = `
 	id::text, workspace_id::text, name, color, initials, instructions,
-	enabled, created_by::text, created_at, updated_at, deleted_at
+	enabled, runtime_id::text, created_by::text, created_at, updated_at, deleted_at
 `
 
 func scanAgent(row interface {
@@ -24,22 +24,24 @@ func scanAgent(row interface {
 }, agent *domain.Agent) error {
 	return row.Scan(
 		&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
-		&agent.Instructions, &agent.Enabled, &agent.CreatedBy, &agent.CreatedAt,
-		&agent.UpdatedAt, &agent.DeletedAt,
+		&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
+		&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
 	)
 }
 
 func (s *Store) CreateAgent(
 	ctx context.Context,
 	db DB,
-	workspaceID, name, color, initials, instructions, createdBy string,
+	workspaceID, name, color, initials, instructions string,
+	runtimeID *string,
+	createdBy string,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
-		INSERT INTO agents (workspace_id, name, color, initials, instructions, created_by)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid)
+		INSERT INTO agents (workspace_id, name, color, initials, instructions, runtime_id, created_by)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7::uuid)
 		RETURNING `+agentReturningColumns,
-		workspaceID, name, color, initials, instructions, createdBy,
+		workspaceID, name, color, initials, instructions, runtimeID, createdBy,
 	), &agent)
 	return agent, err
 }
@@ -64,8 +66,8 @@ func (s *Store) ListAgents(ctx context.Context, db DB, workspaceID string) ([]do
 		var agent domain.Agent
 		if err := rows.Scan(
 			&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
-			&agent.Instructions, &agent.Enabled, &agent.CreatedBy, &agent.CreatedAt,
-			&agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
+			&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
+			&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
 		); err != nil {
 			return nil, err
 		}
@@ -118,15 +120,16 @@ func (s *Store) UpdateAgent(
 	db DB,
 	agentID, name, color, initials, instructions string,
 	enabled bool,
+	runtimeID *string,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
 		UPDATE agents
 		SET name = $2, color = $3, initials = $4, instructions = $5,
-		    enabled = $6, updated_at = now()
+		    enabled = $6, runtime_id = $7::uuid, updated_at = now()
 		WHERE id = $1::uuid AND deleted_at IS NULL
 		RETURNING `+agentReturningColumns,
-		agentID, name, color, initials, instructions, enabled,
+		agentID, name, color, initials, instructions, enabled, runtimeID,
 	), &agent)
 	return agent, err
 }
@@ -184,11 +187,48 @@ func (s *Store) CreateQueuedRun(
 	ctx context.Context,
 	db DB,
 	workspaceID, issueID, turnID, agentID string,
+	runtimeID *string,
 	attempt, maxAttempts int,
 ) error {
 	_, err := db.Exec(ctx, `
-		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, status, attempt, max_attempts)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'queued', $5, $6)
-	`, workspaceID, issueID, turnID, agentID, attempt, maxAttempts)
+		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, runtime_id, status, attempt, max_attempts)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7)
+	`, workspaceID, issueID, turnID, agentID, runtimeID, attempt, maxAttempts)
 	return err
+}
+
+type AgentExecution struct {
+	ID             string
+	WorkspaceID    string
+	RuntimeID      *string
+	RuntimeName    string
+	Enabled        bool
+	Deleted        bool
+	RuntimeExists  bool
+	RuntimeRevoked bool
+	RuntimeOnline  bool
+}
+
+// AgentExecution resolves everything the state machine needs to decide whether
+// an agent can start or must wait for a runtime.
+func (s *Store) AgentExecution(ctx context.Context, db DB, workspaceID, agentID string) (AgentExecution, error) {
+	var info AgentExecution
+	err := db.QueryRow(ctx, `
+		SELECT a.id::text, a.workspace_id::text, a.runtime_id::text,
+		       COALESCE(r.name, ''), a.enabled, a.deleted_at IS NOT NULL,
+		       (r.id IS NOT NULL),
+		       COALESCE(r.revoked_at IS NOT NULL, false),
+		       COALESCE(
+		           r.status = 'online' AND r.revoked_at IS NULL AND r.last_seen_at > now() - interval '30 seconds',
+		           false
+		       )
+		FROM agents a
+		LEFT JOIN runtimes r ON r.id = a.runtime_id
+		WHERE a.id = $1::uuid AND a.workspace_id = $2::uuid
+	`, agentID, workspaceID).Scan(
+		&info.ID, &info.WorkspaceID, &info.RuntimeID, &info.RuntimeName,
+		&info.Enabled, &info.Deleted, &info.RuntimeExists,
+		&info.RuntimeRevoked, &info.RuntimeOnline,
+	)
+	return info, err
 }

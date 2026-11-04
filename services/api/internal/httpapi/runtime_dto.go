@@ -1,0 +1,102 @@
+package httpapi
+
+import (
+	"time"
+
+	"hotpotato/api/internal/domain"
+)
+
+type runtimeDTO struct {
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Status     string     `json:"status"`
+	Online     bool       `json:"online"`
+	Version    string     `json:"version"`
+	LastSeenAt *time.Time `json:"last_seen_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	AgentCount int        `json:"agent_count"`
+}
+
+type runtimesResponse struct {
+	Runtimes []runtimeDTO `json:"runtimes"`
+}
+
+type createRuntimeRequest struct {
+	Name string `json:"name"`
+}
+
+type createRuntimeResponse struct {
+	Runtime runtimeDTO `json:"runtime"`
+	Token   string     `json:"token"`
+}
+
+type runDTO struct {
+	ID                string     `json:"id"`
+	IssueID           string     `json:"issue_id"`
+	TurnID            string     `json:"turn_id"`
+	AgentID           string     `json:"agent_id"`
+	RuntimeID         *string    `json:"runtime_id"`
+	RuntimeName       string     `json:"runtime_name"`
+	Status            string     `json:"status"`
+	Attempt           int        `json:"attempt"`
+	MaxAttempts       int        `json:"max_attempts"`
+	ErrorCode         *string    `json:"error_code"`
+	ErrorMessage      *string    `json:"error_message"`
+	StartedAt         *time.Time `json:"started_at"`
+	FinishedAt        *time.Time `json:"finished_at"`
+	CancelRequestedAt *time.Time `json:"cancel_requested_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+}
+
+type runsResponse struct {
+	Runs []runDTO `json:"runs"`
+}
+
+type runEventDTO struct {
+	ID        int64          `json:"id"`
+	Seq       int            `json:"seq"`
+	Kind      string         `json:"kind"`
+	Content   string         `json:"content"`
+	Payload   map[string]any `json:"payload"`
+	CreatedAt time.Time      `json:"created_at"`
+}
+
+type runEventsResponse struct {
+	Events    []runEventDTO `json:"events"`
+	NextAfter int64         `json:"next_after"`
+}
+
+func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
+	online := runtime.IsOnline(time.Now())
+	status := runtime.Status
+	if runtime.RevokedAt != nil {
+		status = "offline"
+	}
+	return runtimeDTO{
+		ID: runtime.ID, Name: runtime.Name, Status: status, Online: online,
+		Version: runtime.Version, LastSeenAt: runtime.LastSeenAt,
+		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
+	}
+}
+
+func toRunDTO(run domain.Run) runDTO {
+	return runDTO{
+		ID: run.ID, IssueID: run.IssueID, TurnID: run.TurnID, AgentID: run.AgentID,
+		RuntimeID: run.RuntimeID, RuntimeName: run.RuntimeName,
+		Status: run.Status, Attempt: run.Attempt, MaxAttempts: run.MaxAttempts,
+		ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
+		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
+		CancelRequestedAt: run.CancelRequestedAt, CreatedAt: run.CreatedAt,
+	}
+}
+
+func toRunEventDTO(event domain.RunEvent) runEventDTO {
+	payload := event.Payload
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	return runEventDTO{
+		ID: event.ID, Seq: event.Seq, Kind: event.Kind,
+		Content: event.Content, Payload: payload, CreatedAt: event.CreatedAt,
+	}
+}

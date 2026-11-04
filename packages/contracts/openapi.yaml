@@ -560,6 +560,402 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/runtimes:
+    get:
+      operationId: listRuntimes
+      summary: 运行时列表与在线状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 运行时列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuntimesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRuntime
+      summary: 创建运行时并返回一次性 token
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRuntimeRequest'
+      responses:
+        '201':
+          description: 运行时已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateRuntimeResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runtimes/{runtimeID}:
+    delete:
+      operationId: revokeRuntime
+      summary: 撤销运行时并下线
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/runs:
+    get:
+      operationId: listIssueRuns
+      summary: 任务最近运行记录
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 运行列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RunsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runs/{runID}/events:
+    get:
+      operationId: listRunEvents
+      summary: 按序号分页读取运行日志
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: after
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: 运行日志
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RunEventsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runs/{runID}/cancel:
+    post:
+      operationId: cancelRun
+      summary: 请求取消一次运行
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 取消请求已记录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Run'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/heartbeat:
+    post:
+      operationId: daemonHeartbeat
+      summary: daemon 上线心跳（Bearer runtime token）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonHeartbeatRequest'
+      responses:
+        '200':
+          description: 在线状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonHeartbeatResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/daemon/runs/claim:
+    get:
+      operationId: daemonClaim
+      summary: 长轮询领取属于本运行时的一次运行
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: wait
+          in: query
+          schema:
+            type: string
+            default: 25s
+      responses:
+        '200':
+          description: 领取到运行
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonClaim'
+                  error:
+                    type: 'null'
+        '204':
+          description: 等待窗口内没有可领取的运行
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/daemon/runs/{runID}/heartbeat:
+    post:
+      operationId: daemonRunHeartbeat
+      summary: 续租并查询取消请求
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonLeaseRequest'
+      responses:
+        '200':
+          description: 租约已续期
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonRunHeartbeatResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/runs/{runID}/events:
+    post:
+      operationId: daemonEvents
+      summary: 批量上传运行日志（按 seq 幂等）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonEventsRequest'
+      responses:
+        '200':
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonEventsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/runs/{runID}/complete:
+    post:
+      operationId: daemonComplete
+      summary: 提交运行结果（幂等）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonCompleteRequest'
+      responses:
+        '200':
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonStatusResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/runs/{runID}/fail:
+    post:
+      operationId: daemonFail
+      summary: 上报运行失败（幂等）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonFailRequest'
+      responses:
+        '200':
+          description: 已上报
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonStatusResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -592,6 +988,13 @@ components:
       in: header
       required: true
       description: Must match the hp_csrf cookie (double submit)
+      schema:
+        type: string
+    RuntimeBearer:
+      name: Authorization
+      in: header
+      required: true
+      description: Runtime token (Bearer)
       schema:
         type: string
     IdempotencyKey:
@@ -711,7 +1114,7 @@ components:
       enum: [pending, ready, running, review, waiting, done, skipped]
     WaitingReason:
       type: [string, 'null']
-      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, null]
+      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, null]
     IssueStatus:
       type: string
       enum: [draft, active, done, cancelled]
@@ -856,6 +1259,8 @@ components:
           type: string
         instructions:
           type: string
+        runtime_id:
+          type: string
     UpdateAgentRequest:
       type: object
       properties:
@@ -869,9 +1274,11 @@ components:
           type: string
         enabled:
           type: boolean
+        runtime_id:
+          type: string
     Agent:
       type: object
-      required: [id, name, color, initials, instructions, enabled, usage_count, created_at, updated_at]
+      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, usage_count, created_at, updated_at]
       properties:
         id:
           type: string
@@ -885,6 +1292,15 @@ components:
           type: string
         enabled:
           type: boolean
+        runtime_id:
+          $ref: '#/components/schemas/NullableString'
+        runtime_name:
+          type: string
+        runtime_online:
+          type: boolean
+        execution_mode:
+          type: string
+          enum: [mock, runtime]
         usage_count:
           type: integer
         created_at:
@@ -1076,6 +1492,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Handoff'
             - type: 'null'
+        latest_run:
+          oneOf:
+            - $ref: '#/components/schemas/Run'
+            - type: 'null'
         activities:
           type: array
           items:
@@ -1136,3 +1556,266 @@ components:
             $ref: '#/components/schemas/IssueSummary'
         next_cursor:
           $ref: '#/components/schemas/NullableString'
+
+    Runtime:
+      type: object
+      required: [id, name, status, online, version, created_at, agent_count]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [online, offline]
+        online:
+          type: boolean
+        version:
+          type: string
+        last_seen_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+        agent_count:
+          type: integer
+    RuntimesResponse:
+      type: object
+      required: [runtimes]
+      properties:
+        runtimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Runtime'
+    CreateRuntimeRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+    CreateRuntimeResponse:
+      type: object
+      required: [runtime, token]
+      properties:
+        runtime:
+          $ref: '#/components/schemas/Runtime'
+        token:
+          type: string
+    Run:
+      type: object
+      required: [id, issue_id, turn_id, agent_id, runtime_id, runtime_name, status, attempt, max_attempts, created_at]
+      properties:
+        id:
+          type: string
+        issue_id:
+          type: string
+        turn_id:
+          type: string
+        agent_id:
+          type: string
+        runtime_id:
+          $ref: '#/components/schemas/NullableString'
+        runtime_name:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, succeeded, failed, cancelled]
+        attempt:
+          type: integer
+        max_attempts:
+          type: integer
+        error_code:
+          $ref: '#/components/schemas/NullableString'
+        error_message:
+          $ref: '#/components/schemas/NullableString'
+        started_at:
+          $ref: '#/components/schemas/NullableTime'
+        finished_at:
+          $ref: '#/components/schemas/NullableTime'
+        cancel_requested_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+    RunsResponse:
+      type: object
+      required: [runs]
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+    RunEvent:
+      type: object
+      required: [id, seq, kind, content, payload, created_at]
+      properties:
+        id:
+          type: integer
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [status, stdout, stderr, heartbeat]
+        content:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    RunEventsResponse:
+      type: object
+      required: [events, next_after]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunEvent'
+        next_after:
+          type: integer
+    DaemonHeartbeatRequest:
+      type: object
+      properties:
+        version:
+          type: string
+    DaemonHeartbeatResponse:
+      type: object
+      required: [runtime_id, name, reactivated, server_time]
+      properties:
+        runtime_id:
+          type: string
+        name:
+          type: string
+        reactivated:
+          type: integer
+        server_time:
+          type: string
+          format: date-time
+    DaemonPreviousHandoff:
+      type: object
+      required: [summary, next_brief, open_questions]
+      properties:
+        summary:
+          type: string
+        next_brief:
+          type: string
+        open_questions:
+          type: array
+          items:
+            type: string
+    DaemonClaim:
+      type: object
+      required: [run_id, lease_id, lease_expires_at, attempt, max_attempts, has_next, issue, turn, agent, runtime]
+      properties:
+        run_id:
+          type: string
+        lease_id:
+          type: string
+        lease_expires_at:
+          type: string
+          format: date-time
+        attempt:
+          type: integer
+        max_attempts:
+          type: integer
+        has_next:
+          type: boolean
+        issue:
+          type: object
+          additionalProperties: true
+        turn:
+          type: object
+          additionalProperties: true
+        agent:
+          type: object
+          additionalProperties: true
+        runtime:
+          type: object
+          additionalProperties: true
+        previous_handoff:
+          oneOf:
+            - $ref: '#/components/schemas/DaemonPreviousHandoff'
+            - type: 'null'
+    DaemonLeaseRequest:
+      type: object
+      required: [lease_id]
+      properties:
+        lease_id:
+          type: string
+    DaemonRunHeartbeatResponse:
+      type: object
+      required: [cancel_requested, lease_expires_at]
+      properties:
+        cancel_requested:
+          type: boolean
+        lease_expires_at:
+          type: string
+          format: date-time
+    DaemonEvent:
+      type: object
+      required: [seq, kind]
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [status, stdout, stderr, heartbeat]
+        content:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+    DaemonEventsRequest:
+      type: object
+      required: [lease_id, events]
+      properties:
+        lease_id:
+          type: string
+        events:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/DaemonEvent'
+    DaemonEventsResponse:
+      type: object
+      required: [accepted]
+      properties:
+        accepted:
+          type: integer
+    DaemonCompleteRequest:
+      type: object
+      required: [lease_id, result]
+      properties:
+        lease_id:
+          type: string
+        result:
+          type: object
+          required: [summary]
+          properties:
+            delivered:
+              type: string
+            summary:
+              type: string
+            next_brief:
+              type: string
+            open_questions:
+              type: array
+              items:
+                type: string
+    DaemonFailRequest:
+      type: object
+      required: [lease_id, error_code, error_message]
+      properties:
+        lease_id:
+          type: string
+        error_code:
+          type: string
+        error_message:
+          type: string
+    DaemonStatusResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string

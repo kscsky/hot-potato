@@ -12,6 +12,7 @@ const (
 	userKey       ctxKey = "user"
 	workspaceKey  ctxKey = "workspace"
 	membershipKey ctxKey = "membership"
+	runtimeKey    ctxKey = "runtime"
 )
 
 func userFrom(ctx context.Context) (domain.User, bool) {
@@ -39,4 +40,13 @@ func withWorkspace(ctx context.Context, workspace domain.Workspace) context.Cont
 
 func withMembership(ctx context.Context, membership domain.Membership) context.Context {
 	return context.WithValue(ctx, membershipKey, membership)
+}
+
+func runtimeFrom(ctx context.Context) (domain.Runtime, bool) {
+	runtime, ok := ctx.Value(runtimeKey).(domain.Runtime)
+	return runtime, ok
+}
+
+func withRuntime(ctx context.Context, runtime domain.Runtime) context.Context {
+	return context.WithValue(ctx, runtimeKey, runtime)
 }

@@ -16,6 +16,8 @@ type RunContext struct {
 	IssueID     string
 	TurnID      string
 	AgentID     string
+	RuntimeID   *string
+	RuntimeName string
 	AgentName   string
 	TurnTitle   string
 	TurnBrief   string
@@ -44,9 +46,13 @@ func (s *Store) ClaimRun(ctx context.Context) (*RunContext, error) {
 		JOIN turns t ON t.id = r.turn_id
 		WHERE r.status = 'queued'
 		  AND r.available_at <= now()
+		  AND r.runtime_id IS NULL
 		  AND t.state IN ('ready', 'running', 'waiting')
 		  AND t.holder_kind = 'agent'
 		  AND t.holder_id = r.agent_id
+		  AND a.enabled
+		  AND a.deleted_at IS NULL
+		  AND r.runtime_id IS NULL
 		ORDER BY r.created_at ASC, r.id ASC
 		FOR UPDATE OF r SKIP LOCKED
 		LIMIT 1
@@ -129,9 +135,9 @@ func (s *Store) RequeueRun(ctx context.Context, runID string) error {
 
 func (s *Store) CreateRetryRun(ctx context.Context, db DB, rc *RunContext, availableAt time.Time) error {
 	_, err := db.Exec(ctx, `
-		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, status, attempt, max_attempts, available_at)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'queued', $5, $6, $7)
-	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.Attempt+1, rc.MaxAttempts, availableAt)
+		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, runtime_id, status, attempt, max_attempts, available_at)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8)
+	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.RuntimeID, rc.Attempt+1, rc.MaxAttempts, availableAt)
 	return err
 }
 
@@ -182,6 +188,7 @@ func (s *Store) StaleRuns(ctx context.Context, lease time.Duration) ([]StaleRun,
 		LEFT JOIN agents a ON a.id = r.agent_id
 		LEFT JOIN turns t ON t.id = r.turn_id
 		WHERE r.status = 'running'
+		  AND r.runtime_id IS NULL
 		  AND COALESCE(r.heartbeat_at, r.claimed_at, r.created_at) < now() - $1::interval
 		ORDER BY r.created_at ASC
 		LIMIT 50
@@ -204,4 +211,12 @@ func (s *Store) StaleRuns(ctx context.Context, lease time.Duration) ([]StaleRun,
 		stale = append(stale, run)
 	}
 	return stale, rows.Err()
+}
+
+func (s *Store) RunCancelRequested(ctx context.Context, runID string) bool {
+	var requested bool
+	err := s.Pool.QueryRow(ctx, `
+		SELECT cancel_requested_at IS NOT NULL FROM runs WHERE id = $1::uuid
+	`, runID).Scan(&requested)
+	return err == nil && requested
 }

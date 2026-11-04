@@ -21,3 +21,11 @@ export type TurnState = components["schemas"]["TurnState"];
 export type WaitingReason = components["schemas"]["WaitingReason"];
 export type AgentColor = components["schemas"]["AgentColor"];
 export type IssueStatus = components["schemas"]["IssueStatus"];
+export type Runtime = components["schemas"]["Runtime"];
+export type RuntimesResponse = components["schemas"]["RuntimesResponse"];
+export type CreateRuntimeResponse =
+  components["schemas"]["CreateRuntimeResponse"];
+export type Run = components["schemas"]["Run"];
+export type RunsResponse = components["schemas"]["RunsResponse"];
+export type RunEvent = components["schemas"]["RunEvent"];
+export type RunEventsResponse = components["schemas"]["RunEventsResponse"];

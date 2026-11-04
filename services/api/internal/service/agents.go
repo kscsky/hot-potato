@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -33,6 +34,7 @@ type AgentCreateInput struct {
 	Color        string
 	Initials     string
 	Instructions string
+	RuntimeID    string
 }
 
 type AgentPatch struct {
@@ -41,12 +43,25 @@ type AgentPatch struct {
 	Initials     *string
 	Instructions *string
 	Enabled      *bool
+	RuntimeID    *string
 }
 
 func (a *Agents) List(ctx context.Context, workspaceID string) ([]domain.Agent, error) {
 	agents, err := a.Store.ListAgents(ctx, a.Store.Pool, workspaceID)
 	if err != nil {
-		return nil, apperr.Internal()
+		return nil, apperr.Cause(err)
+	}
+	runtimes, err := a.Store.ListRuntimes(ctx, a.Store.Pool, workspaceID)
+	if err != nil {
+		return nil, apperr.Cause(err)
+	}
+	now := time.Now()
+	byID := make(map[string]domain.Runtime, len(runtimes))
+	for _, runtime := range runtimes {
+		byID[runtime.ID] = runtime
+	}
+	for index := range agents {
+		decorateAgent(&agents[index], byID, now)
 	}
 	return agents, nil
 }
@@ -59,7 +74,37 @@ func (a *Agents) Get(ctx context.Context, workspaceID, agentID string) (domain.A
 		}
 		return domain.Agent{}, apperr.Internal()
 	}
+	return a.decorateOne(ctx, workspaceID, agent)
+}
+
+func (a *Agents) decorateOne(ctx context.Context, workspaceID string, agent domain.Agent) (domain.Agent, error) {
+	if agent.RuntimeID == nil {
+		agent.ExecutionMode = "mock"
+		return agent, nil
+	}
+	runtime, err := a.Store.RuntimeByID(ctx, a.Store.Pool, workspaceID, *agent.RuntimeID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			agent.ExecutionMode = "runtime"
+			return agent, nil
+		}
+		return domain.Agent{}, apperr.Internal()
+	}
+	byID := map[string]domain.Runtime{runtime.ID: runtime}
+	decorateAgent(&agent, byID, time.Now())
 	return agent, nil
+}
+
+func decorateAgent(agent *domain.Agent, runtimes map[string]domain.Runtime, now time.Time) {
+	if agent.RuntimeID == nil {
+		agent.ExecutionMode = "mock"
+		return
+	}
+	agent.ExecutionMode = "runtime"
+	if runtime, ok := runtimes[*agent.RuntimeID]; ok {
+		agent.RuntimeName = runtime.Name
+		agent.RuntimeOnline = runtime.IsOnline(now)
+	}
 }
 
 func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input AgentCreateInput) (domain.Agent, error) {
@@ -72,10 +117,14 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 	if len(fields) > 0 {
 		return domain.Agent{}, apperr.Validation(fields)
 	}
+	runtimeID, appErr := a.resolveRuntimeBinding(ctx, a.Store.Pool, workspaceID, input.RuntimeID)
+	if appErr != nil {
+		return domain.Agent{}, appErr
+	}
 
 	created, err := a.Store.CreateAgent(
 		ctx, a.Store.Pool,
-		workspaceID, agent.Name, agent.Color, agent.Initials, agent.Instructions, actorID,
+		workspaceID, agent.Name, agent.Color, agent.Initials, agent.Instructions, runtimeID, actorID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -83,7 +132,7 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 		}
 		return domain.Agent{}, apperr.Internal()
 	}
-	return created, nil
+	return a.decorateOne(ctx, workspaceID, created)
 }
 
 func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID string, patch AgentPatch) (domain.Agent, error) {
@@ -128,6 +177,18 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 		return domain.Agent{}, apperr.Validation(fields)
 	}
 
+	runtimeRaw := ""
+	if existing.RuntimeID != nil {
+		runtimeRaw = *existing.RuntimeID
+	}
+	if patch.RuntimeID != nil {
+		runtimeRaw = *patch.RuntimeID
+	}
+	runtimeID, appErr := a.resolveRuntimeBinding(ctx, tx, workspaceID, runtimeRaw)
+	if appErr != nil {
+		return domain.Agent{}, appErr
+	}
+
 	enabled := existing.Enabled
 	if patch.Enabled != nil {
 		enabled = *patch.Enabled
@@ -135,7 +196,7 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 
 	updated, err := a.Store.UpdateAgent(
 		ctx, tx, agentID,
-		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions, enabled,
+		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions, enabled, runtimeID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -182,6 +243,32 @@ func (a *Agents) Delete(ctx context.Context, workspaceID, actorID, agentID strin
 		return apperr.Cause(err)
 	}
 	return nil
+}
+
+func (a *Agents) resolveRuntimeBinding(
+	ctx context.Context,
+	db store.DB,
+	workspaceID, raw string,
+) (*string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	runtime, err := a.Store.RuntimeByID(ctx, db, workspaceID, raw)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return nil, apperr.Validation(map[string]string{
+				"runtime_id": "选择本工作区内的运行时。",
+			})
+		}
+		return nil, apperr.Internal()
+	}
+	if runtime.RevokedAt != nil {
+		return nil, apperr.Validation(map[string]string{
+			"runtime_id": "该运行时已撤销。",
+		})
+	}
+	return &runtime.ID, nil
 }
 
 func (a *Agents) stopAgentTurns(

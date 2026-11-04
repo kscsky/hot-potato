@@ -38,9 +38,10 @@ func (instantRunner) Run(_ context.Context, req runner.Request) (runner.Result, 
 }
 
 type testEnv struct {
-	t     *testing.T
-	base  string
-	store *store.Store
+	t         *testing.T
+	base      string
+	store     *store.Store
+	execution *service.Execution
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -61,8 +62,11 @@ func newTestEnv(t *testing.T) *testEnv {
 		Auth:       service.NewAuth(db, cfg.SessionSecret),
 		Workspaces: service.NewWorkspaces(db),
 		Agents:     service.NewAgents(db),
-		Issues:     service.NewIssues(db),
+		Issues:     service.NewIssues(db, true),
 	}
+	execution := service.NewExecution(db)
+	deps.Runtimes = service.NewRuntimes(db)
+	deps.Execution = execution
 	server := httptest.NewServer(New(cfg, deps, logger).Handler())
 	t.Cleanup(server.Close)
 
@@ -71,7 +75,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	go publisher.Run(publisherCtx)
 	t.Cleanup(cancelPublisher)
 
-	return &testEnv{t: t, base: server.URL, store: db}
+	return &testEnv{t: t, base: server.URL, store: db, execution: execution}
 }
 
 func (e *testEnv) startWorker(r runner.Runner) {

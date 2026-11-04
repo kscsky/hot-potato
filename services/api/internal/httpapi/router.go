@@ -26,6 +26,8 @@ type Dependencies struct {
 	Workspaces *service.Workspaces
 	Agents     *service.Agents
 	Issues     *service.Issues
+	Runtimes   *service.Runtimes
+	Execution  *service.Execution
 }
 
 type Server struct {
@@ -38,6 +40,8 @@ type Server struct {
 	workspaces   *service.Workspaces
 	agents       *service.Agents
 	issues       *service.Issues
+	runtimes     *service.Runtimes
+	execution    *service.Execution
 	authLimiter  *ratelimit.Limiter
 	writeLimiter *ratelimit.Limiter
 }
@@ -53,6 +57,8 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		workspaces:   deps.Workspaces,
 		agents:       deps.Agents,
 		issues:       deps.Issues,
+		runtimes:     deps.Runtimes,
+		execution:    deps.Execution,
 		authLimiter:  ratelimit.New(20, time.Minute),
 		writeLimiter: ratelimit.New(60, time.Minute),
 	}
@@ -104,6 +110,30 @@ func (s *Server) Handler() http.Handler {
 		if s.store != nil && s.hub != nil {
 			mux.Handle("GET /api/workspaces/{ws}/issues/{id}/events", issueRoute(s.handleIssueEvents))
 		}
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/runs", issueRoute(s.handleListRuns))
+		mux.Handle("GET /api/workspaces/{ws}/runs/{runID}/events", issueRoute(s.handleListRunEvents))
+		mux.Handle("POST /api/workspaces/{ws}/runs/{runID}/cancel", issueRoute(s.handleCancelRun))
+	}
+
+	if s.runtimes != nil {
+		runtimeRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleListRuntimes))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleCreateRuntime))
+		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}", runtimeRoute(s.handleRevokeRuntime))
+	}
+
+	if s.runtimes != nil && s.execution != nil {
+		daemon := func(h http.HandlerFunc) http.Handler {
+			return s.daemonAuth(h)
+		}
+		mux.Handle("POST /api/daemon/heartbeat", daemon(s.handleDaemonHeartbeat))
+		mux.Handle("GET /api/daemon/runs/claim", daemon(s.handleDaemonClaim))
+		mux.Handle("POST /api/daemon/runs/{runID}/heartbeat", daemon(s.handleDaemonRunHeartbeat))
+		mux.Handle("POST /api/daemon/runs/{runID}/events", daemon(s.handleDaemonEvents))
+		mux.Handle("POST /api/daemon/runs/{runID}/complete", daemon(s.handleDaemonComplete))
+		mux.Handle("POST /api/daemon/runs/{runID}/fail", daemon(s.handleDaemonFail))
 	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

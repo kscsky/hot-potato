@@ -1,0 +1,214 @@
+package client
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type APIError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("%s: %s", e.Code, e.Message)
+}
+
+type Client struct {
+	baseURL string
+	token   string
+	http    *http.Client
+}
+
+func New(baseURL, token string) *Client {
+	return &Client{
+		baseURL: strings.TrimRight(baseURL, "/"),
+		token:   token,
+		http:    &http.Client{Timeout: 40 * time.Second},
+	}
+}
+
+type envelope struct {
+	Data  json.RawMessage `json:"data"`
+	Error *struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func (c *Client) do(ctx context.Context, method, path string, body any, out any) error {
+	var reader io.Reader
+	if body != nil {
+		payload, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		reader = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Accept", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusNoContent {
+		return nil
+	}
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))
+	if err != nil {
+		return err
+	}
+	var env envelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return fmt.Errorf("服务端返回了非 JSON 响应 (%d): %s", res.StatusCode, truncate(string(raw), 200))
+	}
+	if env.Error != nil {
+		return &APIError{Status: res.StatusCode, Code: env.Error.Code, Message: env.Error.Message}
+	}
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return fmt.Errorf("服务端状态码 %d", res.StatusCode)
+	}
+	if out != nil {
+		if len(env.Data) == 0 || string(env.Data) == "null" {
+			return errors.New("服务端返回空数据")
+		}
+		if err := json.Unmarshal(env.Data, out); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type HeartbeatResponse struct {
+	RuntimeID   string    `json:"runtime_id"`
+	Name        string    `json:"name"`
+	Reactivated int       `json:"reactivated"`
+	ServerTime  time.Time `json:"server_time"`
+}
+
+func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatResponse, error) {
+	var out HeartbeatResponse
+	err := c.do(ctx, http.MethodPost, "/api/daemon/heartbeat", map[string]string{"version": version}, &out)
+	return out, err
+}
+
+type PreviousHandoff struct {
+	Summary       string   `json:"summary"`
+	NextBrief     string   `json:"next_brief"`
+	OpenQuestions []string `json:"open_questions"`
+}
+
+type Claim struct {
+	RunID          string    `json:"run_id"`
+	LeaseID        string    `json:"lease_id"`
+	LeaseExpiresAt time.Time `json:"lease_expires_at"`
+	Attempt        int       `json:"attempt"`
+	MaxAttempts    int       `json:"max_attempts"`
+	HasNext        bool      `json:"has_next"`
+	Issue          struct {
+		ID          string `json:"id"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	} `json:"issue"`
+	Turn struct {
+		ID       string `json:"id"`
+		Position int    `json:"position"`
+		Title    string `json:"title"`
+		Brief    string `json:"brief"`
+	} `json:"turn"`
+	Agent struct {
+		ID           string `json:"id"`
+		Name         string `json:"name"`
+		Instructions string `json:"instructions"`
+	} `json:"agent"`
+	Runtime struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"runtime"`
+	PreviousHandoff *PreviousHandoff `json:"previous_handoff"`
+}
+
+func (c *Client) Claim(ctx context.Context, wait time.Duration) (*Claim, error) {
+	var out Claim
+	err := c.do(ctx, http.MethodGet, "/api/daemon/runs/claim?wait="+wait.String(), nil, &out)
+	if err != nil {
+		var apiErr *APIError
+		if errors.As(err, &apiErr) {
+			return nil, err
+		}
+		return nil, err
+	}
+	if out.RunID == "" {
+		return nil, nil
+	}
+	return &out, nil
+}
+
+type RunHeartbeatResponse struct {
+	CancelRequested bool      `json:"cancel_requested"`
+	LeaseExpiresAt  time.Time `json:"lease_expires_at"`
+}
+
+func (c *Client) RunHeartbeat(ctx context.Context, runID, leaseID string) (RunHeartbeatResponse, error) {
+	var out RunHeartbeatResponse
+	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/heartbeat",
+		map[string]string{"lease_id": leaseID}, &out)
+	return out, err
+}
+
+type Event struct {
+	Seq     int            `json:"seq"`
+	Kind    string         `json:"kind"`
+	Content string         `json:"content"`
+	Payload map[string]any `json:"payload,omitempty"`
+}
+
+func (c *Client) Events(ctx context.Context, runID, leaseID string, events []Event) (int, error) {
+	var out struct {
+		Accepted int `json:"accepted"`
+	}
+	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/events",
+		map[string]any{"lease_id": leaseID, "events": events}, &out)
+	return out.Accepted, err
+}
+
+type Result struct {
+	Delivered     string   `json:"delivered"`
+	Summary       string   `json:"summary"`
+	NextBrief     string   `json:"next_brief"`
+	OpenQuestions []string `json:"open_questions"`
+}
+
+func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Result) error {
+	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/complete",
+		map[string]any{"lease_id": leaseID, "result": result}, nil)
+}
+
+func (c *Client) Fail(ctx context.Context, runID, leaseID, code, message string) error {
+	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/fail",
+		map[string]string{"lease_id": leaseID, "error_code": code, "error_message": message}, nil)
+}
+
+func truncate(value string, limit int) string {
+	runes := []rune(value)
+	if len(runes) <= limit {
+		return value
+	}
+	return string(runes[:limit]) + "…"
+}

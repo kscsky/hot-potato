@@ -59,6 +59,9 @@ func run() error {
 	publisher := realtime.NewPublisher(db, hub, logger)
 	go publisher.Run(ctx)
 
+	execution := service.NewExecution(db)
+	go execution.RunMaintenance(ctx, logger)
+
 	deps := httpapi.Dependencies{
 		DB:         db,
 		Store:      db,
@@ -66,7 +69,9 @@ func run() error {
 		Auth:       service.NewAuth(db, cfg.SessionSecret),
 		Workspaces: service.NewWorkspaces(db),
 		Agents:     service.NewAgents(db),
-		Issues:     service.NewIssues(db),
+		Issues:     service.NewIssues(db, cfg.MockRunner),
+		Runtimes:   service.NewRuntimes(db),
+		Execution:  execution,
 	}
 
 	server := &http.Server{

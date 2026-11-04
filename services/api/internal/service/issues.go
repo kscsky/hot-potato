@@ -63,34 +63,43 @@ type IssueDetail struct {
 	Issue         domain.Issue
 	Turns         []TurnWithHandoff
 	LatestHandoff *domain.Handoff
+	LatestRun     *domain.Run
 	Activities    []domain.Activity
 }
 
 type Issues struct {
-	Store *store.Store
+	Store       *store.Store
+	MockEnabled bool
 }
 
-func NewIssues(st *store.Store) *Issues {
-	return &Issues{Store: st}
+func NewIssues(st *store.Store, mockEnabled bool) *Issues {
+	return &Issues{Store: st, MockEnabled: mockEnabled}
 }
 
 type holderLookup struct {
-	Kind    relay.HolderKind
-	ID      string
-	Label   string
-	Color   string
-	Exists  bool
-	Deleted bool
-	Enabled bool
+	Kind           relay.HolderKind
+	ID             string
+	Label          string
+	Color          string
+	Exists         bool
+	Deleted        bool
+	Enabled        bool
+	RuntimeID      *string
+	RuntimeBound   bool
+	RuntimeOnline  bool
+	RuntimeRevoked bool
 }
 
 func (h holderLookup) relayHolder() relay.Holder {
 	return relay.Holder{
-		Kind:    h.Kind,
-		ID:      h.ID,
-		Exists:  h.Exists,
-		Deleted: h.Deleted,
-		Enabled: h.Enabled,
+		Kind:           h.Kind,
+		ID:             h.ID,
+		Exists:         h.Exists,
+		Deleted:        h.Deleted,
+		Enabled:        h.Enabled,
+		RuntimeBound:   h.RuntimeBound,
+		RuntimeOnline:  h.RuntimeOnline,
+		RuntimeRevoked: h.RuntimeRevoked,
 	}
 }
 
@@ -216,8 +225,16 @@ func (s *Issues) Get(ctx context.Context, workspaceID, issueID string) (IssueDet
 	if err != nil {
 		return IssueDetail{}, apperr.Internal()
 	}
+	latestRun, err := s.Store.LatestRunForIssue(ctx, s.Store.Pool, issueID)
+	if err != nil && !store.IsNotFound(err) {
+		return IssueDetail{}, apperr.Internal()
+	}
+	var latestRunPtr *domain.Run
+	if err == nil {
+		latestRunPtr = &latestRun
+	}
 
-	detail := IssueDetail{Issue: issue, Activities: activities}
+	detail := IssueDetail{Issue: issue, LatestRun: latestRunPtr, Activities: activities}
 	detail.Turns = make([]TurnWithHandoff, 0, len(turns))
 	for _, turn := range turns {
 		view := TurnWithHandoff{Turn: turn}
@@ -414,7 +431,7 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 		return apperr.Cause(err)
 	}
 
-	activation := relay.Activate(holder.relayHolder())
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled})
 	reason := waitingReasonPointer(activation.Reason)
 	if err := s.Store.ReassignTurn(
 		ctx, tx, turn.ID, string(holder.Kind), holder.ID, holder.Label, holder.Color,
@@ -424,7 +441,7 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 	}
 	if activation.NeedsRun {
 		if err := s.Store.CreateQueuedRun(
-			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, 1, 2,
+			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, holder.RuntimeID, 1, 2,
 		); err != nil {
 			return apperr.Cause(err)
 		}
@@ -582,13 +599,21 @@ func (s *Issues) resolveHolderForRoute(
 			fmt.Sprintf("turns[%d].holder_id", index): "请选择已启用的智能体。",
 		})
 	}
+	execution, err := s.Store.AgentExecution(ctx, db, workspaceID, holderID)
+	if err != nil {
+		return holderLookup{}, apperr.Internal()
+	}
 	return holderLookup{
-		Kind:    relay.HolderAgent,
-		ID:      agent.ID,
-		Label:   agent.Name,
-		Color:   agent.Color,
-		Exists:  true,
-		Enabled: true,
+		Kind:           relay.HolderAgent,
+		ID:             agent.ID,
+		Label:          agent.Name,
+		Color:          agent.Color,
+		Exists:         true,
+		Enabled:        true,
+		RuntimeID:      execution.RuntimeID,
+		RuntimeBound:   execution.RuntimeID != nil,
+		RuntimeOnline:  execution.RuntimeOnline,
+		RuntimeRevoked: execution.RuntimeRevoked,
 	}, nil
 }
 
@@ -625,16 +650,21 @@ func (s *Issues) resolveHolderForAssignment(
 		}, nil
 	}
 
-	exists, deleted, enabled, err := s.Store.AgentAvailability(ctx, db, workspaceID, holderID)
+	execution, err := s.Store.AgentExecution(ctx, db, workspaceID, holderID)
 	if err != nil {
+		if store.IsNotFound(err) {
+			return holderLookup{}, apperr.Validation(map[string]string{
+				"holder_id": "这个智能体当前不可用。",
+			})
+		}
 		return holderLookup{}, apperr.Internal()
 	}
-	if !exists || deleted {
+	if execution.Deleted {
 		return holderLookup{}, apperr.Validation(map[string]string{
 			"holder_id": "这个智能体当前不可用。",
 		})
 	}
-	if !enabled {
+	if !execution.Enabled {
 		return holderLookup{}, apperr.Validation(map[string]string{
 			"holder_id": "这个智能体已被停用。",
 		})
@@ -646,6 +676,8 @@ func (s *Issues) resolveHolderForAssignment(
 	return holderLookup{
 		Kind: relay.HolderAgent, ID: agent.ID, Label: agent.Name, Color: agent.Color,
 		Exists: true, Enabled: true,
+		RuntimeID: execution.RuntimeID, RuntimeBound: execution.RuntimeID != nil,
+		RuntimeOnline: execution.RuntimeOnline, RuntimeRevoked: execution.RuntimeRevoked,
 	}, nil
 }
 
@@ -674,13 +706,20 @@ func (s *Issues) holderForActivation(
 		holder.Exists = true
 		return holder, nil
 	}
-	exists, deleted, enabled, err := s.Store.AgentAvailability(ctx, db, workspaceID, turn.HolderID)
+	execution, err := s.Store.AgentExecution(ctx, db, workspaceID, turn.HolderID)
 	if err != nil {
+		if store.IsNotFound(err) {
+			return holder, nil
+		}
 		return holderLookup{}, apperr.Internal()
 	}
-	holder.Exists = exists
-	holder.Deleted = deleted
-	holder.Enabled = enabled
+	holder.Exists = true
+	holder.Deleted = execution.Deleted
+	holder.Enabled = execution.Enabled
+	holder.RuntimeID = execution.RuntimeID
+	holder.RuntimeBound = execution.RuntimeID != nil
+	holder.RuntimeOnline = execution.RuntimeOnline
+	holder.RuntimeRevoked = execution.RuntimeRevoked
 	return holder, nil
 }
 
@@ -696,7 +735,7 @@ func (s *Issues) applyActivation(
 	actorID *string,
 	actorLabel string,
 ) error {
-	activation := relay.Activate(holder.relayHolder())
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled})
 	state := string(activation.State)
 	reason := waitingReasonPointer(activation.Reason)
 
@@ -704,7 +743,9 @@ func (s *Issues) applyActivation(
 		return apperr.Cause(err)
 	}
 	if activation.NeedsRun {
-		if err := s.Store.CreateQueuedRun(ctx, tx, workspaceID, issue.ID, turn.ID, holder.ID, 1, 2); err != nil {
+		if err := s.Store.CreateQueuedRun(
+			ctx, tx, workspaceID, issue.ID, turn.ID, holder.ID, holder.RuntimeID, 1, 2,
+		); err != nil {
 			return apperr.Cause(err)
 		}
 	}

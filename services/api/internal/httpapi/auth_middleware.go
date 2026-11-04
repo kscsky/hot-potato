@@ -11,7 +11,9 @@ import (
 
 func (s *Server) withSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/") || s.auth == nil {
+		if !strings.HasPrefix(r.URL.Path, "/api/") ||
+			strings.HasPrefix(r.URL.Path, "/api/daemon/") ||
+			s.auth == nil {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -31,7 +33,7 @@ func (s *Server) withSession(next http.Handler) http.Handler {
 
 func (s *Server) withCSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isSafeMethod(r.Method) {
+		if isSafeMethod(r.Method) || strings.HasPrefix(r.URL.Path, "/api/daemon/") {
 			next.ServeHTTP(w, r)
 			return
 		}

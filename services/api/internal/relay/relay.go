@@ -40,19 +40,28 @@ func (s TurnState) IsActive() bool {
 type WaitingReason string
 
 const (
-	ReasonNoAgent       WaitingReason = "no_agent"
-	ReasonAgentDisabled WaitingReason = "agent_disabled"
-	ReasonAgentDeleted  WaitingReason = "agent_deleted"
-	ReasonAgentFailed   WaitingReason = "agent_failed"
-	ReasonNoHolder      WaitingReason = "no_holder"
+	ReasonNoAgent        WaitingReason = "no_agent"
+	ReasonAgentDisabled  WaitingReason = "agent_disabled"
+	ReasonAgentDeleted   WaitingReason = "agent_deleted"
+	ReasonAgentFailed    WaitingReason = "agent_failed"
+	ReasonNoHolder       WaitingReason = "no_holder"
+	ReasonRuntimeOffline WaitingReason = "runtime_offline"
+	ReasonNoRuntime      WaitingReason = "no_runtime"
 )
 
 type Holder struct {
-	Kind    HolderKind
-	ID      string
-	Exists  bool
-	Deleted bool
-	Enabled bool
+	Kind           HolderKind
+	ID             string
+	Exists         bool
+	Deleted        bool
+	Enabled        bool
+	RuntimeBound   bool
+	RuntimeOnline  bool
+	RuntimeRevoked bool
+}
+
+type Options struct {
+	MockEnabled bool
 }
 
 func (h Holder) Assigned() bool {
@@ -66,7 +75,7 @@ type Activation struct {
 }
 
 // Activate decides the only legal state for a turn that becomes current.
-func Activate(holder Holder) Activation {
+func Activate(holder Holder, opts Options) Activation {
 	if !holder.Assigned() {
 		return Activation{State: StateWaiting, Reason: ReasonNoAgent}
 	}
@@ -83,6 +92,10 @@ func Activate(holder Holder) Activation {
 		return Activation{State: StateWaiting, Reason: ReasonAgentDeleted}
 	case !holder.Enabled:
 		return Activation{State: StateWaiting, Reason: ReasonAgentDisabled}
+	case holder.RuntimeBound && (holder.RuntimeRevoked || !holder.RuntimeOnline):
+		return Activation{State: StateWaiting, Reason: ReasonRuntimeOffline}
+	case !holder.RuntimeBound && !opts.MockEnabled:
+		return Activation{State: StateWaiting, Reason: ReasonNoRuntime}
 	default:
 		return Activation{State: StateRunning, NeedsRun: true}
 	}
@@ -213,7 +226,8 @@ func ValidateSkipReason(reason string) map[string]string {
 
 func ValidWaitingReason(reason WaitingReason) bool {
 	switch reason {
-	case ReasonNoAgent, ReasonAgentDisabled, ReasonAgentDeleted, ReasonAgentFailed, ReasonNoHolder:
+	case ReasonNoAgent, ReasonAgentDisabled, ReasonAgentDeleted, ReasonAgentFailed,
+		ReasonNoHolder, ReasonRuntimeOffline, ReasonNoRuntime:
 		return true
 	default:
 		return false

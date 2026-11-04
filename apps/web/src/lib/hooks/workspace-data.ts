@@ -7,6 +7,8 @@ import type {
   IssueDetail,
   IssueListResponse,
   MembersResponse,
+  RunEventsResponse,
+  RuntimesResponse,
 } from "@/lib/api/types";
 
 function workspacePath(slug: string, suffix: string) {
@@ -17,6 +19,34 @@ export function useAgents(slug: string) {
   return useQuery({
     queryKey: ["agents", slug],
     queryFn: () => apiFetch<AgentsResponse>(workspacePath(slug, "/agents")),
+  });
+}
+
+export function useRuntimes(slug: string) {
+  return useQuery({
+    queryKey: ["runtimes", slug],
+    queryFn: () => apiFetch<RuntimesResponse>(workspacePath(slug, "/runtimes")),
+    refetchInterval: 10_000,
+  });
+}
+
+export function useRunEvents(
+  slug: string,
+  runId: string | null | undefined,
+  active: boolean,
+) {
+  return useQuery({
+    queryKey: ["run-events", slug, runId],
+    queryFn: () =>
+      apiFetch<RunEventsResponse>(
+        workspacePath(
+          slug,
+          `/runs/${encodeURIComponent(runId ?? "")}/events?after=0&limit=500`,
+        ),
+      ),
+    enabled: Boolean(runId),
+    refetchInterval: active ? 2_000 : false,
+    staleTime: 0,
   });
 }
 

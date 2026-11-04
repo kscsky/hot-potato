@@ -1,6 +1,6 @@
 # 10 — 真实 Agent Runtime 接入（下一阶段）
 
-> 状态：待实施  
+> 状态：已实施（默认测试使用 FakeAdapter，真实 CLI smoke 需显式开启）  
 > 前置：[00 clean-room 规则](./00-clean-room-rules.md) 到 [09 E2E](./09-e2e-and-release.md) 已通过  
 > 目标：把当前进程内的 MockRunner 替换成可独立部署的 daemon + 一个真实 Agent CLI 适配器；保留 Mock 作为测试和演示模式。
 

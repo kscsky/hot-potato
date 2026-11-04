@@ -27,7 +27,7 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 07 | [Dashboard 与详情页](./07-dashboard-and-issue-detail.md) | 04、05、06 | 已验收 | 完整的中文核心闭环界面 |
 | 08 | [Mock Runner](./08-mock-runner.md) | 04、05 | 已验收 | Agent 回合自动推进到审核 |
 | 09 | [E2E 与发布](./09-e2e-and-release.md) | 01–08 | E2E 已验收，发布未执行 | 核心闭环自动验收、可复现 |
-| 10 | [真实 Agent Runtime](./10-real-agent-runtime.md) | 09 + 基线提交 | 待实施 | daemon + 首个真实 Agent CLI + 执行日志 |
+| 10 | [真实 Agent Runtime](./10-real-agent-runtime.md) | 09 + 基线提交 | 已实施，验收中 | daemon + 首个真实 Agent CLI + 执行日志 |
 
 ## 当前验收结果
 
@@ -67,9 +67,9 @@ Web: http://localhost:3000
 
 ## 下一步
 
-1. 先提交并打 `v0.1.0-mvp`，冻结当前已验证基线。
-2. 按 [10-real-agent-runtime.md](./10-real-agent-runtime.md) 接入真实 daemon 和第一个 Agent CLI。
-3. 真实运行链路稳定后，再做生产认证、部署与发布门禁。
+1. 基线已提交并打 `v0.1.0-mvp`。
+2. M4 已实施：运行时、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器完成；默认测试使用 FakeAdapter，不执行真实 CLI。
+3. 下一步是让真实 Claude Code smoke 稳定，并补生产认证、部署与发布门禁。
 
 ## 参考标记
 

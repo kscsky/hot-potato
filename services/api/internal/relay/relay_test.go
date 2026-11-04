@@ -9,6 +9,7 @@ func TestActivate(t *testing.T) {
 	tests := []struct {
 		name     string
 		holder   Holder
+		mock     bool
 		want     TurnState
 		reason   WaitingReason
 		needsRun bool
@@ -27,8 +28,27 @@ func TestActivate(t *testing.T) {
 		{
 			name:     "enabled agent starts running with a run",
 			holder:   Holder{Kind: HolderAgent, ID: "a1", Exists: true, Enabled: true},
+			mock:     true,
 			want:     StateRunning,
 			needsRun: true,
+		},
+		{
+			name:     "agent bound to an online runtime starts running",
+			holder:   Holder{Kind: HolderAgent, ID: "a1", Exists: true, Enabled: true, RuntimeBound: true, RuntimeOnline: true},
+			want:     StateRunning,
+			needsRun: true,
+		},
+		{
+			name:   "agent bound to an offline runtime waits",
+			holder: Holder{Kind: HolderAgent, ID: "a1", Exists: true, Enabled: true, RuntimeBound: true, RuntimeOnline: false},
+			want:   StateWaiting,
+			reason: ReasonRuntimeOffline,
+		},
+		{
+			name:   "unbound agent waits when mock is disabled",
+			holder: Holder{Kind: HolderAgent, ID: "a1", Exists: true, Enabled: true},
+			want:   StateWaiting,
+			reason: ReasonNoRuntime,
 		},
 		{
 			name:   "disabled agent waits",
@@ -57,7 +77,7 @@ func TestActivate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Activate(tt.holder)
+			got := Activate(tt.holder, Options{MockEnabled: tt.mock})
 			if got.State != tt.want {
 				t.Fatalf("state = %q, want %q", got.State, tt.want)
 			}

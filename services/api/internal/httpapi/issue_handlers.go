@@ -71,6 +71,7 @@ type issueDetailDTO struct {
 	Turns         []turnDTO     `json:"turns"`
 	CurrentTurnID *string       `json:"current_turn_id"`
 	LatestHandoff *handoffDTO   `json:"latest_handoff"`
+	LatestRun     *runDTO       `json:"latest_run"`
 	Activities    []activityDTO `json:"activities"`
 }
 
@@ -239,11 +240,18 @@ func toIssueDetailDTO(detail service.IssueDetail) issueDetailDTO {
 		latest = &view
 	}
 
+	var latestRun *runDTO
+	if detail.LatestRun != nil {
+		view := toRunDTO(*detail.LatestRun)
+		latestRun = &view
+	}
+
 	return issueDetailDTO{
 		Issue:         toIssueDTO(detail.Issue),
 		Turns:         turns,
 		CurrentTurnID: currentTurnID,
 		LatestHandoff: latest,
+		LatestRun:     latestRun,
 		Activities:    activities,
 	}
 }

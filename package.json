@@ -9,7 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter web dev",
     "dev:api": "cd services/api && go run ./cmd/api",
-    "test": "pnpm run test:go && pnpm run test:web",
+    "test": "pnpm run test:go && pnpm run test:daemon && pnpm run test:web",
     "test:go": "cd services/api && go test ./...",
     "test:web": "pnpm --filter web test",
     "typecheck": "pnpm --filter web typecheck",
@@ -19,7 +19,9 @@
     "build": "pnpm --filter web build",
     "contracts:gen": "pnpm --filter web contracts:gen",
     "demo:seed": "node scripts/seed.mjs",
-    "e2e": "pnpm --filter web e2e"
+    "e2e": "pnpm --filter web e2e",
+    "test:daemon": "cd services/daemon && go test ./...",
+    "build:daemon": "cd services/daemon && go build ./cmd/hotpotato-daemon"
   },
   "devDependencies": {
     "prettier": "3.9.10"

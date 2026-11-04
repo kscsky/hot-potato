@@ -1,0 +1,59 @@
+package adapter
+
+import (
+	"fmt"
+	"strings"
+)
+
+func buildPrompt(inv Invocation) string {
+	var builder strings.Builder
+	builder.WriteString("你是 Hot Potato 接力工作区中的智能体「")
+	builder.WriteString(inv.AgentName)
+	builder.WriteString("」。\n\n")
+	builder.WriteString("任务：")
+	builder.WriteString(inv.IssueTitle)
+	builder.WriteString("\n")
+	if strings.TrimSpace(inv.IssueDescription) != "" {
+		builder.WriteString("任务说明：")
+		builder.WriteString(inv.IssueDescription)
+		builder.WriteString("\n")
+	}
+	builder.WriteString(fmt.Sprintf("当前是第 %d 棒：%s\n", inv.TurnPosition, inv.TurnTitle))
+	if strings.TrimSpace(inv.TurnBrief) != "" {
+		builder.WriteString("这一棒的说明：")
+		builder.WriteString(inv.TurnBrief)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.AgentInstructions) != "" {
+		builder.WriteString("你的职责：")
+		builder.WriteString(inv.AgentInstructions)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.PreviousSummary) != "" {
+		builder.WriteString("上一棒交接摘要：")
+		builder.WriteString(inv.PreviousSummary)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.PreviousNextBrief) != "" {
+		builder.WriteString("上一棒给你的说明：")
+		builder.WriteString(inv.PreviousNextBrief)
+		builder.WriteString("\n")
+	}
+	if len(inv.PreviousQuestions) > 0 {
+		builder.WriteString("上一棒留下的未决问题：\n")
+		for _, question := range inv.PreviousQuestions {
+			builder.WriteString("- ")
+			builder.WriteString(question)
+			builder.WriteString("\n")
+		}
+	}
+	builder.WriteString("\n你只能修改当前运行目录中的文件。完成这一棒后，输出唯一一个 JSON 对象，不要输出其他内容：\n")
+	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[]}`)
+	builder.WriteString("\n")
+	if inv.HasNext {
+		builder.WriteString("后面还有回合，next_brief 必须是非空字符串。\n")
+	} else {
+		builder.WriteString("这是最后一棒，next_brief 可以为空字符串。\n")
+	}
+	return builder.String()
+}

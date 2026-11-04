@@ -46,13 +46,13 @@ func newFixture(t *testing.T) fixture {
 	if err := db.CreateMembership(ctx, db.Pool, workspace.ID, user.ID, "owner"); err != nil {
 		t.Fatalf("create membership: %v", err)
 	}
-	agent, err := db.CreateAgent(ctx, db.Pool, workspace.ID, "Mash", "potato", "", "", user.ID)
+	agent, err := db.CreateAgent(ctx, db.Pool, workspace.ID, "Mash", "potato", "", "", nil, user.ID)
 	if err != nil {
 		t.Fatalf("create agent: %v", err)
 	}
 	return fixture{
 		db:     db,
-		issues: service.NewIssues(db),
+		issues: service.NewIssues(db, true),
 		actor:  service.Actor{UserID: user.ID, DisplayName: user.DisplayName, CanManage: true},
 		wsID:   workspace.ID,
 		agent:  agent.ID,

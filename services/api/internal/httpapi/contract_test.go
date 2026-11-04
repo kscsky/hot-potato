@@ -52,6 +52,18 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/events"},
+		{http.MethodGet, "/api/workspaces/{ws}/runtimes"},
+		{http.MethodPost, "/api/workspaces/{ws}/runtimes"},
+		{http.MethodDelete, "/api/workspaces/{ws}/runtimes/{runtimeID}"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/runs"},
+		{http.MethodGet, "/api/workspaces/{ws}/runs/{runID}/events"},
+		{http.MethodPost, "/api/workspaces/{ws}/runs/{runID}/cancel"},
+		{http.MethodPost, "/api/daemon/heartbeat"},
+		{http.MethodGet, "/api/daemon/runs/claim"},
+		{http.MethodPost, "/api/daemon/runs/{runID}/heartbeat"},
+		{http.MethodPost, "/api/daemon/runs/{runID}/events"},
+		{http.MethodPost, "/api/daemon/runs/{runID}/complete"},
+		{http.MethodPost, "/api/daemon/runs/{runID}/fail"},
 	}
 
 	documented := map[string]bool{}
@@ -115,7 +127,22 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	})
 	validate("Agent", agentDTO{
 		ID: "a1", Name: "Mash", Color: "potato", Initials: "M", Instructions: "",
-		Enabled: true, UsageCount: 0, CreatedAt: now, UpdatedAt: now,
+		Enabled: true, RuntimeID: nil, RuntimeName: "", RuntimeOnline: false,
+		ExecutionMode: "mock", UsageCount: 0, CreatedAt: now, UpdatedAt: now,
+	})
+	validate("Runtime", runtimeDTO{
+		ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
+		CreatedAt: now, AgentCount: 1,
+	})
+	validate("Run", runDTO{
+		ID: "r1", IssueID: "i1", TurnID: "t1", AgentID: "a1", RuntimeID: nil,
+		RuntimeName: "", Status: "queued", Attempt: 1, MaxAttempts: 2, CreatedAt: now,
+	})
+	validate("RunEventsResponse", runEventsResponse{
+		Events: []runEventDTO{{
+			ID: 1, Seq: 1, Kind: "stdout", Content: "日志", Payload: map[string]any{}, CreatedAt: now,
+		}},
+		NextAfter: 1,
 	})
 	validate("ErrorBody", ErrorBody{
 		Code: "validation_failed", Message: "Check the fields.", Fields: map[string]string{"email": "Required"}, RequestID: "req_1",

@@ -44,7 +44,8 @@ func (s *Server) withIdempotency(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.store == nil || isSafeMethod(r.Method) ||
 			!strings.HasPrefix(r.URL.Path, "/api/") ||
-			strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			strings.HasPrefix(r.URL.Path, "/api/auth/") ||
+			strings.HasPrefix(r.URL.Path, "/api/daemon/") {
 			next.ServeHTTP(w, r)
 			return
 		}

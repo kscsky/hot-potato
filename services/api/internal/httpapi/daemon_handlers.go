@@ -1,0 +1,319 @@
+package httpapi
+
+import (
+	"net/http"
+	"strings"
+	"time"
+
+	"hotpotato/api/internal/apperr"
+	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/service"
+)
+
+type daemonHeartbeatRequest struct {
+	Version string `json:"version"`
+}
+
+type daemonHeartbeatResponse struct {
+	RuntimeID   string    `json:"runtime_id"`
+	Name        string    `json:"name"`
+	Reactivated int       `json:"reactivated"`
+	ServerTime  time.Time `json:"server_time"`
+}
+
+type daemonPreviousHandoff struct {
+	Summary       string   `json:"summary"`
+	NextBrief     string   `json:"next_brief"`
+	OpenQuestions []string `json:"open_questions"`
+}
+
+type daemonClaimResponse struct {
+	RunID           string                 `json:"run_id"`
+	LeaseID         string                 `json:"lease_id"`
+	LeaseExpiresAt  time.Time              `json:"lease_expires_at"`
+	Attempt         int                    `json:"attempt"`
+	MaxAttempts     int                    `json:"max_attempts"`
+	HasNext         bool                   `json:"has_next"`
+	Issue           daemonIssue            `json:"issue"`
+	Turn            daemonTurn             `json:"turn"`
+	Agent           daemonAgent            `json:"agent"`
+	Runtime         daemonRuntime          `json:"runtime"`
+	PreviousHandoff *daemonPreviousHandoff `json:"previous_handoff"`
+}
+
+type daemonIssue struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+type daemonTurn struct {
+	ID       string `json:"id"`
+	Position int    `json:"position"`
+	Title    string `json:"title"`
+	Brief    string `json:"brief"`
+}
+
+type daemonAgent struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Instructions string `json:"instructions"`
+}
+
+type daemonRuntime struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type daemonRunHeartbeatRequest struct {
+	LeaseID string `json:"lease_id"`
+}
+
+type daemonRunHeartbeatResponse struct {
+	CancelRequested bool      `json:"cancel_requested"`
+	LeaseExpiresAt  time.Time `json:"lease_expires_at"`
+}
+
+type daemonEventInput struct {
+	Seq     int            `json:"seq"`
+	Kind    string         `json:"kind"`
+	Content string         `json:"content"`
+	Payload map[string]any `json:"payload"`
+}
+
+type daemonEventsRequest struct {
+	LeaseID string             `json:"lease_id"`
+	Events  []daemonEventInput `json:"events"`
+}
+
+type daemonEventsResponse struct {
+	Accepted int `json:"accepted"`
+}
+
+type daemonCompleteRequest struct {
+	LeaseID string `json:"lease_id"`
+	Result  struct {
+		Delivered     string   `json:"delivered"`
+		Summary       string   `json:"summary"`
+		NextBrief     string   `json:"next_brief"`
+		OpenQuestions []string `json:"open_questions"`
+	} `json:"result"`
+}
+
+type daemonFailRequest struct {
+	LeaseID      string `json:"lease_id"`
+	ErrorCode    string `json:"error_code"`
+	ErrorMessage string `json:"error_message"`
+}
+
+type daemonStatusResponse struct {
+	Status string `json:"status"`
+}
+
+func (s *Server) daemonAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token := ""
+		if header := r.Header.Get("Authorization"); strings.HasPrefix(header, "Bearer ") {
+			token = strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+		}
+		runtime, err := s.runtimes.Authenticate(r.Context(), token)
+		if err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(withRuntime(r.Context(), runtime)))
+	})
+}
+
+func daemonRuntimeFrom(w http.ResponseWriter, r *http.Request) (domain.Runtime, bool) {
+	runtime, ok := runtimeFrom(r.Context())
+	if !ok {
+		return domain.Runtime{}, false
+	}
+	return runtime, true
+}
+
+func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonHeartbeatRequest
+	if err := decodeOptionalJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	reactivated, err := s.execution.Heartbeat(r.Context(), runtime, req.Version)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonHeartbeatResponse{
+		RuntimeID: runtime.ID, Name: runtime.Name,
+		Reactivated: reactivated, ServerTime: time.Now().UTC(),
+	})
+}
+
+func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	wait := 25 * time.Second
+	if raw := r.URL.Query().Get("wait"); raw != "" {
+		if parsed, err := time.ParseDuration(raw); err == nil && parsed > 0 {
+			wait = parsed
+		}
+	}
+	if wait > 30*time.Second {
+		wait = 30 * time.Second
+	}
+	deadline := time.Now().Add(wait)
+	for {
+		runCtx, previous, err := s.execution.Claim(r.Context(), runtime)
+		if err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+		if runCtx != nil {
+			response := daemonClaimResponse{
+				RunID: runCtx.RunID, LeaseID: runCtx.LeaseID,
+				LeaseExpiresAt: runCtx.LeaseExpiresAt,
+				Attempt:        runCtx.Attempt, MaxAttempts: runCtx.MaxAttempts,
+				HasNext: runCtx.HasNext,
+				Issue: daemonIssue{
+					ID: runCtx.IssueID, Title: runCtx.IssueTitle,
+					Description: runCtx.IssueDescription,
+				},
+				Turn: daemonTurn{
+					ID: runCtx.TurnID, Position: runCtx.TurnPosition,
+					Title: runCtx.TurnTitle, Brief: runCtx.TurnBrief,
+				},
+				Agent: daemonAgent{
+					ID: runCtx.AgentID, Name: runCtx.AgentName,
+					Instructions: runCtx.AgentInstructions,
+				},
+				Runtime: daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
+			}
+			if previous != nil {
+				response.PreviousHandoff = &daemonPreviousHandoff{
+					Summary: previous.Summary, NextBrief: previous.NextBrief,
+					OpenQuestions: previous.OpenQuestions,
+				}
+			}
+			writeData(w, http.StatusOK, response)
+			return
+		}
+		if time.Now().After(deadline) {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func (s *Server) handleDaemonRunHeartbeat(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonRunHeartbeatRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	cancelRequested, expiresAt, err := s.execution.RunHeartbeat(
+		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonRunHeartbeatResponse{
+		CancelRequested: cancelRequested, LeaseExpiresAt: expiresAt,
+	})
+}
+
+func (s *Server) handleDaemonEvents(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonEventsRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	inputs := make([]service.RunEventInput, 0, len(req.Events))
+	for _, event := range req.Events {
+		inputs = append(inputs, service.RunEventInput{
+			Seq: event.Seq, Kind: event.Kind,
+			Content: event.Content, Payload: event.Payload,
+		})
+	}
+	accepted, err := s.execution.AppendEvents(
+		r.Context(), runtime, r.PathValue("runID"), req.LeaseID, inputs,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonEventsResponse{Accepted: accepted})
+}
+
+func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonCompleteRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	if err := s.execution.Complete(
+		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
+		service.CompleteInput{
+			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
+			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
+		},
+	); err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonStatusResponse{Status: "succeeded"})
+}
+
+func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonFailRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	if err := s.execution.Fail(
+		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
+		service.FailInput{Code: req.ErrorCode, Message: req.ErrorMessage},
+	); err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonStatusResponse{Status: "failed"})
+}
+
+func invalidDaemonIdentity() *apperr.Error {
+	return apperr.New(401, "invalid_runtime_token", "运行时令牌无效或已撤销。")
+}

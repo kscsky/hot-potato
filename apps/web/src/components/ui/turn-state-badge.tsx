@@ -48,6 +48,8 @@ const waitingLabels: Record<string, string> = {
   agent_deleted: "智能体已删除",
   agent_failed: "智能体连续失败",
   no_holder: "承接人已离开",
+  runtime_offline: "运行时离线",
+  no_runtime: "未绑定运行时",
 };
 
 export function waitingLabel(reason: string | null | undefined): string {

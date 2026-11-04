@@ -1,0 +1,9 @@
+{
+  "server_url": "http://localhost:8080",
+  "runtime_token": "paste-the-runtime-token-here",
+  "work_root": "C:\\Users\\you\\.hotpotato\\runs",
+  "cli_path": "claude",
+  "cli_args": ["-p"],
+  "adapter": "claude",
+  "allow_dangerous_args": false
+}

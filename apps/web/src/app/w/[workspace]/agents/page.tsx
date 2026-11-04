@@ -169,6 +169,26 @@ export default function AgentsPage() {
                   {agent.instructions || "还没有填写职责说明。"}
                 </p>
 
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    {agent.execution_mode === "runtime" ? "Runtime" : "Mock"}
+                  </span>
+                  {agent.execution_mode === "runtime" ? (
+                    <span
+                      className={
+                        agent.runtime_online ? "text-leaf" : "text-danger"
+                      }
+                    >
+                      {agent.runtime_name || "未命名运行时"} ·{" "}
+                      {agent.runtime_online ? "在线" : "离线"}
+                    </span>
+                  ) : (
+                    <span className="text-ink-muted">
+                      仅演示，不执行真实 CLI
+                    </span>
+                  )}
+                </div>
+
                 <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   被 {agent.usage_count} 条路线使用
                 </p>

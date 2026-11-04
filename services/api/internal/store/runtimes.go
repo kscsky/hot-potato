@@ -1,0 +1,155 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"hotpotato/api/internal/domain"
+)
+
+const runtimeColumns = `
+	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.status, r.version,
+	r.last_seen_at, r.created_by::text, r.revoked_at, r.created_at, r.updated_at
+`
+
+const runtimeReturningColumns = `
+	id::text, workspace_id::text, name, token_hash, status, version,
+	last_seen_at, created_by::text, revoked_at, created_at, updated_at
+`
+
+func scanRuntime(row interface {
+	Scan(dest ...any) error
+}, runtime *domain.Runtime) error {
+	return row.Scan(
+		&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
+		&runtime.Status, &runtime.Version, &runtime.LastSeenAt, &runtime.CreatedBy,
+		&runtime.RevokedAt, &runtime.CreatedAt, &runtime.UpdatedAt,
+	)
+}
+
+func (s *Store) CreateRuntime(
+	ctx context.Context,
+	db DB,
+	workspaceID, name, tokenHash, createdBy string,
+) (domain.Runtime, error) {
+	var runtime domain.Runtime
+	err := scanRuntime(db.QueryRow(ctx, `
+		INSERT INTO runtimes (workspace_id, name, token_hash, created_by)
+		VALUES ($1::uuid, $2, $3, $4::uuid)
+		RETURNING `+runtimeReturningColumns,
+		workspaceID, name, tokenHash, createdBy,
+	), &runtime)
+	return runtime, err
+}
+
+func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]domain.Runtime, error) {
+	rows, err := db.Query(ctx, `
+		SELECT `+runtimeColumns+`,
+		       (SELECT count(*) FROM agents a
+		        WHERE a.runtime_id = r.id AND a.deleted_at IS NULL)::int AS agent_count
+		FROM runtimes r
+		WHERE r.workspace_id = $1::uuid AND r.revoked_at IS NULL
+		ORDER BY r.created_at ASC, r.id ASC
+	`, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	runtimes := []domain.Runtime{}
+	for rows.Next() {
+		var runtime domain.Runtime
+		if err := rows.Scan(
+			&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
+			&runtime.Status, &runtime.Version, &runtime.LastSeenAt, &runtime.CreatedBy,
+			&runtime.RevokedAt, &runtime.CreatedAt, &runtime.UpdatedAt, &runtime.AgentCount,
+		); err != nil {
+			return nil, err
+		}
+		runtimes = append(runtimes, runtime)
+	}
+	return runtimes, rows.Err()
+}
+
+func (s *Store) RuntimeByID(ctx context.Context, db DB, workspaceID, runtimeID string) (domain.Runtime, error) {
+	var runtime domain.Runtime
+	err := scanRuntime(db.QueryRow(ctx, `
+		SELECT `+runtimeColumns+`
+		FROM runtimes r
+		WHERE r.id = $1::uuid AND r.workspace_id = $2::uuid
+	`, runtimeID, workspaceID), &runtime)
+	return runtime, err
+}
+
+func (s *Store) RuntimeByTokenHash(ctx context.Context, db DB, tokenHash string) (domain.Runtime, error) {
+	var runtime domain.Runtime
+	err := scanRuntime(db.QueryRow(ctx, `
+		SELECT `+runtimeColumns+`
+		FROM runtimes r
+		WHERE r.token_hash = $1
+	`, tokenHash), &runtime)
+	return runtime, err
+}
+
+func (s *Store) SetRuntimeOnline(ctx context.Context, db DB, runtimeID, version string, seenAt time.Time) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runtimes
+		SET status = 'online', version = $2, last_seen_at = $3, updated_at = now()
+		WHERE id = $1::uuid AND revoked_at IS NULL
+	`, runtimeID, version, seenAt)
+	return err
+}
+
+func (s *Store) TouchRuntime(ctx context.Context, db DB, runtimeID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runtimes
+		SET status = 'online', last_seen_at = now(), updated_at = now()
+		WHERE id = $1::uuid AND revoked_at IS NULL
+	`, runtimeID)
+	return err
+}
+
+func (s *Store) SetRuntimeOffline(ctx context.Context, db DB, runtimeID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runtimes
+		SET status = 'offline', updated_at = now()
+		WHERE id = $1::uuid AND revoked_at IS NULL
+	`, runtimeID)
+	return err
+}
+
+func (s *Store) RevokeRuntime(ctx context.Context, db DB, workspaceID, runtimeID string) (domain.Runtime, error) {
+	var runtime domain.Runtime
+	err := scanRuntime(db.QueryRow(ctx, `
+		UPDATE runtimes
+		SET revoked_at = now(), status = 'offline', updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND revoked_at IS NULL
+		RETURNING `+runtimeReturningColumns,
+		runtimeID, workspaceID,
+	), &runtime)
+	return runtime, err
+}
+
+func (s *Store) StaleRuntimes(ctx context.Context) ([]domain.Runtime, error) {
+	rows, err := s.Pool.Query(ctx, `
+		SELECT `+runtimeColumns+`
+		FROM runtimes r
+		WHERE r.status = 'online'
+		  AND r.revoked_at IS NULL
+		  AND (r.last_seen_at IS NULL OR r.last_seen_at < now() - interval '30 seconds')
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	runtimes := []domain.Runtime{}
+	for rows.Next() {
+		var runtime domain.Runtime
+		if err := scanRuntime(rows, &runtime); err != nil {
+			return nil, err
+		}
+		runtimes = append(runtimes, runtime)
+	}
+	return runtimes, rows.Err()
+}

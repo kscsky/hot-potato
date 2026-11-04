@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/form";
 import { TurnStateBadge, waitingLabel } from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
+import { RunLogPanel } from "./run-log-panel";
 
 type CurrentTurnPanelProps = {
   slug: string;
@@ -35,6 +36,7 @@ export function CurrentTurnPanel({
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
   const canManage = role === "owner" || role === "admin";
   const isIssueCreator = detail.issue.created_by === userId;
+  const canCancel = canManage || isIssueCreator;
 
   if (!current) {
     if (detail.issue.status === "done") {
@@ -148,9 +150,13 @@ export function CurrentTurnPanel({
 
       {current.state === "running" ? (
         <div className="mt-5 rounded-md border border-butter/60 bg-butter/15 p-3.5">
-          <p className="font-medium">智能体正在执行。</p>
+          <p className="font-medium">
+            {detail.latest_run?.runtime_name
+              ? `由 ${detail.latest_run.runtime_name} 执行中。`
+              : "Mock Runner 执行中。"}
+          </p>
           <p className="mt-1 text-sm text-ink-muted">
-            模拟执行器正在跑这一棒。交接到达时页面会自动更新，不需要刷新。
+            交接到达时页面会自动更新，不需要刷新。执行输出见下方日志。
           </p>
         </div>
       ) : null}
@@ -175,6 +181,28 @@ export function CurrentTurnPanel({
             <p className="mt-1 text-sm text-ink-muted">
               停住的回合不会被悄悄跳过。请指派承接人，或填写原因后跳过。
             </p>
+            {current.waiting_reason === "runtime_offline" ? (
+              <p className="mt-2 text-sm text-ink-muted">
+                绑定的机器当前离线。daemon 恢复心跳后，这一棒会自动继续。
+                <Link
+                  href={`/w/${slug}/runtimes`}
+                  className="ml-1 font-medium underline decoration-line underline-offset-4 hover:text-ink"
+                >
+                  查看运行时
+                </Link>
+              </p>
+            ) : null}
+            {current.waiting_reason === "no_runtime" ? (
+              <p className="mt-2 text-sm text-ink-muted">
+                该智能体还没有绑定运行时，且当前环境没有启用 Mock。
+                <Link
+                  href={`/w/${slug}/runtimes`}
+                  className="ml-1 font-medium underline decoration-line underline-offset-4 hover:text-ink"
+                >
+                  接入运行时
+                </Link>
+              </p>
+            ) : null}
           </div>
           {canManage ? (
             <WaitingActions
@@ -207,6 +235,15 @@ export function CurrentTurnPanel({
           turn={current}
           onRefresh={onRefresh}
           compact
+        />
+      ) : null}
+
+      {detail.latest_run && detail.latest_run.turn_id === current.id ? (
+        <RunLogPanel
+          slug={slug}
+          issueId={detail.issue.id}
+          run={detail.latest_run}
+          canCancel={canCancel}
         />
       ) : null}
     </section>

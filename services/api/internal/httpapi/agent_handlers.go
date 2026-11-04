@@ -10,15 +10,19 @@ import (
 )
 
 type agentDTO struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Color        string    `json:"color"`
-	Initials     string    `json:"initials"`
-	Instructions string    `json:"instructions"`
-	Enabled      bool      `json:"enabled"`
-	UsageCount   int       `json:"usage_count"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	Color         string    `json:"color"`
+	Initials      string    `json:"initials"`
+	Instructions  string    `json:"instructions"`
+	Enabled       bool      `json:"enabled"`
+	RuntimeID     *string   `json:"runtime_id"`
+	RuntimeName   string    `json:"runtime_name"`
+	RuntimeOnline bool      `json:"runtime_online"`
+	ExecutionMode string    `json:"execution_mode"`
+	UsageCount    int       `json:"usage_count"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 type agentsResponse struct {
@@ -30,6 +34,7 @@ type createAgentRequest struct {
 	Color        string `json:"color"`
 	Initials     string `json:"initials"`
 	Instructions string `json:"instructions"`
+	RuntimeID    string `json:"runtime_id"`
 }
 
 type updateAgentRequest struct {
@@ -38,19 +43,24 @@ type updateAgentRequest struct {
 	Initials     *string `json:"initials"`
 	Instructions *string `json:"instructions"`
 	Enabled      *bool   `json:"enabled"`
+	RuntimeID    *string `json:"runtime_id"`
 }
 
 func toAgentDTO(agent domain.Agent) agentDTO {
 	return agentDTO{
-		ID:           agent.ID,
-		Name:         agent.Name,
-		Color:        agent.Color,
-		Initials:     agent.Initials,
-		Instructions: agent.Instructions,
-		Enabled:      agent.Enabled,
-		UsageCount:   agent.UsageCount,
-		CreatedAt:    agent.CreatedAt,
-		UpdatedAt:    agent.UpdatedAt,
+		ID:            agent.ID,
+		Name:          agent.Name,
+		Color:         agent.Color,
+		Initials:      agent.Initials,
+		Instructions:  agent.Instructions,
+		Enabled:       agent.Enabled,
+		RuntimeID:     agent.RuntimeID,
+		RuntimeName:   agent.RuntimeName,
+		RuntimeOnline: agent.RuntimeOnline,
+		ExecutionMode: agent.ExecutionMode,
+		UsageCount:    agent.UsageCount,
+		CreatedAt:     agent.CreatedAt,
+		UpdatedAt:     agent.UpdatedAt,
 	}
 }
 
@@ -105,6 +115,7 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 		Color:        req.Color,
 		Initials:     req.Initials,
 		Instructions: req.Instructions,
+		RuntimeID:    req.RuntimeID,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -147,6 +158,7 @@ func (s *Server) handleUpdateAgent(w http.ResponseWriter, r *http.Request) {
 		Initials:     req.Initials,
 		Instructions: req.Instructions,
 		Enabled:      req.Enabled,
+		RuntimeID:    req.RuntimeID,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)

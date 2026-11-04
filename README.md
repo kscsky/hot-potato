@@ -14,9 +14,9 @@ M0、M1、M2 已完成，核心闭环已通过本地验收：
 - Go + PostgreSQL 集成测试通过。
 - Web 组件测试通过。
 - TypeScript 类型检查、ESLint、Prettier 通过。
-- Playwright 端到端测试 8/8 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局。
+- Playwright 端到端测试 10/10 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局、运行时接入、fake daemon 执行日志与取消。
 
-当前仍是**演示版**：认证为演示级，智能体执行为模拟执行，SSE、限流和 worker 都假设单个 API 进程。真实 Agent daemon、桌面端、移动端、计费和外部集成尚未开始。
+M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。认证仍是演示级，SSE、限流、worker 和 daemon 协议都假设单个 API 进程。桌面端、移动端、计费和外部集成尚未开始。
 
 ## 运行环境
 
@@ -73,14 +73,48 @@ pnpm demo:seed --reset
 
 ![已完成任务](docs/screenshots/issue-done.png)
 
+
+## 真实 Agent Runtime（M4）
+
+默认演示使用 Mock。要让真实 CLI 执行某一棒：
+
+1. 打开 **运行时 → 接入运行时**，创建运行时并复制一次性 token。
+2. 构建并启动本机 daemon：
+
+```bash
+cd services/daemon
+go build -o hotpotato-daemon ./cmd/hotpotato-daemon
+./hotpotato-daemon --server http://localhost:18080 --token <runtime-token> --adapter claude
+```
+
+3. 创建或编辑智能体时选择这台运行时。绑定后，智能体回合会由 daemon 领取；运行时离线时回合停在 `runtime_offline`，daemon 恢复心跳后自动继续。
+4. Issue 详情可以查看实时执行日志，并由工作区管理者或任务创建者取消运行。
+
+daemon 配置也可以放在 `~/.hotpotato/daemon.json`，或使用 `HP_SERVER_URL`、`HP_RUNTIME_TOKEN`、`HP_AGENT_ADAPTER`、`HP_AGENT_CLI`、`HP_AGENT_CLI_ARGS`。`--adapter fake` 是不调用真实 CLI 的演示适配器。默认 CLI 参数保守；包含自动批准权限的参数必须显式加 `--allow-dangerous-args`。
+
+安全边界：
+
+- Runtime token 只在创建时显示一次，数据库只存 SHA-256；撤销立即生效。
+- daemon 不继承 API 的数据库、session 或 runtime token 环境变量；子进程只拿到 OS 基础变量和 CLI 自己的模型凭证。
+- 每次运行使用独立工作目录，写入 `ISSUE.md` 与 `HANDOFF.json`；当前不做 Git 克隆或容器沙箱。
+- 日志在上传前脱敏 runtime token，服务端限制单条/单批大小。
+
+可选的真实 CLI smoke（会消耗模型额度，默认 CI 不执行）：
+
+```bash
+cd services/daemon
+HP_RUN_REAL_AGENT_SMOKE=1 go test -tags=agentintegration ./internal/adapter -run TestClaudeCodeSmoke -count=1 -v
+```
+
 ## 测试
 
 ```bash
-pnpm test                 # Go 单元测试 + Web 组件测试
+pnpm test                 # Go 单元测试 + daemon 测试 + Web 组件测试
 pnpm lint                 # ESLint
 pnpm format:check         # Prettier
 pnpm typecheck            # TypeScript strict
 pnpm --filter web build   # Web 生产构建
+pnpm build:daemon         # 构建本机 daemon
 ```
 
 集成测试会清空测试表，必须使用独立数据库并串行执行：
@@ -122,8 +156,9 @@ pnpm --filter web e2e
 ## 当前限制
 
 - 认证是演示级：没有邮箱验证、密码重置或邀请。
-- 智能体始终是模拟执行：没有真实 CLI、沙箱或模型凭证。
-- SSE、限流和模拟 worker 只支持单 API 进程。
+- Mock 仍是默认演示执行方式；真实执行通过可选 daemon + Claude Code，尚未提供容器沙箱。
+- SSE、限流、模拟 worker 和 daemon 协议只支持单 API 进程。
+- daemon 的安全边界是最小进程隔离与脱敏，不是生产级沙箱。
 - 没有部署、计费、GitHub 集成、桌面端或移动端。
 - 仓库尚未选择许可证。
 - 第三方依赖使用 MIT、BSD 或 Apache-2.0 兼容许可证；内置的 Fraunces、DM Sans 和 IBM Plex Mono 字体使用 SIL OFL 1.1。

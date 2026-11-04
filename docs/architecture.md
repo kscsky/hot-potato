@@ -18,6 +18,12 @@ services/api/             Go API
   internal/runner/        Runner 接口、Postgres 队列 worker、MockRunner
   internal/ratelimit/     公共写路径的固定窗口限流
   migrations/             内嵌、有序的 SQL 迁移
+services/daemon/           独立 daemon（不链接进 API 二进制）
+  cmd/hotpotato-daemon/    长轮询、租约和 CLI 执行入口
+  internal/client/         daemon → API 的 Bearer 协议
+  internal/adapter/        Adapter 接口、Claude Code 与 Fake 实现
+  internal/process/        进程组清理和 env allowlist
+  internal/workdir/        每次运行独立目录
 packages/contracts/       openapi.yaml（唯一 HTTP 契约来源）
 ```
 
@@ -80,6 +86,23 @@ ready|waiting|review ──skip──> skipped
 
 发布器和 hub 都是单进程的。多节点部署需要 Postgres `LISTEN/NOTIFY` 或消息 broker。
 
+
+## 运行时与 daemon 协议
+
+运行时可理解为“一台可以执行 Agent 的机器”，属于工作区并持有一枚一次性 token（数据库只存 SHA-256）。Agent 可以绑定运行时；未绑定且 Mock 启用时走进程内 MockRunner，未绑定且 Mock 关闭时回合进入 `no_runtime`。
+
+daemon 使用 Bearer token 走独立的 `/api/daemon/*` 路由组，不读取浏览器 cookie，也不经过 CSRF：
+
+- `heartbeat` 更新在线状态，并把该运行时下等待 `runtime_offline` 的回合自动恢复为 running。
+- `runs/claim` 长轮询，用 `FOR UPDATE SKIP LOCKED` 领取属于本运行时、当前由绑定 Agent 持有的 queued run；领取时生成 `lease_id` 与 30 秒租约。
+- `runs/{id}/heartbeat` 续租，并返回 `cancel_requested`。
+- `runs/{id}/events` 按 `(run_id, seq)` 幂等批量写入日志；服务端限制单条 8000 字符、单批 100 条。
+- `complete` / `fail` 校验租约，重复调用幂等；完成时在同一事务写 handoff、turn=review、activity 和 outbox。
+- API 维护任务每 5 秒扫描过期租约和失联运行时：在线机器的过期租约进入重试，第二次失败后等待 `agent_failed`；离线运行时的回合转 `runtime_offline`，daemon 重新心跳后自动恢复。
+- 用户取消只写 `cancel_requested_at`；daemon 在下一次心跳看到后终止进程并上报 `cancelled`。
+
+每次 claim 返回 issue/turn/agent 上下文与上一棒已接受的 handoff；daemon 在独立工作目录写入 `ISSUE.md`、`HANDOFF.json`，再调用 Adapter。Claude Code 适配器用 `exec.Command`（不拼 shell），只传递 OS 基础变量与 CLI 自己的模型凭证，危险自动批准参数必须显式确认。执行日志通过 `run_events` 查询接口分页拉取，SSE 只发送 `run.updated` / `run.events` 通知，不承载大段输出。
+
 ## 执行器边界
 
 ```go
@@ -88,7 +111,7 @@ type Runner interface {
 }
 ```
 
-`MockRunner` 是第一阶段的唯一实现。worker 用 `FOR UPDATE SKIP LOCKED` 领取 queued run，标记 running，每五秒心跳，并把成功、重试或失败与 turn/handoff 变化原子提交。超过租约且无心跳的 run 会以 `worker_lost` 失败；最多两次尝试，之后回合进入 `waiting(agent_failed)`。API 和 UI 不依赖 mock 类型，未来可以用 daemon transport 替换实现。
+`MockRunner` 仍用于本进程演示与自动化测试；真实执行由独立 daemon 通过 HTTP 协议领取同一张 runs 表。API 和 UI 只依赖 run 状态与 handoff，不依赖 mock 类型。Mock worker 只领取 `runtime_id IS NULL` 的运行；绑定运行时的 run 只能由对应 runtime 的 daemon 领取。两类执行来源共享同一套 turn/handoff/activity/outbox 语义。
 
 ## 认证与租户
 
@@ -112,6 +135,6 @@ type Runner interface {
 ## 刻意的限制
 
 - 演示级认证：没有邮箱验证、密码重置或邀请。
-- 只有模拟执行；没有真实智能体 CLI、沙箱或凭证。
-- SSE、限流和 worker 都只支持单 API 进程。
+- Mock 仍是默认演示；真实执行需要单独运行 daemon，且当前只有最小进程隔离，没有容器沙箱。
+- SSE、限流、worker 和 daemon 租约都只支持单 API 进程。
 - 第一阶段只实现 owner/member；admin 字段保留。

@@ -1,0 +1,36 @@
+package adapter
+
+import "context"
+
+type Invocation struct {
+	RunID             string
+	IssueTitle        string
+	IssueDescription  string
+	TurnTitle         string
+	TurnBrief         string
+	TurnPosition      int
+	AgentName         string
+	AgentInstructions string
+	PreviousSummary   string
+	PreviousNextBrief string
+	PreviousQuestions []string
+	WorkDir           string
+	HasNext           bool
+}
+
+type Result struct {
+	Delivered     string   `json:"delivered"`
+	Summary       string   `json:"summary"`
+	NextBrief     string   `json:"next_brief"`
+	OpenQuestions []string `json:"open_questions"`
+}
+
+type Event struct {
+	Kind    string
+	Content string
+}
+
+type Adapter interface {
+	Name() string
+	Run(ctx context.Context, invocation Invocation, emit func(Event) error) (Result, error)
+}

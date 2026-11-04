@@ -15,5 +15,9 @@ blob-report/
 .idea/
 services/api/api
 services/api/*.exe
+services/daemon/hotpotato-daemon
+services/daemon/hotpotato-daemon.exe
 .DS_Store
 Thumbs.db
+
+*.tsbuildinfo

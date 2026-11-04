@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent } from "@/lib/api/types";
+import { useRuntimes } from "@/lib/hooks/workspace-data";
 import {
   AGENT_COLORS,
   AGENT_COLOR_LABELS,
@@ -32,8 +33,10 @@ export function CreateAgentDialog({
 }: CreateAgentDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
+  const runtimes = useRuntimes(slug);
   const [name, setName] = useState("");
   const [color, setColor] = useState<AgentColorName>("potato");
+  const [runtimeID, setRuntimeID] = useState("");
   const [instructions, setInstructions] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -52,6 +55,7 @@ export function CreateAgentDialog({
     setFieldErrors({});
     setName("");
     setColor("potato");
+    setRuntimeID("");
     setInstructions("");
     onClose();
   }
@@ -64,7 +68,10 @@ export function CreateAgentDialog({
     try {
       await apiFetch<Agent>(
         `/api/workspaces/${encodeURIComponent(slug)}/agents`,
-        { method: "POST", body: { name, color, instructions } },
+        {
+          method: "POST",
+          body: { name, color, instructions, runtime_id: runtimeID },
+        },
       );
       await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
       setPending(false);
@@ -158,6 +165,34 @@ export function CreateAgentDialog({
             <p className="mt-1.5 text-sm text-danger">{fieldErrors.color}</p>
           ) : null}
         </fieldset>
+
+        <div>
+          <label htmlFor="agent-runtime" className="block text-sm font-medium">
+            执行方式
+          </label>
+          <select
+            id="agent-runtime"
+            value={runtimeID}
+            onChange={(event) => setRuntimeID(event.target.value)}
+            className={inputClass}
+          >
+            <option value="">Mock（仅演示）</option>
+            {(runtimes.data?.runtimes ?? []).map((runtime) => (
+              <option key={runtime.id} value={runtime.id}>
+                {runtime.name}（{runtime.online ? "在线" : "离线"}）
+              </option>
+            ))}
+          </select>
+          {fieldErrors.runtime_id ? (
+            <p className="mt-1.5 text-sm text-danger">
+              {fieldErrors.runtime_id}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-muted">
+              绑定运行时后，由本机 daemon 执行；离线时回合会停住等待。
+            </p>
+          )}
+        </div>
 
         <div>
           <label

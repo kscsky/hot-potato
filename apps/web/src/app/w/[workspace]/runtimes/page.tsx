@@ -1,0 +1,195 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { ApiError, apiFetch } from "@/lib/api/client";
+import type { Runtime } from "@/lib/api/types";
+import { useMe } from "@/lib/auth/use-me";
+import { useRuntimes } from "@/lib/hooks/workspace-data";
+import { CreateRuntimeDialog } from "@/components/runtimes/create-runtime-dialog";
+import { buttonPrimaryClass, FormError } from "@/components/ui/form";
+import { formatDateTime } from "@/lib/issues";
+
+export default function RuntimesPage() {
+  const params = useParams<{ workspace: string }>();
+  const slug = params.workspace;
+  const me = useMe();
+  const runtimes = useRuntimes(slug);
+  const queryClient = useQueryClient();
+  const membership = me.data?.memberships.find(
+    (item) => item.workspace_slug === slug,
+  );
+  const canManage =
+    membership?.role === "owner" || membership?.role === "admin";
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function revoke(runtime: Runtime) {
+    setBusyId(runtime.id);
+    setError(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(runtime.id)}`,
+        { method: "DELETE" },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["runtimes", slug] });
+      await queryClient.invalidateQueries({ queryKey: ["issues", slug] });
+      setConfirmRevoke(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "出了点问题，请重试。");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
+            工作区
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
+            运行时
+          </h1>
+          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
+            运行时是本机执行 Agent 的进程。没有绑定运行时，且 Mock
+            未开启时，智能体回合会停在原地等待。
+          </p>
+        </div>
+        {canManage ? (
+          <button
+            type="button"
+            className={buttonPrimaryClass}
+            onClick={() => setDialogOpen(true)}
+          >
+            接入运行时
+          </button>
+        ) : null}
+      </div>
+
+      {error ? <FormError>{error}</FormError> : null}
+
+      <section className="mt-7">
+        {runtimes.isPending ? (
+          <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+            <div className="h-36 animate-pulse rounded-lg bg-line/40" />
+            <div className="h-36 animate-pulse rounded-lg bg-line/40" />
+          </div>
+        ) : runtimes.isError ? (
+          <div className="rounded-lg border border-line bg-paper-raised p-6">
+            <p className="text-ink-muted">运行时列表加载失败。</p>
+            <button
+              type="button"
+              onClick={() => runtimes.refetch()}
+              className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm font-medium hover:border-potato"
+            >
+              重试
+            </button>
+          </div>
+        ) : runtimes.data.runtimes.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-line p-8 text-center">
+            <h2 className="font-display text-xl font-semibold">
+              还没有运行时。
+            </h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-ink-muted">
+              创建运行时并复制 token，在本机启动 daemon。daemon
+              上线后，绑定它的智能体才能领取任务。
+            </p>
+            {canManage ? (
+              <button
+                type="button"
+                className={`${buttonPrimaryClass} mt-5`}
+                onClick={() => setDialogOpen(true)}
+              >
+                接入第一台运行时
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2">
+            {runtimes.data.runtimes.map((runtime) => (
+              <li
+                key={runtime.id}
+                className="rounded-lg border border-line bg-paper-raised p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-lg font-semibold">
+                      {runtime.name}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      {runtime.version || "未上报版本"}
+                    </p>
+                  </div>
+                  <span
+                    className={
+                      runtime.online
+                        ? "rounded-full bg-leaf/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-leaf"
+                        : "rounded-full border border-line px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted"
+                    }
+                  >
+                    {runtime.online ? "在线" : "离线"}
+                  </span>
+                </div>
+                <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-ink-muted">绑定智能体</dt>
+                    <dd>{runtime.agent_count}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-muted">最后心跳</dt>
+                    <dd>{formatDateTime(runtime.last_seen_at)}</dd>
+                  </div>
+                </dl>
+                {canManage ? (
+                  <div className="mt-4 flex items-center gap-2">
+                    {confirmRevoke === runtime.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => revoke(runtime)}
+                          disabled={busyId === runtime.id}
+                          className="rounded-md bg-danger px-3 py-2 text-sm font-medium text-paper-raised disabled:opacity-60"
+                        >
+                          确认撤销
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRevoke(null)}
+                          className="text-sm text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                        >
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRevoke(runtime.id)}
+                        className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger"
+                      >
+                        撤销运行时
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {canManage ? (
+        <CreateRuntimeDialog
+          slug={slug}
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
