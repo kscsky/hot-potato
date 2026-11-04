@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { useMe } from "@/lib/auth/use-me";
 import { PotatoMark } from "@/components/brand/potato-mark";
+import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
 
 type NavItem = { href: string; label: string; exact?: boolean };
 
@@ -164,14 +165,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="truncate text-xs text-ink-muted">
             {me.data.user.email}
           </p>
-          <button
-            type="button"
-            onClick={signOut}
-            disabled={signingOut}
-            className="mt-3 text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
-          >
-            {signingOut ? "正在退出…" : "退出登录"}
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            <Link
+              href="/account"
+              className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+            >
+              账号设置
+            </Link>
+            <button
+              type="button"
+              onClick={signOut}
+              disabled={signingOut}
+              className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
+            >
+              {signingOut ? "正在退出…" : "退出登录"}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -188,14 +197,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {membership.workspace_name}
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={signOut}
-              disabled={signingOut}
-              className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-            >
-              退出登录
-            </button>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/account"
+                className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+              >
+                账号
+              </Link>
+              <button
+                type="button"
+                onClick={signOut}
+                disabled={signingOut}
+                className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+              >
+                退出登录
+              </button>
+            </div>
           </div>
           <nav aria-label="工作区" className="overflow-x-auto px-3 pb-2">
             <ul className="flex gap-1">
@@ -222,6 +239,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           id="workspace-main"
           className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8"
         >
+          <EmailVerificationBanner user={me.data.user} />
           {children}
         </main>
       </div>

@@ -11,11 +11,7 @@ export default function RegisterPage() {
     <AuthShell
       title="发起一条接力。"
       subtitle="先创建账号，再为第一条路线建立工作区。"
-      footer={
-        <p>
-          演示级认证：只支持邮箱和密码。第一阶段暂不包含邮箱验证和密码重置。
-        </p>
-      }
+      footer={<p>注册后会发送一次性验证邮件；验证前不能创建智能体和运行时。</p>}
     >
       <RegisterForm />
     </AuthShell>

@@ -9,12 +9,12 @@ import (
 
 const runtimeColumns = `
 	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.status, r.version,
-	r.last_seen_at, r.created_by::text, r.revoked_at, r.created_at, r.updated_at
+	r.last_seen_at, COALESCE(r.created_by::text, ''), r.revoked_at, r.created_at, r.updated_at
 `
 
 const runtimeReturningColumns = `
 	id::text, workspace_id::text, name, token_hash, status, version,
-	last_seen_at, created_by::text, revoked_at, created_at, updated_at
+	last_seen_at, COALESCE(created_by::text, ''), revoked_at, created_at, updated_at
 `
 
 func scanRuntime(row interface {

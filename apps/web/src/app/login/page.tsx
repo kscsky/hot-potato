@@ -12,11 +12,7 @@ export default function LoginPage() {
     <AuthShell
       title="接住这颗土豆。"
       subtitle="登录后，看看哪一棒正在等你。"
-      footer={
-        <p>
-          Hot Potato 是演示工作区。智能体回合以模拟模式运行，并等待你的审核。
-        </p>
-      }
+      footer={<p>登录后可以查看待你处理的接力；智能体回合会等待你的审核。</p>}
     >
       <Suspense
         fallback={<p className="mt-7 text-sm text-ink-muted">加载中…</p>}

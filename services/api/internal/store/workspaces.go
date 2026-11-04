@@ -11,7 +11,7 @@ func (s *Store) CreateWorkspace(ctx context.Context, db DB, name, slug, createdB
 	err := db.QueryRow(ctx, `
 		INSERT INTO workspaces (name, slug, created_by)
 		VALUES ($1, $2, $3::uuid)
-		RETURNING id::text, name, slug, created_by::text, created_at
+		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at
 	`, name, slug, createdBy).Scan(
 		&workspace.ID, &workspace.Name, &workspace.Slug, &workspace.CreatedBy, &workspace.CreatedAt,
 	)
@@ -29,7 +29,7 @@ func (s *Store) CreateMembership(ctx context.Context, db DB, workspaceID, userID
 func (s *Store) WorkspaceByIdentifier(ctx context.Context, db DB, identifier string) (domain.Workspace, error) {
 	var workspace domain.Workspace
 	err := db.QueryRow(ctx, `
-		SELECT id::text, name, slug, created_by::text, created_at
+		SELECT id::text, name, slug, COALESCE(created_by::text, ''), created_at
 		FROM workspaces
 		WHERE slug = $1 OR id::text = $1
 	`, identifier).Scan(

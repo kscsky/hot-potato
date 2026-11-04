@@ -8,10 +8,11 @@ import (
 )
 
 type userDTO struct {
-	ID          string    `json:"id"`
-	Email       string    `json:"email"`
-	DisplayName string    `json:"display_name"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID            string    `json:"id"`
+	Email         string    `json:"email"`
+	DisplayName   string    `json:"display_name"`
+	EmailVerified bool      `json:"email_verified"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type membershipDTO struct {
@@ -22,9 +23,10 @@ type membershipDTO struct {
 }
 
 type meResponse struct {
-	User        userDTO         `json:"user"`
-	Memberships []membershipDTO `json:"memberships"`
-	CSRFToken   string          `json:"csrf_token"`
+	User               userDTO         `json:"user"`
+	Memberships        []membershipDTO `json:"memberships"`
+	CSRFToken          string          `json:"csrf_token"`
+	DevVerificationURL string          `json:"dev_verification_url,omitempty"`
 }
 
 type workspaceDTO struct {
@@ -57,10 +59,11 @@ type okResponse struct {
 
 func toUserDTO(user domain.User) userDTO {
 	return userDTO{
-		ID:          user.ID,
-		Email:       user.Email,
-		DisplayName: user.DisplayName,
-		CreatedAt:   user.CreatedAt,
+		ID:            user.ID,
+		Email:         user.Email,
+		DisplayName:   user.DisplayName,
+		EmailVerified: user.EmailVerified(),
+		CreatedAt:     user.CreatedAt,
 	}
 }
 
@@ -103,8 +106,9 @@ func toMemberDTOs(members []domain.MemberView) []memberDTO {
 
 func toAuthMeResponse(result service.AuthResult) meResponse {
 	return meResponse{
-		User:        toUserDTO(result.User),
-		Memberships: toMembershipDTOs(result.Memberships),
-		CSRFToken:   result.CSRFToken,
+		User:               toUserDTO(result.User),
+		Memberships:        toMembershipDTOs(result.Memberships),
+		CSRFToken:          result.CSRFToken,
+		DevVerificationURL: result.DevVerificationURL,
 	}
 }

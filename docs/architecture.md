@@ -17,6 +17,7 @@ services/api/             Go API
   internal/realtime/      进程内事件中心和 outbox 发布器
   internal/runner/        Runner 接口、Postgres 队列 worker、MockRunner
   internal/ratelimit/     公共写路径的固定窗口限流
+  internal/mailer/        SMTP 发送器与开发日志发送器
   migrations/             内嵌、有序的 SQL 迁移
 services/daemon/           独立 daemon（不链接进 API 二进制）
   cmd/hotpotato-daemon/    长轮询、租约和 CLI 执行入口
@@ -33,7 +34,10 @@ packages/contracts/       openapi.yaml（唯一 HTTP 契约来源）
 
 ```text
 users ──< sessions
+users ──< email_verification_tokens
+users ──< password_reset_tokens
 users ──< memberships >── workspaces
+workspaces ──< workspace_invitations
 workspaces ──< agents
 workspaces ──< issues ──< turns ──< handoffs
 issues ──< activities
@@ -119,9 +123,13 @@ type Runner interface {
 - session token 为 32 字节随机值，数据库只存 SHA-256 哈希。
 - `hp_session` 为 HttpOnly、SameSite=Lax，生产环境 Secure，空闲 30 天过期。
 - `hp_csrf` 是签名的 double-submit token；已认证写操作必须携带匹配的 `X-CSRF-Token`。
+- 邮箱验证和密码重置 token 都是 32 字节随机值，只存 SHA-256 哈希，一次性使用并带过期时间；重置密码会在同一事务里删除该用户全部 session。
+- 邀请 token 绑定 workspace 和规范化邮箱，7 天有效，可撤销；接受时要求登录邮箱与邀请邮箱一致，接受成功即视为验证了该邮箱。
+- 未验证用户可以浏览工作区，但创建智能体/运行时返回 `403 email_not_verified`。
+- 邮件通过 `internal/mailer` 发送：开发环境用日志发送器并把链接写进 API 日志，生产环境强制 SMTP。
 - workspace 路由按 slug 或 UUID 解析 `{ws}`，并要求 membership。成员关系本身就是资源存在性的证明。
 
-固定窗口限流覆盖登录/注册（20 次/分钟/IP）以及工作区、智能体、Issue 创建（60 次/分钟/IP）。这是刻意的单进程实现。
+固定窗口限流覆盖登录/注册/验证/重置/重发验证（20 次/分钟/IP）以及工作区、智能体、Issue 创建、接受邀请、注销账号（60 次/分钟/IP）。这是刻意的单进程实现。
 
 ## Web
 
@@ -134,7 +142,8 @@ type Runner interface {
 
 ## 刻意的限制
 
-- 演示级认证：没有邮箱验证、密码重置或邀请。
-- Mock 仍是默认演示；真实执行需要单独运行 daemon，且当前只有最小进程隔离，没有容器沙箱。
+- 没有容器沙箱；公开演示只能开放受控工作区。
+- Mock 仍是默认演示；真实执行需要单独运行 daemon，且当前只有最小进程隔离。
 - SSE、限流、worker 和 daemon 租约都只支持单 API 进程。
-- 第一阶段只实现 owner/member；admin 字段保留。
+- 部署、备份、指标、错误追踪、日志保留和每工作区配额尚未实现。
+- 账号删除会转交有其他人的工作区所有权；没有软删除或恢复窗口。

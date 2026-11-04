@@ -84,15 +84,23 @@ export function LoginForm() {
         {pending ? "正在接住…" : "接住这颗土豆"}
       </button>
 
-      <p className="pt-1 text-sm text-ink-muted">
-        第一次来？{" "}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm text-ink-muted">
+        <p>
+          第一次来？{" "}
+          <a
+            className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
+            href="/register"
+          >
+            创建账号
+          </a>
+        </p>
         <a
           className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
-          href="/register"
+          href="/forgot-password"
         >
-          创建账号
+          忘记密码
         </a>
-      </p>
+      </div>
     </form>
   );
 }

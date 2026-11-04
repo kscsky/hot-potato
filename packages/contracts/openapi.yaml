@@ -103,6 +103,161 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: Verify an email address with a one-time token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/Internal'
+
+  /api/auth/password/forgot:
+    post:
+      operationId: forgotPassword
+      summary: Send a password reset link when the address exists
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Generic acknowledgement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgotPasswordEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/Internal'
+
+  /api/auth/password/reset:
+    post:
+      operationId: resetPassword
+      summary: Replace a password with a one-time reset token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password changed and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/Internal'
+
+  /api/me/email-verification/resend:
+    post:
+      operationId: resendEmailVerification
+      summary: Send another verification link to the current user
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Email queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResendVerificationEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Join a workspace with a one-time invitation token
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: Workspace joined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/account/export:
+    get:
+      operationId: exportAccountData
+      summary: Export the current user's profile, memberships and authored work
+      responses:
+        '200':
+          description: Account data export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountExportEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/account/delete:
+    post:
+      operationId: deleteAccount
+      summary: Delete the current account after password confirmation
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '200':
+          description: Account deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces:
     get:
       operationId: listWorkspaces
@@ -189,6 +344,79 @@ paths:
                     type: 'null'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/invitations:
+    get:
+      operationId: listInvitations
+      summary: Pending invitations in a workspace
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Invitation list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationsEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createInvitation
+      summary: Invite an email address to the workspace
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateInvitationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/invitations/{id}:
+    delete:
+      operationId: revokeInvitation
+      summary: Revoke a pending invitation
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Invitation revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1130,6 +1358,75 @@ components:
       properties:
         ok:
           type: boolean
+    OkEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/OkResponse'
+        error:
+          type: 'null'
+
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    ForgotPasswordResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        dev_reset_url:
+          type: string
+    ForgotPasswordEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/ForgotPasswordResponse'
+        error:
+          type: 'null'
+    ResendVerificationResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        dev_verification_url:
+          type: string
+    ResendVerificationEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/ResendVerificationResponse'
+        error:
+          type: 'null'
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
 
     RegisterRequest:
       type: object
@@ -1155,7 +1452,7 @@ components:
 
     User:
       type: object
-      required: [id, email, display_name, created_at]
+      required: [id, email, display_name, email_verified, created_at]
       properties:
         id:
           type: string
@@ -1163,6 +1460,8 @@ components:
           type: string
         display_name:
           type: string
+        email_verified:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -1190,6 +1489,9 @@ components:
             $ref: '#/components/schemas/Membership'
         csrf_token:
           type: string
+        dev_verification_url:
+          type: string
+          description: Only present when running outside production with the log email sender
 
     CreateWorkspaceRequest:
       type: object
@@ -1246,6 +1548,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Member'
+
+    Invitation:
+      type: object
+      required: [id, email, role, created_at, expires_at]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, member]
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    InvitationsResponse:
+      type: object
+      required: [invitations]
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+    InvitationsEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/InvitationsResponse'
+        error:
+          type: 'null'
+    CreateInvitationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+    CreateInvitationResponse:
+      type: object
+      required: [invitation]
+      properties:
+        invitation:
+          $ref: '#/components/schemas/Invitation'
+        dev_accept_url:
+          type: string
+          description: Only present when running outside production with the log email sender
+    CreateInvitationEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/CreateInvitationResponse'
+        error:
+          type: 'null'
+
+    AccountExport:
+      type: object
+      required: [exported_at, user, memberships, created_workspaces, created_issues, handoffs, invitations_sent]
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+        user:
+          type: object
+          additionalProperties: true
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        created_workspaces:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        created_issues:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        handoffs:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        invitations_sent:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    AccountExportEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/AccountExport'
+        error:
+          type: 'null'
 
     CreateAgentRequest:
       type: object

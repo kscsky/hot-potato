@@ -29,3 +29,12 @@ export type Run = components["schemas"]["Run"];
 export type RunsResponse = components["schemas"]["RunsResponse"];
 export type RunEvent = components["schemas"]["RunEvent"];
 export type RunEventsResponse = components["schemas"]["RunEventsResponse"];
+export type Invitation = components["schemas"]["Invitation"];
+export type InvitationsResponse = components["schemas"]["InvitationsResponse"];
+export type CreateInvitationResponse =
+  components["schemas"]["CreateInvitationResponse"];
+export type ForgotPasswordResponse =
+  components["schemas"]["ForgotPasswordResponse"];
+export type ResendVerificationResponse =
+  components["schemas"]["ResendVerificationResponse"];
+export type AccountExport = components["schemas"]["AccountExport"];

@@ -11,12 +11,14 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"hotpotato/api/internal/config"
+	"hotpotato/api/internal/mailer"
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/runner"
 	"hotpotato/api/internal/service"
@@ -55,14 +57,27 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	hub := realtime.NewHub()
+	emailer := service.Emailer{
+		Sender:         &mailer.Recorder{},
+		PublicURL:      "http://localhost:3000",
+		ExposeDevLinks: true,
+	}
+	auth := service.NewAuth(db, cfg.SessionSecret)
+	auth.Email = emailer
+	accounts := service.NewAccounts(db)
+	accounts.Email = emailer
+	invitations := service.NewInvitations(db)
+	invitations.Email = emailer
 	deps := Dependencies{
-		DB:         db,
-		Store:      db,
-		Hub:        hub,
-		Auth:       service.NewAuth(db, cfg.SessionSecret),
-		Workspaces: service.NewWorkspaces(db),
-		Agents:     service.NewAgents(db),
-		Issues:     service.NewIssues(db, true),
+		DB:          db,
+		Store:       db,
+		Hub:         hub,
+		Auth:        auth,
+		Accounts:    accounts,
+		Invitations: invitations,
+		Workspaces:  service.NewWorkspaces(db),
+		Agents:      service.NewAgents(db),
+		Issues:      service.NewIssues(db, true),
 	}
 	execution := service.NewExecution(db)
 	deps.Runtimes = service.NewRuntimes(db)
@@ -191,12 +206,41 @@ func (c *apiClient) do(
 
 func (c *apiClient) register(email string) meResponse {
 	c.t.Helper()
+	me := c.registerUnverified(email)
+	if me.DevVerificationURL == "" {
+		c.t.Fatal("register response did not include a development verification link")
+	}
+	c.verifyEmailToken(tokenFromURL(c.t, me.DevVerificationURL))
+	me.User.EmailVerified = true
+	return me
+}
+
+func (c *apiClient) registerUnverified(email string) meResponse {
+	c.t.Helper()
 	var me meResponse
 	c.do("POST", "/api/auth/register", map[string]any{
 		"email": email, "password": "correct-horse-1", "display_name": "Test User",
 	}, "", nil, http.StatusCreated, &me)
 	c.csrf = me.CSRFToken
 	return me
+}
+
+func (c *apiClient) verifyEmailToken(token string) {
+	c.t.Helper()
+	c.do("POST", "/api/auth/verify-email", map[string]any{"token": token}, "", nil, http.StatusOK, nil)
+}
+
+func tokenFromURL(t *testing.T, raw string) string {
+	t.Helper()
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		t.Fatalf("parse link %q: %v", raw, err)
+	}
+	token := parsed.Query().Get("token")
+	if token == "" {
+		t.Fatalf("link %q has no token", raw)
+	}
+	return token
 }
 
 func (c *apiClient) createWorkspace(name, slug string) workspaceDTO {

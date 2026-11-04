@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMe } from "@/lib/auth/use-me";
 import { roleLabel } from "@/lib/issues";
@@ -20,7 +21,7 @@ export default function SettingsPage() {
         设置，不玩惊喜。
       </h1>
       <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-        第一阶段只保留必要设置。改名、成员管理和集成会在接力闭环稳定后补上。
+        工作区成员与邀请在成员页管理；邮箱验证、数据导出和账号删除在账号设置里。
       </p>
 
       <section className="mt-8 max-w-xl rounded-lg border border-line bg-paper-raised p-5">
@@ -43,6 +44,20 @@ export default function SettingsPage() {
             </dd>
           </div>
         </dl>
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-line pt-4 text-sm">
+          <Link
+            href={`/w/${params.workspace}/members`}
+            className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
+          >
+            成员与邀请 →
+          </Link>
+          <Link
+            href="/account"
+            className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
+          >
+            账号设置 →
+          </Link>
+        </div>
       </section>
     </div>
   );

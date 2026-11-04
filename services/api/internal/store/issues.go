@@ -11,7 +11,7 @@ import (
 
 const issueColumns = `
 	i.id::text, i.workspace_id::text, i.title, i.description, i.status,
-	i.created_by::text, i.created_at, i.updated_at
+	COALESCE(i.created_by::text, ''), i.created_at, i.updated_at
 `
 
 const turnColumns = `
@@ -48,7 +48,7 @@ func (s *Store) CreateIssue(ctx context.Context, db DB, workspaceID, title, desc
 		INSERT INTO issues (workspace_id, title, description, status, created_by)
 		VALUES ($1::uuid, $2, $3, 'active', $4::uuid)
 		RETURNING id::text, workspace_id::text, title, description, status,
-		          created_by::text, created_at, updated_at
+		          COALESCE(created_by::text, ''), created_at, updated_at
 	`, workspaceID, title, description, createdBy).Scan(
 		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
 		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
@@ -365,7 +365,7 @@ func (s *Store) ListIssues(
 	var err error
 	baseQuery := `
 		SELECT i.id::text, i.workspace_id::text, i.title, i.description, i.status,
-		       i.created_by::text, i.created_at, i.updated_at,
+		       COALESCE(i.created_by::text, ''), i.created_at, i.updated_at,
 		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id)::int AS turn_count,
 		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id AND t.state = 'done')::int AS done_count,
 		       ct.id::text, ct.position, ct.title, ct.holder_kind, COALESCE(ct.holder_id::text, ''),

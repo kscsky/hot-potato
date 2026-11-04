@@ -13,6 +13,7 @@ import (
 
 	"hotpotato/api/internal/config"
 	"hotpotato/api/internal/httpapi"
+	"hotpotato/api/internal/mailer"
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/runner"
 	"hotpotato/api/internal/service"
@@ -62,16 +63,40 @@ func run() error {
 	execution := service.NewExecution(db)
 	go execution.RunMaintenance(ctx, logger)
 
+	sender, err := mailer.New(cfg.EmailSender, mailer.Options{
+		Addr:     cfg.SMTPAddr,
+		Username: cfg.SMTPUsername,
+		Password: cfg.SMTPPassword,
+		From:     cfg.SMTPFrom,
+		Logger:   logger,
+	})
+	if err != nil {
+		return err
+	}
+	emailer := service.Emailer{
+		Sender:         sender,
+		PublicURL:      cfg.PublicURL,
+		ExposeDevLinks: cfg.Env != "production",
+	}
+	auth := service.NewAuth(db, cfg.SessionSecret)
+	auth.Email = emailer
+	accounts := service.NewAccounts(db)
+	accounts.Email = emailer
+	invitations := service.NewInvitations(db)
+	invitations.Email = emailer
+
 	deps := httpapi.Dependencies{
-		DB:         db,
-		Store:      db,
-		Hub:        hub,
-		Auth:       service.NewAuth(db, cfg.SessionSecret),
-		Workspaces: service.NewWorkspaces(db),
-		Agents:     service.NewAgents(db),
-		Issues:     service.NewIssues(db, cfg.MockRunner),
-		Runtimes:   service.NewRuntimes(db),
-		Execution:  execution,
+		DB:          db,
+		Store:       db,
+		Hub:         hub,
+		Auth:        auth,
+		Accounts:    accounts,
+		Invitations: invitations,
+		Workspaces:  service.NewWorkspaces(db),
+		Agents:      service.NewAgents(db),
+		Issues:      service.NewIssues(db, cfg.MockRunner),
+		Runtimes:    service.NewRuntimes(db),
+		Execution:   execution,
 	}
 
 	server := &http.Server{

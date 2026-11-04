@@ -11,12 +11,12 @@ import (
 
 const agentSelectColumns = `
 	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
-	a.enabled, a.runtime_id::text, a.created_by::text, a.created_at, a.updated_at, a.deleted_at
+	a.enabled, a.runtime_id::text, COALESCE(a.created_by::text, ''), a.created_at, a.updated_at, a.deleted_at
 `
 
 const agentReturningColumns = `
 	id::text, workspace_id::text, name, color, initials, instructions,
-	enabled, runtime_id::text, created_by::text, created_at, updated_at, deleted_at
+	enabled, runtime_id::text, COALESCE(created_by::text, ''), created_at, updated_at, deleted_at
 `
 
 func scanAgent(row interface {

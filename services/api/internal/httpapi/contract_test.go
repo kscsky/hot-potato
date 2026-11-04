@@ -34,11 +34,21 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPost, "/api/auth/register"},
 		{http.MethodPost, "/api/auth/login"},
 		{http.MethodPost, "/api/auth/logout"},
+		{http.MethodPost, "/api/auth/verify-email"},
+		{http.MethodPost, "/api/auth/password/forgot"},
+		{http.MethodPost, "/api/auth/password/reset"},
+		{http.MethodPost, "/api/me/email-verification/resend"},
 		{http.MethodGet, "/api/me"},
+		{http.MethodPost, "/api/invitations/accept"},
+		{http.MethodGet, "/api/account/export"},
+		{http.MethodPost, "/api/account/delete"},
 		{http.MethodGet, "/api/workspaces"},
 		{http.MethodPost, "/api/workspaces"},
 		{http.MethodGet, "/api/workspaces/{ws}"},
 		{http.MethodGet, "/api/workspaces/{ws}/members"},
+		{http.MethodGet, "/api/workspaces/{ws}/invitations"},
+		{http.MethodPost, "/api/workspaces/{ws}/invitations"},
+		{http.MethodDelete, "/api/workspaces/{ws}/invitations/{id}"},
 		{http.MethodGet, "/api/workspaces/{ws}/agents"},
 		{http.MethodPost, "/api/workspaces/{ws}/agents"},
 		{http.MethodGet, "/api/workspaces/{ws}/agents/{id}"},
@@ -116,7 +126,10 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	}
 
 	validate("MeResponse", meResponse{
-		User: userDTO{ID: "u1", Email: "a@example.com", DisplayName: "Ada", CreatedAt: now},
+		User: userDTO{
+			ID: "u1", Email: "a@example.com", DisplayName: "Ada",
+			EmailVerified: true, CreatedAt: now,
+		},
 		Memberships: []membershipDTO{{
 			WorkspaceID: "w1", WorkspaceName: "Spud Lab", WorkspaceSlug: "spud-lab", Role: "owner",
 		}},

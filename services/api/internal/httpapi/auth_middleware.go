@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/auth"
 	"hotpotato/api/internal/domain"
 )
@@ -38,7 +39,8 @@ func (s *Server) withCSRF(next http.Handler) http.Handler {
 			return
 		}
 		switch r.URL.Path {
-		case "/api/auth/login", "/api/auth/register":
+		case "/api/auth/login", "/api/auth/register",
+			"/api/auth/verify-email", "/api/auth/password/forgot", "/api/auth/password/reset":
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -70,6 +72,23 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := userFrom(r.Context()); !ok {
 			s.writeServiceError(w, r, unauthorizedError())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) requireVerified(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFrom(r.Context())
+		if !ok {
+			s.writeServiceError(w, r, unauthorizedError())
+			return
+		}
+		if !user.EmailVerified() {
+			s.writeServiceError(w, r, apperr.Forbidden(
+				"email_not_verified", "请先验证邮箱，再创建智能体或运行时。",
+			))
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { MeResponse } from "@/lib/api/types";
@@ -12,6 +13,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
+  const [created, setCreated] = useState<MeResponse | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,11 +22,11 @@ export function RegisterForm() {
     setFieldErrors({});
 
     try {
-      await apiFetch<MeResponse>("/api/auth/register", {
+      const result = await apiFetch<MeResponse>("/api/auth/register", {
         method: "POST",
         body: { email, password, display_name: displayName },
       });
-      window.location.assign("/w/new");
+      setCreated(result);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -34,6 +36,34 @@ export function RegisterForm() {
       }
       setPending(false);
     }
+  }
+
+  if (created) {
+    return (
+      <div className="mt-7 space-y-4">
+        <div className="rounded-lg border border-line bg-paper p-4">
+          <p className="font-medium">账号已创建。</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+            验证邮件已发送到 {created.user.email}
+            。验证邮箱后才能创建智能体和运行时。
+          </p>
+          {created.dev_verification_url ? (
+            <a
+              className="mt-3 inline-block font-medium text-ink underline decoration-potato underline-offset-4"
+              href={created.dev_verification_url}
+            >
+              开发环境：立即打开验证链接
+            </a>
+          ) : null}
+        </div>
+        <Link href="/w/new" className={`${buttonPrimaryClass} w-full`}>
+          先创建工作区
+        </Link>
+        <p className="text-sm text-ink-muted">
+          没收到邮件？登录后在「账号设置」里重新发送。
+        </p>
+      </div>
+    );
   }
 
   return (

@@ -12,12 +12,17 @@ import (
 	"hotpotato/api/internal/store"
 )
 
-const SessionTTL = 30 * 24 * time.Hour
+const (
+	SessionTTL          = 30 * 24 * time.Hour
+	EmailVerifyTokenTTL = 24 * time.Hour
+	PasswordResetTTL    = time.Hour
+)
 
 type Auth struct {
 	Store      *store.Store
 	Secret     []byte
 	SessionTTL time.Duration
+	Email      Emailer
 }
 
 func NewAuth(st *store.Store, secret []byte) *Auth {
@@ -37,10 +42,11 @@ type LoginInput struct {
 }
 
 type AuthResult struct {
-	User         domain.User
-	Memberships  []domain.MeMembership
-	SessionToken string
-	CSRFToken    string
+	User               domain.User
+	Memberships        []domain.MeMembership
+	SessionToken       string
+	CSRFToken          string
+	DevVerificationURL string
 }
 
 func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, error) {
@@ -77,6 +83,10 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	if err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
+	verifyRaw, verifyHash, err := auth.NewSessionToken()
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
 
 	tx, err := a.Store.Pool.Begin(ctx)
 	if err != nil {
@@ -94,16 +104,35 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
+	if err := a.Store.CreateEmailVerificationToken(
+		ctx, tx, user.ID, verifyHash, time.Now().Add(EmailVerifyTokenTTL),
+	); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
 
-	return AuthResult{
+	verifyURL := a.Email.link("/verify-email", verifyRaw)
+	a.Email.send(ctx, user.Email, "验证你的 Hot Potato 邮箱", verificationEmailBody(user.DisplayName, verifyURL))
+
+	result := AuthResult{
 		User:         user,
 		Memberships:  []domain.MeMembership{},
 		SessionToken: rawToken,
 		CSRFToken:    csrfToken,
-	}, nil
+	}
+	if a.Email.ExposeDevLinks {
+		result.DevVerificationURL = verifyURL
+	}
+	return result, nil
+}
+
+func verificationEmailBody(displayName, link string) string {
+	return "你好 " + displayName + "：\n\n" +
+		"请打开下面的链接验证你的 Hot Potato 邮箱，链接 24 小时内有效：\n\n" +
+		link + "\n\n" +
+		"如果这不是你发起的注册，忽略这封邮件即可。\n"
 }
 
 func (a *Auth) Login(ctx context.Context, input LoginInput) (AuthResult, error) {

@@ -19,15 +19,17 @@ type Pinger interface {
 }
 
 type Dependencies struct {
-	DB         Pinger
-	Store      *store.Store
-	Hub        *realtime.Hub
-	Auth       *service.Auth
-	Workspaces *service.Workspaces
-	Agents     *service.Agents
-	Issues     *service.Issues
-	Runtimes   *service.Runtimes
-	Execution  *service.Execution
+	DB          Pinger
+	Store       *store.Store
+	Hub         *realtime.Hub
+	Auth        *service.Auth
+	Accounts    *service.Accounts
+	Invitations *service.Invitations
+	Workspaces  *service.Workspaces
+	Agents      *service.Agents
+	Issues      *service.Issues
+	Runtimes    *service.Runtimes
+	Execution   *service.Execution
 }
 
 type Server struct {
@@ -37,6 +39,8 @@ type Server struct {
 	hub          *realtime.Hub
 	logger       *slog.Logger
 	auth         *service.Auth
+	accounts     *service.Accounts
+	invitations  *service.Invitations
 	workspaces   *service.Workspaces
 	agents       *service.Agents
 	issues       *service.Issues
@@ -54,6 +58,8 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		hub:          deps.Hub,
 		logger:       logger,
 		auth:         deps.Auth,
+		accounts:     deps.Accounts,
+		invitations:  deps.Invitations,
 		workspaces:   deps.Workspaces,
 		agents:       deps.Agents,
 		issues:       deps.Issues,
@@ -85,12 +91,38 @@ func (s *Server) Handler() http.Handler {
 		))
 	}
 
+	if s.auth != nil && s.accounts != nil {
+		mux.HandleFunc("POST /api/auth/verify-email", s.handleVerifyEmail)
+		mux.HandleFunc("POST /api/auth/password/forgot", s.handleForgotPassword)
+		mux.HandleFunc("POST /api/auth/password/reset", s.handleResetPassword)
+		mux.Handle("POST /api/me/email-verification/resend",
+			s.requireUser(http.HandlerFunc(s.handleResendVerification)))
+		mux.Handle("GET /api/account/export",
+			s.requireUser(http.HandlerFunc(s.handleExportAccount)))
+		mux.Handle("POST /api/account/delete",
+			s.requireUser(http.HandlerFunc(s.handleDeleteAccount)))
+		mux.Handle("POST /api/invitations/accept",
+			s.requireUser(http.HandlerFunc(s.handleAcceptInvitation)))
+	}
+
+	if s.invitations != nil && s.workspaces != nil {
+		invitationRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/invitations",
+			invitationRoute(s.handleListInvitations))
+		mux.Handle("POST /api/workspaces/{ws}/invitations",
+			invitationRoute(s.handleCreateInvitation))
+		mux.Handle("DELETE /api/workspaces/{ws}/invitations/{id}",
+			invitationRoute(s.handleRevokeInvitation))
+	}
+
 	if s.agents != nil {
 		agentRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
 		}
 		mux.Handle("GET /api/workspaces/{ws}/agents", agentRoute(s.handleListAgents))
-		mux.Handle("POST /api/workspaces/{ws}/agents", agentRoute(s.handleCreateAgent))
+		mux.Handle("POST /api/workspaces/{ws}/agents", s.requireVerified(agentRoute(s.handleCreateAgent)))
 		mux.Handle("GET /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleGetAgent))
 		mux.Handle("PATCH /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleUpdateAgent))
 		mux.Handle("DELETE /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleDeleteAgent))
@@ -120,7 +152,7 @@ func (s *Server) Handler() http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
 		}
 		mux.Handle("GET /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleListRuntimes))
-		mux.Handle("POST /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleCreateRuntime))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes", s.requireVerified(runtimeRoute(s.handleCreateRuntime)))
 		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}", runtimeRoute(s.handleRevokeRuntime))
 	}
 

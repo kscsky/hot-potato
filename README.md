@@ -8,15 +8,14 @@ Hot Potato 把一条任务沿有序的回合推进。每个人或智能体负责
 
 ## 当前状态
 
-M0、M1、M2 已完成，核心闭环已通过本地验收：
+M0–M4 与账号生命周期（Gate 1）已完成并通过本地验收：
 
-- Go 单元测试通过。
-- Go + PostgreSQL 集成测试通过。
-- Web 组件测试通过。
-- TypeScript 类型检查、ESLint、Prettier 通过。
-- Playwright 端到端测试 10/10 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局、运行时接入、fake daemon 执行日志与取消。
+- Go 单元测试、PostgreSQL 集成测试通过。
+- Web 组件测试、TypeScript、ESLint、Prettier、生产构建通过。
+- Playwright 端到端测试 11/11 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局、运行时接入、fake daemon 执行日志与取消、注册→验证→邀请→接受。
+- 真实 Claude Code smoke 已跑通（显式开启，消耗模型额度，默认 CI 不执行）。
 
-M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。认证仍是演示级，SSE、限流、worker 和 daemon 协议都假设单个 API 进程。桌面端、移动端、计费和外部集成尚未开始。
+M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。Gate 1 补齐了邮箱验证、密码重置、成员邀请、数据导出和账号删除。SSE、限流、worker 和 daemon 协议仍假设单个 API 进程；部署、安全配额与公开发布门禁（Gate 2–4）尚未完成。
 
 ## 运行环境
 
@@ -40,7 +39,7 @@ pnpm dev
 
 `pnpm dev` 会启动数据库容器、等待健康检查，再同时启动 API 和 Web。打开 <http://localhost:3000>。
 
-API 默认监听 `127.0.0.1:18080`。如果端口被占用，需要同时修改 `.env` 里的 `HP_HTTP_ADDR`、`HP_HEALTH_URL` 和 `HP_API_BASE_URL`。
+API 默认监听 `127.0.0.1:8080`。如果端口被占用，需要同时修改 `.env` 里的 `HP_HTTP_ADDR`、`HP_HEALTH_URL` 和 `HP_API_BASE_URL`。
 
 ## 演示数据
 
@@ -73,6 +72,23 @@ pnpm demo:seed --reset
 
 ![已完成任务](docs/screenshots/issue-done.png)
 
+## 账号生命周期
+
+注册后会自动发送一次性验证邮件。开发环境默认 `HP_EMAIL_SENDER=log`，验证/重置/邀请链接会写进 API 日志，并直接在页面显示“开发环境”链接；生产环境必须使用 SMTP：
+
+```bash
+HP_EMAIL_SENDER=smtp
+HP_SMTP_ADDR=smtp.example.com:587
+HP_SMTP_USERNAME=...
+HP_SMTP_PASSWORD=...
+HP_SMTP_FROM="Hot Potato <no-reply@example.com>"
+HP_PUBLIC_URL=https://your-public-url
+```
+
+- 未验证邮箱不能创建智能体或运行时，但可以浏览工作区；工作区页和账号页都能重新发送验证邮件。
+- 密码重置 token 一小时有效、只能使用一次；重置成功后该账号所有 session 立即失效。
+- 成员页支持管理员/所有者邀请成员、撤销邀请；邀请 token 绑定邮箱和工作区，7 天有效。
+- 账号设置页可以导出个人数据（资料、所属工作区、创建的 Issue、交接记录、发出的邀请），也可以密码确认后删除账号。独占工作区会删除，有其他人的工作区会转交所有权。
 
 ## 真实 Agent Runtime（M4）
 
@@ -84,7 +100,7 @@ pnpm demo:seed --reset
 ```bash
 cd services/daemon
 go build -o hotpotato-daemon ./cmd/hotpotato-daemon
-./hotpotato-daemon --server http://localhost:18080 --token <runtime-token> --adapter claude
+./hotpotato-daemon --server http://localhost:8080 --token <runtime-token> --adapter claude
 ```
 
 3. 创建或编辑智能体时选择这台运行时。绑定后，智能体回合会由 daemon 领取；运行时离线时回合停在 `runtime_offline`，daemon 恢复心跳后自动继续。
@@ -145,21 +161,23 @@ pnpm --filter web e2e
 
 ## 安全基线
 
-- 密码使用 Argon2id；session token 只保存 SHA-256 哈希。
+- 密码使用 Argon2id；session、邮箱验证、密码重置和邀请 token 都只保存 SHA-256 哈希。
+- 验证/重置/邀请 token 在数据库中一次性使用并带过期时间；重置密码会清空该用户全部 session。
 - `hp_session` 为 HttpOnly、SameSite=Lax，生产环境 Secure。
 - 已认证写操作使用签名的 double-submit CSRF token。
 - 跨工作区资源返回 `404`，不返回 `403`。
 - 幂等键按用户和请求体隔离，保留 24 小时。
-- 登录、注册和创建接口有固定窗口限流。
+- 登录、注册、验证、重置、重发验证和创建接口有固定窗口限流。
 - 内部错误原因只进日志，不返回客户端。
 
 ## 当前限制
 
-- 认证是演示级：没有邮箱验证、密码重置或邀请。
+- 部署、备份恢复、指标、错误追踪、日志保留与配额尚未实现（Gate 2–3）。
+- 公开托管前仍需补 Runtime token 轮换、日志保留/清理和每工作区配额。
 - Mock 仍是默认演示执行方式；真实执行通过可选 daemon + Claude Code，尚未提供容器沙箱。
 - SSE、限流、模拟 worker 和 daemon 协议只支持单 API 进程。
 - daemon 的安全边界是最小进程隔离与脱敏，不是生产级沙箱。
-- 没有部署、计费、GitHub 集成、桌面端或移动端。
+- 没有计费、GitHub 集成、桌面端或移动端。
 - 仓库尚未选择许可证。
 - 第三方依赖使用 MIT、BSD 或 Apache-2.0 兼容许可证；内置的 Fraunces、DM Sans 和 IBM Plex Mono 字体使用 SIL OFL 1.1。
 

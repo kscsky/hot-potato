@@ -165,7 +165,7 @@ func resetDemo(ctx context.Context, db *store.Store) error {
 	if err := db.DeleteWorkspacesByCreator(ctx, user.ID); err != nil {
 		return err
 	}
-	if err := db.DeleteUser(ctx, user.ID); err != nil {
+	if err := db.DeleteUser(ctx, db.Pool, user.ID); err != nil {
 		return err
 	}
 	fmt.Println("演示数据已移除")
@@ -176,6 +176,9 @@ func ensureUser(ctx context.Context, db *store.Store, password string) (userOut,
 	email := auth.NormalizeEmail(demoEmail)
 	existing, err := db.UserByEmail(ctx, db.Pool, email)
 	if err == nil {
+		if err := db.MarkEmailVerified(ctx, db.Pool, existing.ID); err != nil {
+			return userOut{}, err
+		}
 		return userOut{ID: existing.ID, DisplayName: existing.DisplayName}, nil
 	}
 	if !store.IsNotFound(err) {
@@ -186,6 +189,11 @@ func ensureUser(ctx context.Context, db *store.Store, password string) (userOut,
 		return userOut{}, err
 	}
 	created, err := db.CreateUser(ctx, db.Pool, email, hash, demoName)
+	if err == nil {
+		if err := db.MarkEmailVerified(ctx, db.Pool, created.ID); err != nil {
+			return userOut{}, err
+		}
+	}
 	if err != nil {
 		if store.IsUniqueViolation(err) {
 			existing, lookupErr := db.UserByEmail(ctx, db.Pool, email)

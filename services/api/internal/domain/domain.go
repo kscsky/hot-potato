@@ -3,11 +3,16 @@ package domain
 import "time"
 
 type User struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	DisplayName  string
-	CreatedAt    time.Time
+	ID              string
+	Email           string
+	PasswordHash    string
+	DisplayName     string
+	EmailVerifiedAt *time.Time
+	CreatedAt       time.Time
+}
+
+func (u User) EmailVerified() bool {
+	return u.EmailVerifiedAt != nil
 }
 
 type Session struct {
@@ -36,6 +41,18 @@ type Membership struct {
 
 func (m Membership) CanManage() bool {
 	return m.Role == "owner" || m.Role == "admin"
+}
+
+type Invitation struct {
+	ID          string
+	WorkspaceID string
+	Email       string
+	Role        string
+	InvitedBy   *string
+	ExpiresAt   time.Time
+	AcceptedAt  *time.Time
+	RevokedAt   *time.Time
+	CreatedAt   time.Time
 }
 
 type MeMembership struct {
