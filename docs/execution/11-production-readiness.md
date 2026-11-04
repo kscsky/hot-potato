@@ -1,8 +1,9 @@
 # 11 — 可交付版本：真实 Agent 稳定化与生产化
 
-> 状态：Gate 0–1 已实施，Gate 2–4 待实施（2026-11-04）  
+> 状态：Gate 0–1 已实施，Gate 0 尾项见 12，Gate 2–4 见 13–15（2026-11-04）  
 > 前置：[10-real-agent-runtime.md](./10-real-agent-runtime.md) 已实现并通过 FakeDaemon E2E  
-> 目标：从“本地可演示、协议已验证”走到“外部用户可以安全使用”的版本，而不是继续堆新功能。
+> 目标：从“本地可演示、协议已验证”走到“外部用户可以安全使用”的版本，而不是继续堆新功能。  
+> 拆分：本文件是总览；具体执行按 [12 失败矩阵](./12-agent-failure-matrix.md)、[13 部署与可观测性](./13-deployment-and-observability.md)、[14 安全与配额](./14-security-and-quotas.md)、[15 公开发布](./15-public-launch.md) 逐份完成。
 
 ## 当前基线
 
@@ -44,6 +45,8 @@ Gate 1 进展：
 - 计费系统；如果目标是公开 SaaS，再作为独立阶段。
 
 ## Gate 0 — 真实 Claude Code 先跑通
+
+> 成功路径已通过；失败与取消矩阵拆分到 [12-agent-failure-matrix.md](./12-agent-failure-matrix.md)。
 
 这是下一步第一件事。FakeDaemon 只能证明协议，不证明真实 CLI 的输出、身份和取消行为。
 
@@ -141,6 +144,8 @@ Hot Potato：
 
 ## Gate 2 — 部署、备份与可观测性
 
+> 执行细节见 [13-deployment-and-observability.md](./13-deployment-and-observability.md)。
+
 ### 部署
 
 - 为 API 和 Web 增加生产 Dockerfile；不要使用开发 `pnpm dev`。
@@ -179,6 +184,8 @@ Hot Potato：
 
 ## Gate 3 — 安全、运行时与配额
 
+> 执行细节见 [14-security-and-quotas.md](./14-security-and-quotas.md)。
+
 ### 必须补
 
 - Runtime token 轮换和撤销 UI；token 只显示一次。
@@ -198,6 +205,8 @@ Hot Potato：
 
 ## Gate 4 — 公开发布门禁
 
+> 执行细节见 [15-public-launch.md](./15-public-launch.md)。
+
 - 选择并加入新仓库许可证（不要沿用 QuickWork/Multica 的许可证）。
 - 增加隐私政策、服务条款、数据删除说明（若公开托管）。
 - 准备状态页、支持邮箱/反馈入口和故障说明模板。
@@ -207,13 +216,14 @@ Hot Potato：
 
 ## 建议提交顺序
 
-1. `test(daemon): verify real Claude Code smoke path`
-2. `fix(daemon): harden CLI output and cancellation`
-3. `feat(auth): add email verification and password reset`
-4. `feat(workspace): add invitations and account data lifecycle`
-5. `feat(ops): add production compose, backups, metrics and error reporting`
-6. `feat(security): add runtime token rotation, redaction and quotas`
-7. `docs(launch): publish self-host and privacy/terms pages`
+1. `test(daemon): add real CLI failure and cancellation matrix`（12）
+2. `fix(daemon): bound retries and harden process cleanup`（12）
+3. `feat(ops): add production images, compose, migrations and proxy`（13）
+4. `feat(ops): add metrics, status endpoint and error reporting`（13）
+5. `feat(ops): add backup and restore scripts`（13）
+6. `feat(security): add runtime token rotation, redaction and retention`（14）
+7. `feat(security): add workspace quotas and claim whitelist`（14）
+8. `docs(launch): add license, legal pages, support and demo isolation`（15）
 
 每个提交必须能单独通过对应测试；不要在一个提交里同时改认证、数据库和部署。
 

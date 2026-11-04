@@ -29,6 +29,10 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 09 | [E2E 与发布](./09-e2e-and-release.md) | 01–08 | E2E 已验收，发布未执行 | 核心闭环自动验收、可复现 |
 | 10 | [真实 Agent Runtime](./10-real-agent-runtime.md) | 09 + 基线提交 | 已实施，FakeDaemon E2E 与真实 Claude Code smoke 通过 | daemon + Claude Code 适配器 + 执行日志 |
 | 11 | [可交付版本](./11-production-readiness.md) | 10 + 真实 smoke | Gate 0–1 已实施，Gate 2–4 待实施 | 生产认证、部署运维、安全与发布门禁 |
+| 12 | [真实 Agent 失败矩阵](./12-agent-failure-matrix.md) | 10 + 真实 smoke | 待实施 | 取消、超时、失败、重复上报都有确定状态 |
+| 13 | [部署、备份与可观测性](./13-deployment-and-observability.md) | 12 | 待实施 | 干净机器可部署，删库可恢复，指标可定位 |
+| 14 | [安全、运行时与配额](./14-security-and-quotas.md) | 13 | 待实施 | token 可轮换，日志脱敏，配额可控 |
+| 15 | [公开发布门禁](./15-public-launch.md) | 12–14 | 待实施 | 许可证、条款、演示隔离与 clean-room 审计 |
 
 ## 当前验收结果
 
@@ -76,9 +80,9 @@ Web: http://localhost:3000
 
 ## 下一步
 
-1. 基线已提交并打 `v0.1.0-mvp`，M4 代码已提交；Gate 1 账号生命周期已实现。
-2. 按 [11-production-readiness.md](./11-production-readiness.md) 继续 Gate 2（部署、备份、可观测性）与 Gate 3（token 轮换、日志保留、配额）。
-3. 公开演示前补真实 CLI 取消/超时/失败路径验收和 Gate 4 发布门禁。
+1. 基线已提交并打 `v0.1.0-mvp`；M4 与 Gate 1 已提交推送（`5e5c026`）。
+2. 按顺序执行：[12 失败矩阵](./12-agent-failure-matrix.md) → [13 部署与可观测性](./13-deployment-and-observability.md) → [14 安全与配额](./14-security-and-quotas.md) → [15 公开发布](./15-public-launch.md)。
+3. 12 完成前不扩大对外演示；13 完成前不声称“可生产部署”；15 完成前不公开仓库或演示环境。
 
 ## 参考标记
 
