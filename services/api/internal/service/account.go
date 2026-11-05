@@ -156,6 +156,7 @@ type DataExport struct {
 	CreatedWorkspaces []ExportWorkspace  `json:"created_workspaces"`
 	CreatedIssues     []ExportIssue      `json:"created_issues"`
 	Handoffs          []ExportHandoff    `json:"handoffs"`
+	Comments          []ExportComment    `json:"comments"`
 	InvitationsSent   []ExportInvitation `json:"invitations_sent"`
 }
 
@@ -206,6 +207,17 @@ type ExportHandoff struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
+type ExportComment struct {
+	ID            string     `json:"id"`
+	IssueID       string     `json:"issue_id"`
+	IssueTitle    string     `json:"issue_title"`
+	WorkspaceSlug string     `json:"workspace_slug"`
+	Body          string     `json:"body"`
+	CreatedAt     time.Time  `json:"created_at"`
+	EditedAt      *time.Time `json:"edited_at"`
+	DeletedAt     *time.Time `json:"deleted_at"`
+}
+
 type ExportInvitation struct {
 	ID          string     `json:"id"`
 	WorkspaceID string     `json:"workspace_id"`
@@ -238,6 +250,10 @@ func (a *Accounts) Export(ctx context.Context, user domain.User) (DataExport, er
 	if err != nil {
 		return DataExport{}, apperr.Internal()
 	}
+	comments, err := a.Store.UserCommentsForExport(ctx, a.Store.Pool, user.ID)
+	if err != nil {
+		return DataExport{}, apperr.Internal()
+	}
 
 	export := DataExport{
 		ExportedAt: time.Now().UTC(),
@@ -252,6 +268,7 @@ func (a *Accounts) Export(ctx context.Context, user domain.User) (DataExport, er
 		CreatedWorkspaces: make([]ExportWorkspace, 0, len(workspaces)),
 		CreatedIssues:     make([]ExportIssue, 0, len(issues)),
 		Handoffs:          make([]ExportHandoff, 0, len(handoffs)),
+		Comments:          make([]ExportComment, 0, len(comments)),
 		InvitationsSent:   make([]ExportInvitation, 0, len(invitations)),
 	}
 	for _, membership := range memberships {
@@ -285,6 +302,13 @@ func (a *Accounts) Export(ctx context.Context, user domain.User) (DataExport, er
 			IssueTitle: handoff.IssueTitle, WorkspaceSlug: handoff.WorkspaceSlug,
 			Summary: handoff.Summary, NextBrief: handoff.NextBrief,
 			OpenQuestions: questions, CreatedAt: handoff.CreatedAt,
+		})
+	}
+	for _, comment := range comments {
+		export.Comments = append(export.Comments, ExportComment{
+			ID: comment.ID, IssueID: comment.IssueID, IssueTitle: comment.IssueTitle,
+			WorkspaceSlug: comment.WorkspaceSlug, Body: comment.Body,
+			CreatedAt: comment.CreatedAt, EditedAt: comment.EditedAt, DeletedAt: comment.DeletedAt,
 		})
 	}
 	for _, invitation := range invitations {

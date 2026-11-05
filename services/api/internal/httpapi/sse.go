@@ -40,7 +40,7 @@ func (s *Server) handleIssueEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Subscribe before taking the snapshot so no live event can fall through a gap.
-	events, unsubscribe := s.hub.Subscribe(issueID)
+	events, unsubscribe := s.hub.Subscribe("issue:" + issueID)
 	defer unsubscribe()
 	if s.metrics != nil {
 		s.metrics.SSEConnections.Inc()

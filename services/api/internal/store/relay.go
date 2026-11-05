@@ -40,3 +40,20 @@ func (s *Store) InsertOutboxEvent(
 	`, workspaceID, issueID, eventType, string(body))
 	return err
 }
+
+func (s *Store) InsertUserOutboxEvent(
+	ctx context.Context,
+	db DB,
+	workspaceID, issueID, userID, eventType string,
+	payload map[string]any,
+) error {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	_, err = db.Exec(ctx, `
+		INSERT INTO outbox_events (workspace_id, issue_id, user_id, type, payload)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::jsonb)
+	`, workspaceID, issueID, userID, eventType, string(body))
+	return err
+}

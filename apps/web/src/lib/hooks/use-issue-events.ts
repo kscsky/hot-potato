@@ -40,6 +40,9 @@ export function useIssueEvents(
         queryKey: ["issue", slug, issueId],
       });
       void queryClient.invalidateQueries({ queryKey: ["issues", slug] });
+      void queryClient.invalidateQueries({
+        queryKey: ["comments", slug, issueId],
+      });
     };
 
     return () => {

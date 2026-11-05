@@ -8,10 +8,18 @@ import {
   progressLabel,
   verbLabel,
 } from "@/lib/issues";
+import { CommentThread } from "@/components/issues/comment-thread";
 
-type Tab = "handoff" | "activity" | "details";
+type Tab = "handoff" | "comments" | "activity" | "details";
 
-export function ContextTabs({ detail }: { detail: IssueDetail }) {
+type ContextTabsProps = {
+  detail: IssueDetail;
+  slug: string;
+  userId: string;
+  role: string;
+};
+
+export function ContextTabs({ detail, slug, userId, role }: ContextTabsProps) {
   const [tab, setTab] = useState<Tab>("handoff");
   const done = detail.turns.filter((turn) => turn.state === "done").length;
   const handoff = detail.latest_handoff;
@@ -26,6 +34,7 @@ export function ContextTabs({ detail }: { detail: IssueDetail }) {
         {(
           [
             ["handoff", "交接"],
+            ["comments", "讨论"],
             ["activity", "动态"],
             ["details", "详情"],
           ] as const
@@ -95,6 +104,16 @@ export function ContextTabs({ detail }: { detail: IssueDetail }) {
               还没有交接。第一棒交棒或通过审核后，这里会出现记录。
             </p>
           )
+        ) : null}
+
+        {tab === "comments" ? (
+          <CommentThread
+            slug={slug}
+            issueId={detail.issue.id}
+            userId={userId}
+            role={role}
+            active={tab === "comments"}
+          />
         ) : null}
 
         {tab === "activity" ? (

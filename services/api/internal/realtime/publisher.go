@@ -72,6 +72,7 @@ func (p *Publisher) publishBatch(ctx context.Context) {
 				ID:          event.ID,
 				WorkspaceID: event.WorkspaceID,
 				IssueID:     event.IssueID,
+				UserID:      event.UserID,
 				Type:        event.Type,
 				Payload:     event.Payload,
 				CreatedAt:   event.CreatedAt,
