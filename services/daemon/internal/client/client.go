@@ -141,6 +141,8 @@ type Claim struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
 	} `json:"runtime"`
+	KnowledgeNote   string           `json:"knowledge_note"`
+	SkillsNote      string           `json:"skills_note"`
 	PreviousHandoff *PreviousHandoff `json:"previous_handoff"`
 }
 
@@ -193,6 +195,7 @@ type Result struct {
 	Summary       string   `json:"summary"`
 	NextBrief     string   `json:"next_brief"`
 	OpenQuestions []string `json:"open_questions"`
+	Citations     []string `json:"citations"`
 }
 
 func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Result) error {

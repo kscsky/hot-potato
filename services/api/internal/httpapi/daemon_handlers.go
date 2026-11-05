@@ -38,6 +38,8 @@ type daemonClaimResponse struct {
 	Turn            daemonTurn             `json:"turn"`
 	Agent           daemonAgent            `json:"agent"`
 	Runtime         daemonRuntime          `json:"runtime"`
+	KnowledgeNote   string                 `json:"knowledge_note"`
+	SkillsNote      string                 `json:"skills_note"`
 	PreviousHandoff *daemonPreviousHandoff `json:"previous_handoff"`
 }
 
@@ -97,6 +99,7 @@ type daemonCompleteRequest struct {
 		Summary       string   `json:"summary"`
 		NextBrief     string   `json:"next_brief"`
 		OpenQuestions []string `json:"open_questions"`
+		Citations     []string `json:"citations"`
 	} `json:"result"`
 }
 
@@ -196,7 +199,9 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					ID: runCtx.AgentID, Name: runCtx.AgentName,
 					Instructions: runCtx.AgentInstructions,
 				},
-				Runtime: daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
+				Runtime:       daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
+				KnowledgeNote: runCtx.KnowledgeNote,
+				SkillsNote:    runCtx.SkillsNote,
 			}
 			if previous != nil {
 				response.PreviousHandoff = &daemonPreviousHandoff{
@@ -286,6 +291,7 @@ func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
 		service.CompleteInput{
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
+			Citations: req.Result.Citations,
 		},
 	); err != nil {
 		s.writeServiceError(w, r, err)

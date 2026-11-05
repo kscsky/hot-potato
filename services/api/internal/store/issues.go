@@ -11,7 +11,12 @@ import (
 
 const issueColumns = `
 	i.id::text, i.workspace_id::text, i.title, i.description, i.status,
-	COALESCE(i.created_by::text, ''), i.created_at, i.updated_at
+	COALESCE(i.created_by::text, ''), COALESCE(i.squad_id::text, ''),
+	COALESCE(i.playbook_id::text, ''), COALESCE(i.playbook_version, 0),
+	COALESCE((SELECT s.name FROM squads s WHERE s.id = i.squad_id), ''),
+	COALESCE((SELECT p.name FROM playbooks p WHERE p.id = i.playbook_id), ''),
+	i.knowledge_disabled, i.knowledge_injected_at,
+	i.created_at, i.updated_at
 `
 
 const turnColumns = `
@@ -27,10 +32,23 @@ const turnReturningColumns = `
 `
 
 func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) error {
-	return row.Scan(
+	var squadID, playbookID string
+	err := row.Scan(
 		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
-		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
+		&issue.CreatedBy, &squadID, &playbookID, &issue.PlaybookVersion,
+		&issue.SquadName, &issue.PlaybookName, &issue.KnowledgeDisabled,
+		&issue.KnowledgeInjectedAt, &issue.CreatedAt, &issue.UpdatedAt,
 	)
+	if err != nil {
+		return err
+	}
+	if squadID != "" {
+		issue.SquadID = &squadID
+	}
+	if playbookID != "" {
+		issue.PlaybookID = &playbookID
+	}
+	return nil
 }
 
 func scanTurn(row interface{ Scan(dest ...any) error }, turn *domain.Turn) error {
@@ -42,44 +60,59 @@ func scanTurn(row interface{ Scan(dest ...any) error }, turn *domain.Turn) error
 	)
 }
 
-func (s *Store) CreateIssue(ctx context.Context, db DB, workspaceID, title, description, createdBy string) (domain.Issue, error) {
-	var issue domain.Issue
+type IssueSource struct {
+	SquadID         *string
+	PlaybookID      *string
+	PlaybookVersion int
+}
+
+func (s *Store) CreateIssue(
+	ctx context.Context, db DB,
+	workspaceID, title, description, createdBy string,
+	source IssueSource,
+) (domain.Issue, error) {
+	var issueID string
 	err := db.QueryRow(ctx, `
-		INSERT INTO issues (workspace_id, title, description, status, created_by)
-		VALUES ($1::uuid, $2, $3, 'active', $4::uuid)
-		RETURNING id::text, workspace_id::text, title, description, status,
-		          COALESCE(created_by::text, ''), created_at, updated_at
-	`, workspaceID, title, description, createdBy).Scan(
-		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
-		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
-	)
-	return issue, err
+		INSERT INTO issues (
+			workspace_id, title, description, status, created_by,
+			squad_id, playbook_id, playbook_version
+		)
+		VALUES ($1::uuid, $2, $3, 'active', $4::uuid, $5::uuid, $6::uuid, $7)
+		RETURNING id::text
+	`, workspaceID, title, description, createdBy,
+		source.SquadID, source.PlaybookID, nullIfZero(source.PlaybookVersion),
+	).Scan(&issueID)
+	if err != nil {
+		return domain.Issue{}, err
+	}
+	return s.IssueByID(ctx, db, workspaceID, issueID)
+}
+
+func nullIfZero(value int) *int {
+	if value == 0 {
+		return nil
+	}
+	return &value
 }
 
 func (s *Store) IssueByID(ctx context.Context, db DB, workspaceID, issueID string) (domain.Issue, error) {
 	var issue domain.Issue
-	err := db.QueryRow(ctx, `
+	err := scanIssue(db.QueryRow(ctx, `
 		SELECT `+issueColumns+`
 		FROM issues i
 		WHERE i.id = $1::uuid AND i.workspace_id = $2::uuid
-	`, issueID, workspaceID).Scan(
-		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
-		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
-	)
+	`, issueID, workspaceID), &issue)
 	return issue, err
 }
 
 func (s *Store) IssueByIDForUpdate(ctx context.Context, db DB, workspaceID, issueID string) (domain.Issue, error) {
 	var issue domain.Issue
-	err := db.QueryRow(ctx, `
+	err := scanIssue(db.QueryRow(ctx, `
 		SELECT `+issueColumns+`
 		FROM issues i
 		WHERE i.id = $1::uuid AND i.workspace_id = $2::uuid
 		FOR UPDATE
-	`, issueID, workspaceID).Scan(
-		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
-		&issue.CreatedBy, &issue.CreatedAt, &issue.UpdatedAt,
-	)
+	`, issueID, workspaceID), &issue)
 	return issue, err
 }
 

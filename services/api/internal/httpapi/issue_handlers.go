@@ -18,14 +18,21 @@ import (
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 type issueDTO struct {
-	ID          string    `json:"id"`
-	WorkspaceID string    `json:"workspace_id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Status      string    `json:"status"`
-	CreatedBy   string    `json:"created_by"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID                  string     `json:"id"`
+	WorkspaceID         string     `json:"workspace_id"`
+	Title               string     `json:"title"`
+	Description         string     `json:"description"`
+	Status              string     `json:"status"`
+	CreatedBy           string     `json:"created_by"`
+	SquadID             *string    `json:"squad_id,omitempty"`
+	PlaybookID          *string    `json:"playbook_id,omitempty"`
+	PlaybookVersion     int        `json:"playbook_version,omitempty"`
+	SquadName           string     `json:"squad_name,omitempty"`
+	PlaybookName        string     `json:"playbook_name,omitempty"`
+	KnowledgeDisabled   bool       `json:"knowledge_disabled"`
+	KnowledgeInjectedAt *time.Time `json:"knowledge_injected_at,omitempty"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
 }
 
 type handoffDTO struct {
@@ -149,14 +156,21 @@ func (s *Server) issueActor(r *http.Request) (service.Actor, bool) {
 
 func toIssueDTO(issue domain.Issue) issueDTO {
 	return issueDTO{
-		ID:          issue.ID,
-		WorkspaceID: issue.WorkspaceID,
-		Title:       issue.Title,
-		Description: issue.Description,
-		Status:      issue.Status,
-		CreatedBy:   issue.CreatedBy,
-		CreatedAt:   issue.CreatedAt,
-		UpdatedAt:   issue.UpdatedAt,
+		ID:                  issue.ID,
+		WorkspaceID:         issue.WorkspaceID,
+		Title:               issue.Title,
+		Description:         issue.Description,
+		Status:              issue.Status,
+		CreatedBy:           issue.CreatedBy,
+		SquadID:             issue.SquadID,
+		PlaybookID:          issue.PlaybookID,
+		PlaybookVersion:     issue.PlaybookVersion,
+		SquadName:           issue.SquadName,
+		PlaybookName:        issue.PlaybookName,
+		KnowledgeDisabled:   issue.KnowledgeDisabled,
+		KnowledgeInjectedAt: issue.KnowledgeInjectedAt,
+		CreatedAt:           issue.CreatedAt,
+		UpdatedAt:           issue.UpdatedAt,
 	}
 }
 

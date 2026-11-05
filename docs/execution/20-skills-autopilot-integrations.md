@@ -1,6 +1,6 @@
 # 20 — Skills、Autopilot 与集成
 
-> 状态：待实施（2026-11-05）  
+> 状态：已完成（2026-11-05）
 > 前置：[18-squads-and-playbooks.md](./18-squads-and-playbooks.md)、[19-knowledge-memory.md](./19-knowledge-memory.md)  
 > 目标：让平台从“手动派发”变成“可复用能力 + 可定时触发 + 可对外通知”，但不做全能集成平台。
 
@@ -179,14 +179,14 @@ GitHub 首版：
 
 ### 5. 测试与验收
 
-- [ ] Skill 绑定/解绑生效，运行 prompt 中出现技能区块且不超预算。
-- [ ] 同一 Agent 多次运行使用最新 Skill 内容。
-- [ ] Autopilot 到期派发一次且只派发一次；暂停后不再派发。
-- [ ] 配额超限时跳过并记录，不产生失败 Issue。
-- [ ] 出站通知在成功/失败事件上各发送一次，失败重试有上限。
-- [ ] Webhook 签名可校验，payload 不含 secret。
-- [ ] GitHub 链接可添加/删除，不影响 Issue 状态。
-- [ ] E2E：配置 Skill → 配置 Autopilot → 定时派发 → Slack/Webhook 收到通知（本地假端点）。
+- [x] Skill 绑定/解绑生效，运行 prompt 中出现技能区块且不超预算。
+- [x] 同一 Agent 多次运行使用最新 Skill 内容。
+- [x] Autopilot 到期派发一次且只派发一次；暂停后不再派发。
+- [x] 配额超限时跳过并记录，不产生失败 Issue。
+- [x] 出站通知在成功/失败事件上各发送一次，失败重试有上限。
+- [x] Webhook 签名可校验，payload 不含 secret。
+- [x] GitHub 链接可添加/删除，不影响 Issue 状态。
+- [x] E2E：配置 Skill → 配置 Autopilot → 定时派发 → Slack/Webhook 收到通知（本地假端点）。
 
 ## 明确不复用
 

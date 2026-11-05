@@ -10,6 +10,8 @@ import { issueStatusLabel } from "@/lib/issues";
 import { useIssueEvents } from "@/lib/hooks/use-issue-events";
 import { CurrentTurnPanel } from "@/components/issues/current-turn-panel";
 import { ContextTabs } from "@/components/issues/context-tabs";
+import { IssueLinks } from "@/components/issues/issue-links";
+import { KnowledgePanel } from "@/components/issues/knowledge-panel";
 import { RouteRail } from "@/components/issues/route-rail";
 
 const statusStyles: Record<string, string> = {
@@ -157,12 +159,30 @@ export default function IssueDetailPage() {
             </div>
           </div>
         </div>
+        {detail.issue.playbook_id ? (
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+            来自路线模板{" "}
+            {detail.issue.playbook_name || detail.issue.playbook_id}
+            {detail.issue.playbook_version
+              ? ` v${detail.issue.playbook_version}`
+              : ""}
+            {detail.issue.squad_name ? ` · ${detail.issue.squad_name}` : ""}
+          </p>
+        ) : null}
         {detail.issue.description ? (
           <p className="mt-3 max-w-3xl leading-relaxed text-ink-muted">
             {detail.issue.description}
           </p>
         ) : null}
       </header>
+
+      <KnowledgePanel
+        slug={slug}
+        detail={detail}
+        canManage={membership.role === "owner" || membership.role === "admin"}
+        onRefresh={() => void issue.refetch()}
+      />
+      <IssueLinks slug={slug} issueId={detail.issue.id} />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)_320px]">
         <RouteRail
@@ -176,7 +196,12 @@ export default function IssueDetailPage() {
           userId={me.data?.user.id ?? ""}
           onRefresh={() => void issue.refetch()}
         />
-        <ContextTabs detail={detail} />
+        <ContextTabs
+          detail={detail}
+          slug={slug}
+          userId={me.data?.user.id ?? ""}
+          role={membership.role}
+        />
       </div>
     </div>
   );

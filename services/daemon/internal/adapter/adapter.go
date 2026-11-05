@@ -14,6 +14,8 @@ type Invocation struct {
 	PreviousSummary   string
 	PreviousNextBrief string
 	PreviousQuestions []string
+	KnowledgeNote     string
+	SkillsNote        string
 	WorkDir           string
 	HasNext           bool
 }
@@ -23,6 +25,7 @@ type Result struct {
 	Summary       string   `json:"summary"`
 	NextBrief     string   `json:"next_brief"`
 	OpenQuestions []string `json:"open_questions"`
+	Citations     []string `json:"citations"`
 }
 
 type Event struct {

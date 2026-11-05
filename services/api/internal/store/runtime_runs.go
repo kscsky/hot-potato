@@ -37,7 +37,7 @@ func (s *Store) ClaimDaemonRun(
 	err := db.QueryRow(ctx, `
 		SELECT r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text,
 		       r.agent_id::text, r.runtime_id::text, rt.name, a.name, t.title, t.brief,
-		       r.attempt, r.max_attempts,
+		       r.attempt, r.max_attempts, r.knowledge_note, r.skills_note,
 		       EXISTS (
 		           SELECT 1 FROM turns later
 		           WHERE later.issue_id = t.issue_id AND later.position > t.position
@@ -66,8 +66,8 @@ func (s *Store) ClaimDaemonRun(
 	`, runtimeID).Scan(
 		&rc.RunID, &rc.WorkspaceID, &rc.IssueID, &rc.TurnID,
 		&rc.AgentID, &rc.RuntimeID, &rc.RuntimeName, &rc.AgentName,
-		&rc.TurnTitle, &rc.TurnBrief, &rc.Attempt, &rc.MaxAttempts,
-		&rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
+		&rc.TurnTitle, &rc.TurnBrief, &rc.Attempt, &rc.MaxAttempts, &rc.KnowledgeNote,
+		&rc.SkillsNote, &rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
 		&rc.AgentInstructions,
 	)
 	if err != nil {

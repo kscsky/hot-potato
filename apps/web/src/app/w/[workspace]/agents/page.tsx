@@ -8,6 +8,7 @@ import type { Agent } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents } from "@/lib/hooks/workspace-data";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
+import { AgentSkills } from "@/components/agents/agent-skills";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 
@@ -192,6 +193,12 @@ export default function AgentsPage() {
                 <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   被 {agent.usage_count} 条路线使用
                 </p>
+
+                <AgentSkills
+                  slug={slug}
+                  agentId={agent.id}
+                  canManage={canManage}
+                />
 
                 {canManage ? (
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">

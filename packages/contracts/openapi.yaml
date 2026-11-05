@@ -670,6 +670,34 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: patchIssue
+      summary: Toggle issue-level memory injection
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssuePatchRequest'
+      responses:
+        '200':
+          description: Issue updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/workspaces/{ws}/issues/{id}/turns/{turn}/pass:
     post:
@@ -979,6 +1007,256 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/issues/{id}/comments:
+    get:
+      operationId: listComments
+      summary: Issue comments, newest first
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: before
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CommentsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createComment
+      summary: Add a human comment
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Comment'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/comments/{commentID}:
+    patch:
+      operationId: updateComment
+      summary: Edit your own comment
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: commentID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+      responses:
+        '200':
+          description: Comment updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Comment'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteComment
+      summary: Soft-delete a comment
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: commentID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Comment deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/inbox:
+    get:
+      operationId: getInbox
+      summary: Current user's actionable turns
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Inbox
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InboxResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/me/notifications:
+    get:
+      operationId: listNotifications
+      summary: Current user's notifications
+      parameters:
+        - name: workspace_id
+          in: query
+          schema:
+            type: string
+        - name: unread
+          in: query
+          schema:
+            type: boolean
+        - name: before
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notification list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/me/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/me/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark all notifications read, optionally scoped to a workspace
+      parameters:
+        - name: workspace_id
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [updated]
+                    properties:
+                      updated:
+                        type: integer
+                  error:
+                    type: 'null'
+
+  /api/me/events:
+    get:
+      operationId: myEvents
+      summary: User-level SSE stream (notification.created, inbox.updated)
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
   /api/workspaces/{ws}/issues/{id}/runs:
     get:
       operationId: listIssueRuns
@@ -1286,6 +1564,1088 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/daemon/runs/{runID}/comments:
+    post:
+      operationId: daemonComment
+      summary: Agent comment during a run (requires a valid lease)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonCommentRequest'
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Comment'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/workspaces/{ws}/squads:
+    get:
+      operationId: listSquads
+      summary: List squads
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Squads
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SquadsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSquad
+      summary: Create a squad
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SquadRequest'
+      responses:
+        '201':
+          description: Squad created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SquadEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/squads/{id}:
+    get:
+      operationId: getSquad
+      summary: Read a squad
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Squad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SquadEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateSquad
+      summary: Update a squad
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SquadRequest'
+      responses:
+        '200':
+          description: Squad updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SquadEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteSquad
+      summary: Soft-delete a squad
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Squad deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/squads/{id}/members:
+    put:
+      operationId: replaceSquadMembers
+      summary: Replace squad membership
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SquadMembersRequest'
+      responses:
+        '200':
+          description: Squad membership replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SquadEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/playbooks:
+    get:
+      operationId: listPlaybooks
+      summary: List route templates
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Playbooks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlaybooksResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createPlaybook
+      summary: Create a route template
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybookRequest'
+      responses:
+        '201':
+          description: Playbook created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/playbooks/{id}:
+    get:
+      operationId: getPlaybook
+      summary: Read a route template
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Playbook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updatePlaybook
+      summary: Replace a route template and bump its version
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaybookRequest'
+      responses:
+        '200':
+          description: Playbook updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deletePlaybook
+      summary: Soft-delete a route template
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Playbook deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/playbooks/{id}/dispatch:
+    post:
+      operationId: dispatchPlaybook
+      summary: Snapshot a route template into a new issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+      responses:
+        '201':
+          description: Issue dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge:
+    get:
+      operationId: listKnowledge
+      summary: List or search team memory
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: query
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Team memory entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createKnowledge
+      summary: Create a team memory entry
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeRequest'
+      responses:
+        '201':
+          description: Memory entry created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/knowledge/{id}:
+    get:
+      operationId: getKnowledge
+      summary: Read a team memory entry
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Memory entry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateKnowledge
+      summary: Update a team memory entry
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeRequest'
+      responses:
+        '200':
+          description: Memory entry updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/knowledge/{id}/archive:
+    post:
+      operationId: archiveKnowledge
+      summary: Archive a team memory entry
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Memory entry archived
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge/deposit:
+    post:
+      operationId: depositKnowledge
+      summary: Deposit a finished issue into team memory
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeDepositRequest'
+      responses:
+        '201':
+          description: Memory deposited
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/runs/{runID}/citations:
+    get:
+      operationId: listRunCitations
+      summary: List memory references attached to a run
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Run citations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CitationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/skills:
+    get:
+      operationId: listSkills
+      summary: List workspace skills
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Skills
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SkillsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSkill
+      summary: Create a skill
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillRequest'
+      responses:
+        '201':
+          description: Skill created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Skill'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/skills/{id}:
+    get:
+      operationId: getSkill
+      summary: Read a skill
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Skill
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Skill'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateSkill
+      summary: Update a skill
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillRequest'
+      responses:
+        '200':
+          description: Skill updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Skill'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: archiveSkill
+      summary: Archive a skill
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Skill archived
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/agents/{id}/skills:
+    get:
+      operationId: listAgentSkills
+      summary: List the skills bound to an agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Bound skills
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SkillsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceAgentSkills
+      summary: Replace an agent's skill bindings
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillBindingsRequest'
+      responses:
+        '200':
+          description: Bound skills replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SkillsResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/autopilots:
+    get:
+      operationId: listAutopilots
+      summary: List scheduled playbook dispatches
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Autopilots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AutopilotsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createAutopilot
+      summary: Create an autopilot
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutopilotRequest'
+      responses:
+        '201':
+          description: Autopilot created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Autopilot'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/workspaces/{ws}/autopilots/{id}:
+    patch:
+      operationId: updateAutopilot
+      summary: Update or enable an autopilot
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutopilotPatchRequest'
+      responses:
+        '200':
+          description: Autopilot updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Autopilot'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteAutopilot
+      summary: Delete an autopilot
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Autopilot deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/autopilots/{id}/run:
+    post:
+      operationId: runAutopilot
+      summary: Dispatch an autopilot immediately
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '201':
+          description: Issue created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/workspaces/{ws}/autopilots/{id}/pause:
+    post:
+      operationId: pauseAutopilot
+      summary: Pause an autopilot
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Autopilot paused
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Autopilot'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/integrations:
+    get:
+      operationId: listIntegrations
+      summary: List outbound integration endpoints
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Integration endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IntegrationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createIntegration
+      summary: Create a Slack or webhook endpoint
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIntegrationRequest'
+      responses:
+        '201':
+          description: Integration created; the signing secret is returned once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateIntegrationResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/workspaces/{ws}/integrations/{id}:
+    patch:
+      operationId: updateIntegration
+      summary: Update an integration endpoint
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationPatchRequest'
+      responses:
+        '200':
+          description: Integration updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IntegrationEndpoint'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteIntegration
+      summary: Delete an integration endpoint
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Integration deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/links:
+    get:
+      operationId: listIssueLinks
+      summary: List read-only links on an issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Issue links
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IssueLinksResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createIssueLink
+      summary: Attach a GitHub link to an issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueLinkRequest'
+      responses:
+        '201':
+          description: Link created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IssueLink'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/links/{linkID}:
+    delete:
+      operationId: deleteIssueLink
+      summary: Remove a link from an issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: linkID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Link deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1363,6 +2723,12 @@ components:
             $ref: '#/components/schemas/ErrorEnvelope'
     Conflict:
       description: Duplicate value, state change, or idempotency conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    TooManyRequests:
+      description: Rate limited or workspace quota exceeded
       content:
         application/json:
           schema:
@@ -1758,9 +3124,146 @@ components:
         error:
           type: 'null'
 
+    Comment:
+      type: object
+      required: [id, issue_id, author_kind, author_id, author_label, author_color, body, created_at, edited_at, deleted_at]
+      properties:
+        id:
+          type: string
+        issue_id:
+          type: string
+        author_kind:
+          type: string
+          enum: [user, agent, system]
+        author_id:
+          type: string
+        author_label:
+          type: string
+        author_color:
+          type: string
+        body:
+          type: string
+          maxLength: 8000
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          $ref: '#/components/schemas/NullableTime'
+        deleted_at:
+          $ref: '#/components/schemas/NullableTime'
+    CommentsResponse:
+      type: object
+      required: [comments, next_before]
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        next_before:
+          $ref: '#/components/schemas/NullableString'
+    CommentRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 8000
+    DaemonCommentRequest:
+      type: object
+      required: [lease_id, body]
+      properties:
+        lease_id:
+          type: string
+        body:
+          type: string
+          minLength: 1
+          maxLength: 8000
+    InboxItem:
+      type: object
+      required: [kind, issue_id, issue_title, turn_id, turn_title, position, state, holder_kind, holder_label, updated_at]
+      properties:
+        kind:
+          type: string
+          enum: [review, mine, failed, offline]
+        issue_id:
+          type: string
+        issue_title:
+          type: string
+        turn_id:
+          type: string
+        turn_title:
+          type: string
+        position:
+          type: integer
+        state:
+          $ref: '#/components/schemas/TurnState'
+        waiting_reason:
+          $ref: '#/components/schemas/WaitingReason'
+        holder_kind:
+          $ref: '#/components/schemas/HolderKind'
+        holder_label:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    InboxResponse:
+      type: object
+      required: [items, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxItem'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+    Notification:
+      type: object
+      required: [id, workspace_id, kind, issue_id, comment_id, actor_kind, actor_id, actor_label, issue_title, workspace_slug, read_at, created_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        kind:
+          type: string
+          enum: [turn_assigned, review_ready, run_failed, comment_created]
+        issue_id:
+          type: string
+        comment_id:
+          type: string
+        actor_kind:
+          type: string
+          enum: [user, agent, system]
+        actor_id:
+          type: string
+        actor_label:
+          type: string
+        issue_title:
+          type: string
+        workspace_slug:
+          type: string
+        read_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+    NotificationsResponse:
+      type: object
+      required: [notifications, unread]
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread:
+          type: integer
+
     AccountExport:
       type: object
-      required: [exported_at, user, memberships, created_workspaces, created_issues, handoffs, invitations_sent]
+      required: [exported_at, user, memberships, created_workspaces, created_issues, handoffs, comments, invitations_sent]
       properties:
         exported_at:
           type: string
@@ -1784,6 +3287,11 @@ components:
             type: object
             additionalProperties: true
         handoffs:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        comments:
           type: array
           items:
             type: object
@@ -1990,6 +3498,520 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Handoff'
             - type: 'null'
+    SquadMember:
+      type: object
+      required: [user_id, display_name, agent_id, agent_name, agent_color]
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+        agent_id:
+          type: [string, 'null']
+        agent_name:
+          type: string
+        agent_color:
+          type: string
+
+    Squad:
+      type: object
+      required: [id, name, description, created_at, updated_at, members]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SquadMember'
+
+    SquadsResponse:
+      type: object
+      required: [squads]
+      properties:
+        squads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Squad'
+
+    SquadEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Squad'
+        error:
+          type: 'null'
+
+    SquadRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    SquadMemberRequest:
+      type: object
+      required: [user_id]
+      properties:
+        user_id:
+          type: string
+        agent_id:
+          type: [string, 'null']
+
+    SquadMembersRequest:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SquadMemberRequest'
+
+    PlaybookStep:
+      type: object
+      required: [id, position, title, brief, assignee_kind, assignee_id, assignee_name]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        title:
+          type: string
+        brief:
+          type: string
+        assignee_kind:
+          type: string
+          enum: [squad_member, agent, user]
+        assignee_id:
+          type: string
+        assignee_name:
+          type: string
+
+    Playbook:
+      type: object
+      required: [id, squad_id, squad_name, name, description, knowledge_disabled, version, created_at, updated_at, steps]
+      properties:
+        id:
+          type: string
+        squad_id:
+          type: [string, 'null']
+        squad_name:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        knowledge_disabled:
+          type: boolean
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaybookStep'
+
+    PlaybooksResponse:
+      type: object
+      required: [playbooks]
+      properties:
+        playbooks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Playbook'
+
+    PlaybookEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Playbook'
+        error:
+          type: 'null'
+
+    PlaybookStepRequest:
+      type: object
+      required: [title, assignee_kind, assignee_id]
+      properties:
+        title:
+          type: string
+        brief:
+          type: string
+        assignee_kind:
+          type: string
+          enum: [squad_member, agent, user]
+        assignee_id:
+          type: string
+
+    PlaybookRequest:
+      type: object
+      required: [name, steps]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        squad_id:
+          type: [string, 'null']
+        knowledge_disabled:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaybookStepRequest'
+
+    DispatchRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        squad_id:
+          type: [string, 'null']
+
+    KnowledgeEntry:
+      type: object
+      required: [id, title, body, source_kind, source_issue_id, source_run_id, created_by, archived_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        source_kind:
+          type: string
+          enum: [manual, issue, run]
+        source_issue_id:
+          type: [string, 'null']
+        source_run_id:
+          type: [string, 'null']
+        created_by:
+          type: [string, 'null']
+        archived_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    KnowledgeResponse:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeEntry'
+
+    KnowledgeRequest:
+      type: object
+      required: [title, body]
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+
+    KnowledgeDepositRequest:
+      type: object
+      required: [issue_id, title, body]
+      properties:
+        issue_id:
+          type: string
+        run_id:
+          type: [string, 'null']
+        title:
+          type: string
+        body:
+          type: string
+
+    Citation:
+      type: object
+      required: [entry_id, chunk_id, label, title, score, cited, created_at]
+      properties:
+        entry_id:
+          type: string
+        chunk_id:
+          type: string
+        label:
+          type: string
+        title:
+          type: string
+        score:
+          type: number
+        cited:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CitationsResponse:
+      type: object
+      required: [citations]
+      properties:
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+
+    IssuePatchRequest:
+      type: object
+      properties:
+        knowledge_disabled:
+          type: boolean
+
+    IntegrationEndpoint:
+      type: object
+      required: [id, kind, url, events, enabled, created_at]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [slack, webhook]
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+            enum: [issue.completed, run.failed, turn.waiting, comment.created]
+        enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    IntegrationsResponse:
+      type: object
+      required: [endpoints]
+      properties:
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationEndpoint'
+
+    CreateIntegrationRequest:
+      type: object
+      required: [kind, url, events]
+      properties:
+        kind:
+          type: string
+          enum: [slack, webhook]
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+            enum: [issue.completed, run.failed, turn.waiting, comment.created]
+        enabled:
+          type: boolean
+
+    CreateIntegrationResponse:
+      type: object
+      required: [endpoint, secret]
+      properties:
+        endpoint:
+          $ref: '#/components/schemas/IntegrationEndpoint'
+        secret:
+          type: string
+
+    IntegrationPatchRequest:
+      type: object
+      properties:
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+
+    IssueLink:
+      type: object
+      required: [id, provider, label, url, created_at]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [github]
+        label:
+          type: string
+        url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    IssueLinksResponse:
+      type: object
+      required: [links]
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueLink'
+
+    IssueLinkRequest:
+      type: object
+      required: [provider, url]
+      properties:
+        provider:
+          type: string
+          enum: [github]
+        label:
+          type: string
+        url:
+          type: string
+
+    Autopilot:
+      type: object
+      required: [id, playbook_id, playbook_name, name, cron, timezone, enabled, next_run_at, last_run_at, last_result, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        playbook_id:
+          type: string
+        playbook_name:
+          type: string
+        name:
+          type: string
+        cron:
+          type: string
+        timezone:
+          type: string
+        enabled:
+          type: boolean
+        next_run_at:
+          type: [string, 'null']
+          format: date-time
+        last_run_at:
+          type: [string, 'null']
+          format: date-time
+        last_result:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AutopilotsResponse:
+      type: object
+      required: [autopilots]
+      properties:
+        autopilots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Autopilot'
+
+    AutopilotRequest:
+      type: object
+      required: [name, cron, playbook_id]
+      properties:
+        name:
+          type: string
+        cron:
+          type: string
+        timezone:
+          type: string
+        playbook_id:
+          type: string
+        enabled:
+          type: boolean
+
+    AutopilotPatchRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        cron:
+          type: string
+        timezone:
+          type: string
+        playbook_id:
+          type: string
+        enabled:
+          type: boolean
+
+    Skill:
+      type: object
+      required: [id, name, description, content, archived_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+        archived_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    SkillsResponse:
+      type: object
+      required: [skills]
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+
+    SkillRequest:
+      type: object
+      required: [name, content]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+
+    SkillBindingsRequest:
+      type: object
+      required: [skill_ids]
+      properties:
+        skill_ids:
+          type: array
+          items:
+            type: string
+
     Issue:
       type: object
       required: [id, workspace_id, title, description, status, created_by, created_at, updated_at]
@@ -2006,6 +4028,21 @@ components:
           $ref: '#/components/schemas/IssueStatus'
         created_by:
           type: string
+        squad_id:
+          type: [string, 'null']
+        playbook_id:
+          type: [string, 'null']
+        playbook_version:
+          type: integer
+        squad_name:
+          type: string
+        playbook_name:
+          type: string
+        knowledge_disabled:
+          type: boolean
+        knowledge_injected_at:
+          type: [string, 'null']
+          format: date-time
         created_at:
           type: string
           format: date-time

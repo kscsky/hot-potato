@@ -11,19 +11,21 @@ import (
 )
 
 type RunContext struct {
-	RunID       string
-	WorkspaceID string
-	IssueID     string
-	TurnID      string
-	AgentID     string
-	RuntimeID   *string
-	RuntimeName string
-	AgentName   string
-	TurnTitle   string
-	TurnBrief   string
-	Attempt     int
-	MaxAttempts int
-	HasNext     bool
+	RunID         string
+	WorkspaceID   string
+	IssueID       string
+	TurnID        string
+	AgentID       string
+	RuntimeID     *string
+	RuntimeName   string
+	AgentName     string
+	TurnTitle     string
+	TurnBrief     string
+	Attempt       int
+	MaxAttempts   int
+	HasNext       bool
+	KnowledgeNote string
+	SkillsNote    string
 }
 
 func (s *Store) ClaimRun(ctx context.Context) (*RunContext, error) {
@@ -37,6 +39,7 @@ func (s *Store) ClaimRun(ctx context.Context) (*RunContext, error) {
 	err = tx.QueryRow(ctx, `
 		SELECT r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text,
 		       r.agent_id::text, a.name, t.title, t.brief, r.attempt, r.max_attempts,
+		       r.knowledge_note, r.skills_note,
 		       EXISTS (
 		           SELECT 1 FROM turns later
 		           WHERE later.issue_id = t.issue_id AND later.position > t.position
@@ -59,7 +62,7 @@ func (s *Store) ClaimRun(ctx context.Context) (*RunContext, error) {
 	`).Scan(
 		&rc.RunID, &rc.WorkspaceID, &rc.IssueID, &rc.TurnID,
 		&rc.AgentID, &rc.AgentName, &rc.TurnTitle, &rc.TurnBrief,
-		&rc.Attempt, &rc.MaxAttempts, &rc.HasNext,
+		&rc.Attempt, &rc.MaxAttempts, &rc.KnowledgeNote, &rc.SkillsNote, &rc.HasNext,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -199,10 +202,33 @@ func (s *Store) RequeueRun(ctx context.Context, runID string) error {
 }
 
 func (s *Store) CreateRetryRun(ctx context.Context, db DB, rc *RunContext, availableAt time.Time) error {
-	_, err := db.Exec(ctx, `
-		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, runtime_id, status, attempt, max_attempts, available_at)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8)
-	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.RuntimeID, rc.Attempt+1, rc.MaxAttempts, availableAt)
+	var knowledgeNote, skillsNote string
+	if err := db.QueryRow(ctx, `
+		SELECT knowledge_note, skills_note FROM runs WHERE id = $1::uuid
+	`, rc.RunID).Scan(&knowledgeNote, &skillsNote); err != nil {
+		return err
+	}
+	var runID string
+	err := db.QueryRow(ctx, `
+		INSERT INTO runs (
+			workspace_id, issue_id, turn_id, agent_id, runtime_id,
+			status, attempt, max_attempts, available_at, knowledge_note, skills_note
+		)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9, $10)
+		RETURNING id::text
+	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.RuntimeID,
+		rc.Attempt+1, rc.MaxAttempts, availableAt, knowledgeNote, skillsNote,
+	).Scan(&runID)
+	if err != nil {
+		return err
+	}
+	_, err = db.Exec(ctx, `
+		INSERT INTO run_citations (run_id, entry_id, chunk_id, label, score, cited)
+		SELECT $1::uuid, entry_id, chunk_id, label, score, false
+		FROM run_citations
+		WHERE run_id = $2::uuid
+		ON CONFLICT DO NOTHING
+	`, runID, rc.RunID)
 	return err
 }
 

@@ -152,14 +152,178 @@ type RunEvent struct {
 }
 
 type Issue struct {
+	ID                  string
+	WorkspaceID         string
+	Title               string
+	Description         string
+	Status              string
+	CreatedBy           string
+	SquadID             *string
+	PlaybookID          *string
+	PlaybookVersion     int
+	SquadName           string
+	PlaybookName        string
+	KnowledgeDisabled   bool
+	KnowledgeInjectedAt *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type IntegrationEndpoint struct {
 	ID          string
 	WorkspaceID string
-	Title       string
+	Kind        string
+	URL         string
+	Secret      string
+	Events      []string
+	Enabled     bool
+	CreatedBy   *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type IntegrationDelivery struct {
+	ID            string
+	EndpointID    string
+	WorkspaceID   string
+	OutboxEventID int64
+	EventKind     string
+	Payload       map[string]any
+	Status        string
+	Attempts      int
+	NextAttemptAt time.Time
+	LastError     string
+	CreatedAt     time.Time
+}
+
+type IntegrationOutboxEvent struct {
+	ID          int64
+	WorkspaceID string
+	IssueID     string
+	Type        string
+	Payload     map[string]any
+	IssueTitle  string
+	IssueStatus string
+	Slug        string
+}
+
+type IssueLink struct {
+	ID        string
+	IssueID   string
+	Provider  string
+	Label     string
+	URL       string
+	CreatedAt time.Time
+}
+
+type Autopilot struct {
+	ID           string
+	WorkspaceID  string
+	PlaybookID   string
+	PlaybookName string
+	Name         string
+	Cron         string
+	Timezone     string
+	Enabled      bool
+	NextRunAt    *time.Time
+	LastRunAt    *time.Time
+	LastResult   string
+	CreatedBy    *string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type Skill struct {
+	ID          string
+	WorkspaceID string
+	Name        string
 	Description string
-	Status      string
+	Content     string
+	CreatedBy   *string
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type KnowledgeEntry struct {
+	ID            string
+	WorkspaceID   string
+	Title         string
+	Body          string
+	SourceKind    string
+	SourceIssueID *string
+	SourceRunID   *string
+	CreatedBy     *string
+	ArchivedAt    *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type KnowledgeHit struct {
+	EntryID   string
+	ChunkID   string
+	Title     string
+	Content   string
+	Score     float64
+	CreatedAt time.Time
+}
+
+type RunCitation struct {
+	EntryID   string
+	ChunkID   string
+	Label     string
+	Title     string
+	Score     float64
+	Cited     bool
+	CreatedAt time.Time
+}
+
+type Squad struct {
+	ID          string
+	WorkspaceID string
+	Name        string
+	Description string
 	CreatedBy   string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Members     []SquadMember
+}
+
+type SquadMember struct {
+	ID          string
+	SquadID     string
+	UserID      string
+	DisplayName string
+	AgentID     *string
+	AgentName   string
+	AgentColor  string
+	CreatedAt   time.Time
+}
+
+type Playbook struct {
+	ID                string
+	WorkspaceID       string
+	SquadID           *string
+	SquadName         string
+	Name              string
+	Description       string
+	KnowledgeDisabled bool
+	CreatedBy         string
+	Version           int
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Steps             []PlaybookStep
+}
+
+type PlaybookStep struct {
+	ID           string
+	PlaybookID   string
+	Position     int
+	Title        string
+	Brief        string
+	AssigneeKind string
+	AssigneeID   string
+	AssigneeName string
 }
 
 type Turn struct {
@@ -202,6 +366,50 @@ type Activity struct {
 	Verb        string
 	Payload     map[string]any
 	CreatedAt   time.Time
+}
+
+type Comment struct {
+	ID          string
+	WorkspaceID string
+	IssueID     string
+	AuthorKind  string
+	AuthorID    string
+	AuthorLabel string
+	AuthorColor string
+	Body        string
+	CreatedAt   time.Time
+	EditedAt    *time.Time
+	DeletedAt   *time.Time
+}
+
+type Notification struct {
+	ID            string
+	WorkspaceID   string
+	UserID        string
+	Kind          string
+	IssueID       string
+	CommentID     string
+	ActorKind     string
+	ActorID       string
+	ActorLabel    string
+	IssueTitle    string
+	WorkspaceSlug string
+	ReadAt        *time.Time
+	CreatedAt     time.Time
+}
+
+type InboxItem struct {
+	Kind          string
+	IssueID       string
+	IssueTitle    string
+	TurnID        string
+	TurnTitle     string
+	Position      int
+	State         string
+	WaitingReason *string
+	HolderKind    string
+	HolderLabel   string
+	UpdatedAt     time.Time
 }
 
 type TurnSummary struct {

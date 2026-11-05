@@ -47,9 +47,20 @@ func buildPrompt(inv Invocation) string {
 			builder.WriteString("\n")
 		}
 	}
+	if strings.TrimSpace(inv.SkillsNote) != "" {
+		builder.WriteString("\n")
+		builder.WriteString(inv.SkillsNote)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.KnowledgeNote) != "" {
+		builder.WriteString("\n")
+		builder.WriteString(inv.KnowledgeNote)
+		builder.WriteString("\n")
+	}
 	builder.WriteString("\n输出长度限制：summary 最多 4000 个字符，next_brief 最多 2000 个字符；open_questions 最多 50 条、每条最多 500 个字符。超出限制会被服务端拒绝。\n")
+	builder.WriteString("如果使用了团队记忆，请在 citations 中列出引用的编号（例如 [\"M1\",\"M2\"]）；没有使用则留空数组。\n")
 	builder.WriteString("你只能修改当前运行目录中的文件。完成这一棒后，输出唯一一个 JSON 对象，不要输出其他内容：\n")
-	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[]}`)
+	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[],"citations":[]}`)
 	builder.WriteString("\n")
 	if inv.HasNext {
 		builder.WriteString("后面还有回合，next_brief 必须是非空字符串。\n")

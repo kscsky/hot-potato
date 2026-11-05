@@ -43,10 +43,14 @@ workspaces ──< workspace_invitations
 workspaces ──< agents
 workspaces ──< issues ──< turns ──< handoffs
 issues ──< activities
+issues ──< issue_comments
 issues ──< outbox_events
+users ──< notifications
 turns ──< runs >── agents
 users ──< idempotency_keys
 ```
+
+`outbox_events` 既可指向 `issue_id`，也可指向 `user_id`，用于分别驱动 Issue 与用户两条 SSE 通道。
 
 **路线**是 Issue 上按顺序排列的回合集合。每个**回合**只有一个承接人（成员或智能体）和一个状态。**交接**记录完成回合留下的摘要、下一棒说明和未决问题。智能体产出先进入 `review`，人工接受后路线才前进。
 
@@ -88,10 +92,43 @@ ready|waiting|review ──skip──> skipped
 
 ## 实时事件
 
-写操作在命令事务中追加 `outbox_events`。发布器轮询未派发记录并推给进程内 hub；SSE handler 按 Issue 订阅。连接先收到 `snapshot` 事件，之后收到单调递增的 outbox ID。`Last-Event-ID` 会重放新于游标的事件；如果游标早于一小时保留窗口，服务端发送新的 snapshot。SSE 只负责通知：客户端收到事件后重新拉取聚合。
+写操作在命令事务中追加 `outbox_events`。发布器轮询未派发记录并推给进程内 hub；hub 的订阅键是 `issue:<id>` 或 `user:<id>`。连接先收到 `snapshot` 事件，之后收到单调递增的 outbox ID。`Last-Event-ID` 会重放新于游标的事件；如果游标早于一小时保留窗口，服务端发送新的 snapshot。SSE 只负责通知：客户端收到事件后重新拉取聚合。
+
+- `GET /api/workspaces/{ws}/issues/{id}/events` 订阅 `issue:<id>`，继续承载 issue、turn、run 与评论事件。
+- `GET /api/me/events` 订阅 `user:<id>`，承载 `notification.created` 与 `inbox.updated`，按用户 outbox ID 重放。
 
 发布器和 hub 都是单进程的。多节点部署需要 Postgres `LISTEN/NOTIFY` 或消息 broker。
 
+## 协作层
+
+- 评论：`issue_comments` 支持 `user`、`agent`、`system` 三种作者，正文 1–8000 字。作者可编辑/删除自己的评论，owner/admin 可删除任意评论；删除是软删除，列表与导出都不再返回正文。
+- Agent 评论：只能通过 `POST /api/daemon/runs/{runID}/comments`，必须携带当前 run 的有效 lease，run 结束后拒绝。API 侧统一脱敏正文，并按 run 限制每分钟 10 条。
+- 我的回合：`GET /api/workspaces/{ws}/inbox` 直接聚合 `turns`/`runs`，分为 review、mine、failed、offline 四类；可见性为当前持有者或工作区管理者/Issue 创建者。首版不维护冗余表。
+- 通知：`notifications` 表记录 `turn_assigned`、`review_ready`、`run_failed`、`comment_created`。同一用户、kind、issue 的未读通知在 5 分钟内去重；支持单条与全部已读。通知只走站内 SSE，不发邮件。
+
+## 配置层
+
+- Squad：`squad_members` 把成员和该成员借出的 Agent 绑定在一起；一个成员首版最多借出一个 Agent。
+- Playbook：`playbook_steps` 保存步骤与负责人（`squad_member` / `agent` / `user`）。编辑模板时 `version` 递增。
+- 派发：`POST /playbooks/{id}/dispatch` 在一个事务里把步骤复制成 Issue 的 turns，并把 `squad_id`、`playbook_id`、`playbook_version` 写入 Issue；之后的模板修改不影响已派发任务。
+- 成员没有借出 Agent 时，该步骤解析成没有 holder 的 agent 回合，按现有 relay 规则停在 `waiting(no_agent)`；改派后继续。
+- 所有派发仍走现有 Issue/turn/run 通道，不新增执行路径。
+
+## 团队记忆
+
+- `knowledge_entries` 保存完整条目，`knowledge_chunks` 保存 500–1200 字的检索块；入库前统一脱敏。
+- 检索使用 PostgreSQL 全文索引。中文按单字切分写入 tsvector，查询词转成 OR 表达式，避免 `simple` 分词把整段中文当成一个词。
+- 创建 run 的所有入口统一经过 `Injections.EnqueueRun`：检索最多 5 条记忆、4000 字符预算，把注入文本存到 `runs.knowledge_note`，并把标签 M1…Mn 写入 `run_citations`。Issue 的 `knowledge_injected_at` 记录首次注入。
+- 任务可关闭 `knowledge_disabled`；关闭后任何 enqueue 路径都不注入。
+- Adapter 在交接 JSON 里返回 `citations`；complete 时把对应标签标记为已引用，未知标签忽略并记 `run.citation_unknown` 活动。
+- 沉淀接口把最终交接写回记忆；同一 workspace 下正文 hash 相同会被拒绝。归档条目不再参与检索，但历史引用仍可查看。
+
+## 自动化层
+
+- Skills 是 workspace 级纯文本规程，`agent_skills` 绑定到 Agent；创建 run 时按名称排序注入，与团队记忆共享 4000 字符预算，技能优先、记忆使用剩余预算。daemon 会把技能写入本次工作目录的只读 `SKILLS.md`。
+- Autopilot 保存 playbook + 标准 5 段 cron + 时区。进程内调度器每 30 秒用 `FOR UPDATE SKIP LOCKED` 领取到期记录，先推进 `next_run_at` 再派发，因此同一到期点只派发一次；配额超限记录 `skipped_quota` 并跳过，不产生失败 Issue。
+- 出站集成：端点 URL 与签名密钥使用 AES-GCM 加密存储。后台每 2 秒从 outbox 游标扇出订阅事件到 `integration_deliveries`，再按指数退避投递；通用 Webhook 附带 `X-HotPotato-Signature` HMAC，载荷只含任务标题、链接、状态与等待原因。
+- GitHub 首版只允许在 Issue 上添加/删除只读仓库或 PR 链接，不做 OAuth、双向同步或自动提 PR。
 
 ## 运行时与 daemon 协议
 

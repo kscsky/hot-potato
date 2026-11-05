@@ -200,6 +200,30 @@ func (s *Store) CreateQueuedRun(
 	return err
 }
 
+func (s *Store) CreateInjectedRun(
+	ctx context.Context,
+	db DB,
+	workspaceID, issueID, turnID, agentID string,
+	runtimeID *string,
+	attempt, maxAttempts int,
+	knowledgeNote, skillsNote string,
+) (string, error) {
+	if err := s.CheckRunQuota(ctx, db, workspaceID, agentID); err != nil {
+		return "", err
+	}
+	var runID string
+	err := db.QueryRow(ctx, `
+		INSERT INTO runs (
+			workspace_id, issue_id, turn_id, agent_id, runtime_id,
+			status, attempt, max_attempts, knowledge_note, skills_note
+		)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9)
+		RETURNING id::text
+	`, workspaceID, issueID, turnID, agentID, runtimeID,
+		attempt, maxAttempts, knowledgeNote, skillsNote).Scan(&runID)
+	return runID, err
+}
+
 type AgentExecution struct {
 	ID             string
 	WorkspaceID    string

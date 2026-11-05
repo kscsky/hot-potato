@@ -100,20 +100,34 @@ func run() error {
 	invitations := service.NewInvitations(db)
 	invitations.Email = emailer
 
+	issues := service.NewIssues(db, cfg.MockRunner)
+	playbooks := service.NewPlaybooks(db, issues)
+	autopilots := service.NewAutopilots(db, playbooks)
+	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
 	deps := httpapi.Dependencies{
-		DB:          db,
-		Store:       db,
-		Hub:         hub,
-		Auth:        auth,
-		Accounts:    accounts,
-		Invitations: invitations,
-		Workspaces:  service.NewWorkspaces(db),
-		Agents:      service.NewAgents(db),
-		Issues:      service.NewIssues(db, cfg.MockRunner),
-		Runtimes:    service.NewRuntimes(db),
-		Execution:   execution,
-		Metrics:     metrics,
-		Reporter:    reporter,
+		DB:            db,
+		Store:         db,
+		Hub:           hub,
+		Auth:          auth,
+		Accounts:      accounts,
+		Invitations:   invitations,
+		Workspaces:    service.NewWorkspaces(db),
+		Agents:        service.NewAgents(db),
+		Issues:        issues,
+		Squads:        service.NewSquads(db),
+		Playbooks:     playbooks,
+		Autopilots:    autopilots,
+		Integrations:  integrations,
+		IssueLinks:    service.NewIssueLinks(db),
+		Knowledge:     service.NewKnowledge(db),
+		Skills:        service.NewSkills(db),
+		Runtimes:      service.NewRuntimes(db),
+		Execution:     execution,
+		Comments:      service.NewComments(db),
+		Inbox:         service.NewInbox(db),
+		Notifications: service.NewNotifications(db),
+		Metrics:       metrics,
+		Reporter:      reporter,
 	}
 
 	server := &http.Server{
@@ -137,6 +151,37 @@ func run() error {
 			}
 		}()
 	}
+
+	go func() {
+		ticker := time.NewTicker(2 * time.Second)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if err := integrations.Process(ctx, time.Now()); err != nil {
+					logger.Warn("integration tick failed", "error", err)
+				}
+			}
+		}
+	}()
+
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if count, err := autopilots.RunDue(ctx, time.Now()); err != nil {
+					logger.Error("autopilot tick failed", "error", err)
+				} else if count > 0 {
+					logger.Info("autopilot dispatched", "count", count)
+				}
+			}
+		}
+	}()
 
 	workerDone := make(chan struct{})
 	if cfg.MockRunner {

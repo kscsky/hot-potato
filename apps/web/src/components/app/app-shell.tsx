@@ -7,13 +7,22 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import { useMe } from "@/lib/auth/use-me";
 import { PotatoMark } from "@/components/brand/potato-mark";
 import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
+import { NotificationBell } from "@/components/app/notification-bell";
+import { useNotifications, useUserEvents } from "@/lib/hooks/collaboration";
 
 type NavItem = { href: string; label: string; exact?: boolean };
 
 function navItems(slug: string): NavItem[] {
   return [
     { href: `/w/${slug}`, label: "总览", exact: true },
+    { href: `/w/${slug}/inbox`, label: "我的回合" },
     { href: `/w/${slug}/issues`, label: "任务" },
+    { href: `/w/${slug}/squads`, label: "小队" },
+    { href: `/w/${slug}/playbooks`, label: "路线模板" },
+    { href: `/w/${slug}/knowledge`, label: "团队记忆" },
+    { href: `/w/${slug}/skills`, label: "技能" },
+    { href: `/w/${slug}/autopilots`, label: "自动派发" },
+    { href: `/w/${slug}/integrations`, label: "出站通知" },
     { href: `/w/${slug}/agents`, label: "智能体" },
     { href: `/w/${slug}/runtimes`, label: "运行时" },
     { href: `/w/${slug}/members`, label: "成员" },
@@ -31,6 +40,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const slug = params.workspace;
   const [signingOut, setSigningOut] = useState(false);
+  useUserEvents(slug);
+  const notifications = useNotifications(slug);
+  const unread = notifications.data?.unread ?? 0;
 
   useEffect(() => {
     if (me.error instanceof ApiError && me.error.status === 401) {
@@ -117,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
 
       <aside className="hidden border-r border-line bg-paper-raised lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="border-b border-line px-5 py-5">
+        <div className="flex items-center justify-between border-b border-line px-5 py-5">
           <Link
             href="/"
             aria-label="Hot Potato 首页"
@@ -128,6 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Hot Potato
             </span>
           </Link>
+          <NotificationBell slug={slug} />
         </div>
 
         <div className="border-b border-line px-5 py-4">
@@ -140,7 +153,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="font-mono text-[11px] text-ink-muted">/w/{slug}</p>
         </div>
 
-        <nav aria-label="工作区" className="flex-1 px-3 py-4">
+        <nav
+          aria-label="工作区"
+          className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
+        >
           <ul className="space-y-1">
             {items.map((item) => (
               <li key={item.href}>
@@ -149,11 +165,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={isActive(pathname, item) ? "page" : undefined}
                   className={
                     isActive(pathname, item)
-                      ? "block rounded-md bg-paper px-3 py-2 font-medium text-ink"
-                      : "block rounded-md px-3 py-2 text-ink-muted hover:bg-paper hover:text-ink"
+                      ? "flex items-center justify-between rounded-md bg-paper px-3 py-2 font-medium text-ink"
+                      : "flex items-center justify-between rounded-md px-3 py-2 text-ink-muted hover:bg-paper hover:text-ink"
                   }
                 >
                   {item.label}
+                  {item.href.endsWith("/inbox") && unread > 0 ? (
+                    <span className="min-w-5 rounded-full bg-ember px-1 text-center font-mono text-[10px] leading-5 text-paper-raised">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             ))}
@@ -211,7 +232,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {membership.workspace_name}
               </span>
             </Link>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <NotificationBell slug={slug} />
               <Link
                 href="/account"
                 className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
@@ -237,11 +259,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-current={isActive(pathname, item) ? "page" : undefined}
                     className={
                       isActive(pathname, item)
-                        ? "block whitespace-nowrap rounded-md bg-paper px-2 py-2 text-sm font-medium"
-                        : "block whitespace-nowrap rounded-md px-2 py-2 text-sm text-ink-muted hover:bg-paper"
+                        ? "flex items-center gap-1.5 whitespace-nowrap rounded-md bg-paper px-2 py-2 text-sm font-medium"
+                        : "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-sm text-ink-muted hover:bg-paper"
                     }
                   >
                     {item.label}
+                    {item.href.endsWith("/inbox") && unread > 0 ? (
+                      <span className="min-w-4 rounded-full bg-ember px-1 text-center font-mono text-[9px] leading-4 text-paper-raised">
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               ))}

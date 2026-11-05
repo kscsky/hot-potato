@@ -20,62 +20,92 @@ type Pinger interface {
 }
 
 type Dependencies struct {
-	DB          Pinger
-	Store       *store.Store
-	Hub         *realtime.Hub
-	Auth        *service.Auth
-	Accounts    *service.Accounts
-	Invitations *service.Invitations
-	Workspaces  *service.Workspaces
-	Agents      *service.Agents
-	Issues      *service.Issues
-	Runtimes    *service.Runtimes
-	Execution   *service.Execution
-	Metrics     *observability.Metrics
-	Reporter    observability.Reporter
+	DB            Pinger
+	Store         *store.Store
+	Hub           *realtime.Hub
+	Auth          *service.Auth
+	Accounts      *service.Accounts
+	Invitations   *service.Invitations
+	Workspaces    *service.Workspaces
+	Agents        *service.Agents
+	Issues        *service.Issues
+	Squads        *service.Squads
+	Playbooks     *service.Playbooks
+	Knowledge     *service.Knowledge
+	Skills        *service.Skills
+	Autopilots    *service.Autopilots
+	Integrations  *service.Integrations
+	IssueLinks    *service.IssueLinks
+	Runtimes      *service.Runtimes
+	Execution     *service.Execution
+	Comments      *service.Comments
+	Inbox         *service.Inbox
+	Notifications *service.Notifications
+	Metrics       *observability.Metrics
+	Reporter      observability.Reporter
 }
 
 type Server struct {
-	cfg          config.Config
-	db           Pinger
-	store        *store.Store
-	hub          *realtime.Hub
-	logger       *slog.Logger
-	auth         *service.Auth
-	accounts     *service.Accounts
-	invitations  *service.Invitations
-	workspaces   *service.Workspaces
-	agents       *service.Agents
-	issues       *service.Issues
-	runtimes     *service.Runtimes
-	execution    *service.Execution
-	metrics      *observability.Metrics
-	reporter     observability.Reporter
-	startedAt    time.Time
-	authLimiter  *ratelimit.Limiter
-	writeLimiter *ratelimit.Limiter
+	cfg           config.Config
+	db            Pinger
+	store         *store.Store
+	hub           *realtime.Hub
+	logger        *slog.Logger
+	auth          *service.Auth
+	accounts      *service.Accounts
+	invitations   *service.Invitations
+	workspaces    *service.Workspaces
+	agents        *service.Agents
+	issues        *service.Issues
+	squads        *service.Squads
+	playbooks     *service.Playbooks
+	knowledge     *service.Knowledge
+	skills        *service.Skills
+	autopilots    *service.Autopilots
+	integrations  *service.Integrations
+	issueLinks    *service.IssueLinks
+	runtimes      *service.Runtimes
+	execution     *service.Execution
+	comments      *service.Comments
+	inbox         *service.Inbox
+	notifications *service.Notifications
+	metrics       *observability.Metrics
+	reporter      observability.Reporter
+	startedAt     time.Time
+	authLimiter   *ratelimit.Limiter
+	writeLimiter  *ratelimit.Limiter
 }
 
 func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 	return &Server{
-		cfg:          cfg,
-		db:           deps.DB,
-		store:        deps.Store,
-		hub:          deps.Hub,
-		logger:       logger,
-		auth:         deps.Auth,
-		accounts:     deps.Accounts,
-		invitations:  deps.Invitations,
-		workspaces:   deps.Workspaces,
-		agents:       deps.Agents,
-		issues:       deps.Issues,
-		runtimes:     deps.Runtimes,
-		execution:    deps.Execution,
-		metrics:      deps.Metrics,
-		reporter:     deps.Reporter,
-		startedAt:    time.Now().UTC(),
-		authLimiter:  ratelimit.New(20, time.Minute),
-		writeLimiter: ratelimit.New(60, time.Minute),
+		cfg:           cfg,
+		db:            deps.DB,
+		store:         deps.Store,
+		hub:           deps.Hub,
+		logger:        logger,
+		auth:          deps.Auth,
+		accounts:      deps.Accounts,
+		invitations:   deps.Invitations,
+		workspaces:    deps.Workspaces,
+		agents:        deps.Agents,
+		issues:        deps.Issues,
+		squads:        deps.Squads,
+		playbooks:     deps.Playbooks,
+		knowledge:     deps.Knowledge,
+		skills:        deps.Skills,
+		autopilots:    deps.Autopilots,
+		integrations:  deps.Integrations,
+		issueLinks:    deps.IssueLinks,
+		runtimes:      deps.Runtimes,
+		execution:     deps.Execution,
+		comments:      deps.Comments,
+		inbox:         deps.Inbox,
+		notifications: deps.Notifications,
+		metrics:       deps.Metrics,
+		reporter:      deps.Reporter,
+		startedAt:     time.Now().UTC(),
+		authLimiter:   ratelimit.New(20, time.Minute),
+		writeLimiter:  ratelimit.New(60, time.Minute),
 	}
 }
 
@@ -118,6 +148,19 @@ func (s *Server) Handler() http.Handler {
 			s.requireUser(http.HandlerFunc(s.handleAcceptInvitation)))
 	}
 
+	if s.notifications != nil {
+		mux.Handle("GET /api/me/notifications",
+			s.requireUser(http.HandlerFunc(s.handleListNotifications)))
+		mux.Handle("POST /api/me/notifications/{id}/read",
+			s.requireUser(http.HandlerFunc(s.handleMarkNotificationRead)))
+		mux.Handle("POST /api/me/notifications/read-all",
+			s.requireUser(http.HandlerFunc(s.handleMarkAllNotificationsRead)))
+		if s.store != nil && s.hub != nil {
+			mux.Handle("GET /api/me/events",
+				s.requireUser(http.HandlerFunc(s.handleMyEvents)))
+		}
+	}
+
 	if s.invitations != nil && s.workspaces != nil {
 		invitationRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
@@ -158,6 +201,120 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/runs", issueRoute(s.handleListRuns))
 		mux.Handle("GET /api/workspaces/{ws}/runs/{runID}/events", issueRoute(s.handleListRunEvents))
 		mux.Handle("POST /api/workspaces/{ws}/runs/{runID}/cancel", issueRoute(s.handleCancelRun))
+		if s.comments != nil {
+			mux.Handle("GET /api/workspaces/{ws}/issues/{id}/comments", issueRoute(s.handleListComments))
+			mux.Handle("POST /api/workspaces/{ws}/issues/{id}/comments", issueRoute(s.handleCreateComment))
+			mux.Handle("PATCH /api/workspaces/{ws}/issues/{id}/comments/{commentID}",
+				issueRoute(s.handleUpdateComment))
+			mux.Handle("DELETE /api/workspaces/{ws}/issues/{id}/comments/{commentID}",
+				issueRoute(s.handleDeleteComment))
+		}
+		if s.inbox != nil {
+			mux.Handle("GET /api/workspaces/{ws}/inbox", issueRoute(s.handleInbox))
+		}
+	}
+
+	if s.squads != nil {
+		squadRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/squads", squadRoute(s.handleListSquads))
+		mux.Handle("POST /api/workspaces/{ws}/squads",
+			s.notInDemo(s.requireVerified(squadRoute(s.handleCreateSquad))))
+		mux.Handle("GET /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleGetSquad))
+		mux.Handle("PATCH /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleUpdateSquad))
+		mux.Handle("DELETE /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleDeleteSquad))
+		mux.Handle("PUT /api/workspaces/{ws}/squads/{id}/members",
+			squadRoute(s.handleReplaceSquadMembers))
+	}
+
+	if s.playbooks != nil {
+		playbookRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/playbooks", playbookRoute(s.handleListPlaybooks))
+		mux.Handle("POST /api/workspaces/{ws}/playbooks",
+			s.notInDemo(s.requireVerified(playbookRoute(s.handleCreatePlaybook))))
+		mux.Handle("GET /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleGetPlaybook))
+		mux.Handle("PUT /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleUpdatePlaybook))
+		mux.Handle("DELETE /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleDeletePlaybook))
+		mux.Handle("POST /api/workspaces/{ws}/playbooks/{id}/dispatch",
+			playbookRoute(s.handleDispatchPlaybook))
+	}
+
+	if s.knowledge != nil {
+		knowledgeRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/knowledge", knowledgeRoute(s.handleListKnowledge))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge",
+			s.notInDemo(s.requireVerified(knowledgeRoute(s.handleCreateKnowledge))))
+		mux.Handle("GET /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleGetKnowledge))
+		mux.Handle("PATCH /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleUpdateKnowledge))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/{id}/archive",
+			knowledgeRoute(s.handleArchiveKnowledge))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/deposit",
+			knowledgeRoute(s.handleDepositKnowledge))
+		mux.Handle("GET /api/workspaces/{ws}/runs/{runID}/citations",
+			knowledgeRoute(s.handleRunCitations))
+		mux.Handle("PATCH /api/workspaces/{ws}/issues/{id}", knowledgeRoute(s.handlePatchIssue))
+	}
+
+	if s.skills != nil {
+		skillRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/skills", skillRoute(s.handleListSkills))
+		mux.Handle("POST /api/workspaces/{ws}/skills",
+			s.notInDemo(s.requireVerified(skillRoute(s.handleCreateSkill))))
+		mux.Handle("GET /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleGetSkill))
+		mux.Handle("PATCH /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleUpdateSkill))
+		mux.Handle("DELETE /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleArchiveSkill))
+		mux.Handle("GET /api/workspaces/{ws}/agents/{id}/skills", skillRoute(s.handleGetAgentSkills))
+		mux.Handle("PUT /api/workspaces/{ws}/agents/{id}/skills", skillRoute(s.handleReplaceAgentSkills))
+	}
+
+	if s.autopilots != nil {
+		autopilotRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/autopilots", autopilotRoute(s.handleListAutopilots))
+		mux.Handle("POST /api/workspaces/{ws}/autopilots",
+			s.notInDemo(s.requireVerified(autopilotRoute(s.handleCreateAutopilot))))
+		mux.Handle("PATCH /api/workspaces/{ws}/autopilots/{id}",
+			autopilotRoute(s.handleUpdateAutopilot))
+		mux.Handle("DELETE /api/workspaces/{ws}/autopilots/{id}",
+			autopilotRoute(s.handleDeleteAutopilot))
+		mux.Handle("POST /api/workspaces/{ws}/autopilots/{id}/run",
+			autopilotRoute(s.handleRunAutopilot))
+		mux.Handle("POST /api/workspaces/{ws}/autopilots/{id}/pause",
+			autopilotRoute(s.handlePauseAutopilot))
+	}
+
+	if s.integrations != nil {
+		integrationRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/integrations",
+			integrationRoute(s.handleListIntegrations))
+		mux.Handle("POST /api/workspaces/{ws}/integrations",
+			s.notInDemo(s.requireVerified(integrationRoute(s.handleCreateIntegration))))
+		mux.Handle("PATCH /api/workspaces/{ws}/integrations/{id}",
+			integrationRoute(s.handleUpdateIntegration))
+		mux.Handle("DELETE /api/workspaces/{ws}/integrations/{id}",
+			integrationRoute(s.handleDeleteIntegration))
+	}
+
+	if s.issueLinks != nil {
+		issueLinkRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/links",
+			issueLinkRoute(s.handleListIssueLinks))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/links",
+			issueLinkRoute(s.handleCreateIssueLink))
+		mux.Handle("DELETE /api/workspaces/{ws}/issues/{id}/links/{linkID}",
+			issueLinkRoute(s.handleDeleteIssueLink))
 	}
 
 	if s.runtimes != nil {
@@ -185,6 +342,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/daemon/runs/{runID}/events", daemon(s.handleDaemonEvents))
 		mux.Handle("POST /api/daemon/runs/{runID}/complete", daemon(s.handleDaemonComplete))
 		mux.Handle("POST /api/daemon/runs/{runID}/fail", daemon(s.handleDaemonFail))
+		mux.Handle("POST /api/daemon/runs/{runID}/comments", daemon(s.handleDaemonComment))
 	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

@@ -40,10 +40,12 @@ func (instantRunner) Run(_ context.Context, req runner.Request) (runner.Result, 
 }
 
 type testEnv struct {
-	t         *testing.T
-	base      string
-	store     *store.Store
-	execution *service.Execution
+	t            *testing.T
+	base         string
+	store        *store.Store
+	execution    *service.Execution
+	autopilots   *service.Autopilots
+	integrations *service.Integrations
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -76,20 +78,34 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	accounts.Email = emailer
 	invitations := service.NewInvitations(db)
 	invitations.Email = emailer
+	issues := service.NewIssues(db, true)
+	playbooks := service.NewPlaybooks(db, issues)
+	autopilots := service.NewAutopilots(db, playbooks)
+	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
 	deps := Dependencies{
-		DB:          db,
-		Store:       db,
-		Hub:         hub,
-		Auth:        auth,
-		Accounts:    accounts,
-		Invitations: invitations,
-		Workspaces:  service.NewWorkspaces(db),
-		Agents:      service.NewAgents(db),
-		Issues:      service.NewIssues(db, true),
+		DB:           db,
+		Store:        db,
+		Hub:          hub,
+		Auth:         auth,
+		Accounts:     accounts,
+		Invitations:  invitations,
+		Workspaces:   service.NewWorkspaces(db),
+		Agents:       service.NewAgents(db),
+		Issues:       issues,
+		Squads:       service.NewSquads(db),
+		Playbooks:    playbooks,
+		Autopilots:   autopilots,
+		Integrations: integrations,
+		IssueLinks:   service.NewIssueLinks(db),
+		Knowledge:    service.NewKnowledge(db),
+		Skills:       service.NewSkills(db),
 	}
 	execution := service.NewExecution(db)
 	deps.Runtimes = service.NewRuntimes(db)
 	deps.Execution = execution
+	deps.Comments = service.NewComments(db)
+	deps.Inbox = service.NewInbox(db)
+	deps.Notifications = service.NewNotifications(db)
 	server := httptest.NewServer(New(cfg, deps, logger).Handler())
 	t.Cleanup(server.Close)
 
@@ -98,7 +114,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	go publisher.Run(publisherCtx)
 	t.Cleanup(cancelPublisher)
 
-	return &testEnv{t: t, base: server.URL, store: db, execution: execution}
+	return &testEnv{t: t, base: server.URL, store: db, execution: execution, autopilots: autopilots, integrations: integrations}
 }
 
 func (e *testEnv) startWorker(r runner.Runner) {

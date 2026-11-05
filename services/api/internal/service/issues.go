@@ -70,10 +70,15 @@ type IssueDetail struct {
 type Issues struct {
 	Store       *store.Store
 	MockEnabled bool
+	Notifier    *Notifications
+	Injections  *Injections
 }
 
 func NewIssues(st *store.Store, mockEnabled bool) *Issues {
-	return &Issues{Store: st, MockEnabled: mockEnabled}
+	return &Issues{
+		Store: st, MockEnabled: mockEnabled,
+		Notifier: NewNotifications(st), Injections: NewInjections(st),
+	}
 }
 
 type holderLookup struct {
@@ -104,6 +109,16 @@ func (h holderLookup) relayHolder() relay.Holder {
 }
 
 func (s *Issues) Create(ctx context.Context, workspaceID string, actor Actor, input CreateIssueInput) (string, error) {
+	return s.CreateWithSource(ctx, workspaceID, actor, input, store.IssueSource{})
+}
+
+func (s *Issues) CreateWithSource(
+	ctx context.Context,
+	workspaceID string,
+	actor Actor,
+	input CreateIssueInput,
+	source store.IssueSource,
+) (string, error) {
 	title := strings.TrimSpace(input.Title)
 	description := strings.TrimSpace(input.Description)
 
@@ -146,9 +161,11 @@ func (s *Issues) Create(ctx context.Context, workspaceID string, actor Actor, in
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	issue, err := s.Store.CreateIssue(ctx, tx, workspaceID, title, description, actor.UserID)
+	issue, err := s.Store.CreateIssue(
+		ctx, tx, workspaceID, title, description, actor.UserID, source,
+	)
 	if err != nil {
-		return "", apperr.Internal()
+		return "", apperr.Cause(err)
 	}
 
 	turns := make([]domain.Turn, 0, len(input.Turns))
@@ -179,6 +196,13 @@ func (s *Issues) Create(ctx context.Context, workspaceID string, actor Actor, in
 		"title":       issue.Title,
 		"turn_count":  len(turns),
 		"actor_label": actor.DisplayName,
+	}
+	if issue.PlaybookID != nil {
+		createdPayload["playbook_id"] = *issue.PlaybookID
+		createdPayload["playbook_version"] = issue.PlaybookVersion
+	}
+	if issue.SquadID != nil {
+		createdPayload["squad_id"] = *issue.SquadID
 	}
 	if err := s.Store.InsertActivity(
 		ctx, tx, workspaceID, issue.ID, "member", &actor.UserID, "issue.created", createdPayload,
@@ -249,6 +273,20 @@ func (s *Issues) Get(ctx context.Context, workspaceID, issueID string) (IssueDet
 		detail.Turns = append(detail.Turns, view)
 	}
 	return detail, nil
+}
+
+func (s *Issues) SetKnowledgeDisabled(
+	ctx context.Context, workspaceID, issueID string, disabled bool,
+) error {
+	if _, err := s.Store.UpdateIssueKnowledgeDisabled(
+		ctx, s.Store.Pool, workspaceID, issueID, disabled,
+	); err != nil {
+		if store.IsNotFound(err) {
+			return apperr.NotFound("issue_not_found", "找不到任务")
+		}
+		return apperr.Cause(err)
+	}
+	return nil
 }
 
 func (s *Issues) List(ctx context.Context, workspaceID string, limit int, before *store.IssueCursor) ([]domain.IssueSummary, bool, error) {
@@ -440,10 +478,10 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 		return apperr.Cause(err)
 	}
 	if activation.NeedsRun {
-		if err := s.Store.CreateQueuedRun(
+		if err := s.Injections.EnqueueRun(
 			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, holder.RuntimeID, 1, 2,
 		); err != nil {
-			return apperr.Cause(err)
+			return err
 		}
 	}
 
@@ -465,6 +503,14 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 	}
 	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.reassigned", payload); err != nil {
 		return apperr.Cause(err)
+	}
+	if holder.Kind == relay.HolderMember &&
+		(activation.State == relay.StateReady || activation.State == relay.StateRunning) {
+		if err := s.Notifier.NotifyTurnAssigned(
+			ctx, tx, workspaceID, issueID, holder.ID, &actor.UserID,
+		); err != nil {
+			return err
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -743,10 +789,10 @@ func (s *Issues) applyActivation(
 		return apperr.Cause(err)
 	}
 	if activation.NeedsRun {
-		if err := s.Store.CreateQueuedRun(
+		if err := s.Injections.EnqueueRun(
 			ctx, tx, workspaceID, issue.ID, turn.ID, holder.ID, holder.RuntimeID, 1, 2,
 		); err != nil {
-			return apperr.Cause(err)
+			return err
 		}
 	}
 	turn.State = state
@@ -771,6 +817,14 @@ func (s *Issues) applyActivation(
 	}
 	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issue.ID, verb, payload); err != nil {
 		return apperr.Cause(err)
+	}
+	if holder.Kind == relay.HolderMember &&
+		(activation.State == relay.StateReady || activation.State == relay.StateRunning) {
+		if err := s.Notifier.NotifyTurnAssigned(
+			ctx, tx, workspaceID, issue.ID, holder.ID, actorID,
+		); err != nil {
+			return err
+		}
 	}
 	return nil
 }

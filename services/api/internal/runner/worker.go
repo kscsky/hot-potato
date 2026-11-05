@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"hotpotato/api/internal/relay"
+	"hotpotato/api/internal/service"
 	"hotpotato/api/internal/store"
 )
 
@@ -29,14 +30,18 @@ func DefaultConfig() Config {
 }
 
 type Worker struct {
-	store  *store.Store
-	runner Runner
-	logger *slog.Logger
-	cfg    Config
+	store    *store.Store
+	runner   Runner
+	logger   *slog.Logger
+	cfg      Config
+	notifier *service.Notifications
 }
 
 func NewWorker(st *store.Store, r Runner, logger *slog.Logger, cfg Config) *Worker {
-	return &Worker{store: st, runner: r, logger: logger, cfg: cfg}
+	return &Worker{
+		store: st, runner: r, logger: logger, cfg: cfg,
+		notifier: service.NewNotifications(st),
+	}
 }
 
 func (w *Worker) Run(ctx context.Context) {
@@ -84,16 +89,18 @@ func (w *Worker) execute(ctx context.Context, runCtx *store.RunContext) error {
 	go w.heartbeat(heartbeatCtx, runCtx.RunID)
 
 	result, err := w.runner.Run(ctx, Request{
-		RunID:       runCtx.RunID,
-		WorkspaceID: runCtx.WorkspaceID,
-		IssueID:     runCtx.IssueID,
-		TurnID:      runCtx.TurnID,
-		AgentID:     runCtx.AgentID,
-		AgentName:   runCtx.AgentName,
-		TurnTitle:   runCtx.TurnTitle,
-		TurnBrief:   runCtx.TurnBrief,
-		Attempt:     runCtx.Attempt,
-		HasNext:     runCtx.HasNext,
+		RunID:         runCtx.RunID,
+		WorkspaceID:   runCtx.WorkspaceID,
+		IssueID:       runCtx.IssueID,
+		TurnID:        runCtx.TurnID,
+		AgentID:       runCtx.AgentID,
+		AgentName:     runCtx.AgentName,
+		TurnTitle:     runCtx.TurnTitle,
+		TurnBrief:     runCtx.TurnBrief,
+		KnowledgeNote: runCtx.KnowledgeNote,
+		SkillsNote:    runCtx.SkillsNote,
+		Attempt:       runCtx.Attempt,
+		HasNext:       runCtx.HasNext,
 	})
 	stopHeartbeat()
 
@@ -197,6 +204,11 @@ func (w *Worker) handleSuccess(ctx context.Context, runCtx *store.RunContext, re
 	); err != nil {
 		return err
 	}
+	if err := w.notifier.NotifyReviewReady(
+		ctx, tx, runCtx.WorkspaceID, runCtx.IssueID, &actorID,
+	); err != nil {
+		return err
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return err
@@ -285,6 +297,11 @@ func (w *Worker) handleFailure(ctx context.Context, runCtx *store.RunContext, fa
 			}
 			if err := w.store.InsertOutboxEvent(
 				ctx, tx, runCtx.WorkspaceID, runCtx.IssueID, "turn.waiting", payload,
+			); err != nil {
+				return err
+			}
+			if err := w.notifier.NotifyRunFailed(
+				ctx, tx, runCtx.WorkspaceID, runCtx.IssueID, turn.Position,
 			); err != nil {
 				return err
 			}

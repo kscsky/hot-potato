@@ -10,6 +10,17 @@ import (
 	"hotpotato/daemon/internal/adapter"
 )
 
+func RemoveSkills(dir string) error {
+	path := filepath.Join(dir, "SKILLS.md")
+	if err := os.Chmod(path, 0o600); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	return os.Remove(path)
+}
+
 func Prepare(root string, inv adapter.Invocation) (string, error) {
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return "", err
@@ -38,8 +49,18 @@ func Prepare(root string, inv adapter.Invocation) (string, error) {
 		issue.WriteString(inv.AgentInstructions)
 		issue.WriteString("\n")
 	}
+	if strings.TrimSpace(inv.KnowledgeNote) != "" {
+		issue.WriteString("\n")
+		issue.WriteString(inv.KnowledgeNote)
+		issue.WriteString("\n")
+	}
 	if err := os.WriteFile(filepath.Join(dir, "ISSUE.md"), []byte(issue.String()), 0o600); err != nil {
 		return "", err
+	}
+	if strings.TrimSpace(inv.SkillsNote) != "" {
+		if err := os.WriteFile(filepath.Join(dir, "SKILLS.md"), []byte(inv.SkillsNote), 0o400); err != nil {
+			return "", err
+		}
 	}
 
 	handoff := map[string]any{

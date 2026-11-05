@@ -3,16 +3,18 @@ package runner
 import "context"
 
 type Request struct {
-	RunID       string
-	WorkspaceID string
-	IssueID     string
-	TurnID      string
-	AgentID     string
-	AgentName   string
-	TurnTitle   string
-	TurnBrief   string
-	Attempt     int
-	HasNext     bool
+	RunID         string
+	WorkspaceID   string
+	IssueID       string
+	TurnID        string
+	AgentID       string
+	AgentName     string
+	TurnTitle     string
+	TurnBrief     string
+	KnowledgeNote string
+	SkillsNote    string
+	Attempt       int
+	HasNext       bool
 }
 
 type Result struct {

@@ -43,10 +43,14 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | 运维 | 生产镜像、compose、迁移、备份恢复、指标、状态端点 | 已验收 |
 | 安全 | token 轮换、双层脱敏、日志保留、配额、CLI 白名单 | 已验收 |
 | 发布 | Apache-2.0、法律页、演示隔离、clean-room 审计 | 已验收 |
+| 协作 | 评论、我的回合、站内通知、用户级 SSE | 已验收 |
+| 配置 | Squad、借出 Agent、Playbook 快照派发 | 已验收 |
+| 记忆 | 分块检索、统一注入、引用、沉淀、知识开关 | 已验收 |
+| 自动化 | Skills、cron Autopilot、Slack/Webhook、GitHub 链接 | 已验收 |
 
-## 平台地基 v1（本轮方案的目标形态）
+## 平台地基 v1（已完成，2026-11-05）
 
-完成 17–20 后，Hot Potato 应具备：
+完成 17–20 后，Hot Potato 具备：
 
 1. **人和 Agent 在同一工作台**：评论、Inbox、通知。
 2. **可配置的团队**：Squad 定义谁和哪个 Agent 参与。

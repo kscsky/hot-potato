@@ -120,6 +120,8 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		TurnPosition:      claim.Turn.Position,
 		AgentName:         claim.Agent.Name,
 		AgentInstructions: claim.Agent.Instructions,
+		KnowledgeNote:     claim.KnowledgeNote,
+		SkillsNote:        claim.SkillsNote,
 		HasNext:           claim.HasNext,
 	}
 	if claim.PreviousHandoff != nil {
@@ -195,6 +197,9 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	stopHeartbeat()
 	heartbeatWG.Wait()
 	events.close()
+	if err := workdir.RemoveSkills(dir); err != nil {
+		l.Logger.Warn("清理技能文件失败", "run_id", claim.RunID, "error", err)
+	}
 
 	finishCtx, cancelFinish := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelFinish()
@@ -298,6 +303,7 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 		err := l.Client.Complete(ctx, claim.RunID, claim.LeaseID, client.Result{
 			Delivered: result.Delivered, Summary: result.Summary,
 			NextBrief: result.NextBrief, OpenQuestions: result.OpenQuestions,
+			Citations: result.Citations,
 		})
 		if err == nil {
 			return nil
