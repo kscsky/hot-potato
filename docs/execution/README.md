@@ -41,6 +41,7 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 21 | [容器沙箱执行](./21-container-sandbox.md) | 12、16 R1/R2 | 待实施 | Agent CLI 在一次性容器内运行，可取消、无残留 |
 | 22 | [多 API 实例](./22-multi-instance.md) | 13、17、20 | 待实施（按需） | 多副本下事件、限流、调度不重复 |
 | 23 | [仓库与产物层](./23-repository-and-artifacts.md) | 21 | 待实施 | worktree、分支、diff、附件与对象存储 |
+| 24 | [UI 设计系统](./24-ui-design-system.md) | 21–23 | 待实施 | 成品 HTML 先验收，再实现平台界面 |
 
 ## 当前验收结果
 
@@ -96,7 +97,8 @@ Web: http://localhost:3000
 2. 所有者确认后创建 `v0.2.0` tag 并按 [release notes](../releases/v0.2.0.md) 发布。
 3. 按 [16-next-phase-refactor.md](./16-next-phase-refactor.md) 先做 R1（拆分 `execution.go`）与 R2（测试库隔离），再决定沙箱、多实例和客户端。
 4. 平台层按 [PLATFORM.md](./PLATFORM.md) 执行：17 协作 → 18 配置 → 19 记忆 → 20 自动化。
-5. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
+5. 下一步按 [24-ui-design-system.md](./24-ui-design-system.md) 先出成品 HTML，确认后再实现 UI。
+6. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
 
 ## 参考标记
 
