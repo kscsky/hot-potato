@@ -3248,3 +3248,315 @@ body.drawer-open .drawer-backdrop {
 .edit-card {
   min-height: 212px;
 }
+
+/* ===== 批次 C/D：列表、工具条与标签 ===== */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 240px;
+  flex: 1;
+  max-width: 380px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.search-input input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+}
+
+.search-input svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--paper-raised);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.filter-chip:hover {
+  background: var(--teal-soft);
+  color: var(--ember-strong);
+}
+
+.filter-chip[aria-pressed="true"] {
+  background: var(--slate);
+  color: #ffffff;
+}
+
+.list-card {
+  margin-top: 18px;
+  padding: 10px 22px;
+  border-radius: var(--radius-xl);
+  background: var(--paper-raised);
+}
+
+.list-card[data-ui] .issue-row + .issue-row,
+.list-card[data-ui] .line-row + .line-row {
+  border-top: 1px solid var(--line);
+}
+
+.issue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 20px;
+  align-items: center;
+  padding: 15px 2px;
+}
+
+.issue-row-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.issue-row-title a {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issue-row-title a:hover {
+  color: var(--ember-strong);
+}
+
+.issue-row-meta {
+  margin-top: 5px;
+  color: #52666e;
+  font-size: 13px;
+}
+
+.issue-row-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+}
+
+.issue-row-side .note {
+  max-width: 240px;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 2px;
+  font-size: var(--text-base);
+}
+
+.line-row .main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.line-row .main .who {
+  font-weight: 600;
+}
+
+.line-row .sub {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.line-row .tail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill.on {
+  background: var(--teal-soft);
+  color: var(--ember-strong);
+}
+
+.pill.warn {
+  background: var(--warning-soft);
+  color: #7a5a1c;
+}
+
+.pill.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.secret-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.secret-once {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  color: #6b4e12;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .issue-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .issue-row-side {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .issue-row-side .note {
+    max-width: none;
+    white-space: normal;
+  }
+
+  .line-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .line-row .tail {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    max-width: none;
+  }
+}
+
+.card .mono {
+  word-break: break-all;
+}
+
+.check-row {
+  flex-wrap: wrap;
+}
+
+/* 当前导航项内的状态文本使用深色，保证浅底可读 */
+.nav-link[aria-current="page"] .nav-status {
+  color: #315c61;
+}
+
+/* 批次 C/D 列表与卡片的进入动效 */
+.card,
+.list-card,
+.toolbar,
+.edit-banner,
+.banner,
+.secret-once {
+  animation: rise-in 420ms ease-out both;
+}
+
+.issue-row,
+.line-row,
+.member-row,
+.member-edit-row,
+.play-step,
+.step-row,
+.pill,
+.filter-chip,
+.chip {
+  animation: rise-in 380ms ease-out both;
+}
+
+.issue-row:nth-child(1), .line-row:nth-child(1), .member-row:nth-child(1), .step-row:nth-child(1) { animation-delay: 180ms; }
+.issue-row:nth-child(2), .line-row:nth-child(2), .member-row:nth-child(2), .step-row:nth-child(2) { animation-delay: 230ms; }
+.issue-row:nth-child(3), .line-row:nth-child(3), .member-row:nth-child(3), .step-row:nth-child(3) { animation-delay: 280ms; }
+.issue-row:nth-child(4), .line-row:nth-child(4), .member-row:nth-child(4), .step-row:nth-child(4) { animation-delay: 330ms; }
+.issue-row:nth-child(5), .line-row:nth-child(5), .member-row:nth-child(5), .step-row:nth-child(5) { animation-delay: 380ms; }
+.issue-row:nth-child(6), .line-row:nth-child(6), .member-row:nth-child(6), .step-row:nth-child(6) { animation-delay: 430ms; }
+.issue-row:nth-child(7), .line-row:nth-child(7), .step-row:nth-child(7) { animation-delay: 480ms; }
+
+.section-stack > .card:nth-child(1) { animation-delay: 200ms; }
+.section-stack > .card:nth-child(2) { animation-delay: 260ms; }
+.section-stack > .card:nth-child(3) { animation-delay: 320ms; }
+.section-stack > .card:nth-child(4) { animation-delay: 380ms; }
+
+.squad-grid > li .pill:nth-child(1),
+.list-card .pill:nth-child(1) { animation-delay: 300ms; }
+.squad-grid > li .pill:nth-child(2),
+.list-card .pill:nth-child(2) { animation-delay: 340ms; }
+.squad-grid > li .pill:nth-child(3),
+.list-card .pill:nth-child(3) { animation-delay: 380ms; }
+
+.toolbar { animation-delay: 120ms; }
+.list-card { animation-delay: 160ms; }

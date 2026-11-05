@@ -615,9 +615,9 @@
           <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
         </div>
         <div class="hero-action" data-ui>
-          <strong>7 / 39</strong>
-          <p>七个页面，三十九个完整状态</p>
-          <a class="btn" href="#batch-b">开始验收</a>
+          <strong>18 / 82</strong>
+          <p>十八个页面，八十二个完整状态</p>
+          <a class="btn" href="#batch-cd">开始验收</a>
         </div>
       </section>
 
@@ -780,6 +780,87 @@
         </article>
       </section>
 
+      <section class="mock-list" aria-label="批次 C/D 页面" style="margin-top: 24px">
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>P0：任务、智能体与成员。</h2>
+            <p>任务列表说清当前承接人与停住原因；新建任务把四步排成路线；智能体与成员页面把借出关系和角色放在最前面。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>任务列表</h3>
+            <div class="state-links">
+              <a href="screens/issues.html">正常</a><a href="screens/issues.html?state=empty">空态</a><a href="screens/issues.html?state=loading">加载</a><a href="screens/issues.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">新建任务</h3>
+            <div class="state-links">
+              <a href="screens/issue-new.html">正常</a><a href="screens/issue-new.html?state=invalid">校验失败</a><a href="screens/issue-new.html?state=loading">加载</a><a href="screens/issue-new.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">智能体</h3>
+            <div class="state-links">
+              <a href="screens/agents.html">正常</a><a href="screens/agents.html?state=empty">空态</a><a href="screens/agents.html?state=loading">加载</a><a href="screens/agents.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">成员</h3>
+            <div class="state-links">
+              <a href="screens/members.html">正常</a><a href="screens/members.html?state=loading">加载</a><a href="screens/members.html?state=error">错误</a><a href="screens/members.html?state=permission">权限不足</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>P1：仓库与运行时。</h2>
+            <p>仓库页面展示 worktree/direct、路径映射和三种停住状态；运行时页面记录能力、沙箱、token 前缀与最后心跳。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>仓库</h3>
+            <div class="state-links">
+              <a href="screens/repositories.html">正常</a><a href="screens/repositories.html?state=loading">加载</a><a href="screens/repositories.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">运行时</h3>
+            <div class="state-links">
+              <a href="screens/runtimes.html">正常</a><a href="screens/runtimes.html?state=loading">加载</a><a href="screens/runtimes.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>P2：记忆、技能、派发与出站。</h2>
+            <p>团队记忆沉淀；技能绑定到智能体；自动派发按 Cron 触发；出站通知把事件推给外部。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>团队记忆</h3>
+            <div class="state-links">
+              <a href="screens/knowledge.html">正常</a><a href="screens/knowledge.html?state=edit">编辑</a><a href="screens/knowledge.html?state=empty">空态</a><a href="screens/knowledge.html?state=loading">加载</a><a href="screens/knowledge.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">技能</h3>
+            <div class="state-links">
+              <a href="screens/skills.html">正常</a><a href="screens/skills.html?state=empty">空态</a><a href="screens/skills.html?state=loading">加载</a><a href="screens/skills.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">自动派发</h3>
+            <div class="state-links">
+              <a href="screens/autopilots.html">正常</a><a href="screens/autopilots.html?state=create">新建</a><a href="screens/autopilots.html?state=empty">空态</a><a href="screens/autopilots.html?state=loading">加载</a><a href="screens/autopilots.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">出站通知</h3>
+            <div class="state-links">
+              <a href="screens/integrations.html">正常</a><a href="screens/integrations.html?state=create">新建</a><a href="screens/integrations.html?state=empty">空态</a><a href="screens/integrations.html?state=loading">加载</a><a href="screens/integrations.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>P3：工作区设置。</h2>
+            <p>名称、URL 标识、角色和入口；删除工作区放在危险区域。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <div class="state-links">
+              <a href="screens/settings.html">正常</a><a href="screens/settings.html?state=loading">加载</a><a href="screens/settings.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
       <div class="index-bottom">
         <section class="rules">
           <h2>怎么验收</h2>
@@ -792,11 +873,10 @@
         </section>
         <section>
           <h2>交付节奏</h2>
-          <div class="batch-list">
+            <div class="batch-list" id="batch-cd">
             <div class="batch-row"><span>批次 A · 壳 + 总览 + Issue 详情</span><span>已验收 · 已落地</span></div>
-            <div class="batch-row active"><span>批次 B · Inbox + Squad + Playbook</span><span>本次待验收</span></div>
-            <div class="batch-row"><span>批次 C · 仓库 + 运行时</span><span>等待 B</span></div>
-            <div class="batch-row"><span>批次 D · 记忆 / 技能 / 派发 / 通知</span><span>等待 B</span></div>
+            <div class="batch-row"><span>批次 B · Inbox + Squad + Playbook</span><span>已验收 · 已落地</span></div>
+            <div class="batch-row active"><span>批次 C/D · 任务/智能体/成员/仓库/运行时/记忆/技能/派发/通知/设置</span><span>本次待验收</span></div>
           </div>
         </section>
       </div>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 新建任务</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link href="issues.html"" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link href="shell.html"" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link href="inbox.html"" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link href="squads.html"" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link href="playbooks.html"" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link href="agents.html"" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link href="members.html"" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link href="knowledge.html"" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link href="skills.html"" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link href="autopilots.html"" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link href="repositories.html"" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
+            <a class="nav-link href="runtimes.html"" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link href="integrations.html"" href="integrations.html"><span class="nav-label">出站通知</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link href="settings.html"" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+        <div class="sidebar-foot">
+          <div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div>
+          <div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div>
+        </div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><a href="issues.html">任务</a><span class="sep">/</span><span class="current">新建</span></div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索任务、成员和记忆">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span class="search-label">搜索任务、成员和记忆</span><span class="kbd">⌘K</span>
+            </button>
+            <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              </svg>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+        <main class="content" id="main">
+          <section data-view="normal">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title"><span class="title-reveal">排一条接力。</span></h1>
+      <p class="page-subtitle">先写清目标，再排每一棒；第一棒会立刻开始，不要等到最后才填承接人。</p>
+    </div>
+  </div>
+  <div class="edit-layout">
+    <div>
+      <section class="card card-pad edit-card" data-ui>
+        <div class="card-head"><h2 class="card-title">任务</h2><span class="card-meta">ISSUE</span></div>
+        <div class="form-grid">
+          <div class="field field-full"><label class="field-label" for="issue-title">标题</label><input class="input" id="issue-title" value="发布 Q3 报告" maxlength="80" /></div>
+          <div class="field field-full"><label class="field-label" for="issue-desc">说明</label><input class="input" id="issue-desc" value="这条路线是为了把 Q3 功能集发布到生产环境并保留回滚路径。" /></div>
+          <div class="field">
+            <label class="field-label" for="issue-repo">仓库</label>
+            <select class="select" id="issue-repo"><option>不绑定仓库</option><option selected>hot-potato · worktree</option><option>hot-potato-docs · 直接模式</option></select>
+          </div>
+        </div>
+      </section>
+      <section class="card card-pad edit-card" style="margin-top: 16px" data-ui>
+        <div class="card-head"><h2 class="card-title">路线</h2><span class="card-meta">3 棒</span></div>
+        <p class="field-hint" style="margin-top: 4px">每一棒都要有人承接；智能体会自动执行，成员只负责审核。</p>
+        <div class="step-list" id="issue-step-list"></div>
+        <div style="margin-top: 14px"><button class="btn btn-secondary" type="button">添加棒次</button></div>
+        <div class="form-actions"><button class="btn btn-primary" type="button">创建任务</button><a class="btn btn-secondary" href="issues.html">取消</a></div>
+      </section>
+    </div>
+    <div class="edit-side">
+      <section class="card card-pad side-mini" data-ui>
+        <div class="card-head"><h2 class="card-title">路线摘要</h2><span class="card-meta">3 棒</span></div>
+        <div class="divider"></div>
+        <div class="muted-row"><span>第 1 棒</span><span>拿铁 · 起草第一棒</span></div>
+        <div class="muted-row"><span>第 2 棒</span><span>陈默 · 审核与定向</span></div>
+        <div class="muted-row"><span>第 3 棒</span><span>拿铁 · 收尾交付</span></div>
+        <div class="divider"></div>
+        <div class="muted-row"><span>仓库</span><span>hot-potato · worktree</span></div>
+        <div class="muted-row"><span>记忆</span><span>带入团队记忆</span></div>
+      </section>
+      <section class="card card-pad side-mini" data-ui>
+        <div class="card-head"><h2 class="card-title">保存前</h2></div>
+        <p class="field-hint">第 1 棒会立即开始，「拿铁」会在你的本机运行时上执行。创建后可以在任务详情里改派或跳过。</p>
+      </section>
+    </div>
+  </div>
+</section>
+<section data-view="invalid" hidden>
+  <div class="banner danger" style="margin-top: 20px"><span class="banner-icon" aria-hidden="true">!</span><div><strong>请检查以下必填项。</strong> 标题不能为空；第 2 棒请选择一位成员或智能体。</div></div>
+  <div class="edit-layout" style="margin-top: 16px">
+    <div>
+      <section class="card card-pad edit-card" data-ui>
+        <div class="card-head"><h2 class="card-title">任务</h2><span class="card-meta">ISSUE</span></div>
+        <div class="form-grid">
+          <div class="field field-full"><label class="field-label" for="issue-title-err">标题</label><input class="input" id="issue-title-err" placeholder="请填写标题。" style="border: 2px solid var(--danger)" /></div>
+          <div class="field field-full"><label class="field-label" for="issue-desc-err">说明</label><input class="input" id="issue-desc-err" /></div>
+          <div class="field"><label class="field-label" for="issue-repo-err">仓库</label><select class="select" id="issue-repo-err"><option>不绑定仓库</option><option selected>hot-potato · worktree</option><option>hot-potato-docs · 直接模式</option></select></div>
+        </div>
+      </section>
+      <section class="card card-pad edit-card" style="margin-top: 16px" data-ui>
+        <div class="card-head"><h2 class="card-title">路线</h2><span class="card-meta">3 棒</span></div>
+        <div class="step-list">
+          <div class="step-row"><span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">1</span><div class="step-fields"><div class="field"><label class="field-label">步骤标题</label><input class="input" value="起草第一棒" /></div><div class="field"><label class="field-label">承接人</label><select class="select"><option selected>拿铁 · 智能体</option></select></div><div class="field step-brief"><label class="field-label">说明</label><input class="input" value="明确方向，把风险摆到台面上。" /></div></div></div>
+          <div class="step-row"><span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">2</span><div class="step-fields"><div class="field"><label class="field-label">步骤标题</label><input class="input" value="审核与定向" /></div><div class="field"><label class="field-label">承接人 <span style="color:var(--danger)">*</span></label><select class="select" style="border: 2px solid var(--danger)"><option selected>请选择一位成员</option></select></div><div class="field step-brief"><label class="field-label">说明</label><input class="input" value="在最后一棒前检查关键假设。" /></div></div></div>
+          <div class="step-row"><span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">3</span><div class="step-fields"><div class="field"><label class="field-label">步骤标题</label><input class="input" value="收尾交付" /></div><div class="field"><label class="field-label">承接人</label><select class="select"><option selected>拿铁 · 智能体</option></select></div><div class="field step-brief"><label class="field-label">说明</label><input class="input" value="带着已确认的上下文交付最终结果。" /></div></div></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="button">创建任务</button><a class="btn btn-secondary" href="issues.html">取消</a></div>
+      </section>
+    </div>
+  </div>
+</section><section data-view="error" hidden>
+  <div class="error-state">
+    <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+    <h1 class="error-title">创建失败。</h1>
+    <p class="error-copy">任务没有保存成功。你的输入保留在浏览器里，重试即可。</p>
+    <div class="empty-actions" style="justify-content: center"><button class="btn btn-primary" type="button">重新加载</button><a class="btn btn-secondary" href="../index.html">回到验收台</a></div>
+    <p class="error-code">request_id req_e11c7d05</p>
+  </div>
+</section>
+        </main>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="invalid" aria-pressed="false">校验失败</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <div class="notif-pop" hidden style="position: fixed; top: 66px; right: 24px; z-index: 50; width: 320px; border-radius: var(--radius-lg); background: var(--paper-raised); padding: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 13px">通知</strong><a class="section-link" href="#" style="font-size: 13px">全部标为已读</a></div>
+      <div class="activity-list" style="padding: 8px 0 0">
+        <div class="activity"><span class="avatar sm ink">拿</span><div><strong>拿铁</strong> 提交了「冒烟验证」交接包<time>12 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm butter">系</span><div><strong>预览机</strong> 离线，HP-141 暂停<time>10 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm ember">薯</span><div><strong>薯条</strong> 在 HP-139 运行失败<time>1 小时前</time></div></div>
+      </div>
+    </div>
+    <script src="../fixtures/data-pages.js"></script>
+    <script src="../fixtures/page.js"></script>
+    <script>
+(function(){
+  var data = { steps: [
+    { pos: 1, title: "起草第一棒", assignee: "拿铁 · 智能体", brief: "明确方向，把风险摆到台面上。" },
+    { pos: 2, title: "审核与定向", assignee: "陈默 · 成员", brief: "在最后一棒前检查关键假设。" },
+    { pos: 3, title: "收尾交付", assignee: "拿铁 · 智能体", brief: "带着已确认的上下文交付最终结果。" }
+  ]};
+  function el(tag, className, text) { var n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; }
+  var list = document.getElementById("issue-step-list");
+  data.steps.forEach(function(s){
+    var row = el("div", "step-row");
+    row.innerHTML = '<span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">' + s.pos + '</span><div class="step-fields"></div>';
+    var fields = row.querySelector(".step-fields");
+    var t = el("div", "field"); t.innerHTML = '<label class="field-label">步骤标题</label><input class="input" value="' + s.title + '" />';
+    fields.appendChild(t);
+    var a = el("div", "field"); a.innerHTML = '<label class="field-label">承接人</label><select class="select"><option selected>' + s.assignee + '</option></select>';
+    fields.appendChild(a);
+    var b = el("div", "field step-brief"); b.innerHTML = '<label class="field-label">说明</label><input class="input" value="' + s.brief + '" />';
+    fields.appendChild(b);
+    list.appendChild(row);
+  });
+})();
+</script>
+  </body>
+</html>
