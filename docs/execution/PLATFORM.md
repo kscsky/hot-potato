@@ -68,9 +68,11 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | M7 | 配置层 | [18](./18-squads-and-playbooks.md) | 建小队、存路线、复用派发 |
 | M8 | 记忆层 | [19](./19-knowledge-memory.md) | Agent 自动带团队记忆并可引用 |
 | M9 | 自动化层 | [20](./20-skills-autopilot-integrations.md) | 技能、定时任务、Slack/Webhook |
+| M10 | 执行隔离 | [21](./21-container-sandbox.md) | Agent 在一次性容器内运行 |
+| M11 | 水平扩容 | [22](./22-multi-instance.md) | 多 API 实例共享事件与限流（按需） |
 | M6.0 | 结构准备 | [16](./16-next-phase-refactor.md) R1/R2 | `execution.go` 拆分、测试库隔离 |
 
-建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20**。
+建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21**；22 只在决定公共托管或需要多副本时启动。
 
 ## 与 QuickWork 主旨的对应
 
@@ -91,7 +93,8 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 - 完整 GitHub PR 自动化与双向同步。
 - 桌面端、移动端；等平台闭环稳定后再做。
 - SaaS 计费、组织、SSO；仅自部署发布。
-- 多 API 实例与容器沙箱；属于 16 的后续阶段，有真实需求再做。
+- 多 API 实例：方案见 [22](./22-multi-instance.md)，只在公共托管或水平扩容时启动。
+- 容器沙箱：方案见 [21](./21-container-sandbox.md)，公开演示前完成。
 
 ## 平台地基验收
 

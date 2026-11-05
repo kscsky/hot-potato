@@ -38,6 +38,8 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 18 | [Squad 与 Playbook](./18-squads-and-playbooks.md) | 17 | 待实施 | 组队、借出 Agent、保存并复用路线 |
 | 19 | [团队记忆](./19-knowledge-memory.md) | 18 | 待实施 | 记忆检索、注入、引用与沉淀 |
 | 20 | [Skills、Autopilot 与集成](./20-skills-autopilot-integrations.md) | 18–19 | 待实施 | 技能、定时派发、Slack/Webhook 通知 |
+| 21 | [容器沙箱执行](./21-container-sandbox.md) | 12、16 R1/R2 | 待实施 | Agent CLI 在一次性容器内运行，可取消、无残留 |
+| 22 | [多 API 实例](./22-multi-instance.md) | 13、17、20 | 待实施（按需） | 多副本下事件、限流、调度不重复 |
 
 ## 当前验收结果
 

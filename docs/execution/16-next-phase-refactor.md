@@ -82,6 +82,8 @@ service/run_maintenance.go       // 租约回收 / 清理 / Runtime 离线
 
 ## R3（P1）— 多实例边界
 
+> 执行细节见 [22-multi-instance.md](./22-multi-instance.md)。只在决定公共托管或水平扩容时启动。
+
 现状：`realtime.Hub`、`ratelimit.Limiter` 和 `Execution.RunMaintenance` 都是进程内单实例实现；代码注释已明确这一前提。
 
 只有在需要多副本时执行，步骤：
@@ -107,6 +109,8 @@ service/run_maintenance.go       // 租约回收 / 清理 / Runtime 离线
 风险：这是本计划中唯一会引入新基础设施的步骤；没有多副本需求时不要做。
 
 ## R4（P1）— 容器沙箱执行
+
+> 执行细节见 [21-container-sandbox.md](./21-container-sandbox.md)。
 
 现状：daemon 直接在本机启动 CLI，工作目录隔离但无资源与网络边界。
 
