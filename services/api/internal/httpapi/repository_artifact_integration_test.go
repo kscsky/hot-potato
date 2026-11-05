@@ -236,7 +236,12 @@ func TestRunArtifactsAttachmentsAndCapabilities(t *testing.T) {
 		t.Fatalf("claim repository = %+v", claim.Repository)
 	}
 
-	diff := []byte("diff --git a/a.txt b/a.txt\n+hello\n")
+	diff := []byte("diff --git a/a.txt b/a.txt\n" +
+		"index 111..222 100644\n" +
+		"--- a/a.txt\n" +
+		"+++ b/a.txt\n" +
+		"@@ -0,0 +1 @@\n" +
+		"+hello\n")
 	envelope, raw := client.upload(
 		"/api/daemon/runs/"+claim.RunID+"/artifacts", "", runtime.Token,
 		map[string]string{"lease_id": claim.LeaseID, "kind": "diff", "name": "issue.diff"},
@@ -287,6 +292,17 @@ func TestRunArtifactsAttachmentsAndCapabilities(t *testing.T) {
 	)
 	if !bytes.Equal(downloaded, diff) {
 		t.Fatalf("downloaded diff = %q", downloaded)
+	}
+	var rendered artifactDiffDTO
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/artifacts/"+artifact.ID+"/diff",
+		nil, "", nil, http.StatusOK, &rendered)
+	if rendered.Truncated || len(rendered.Lines) != 6 {
+		t.Fatalf("rendered diff = %+v", rendered)
+	}
+	if rendered.Lines[4].Kind != "hunk" || rendered.Lines[5].Kind != "add" ||
+		rendered.Lines[5].Text != "hello" ||
+		rendered.Lines[5].NewLine == nil || *rendered.Lines[5].NewLine != 1 {
+		t.Fatalf("rendered lines = %+v", rendered.Lines)
 	}
 
 	attachmentData := []byte("notes for reviewers\n")

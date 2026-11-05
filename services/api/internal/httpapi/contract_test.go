@@ -127,6 +127,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces/{ws}/repositories/{id}/status"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/artifacts"},
 		{http.MethodGet, "/api/workspaces/{ws}/artifacts/{artifactID}/download"},
+		{http.MethodGet, "/api/workspaces/{ws}/artifacts/{artifactID}/diff"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/attachments"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/attachments"},
 		{http.MethodGet, "/api/workspaces/{ws}/attachments/{attachmentID}/download"},
@@ -206,10 +207,12 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	validate("Workspace", workspaceDTO{
 		ID: "w1", Name: "Spud Lab", Slug: "spud-lab", Role: "owner", CreatedAt: now,
 	})
+	ownerID := "u1"
 	validate("Agent", agentDTO{
 		ID: "a1", Name: "Mash", Color: "potato", Initials: "M", Instructions: "",
 		Enabled: true, RuntimeID: nil, RuntimeName: "", RuntimeOnline: false,
-		ExecutionMode: "mock", UsageCount: 0, CreatedAt: now, UpdatedAt: now,
+		ExecutionMode: "mock", OwnerUserID: &ownerID, UsageCount: 0,
+		CreatedAt: now, UpdatedAt: now,
 	})
 	validate("Runtime", runtimeDTO{
 		ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
@@ -246,6 +249,14 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 		ID: "art1", RunID: "r1", IssueID: "i1", Kind: "diff", Name: "issue.diff",
 		MimeType: "text/x-diff", SizeBytes: 12, SHA256: "abc", CreatedAt: now,
 	}))
+	lineNumber := 1
+	validate("ArtifactDiff", artifactDiffDTO{
+		ArtifactID: "art1",
+		Truncated:  false,
+		Lines: []artifactDiffLineDTO{{
+			Kind: "add", Text: "hello", OldLine: nil, NewLine: &lineNumber,
+		}},
+	})
 	validate("Attachment", toAttachmentDTO(domain.Attachment{
 		ID: "att1", IssueID: "i1", Name: "notes.txt", MimeType: "text/plain",
 		SizeBytes: 5, SHA256: "def", CreatedAt: now,

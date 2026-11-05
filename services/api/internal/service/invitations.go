@@ -46,9 +46,9 @@ func (i *Invitations) Create(
 			"email": "请输入有效的邮箱地址。",
 		})
 	}
-	if role != "admin" && role != "member" {
+	if role != "admin" && role != "member" && role != "viewer" {
 		return InvitationCreation{}, apperr.Validation(map[string]string{
-			"role": "邀请角色只能是管理员或成员。",
+			"role": "邀请角色只能是管理员、成员或观察者。",
 		})
 	}
 
@@ -95,10 +95,14 @@ func (i *Invitations) Create(
 }
 
 func invitationRoleLabel(role string) string {
-	if role == "admin" {
+	switch role {
+	case "admin":
 		return "管理员"
+	case "viewer":
+		return "观察者"
+	default:
+		return "成员"
 	}
-	return "成员"
 }
 
 func (i *Invitations) List(ctx context.Context, workspaceID string) ([]domain.Invitation, error) {

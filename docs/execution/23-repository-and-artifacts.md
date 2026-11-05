@@ -184,6 +184,7 @@ worktree 模式：
 上传：
 
 - `POST /api/daemon/runs/{runID}/artifacts`：multipart，lease 校验，类型限 diff/file；
+- `GET /api/workspaces/{ws}/artifacts/{id}/diff`：结构化 diff 行（meta/hunk/context/add/del，带新旧行号，最多 2000 行，超出标记 truncated）；
 - `POST /api/workspaces/{ws}/issues/{id}/attachments`：成员上传，绑定可选 comment；
 - 服务端计算 SHA-256、校验 MIME、拒绝路径穿越；
 - 所有产物入库前经过 14 的脱敏（文本类）。

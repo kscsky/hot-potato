@@ -271,7 +271,7 @@ func ensureAgent(ctx context.Context, db *store.Store, workspaceID, userID, name
 			return agent.ID, nil
 		}
 	}
-	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", nil, userID)
+	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", nil, userID, userID)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
 			return "", nil

@@ -251,6 +251,8 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/artifacts", artifactRoute(s.handleListArtifacts))
 		mux.Handle("GET /api/workspaces/{ws}/artifacts/{artifactID}/download",
 			artifactRoute(s.handleDownloadArtifact))
+		mux.Handle("GET /api/workspaces/{ws}/artifacts/{artifactID}/diff",
+			artifactRoute(s.handleArtifactDiff))
 		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/attachments", artifactRoute(s.handleListAttachments))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/attachments",
 			artifactRoute(s.handleUploadAttachment))

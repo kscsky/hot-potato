@@ -55,6 +55,7 @@ export function roleLabel(role: string | null | undefined): string {
   if (role === "owner") return "所有者";
   if (role === "admin") return "管理员";
   if (role === "member") return "成员";
+  if (role === "viewer") return "观察者";
   return role ?? "成员";
 }
 

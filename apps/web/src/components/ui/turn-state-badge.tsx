@@ -50,6 +50,9 @@ const waitingLabels: Record<string, string> = {
   no_holder: "承接人已离开",
   runtime_offline: "运行时离线",
   no_runtime: "未绑定运行时",
+  repository_missing: "仓库未映射",
+  repository_busy: "仓库忙",
+  repository_unsupported: "能力不足",
 };
 
 export function waitingLabel(reason: string | null | undefined): string {
@@ -104,6 +107,27 @@ export function waitingDetail(
         copy: "这个智能体还没有绑定在线的运行时。接入机器或改派后，路线会继续。",
         href: `/w/${slug}/runtimes`,
         linkLabel: "接入运行时",
+      };
+    case "repository_missing":
+      return {
+        title: "为什么停住：daemon 没有仓库路径",
+        copy: "服务端只保存逻辑仓库，本地路径必须由 daemon 的 --repo-map 显式提供。补齐映射后重试这一棒。",
+        href: `/w/${slug}/repositories`,
+        linkLabel: "查看仓库配置",
+      };
+    case "repository_busy":
+      return {
+        title: "为什么停住：仓库正在被占用",
+        copy: "直接模式使用仓库真实目录，同一仓库只能串行执行。占用运行结束后这一棒会自动继续。",
+        href: `/w/${slug}/issues`,
+        linkLabel: "查看占用运行",
+      };
+    case "repository_unsupported":
+      return {
+        title: "为什么停住：worktree 能力不足",
+        copy: "仓库要求 worktree 模式，但 daemon 没有声明所需能力。升级 daemon 或改派到支持 worktree 的机器。",
+        href: `/w/${slug}/runtimes`,
+        linkLabel: "查看运行时",
       };
     default:
       return {

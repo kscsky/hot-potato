@@ -286,8 +286,17 @@ func (c *apiClient) createWorkspace(name, slug string) workspaceDTO {
 
 func (c *apiClient) createAgent(workspaceID, name string) agentDTO {
 	c.t.Helper()
+	return c.createAgentFor(workspaceID, name, "")
+}
+
+func (c *apiClient) createAgentFor(workspaceID, name, ownerID string) agentDTO {
+	c.t.Helper()
 	var agent agentDTO
-	c.do("POST", "/api/workspaces/"+workspaceID+"/agents", map[string]any{"name": name}, c.csrf, nil, http.StatusCreated, &agent)
+	body := map[string]any{"name": name}
+	if ownerID != "" {
+		body["owner_user_id"] = ownerID
+	}
+	c.do("POST", "/api/workspaces/"+workspaceID+"/agents", body, c.csrf, nil, http.StatusCreated, &agent)
 	return agent
 }
 

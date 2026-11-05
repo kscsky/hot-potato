@@ -107,10 +107,32 @@ func (s *Server) requireWorkspace(next http.Handler) http.Handler {
 			s.writeServiceError(w, r, err)
 			return
 		}
+		if membership.Role == "viewer" && !viewerRequestAllowed(r) {
+			s.writeServiceError(w, r, apperr.Forbidden(
+				"viewer_read_only", "观察者只能查看工作区；评论可以写，但工作流操作只读。",
+			))
+			return
+		}
 		ctx := withWorkspace(r.Context(), workspace)
 		ctx = withMembership(ctx, membership)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// Viewers are read-only for relay operations but may participate in the
+// discussion; comment edit/delete authorization is enforced by the comments
+// service.
+func viewerRequestAllowed(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		return true
+	case http.MethodPost:
+		return strings.HasSuffix(r.URL.Path, "/comments")
+	case http.MethodPatch, http.MethodDelete:
+		return strings.Contains(r.URL.Path, "/comments/")
+	default:
+		return false
+	}
 }
 
 func requireManage(membership domain.Membership) bool {

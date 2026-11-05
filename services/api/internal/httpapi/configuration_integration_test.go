@@ -45,6 +45,41 @@ type testPlaybookList struct {
 	Playbooks []testPlaybook `json:"playbooks"`
 }
 
+func TestViewerCanReadButNotMutate(t *testing.T) {
+	env := newTestEnv(t)
+	owner := env.client()
+	ownerMe := owner.register("viewer-owner@example.com")
+	workspace := owner.createWorkspace("Viewer Lab", "viewer-lab")
+
+	viewer := env.client()
+	viewerMe := viewer.register("viewer@example.com")
+	addMember(t, env, workspace.ID, viewerMe.User.ID, "viewer")
+
+	owner.do("POST", "/api/workspaces/"+workspace.ID+"/invitations",
+		map[string]any{"email": "viewer-invite@example.com", "role": "viewer"},
+		owner.csrf, nil, http.StatusCreated, nil)
+	issue := owner.createIssue(workspace.ID, createIssueRequest{
+		Title: "观察者可以评论",
+		Turns: []createTurnRequest{{
+			HolderKind: "member", HolderID: ownerMe.User.ID, Title: "处理",
+		}},
+	}, nil)
+	viewer.do("GET", "/api/workspaces/"+workspace.ID+"/issues",
+		nil, "", nil, http.StatusOK, nil)
+	viewer.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+"/comments",
+		map[string]any{"body": "观察者的上下文补充"}, viewer.csrf, nil, http.StatusCreated, nil)
+	denied := viewer.do("POST", "/api/workspaces/"+workspace.ID+"/issues",
+		map[string]any{"title": "观察者不能创建"}, viewer.csrf, nil, http.StatusForbidden, nil)
+	if denied == nil || denied.Code != "viewer_read_only" {
+		t.Fatalf("viewer create issue = %+v", denied)
+	}
+	denied = viewer.do("POST", "/api/workspaces/"+workspace.ID+"/squads",
+		map[string]any{"name": "观察者不能创建"}, viewer.csrf, nil, http.StatusForbidden, nil)
+	if denied == nil || denied.Code != "viewer_read_only" {
+		t.Fatalf("viewer create squad = %+v", denied)
+	}
+}
+
 func TestSquadMembershipAndPermissions(t *testing.T) {
 	env := newTestEnv(t)
 	owner := env.client()
@@ -54,7 +89,7 @@ func TestSquadMembershipAndPermissions(t *testing.T) {
 	member := env.client()
 	memberMe := member.register("squad-member@example.com")
 	addMember(t, env, workspace.ID, memberMe.User.ID, "member")
-	agent := owner.createAgent(workspace.ID, "Borrowed Bot")
+	agent := owner.createAgentFor(workspace.ID, "Borrowed Bot", memberMe.User.ID)
 
 	var squad testSquad
 	owner.do("POST", "/api/workspaces/"+workspace.ID+"/squads",
@@ -106,6 +141,14 @@ func TestSquadMembershipAndPermissions(t *testing.T) {
 	if crossAgent == nil || crossAgent.Fields["members[0].agent_id"] == "" {
 		t.Fatalf("cross-workspace agent = %+v", crossAgent)
 	}
+	ownerAgent := owner.createAgent(workspace.ID, "Owner Only Bot")
+	wrongOwner := owner.do("PUT", "/api/workspaces/"+workspace.ID+"/squads/"+squad.ID+"/members",
+		map[string]any{"members": []map[string]any{
+			{"user_id": memberMe.User.ID, "agent_id": ownerAgent.ID},
+		}}, owner.csrf, nil, http.StatusBadRequest, nil)
+	if wrongOwner == nil || wrongOwner.Fields["members[0].agent_id"] == "" {
+		t.Fatalf("non-member-owned agent = %+v", wrongOwner)
+	}
 
 	owner.do("DELETE", "/api/workspaces/"+workspace.ID+"/squads/"+squad.ID,
 		nil, owner.csrf, nil, http.StatusOK, nil)
@@ -122,7 +165,7 @@ func TestPlaybookSnapshotAndNoAgentDispatch(t *testing.T) {
 	member := env.client()
 	memberMe := member.register("playbook-member@example.com")
 	addMember(t, env, workspace.ID, memberMe.User.ID, "member")
-	agent := owner.createAgent(workspace.ID, "Playbook Bot")
+	agent := owner.createAgentFor(workspace.ID, "Playbook Bot", memberMe.User.ID)
 
 	var squad testSquad
 	owner.do("POST", "/api/workspaces/"+workspace.ID+"/squads",

@@ -43,6 +43,19 @@ type attachmentsResponse struct {
 	Attachments []attachmentDTO `json:"attachments"`
 }
 
+type artifactDiffLineDTO struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	OldLine *int   `json:"old_line"`
+	NewLine *int   `json:"new_line"`
+}
+
+type artifactDiffDTO struct {
+	ArtifactID string                `json:"artifact_id"`
+	Truncated  bool                  `json:"truncated"`
+	Lines      []artifactDiffLineDTO `json:"lines"`
+}
+
 func toArtifactDTO(artifact domain.Artifact) artifactDTO {
 	return artifactDTO{
 		ID: artifact.ID, RunID: artifact.RunID, IssueID: artifact.IssueID,
@@ -131,6 +144,30 @@ func (s *Server) handleDownloadArtifact(w http.ResponseWriter, r *http.Request) 
 	}))
 	w.Header().Set("Cache-Control", "private, max-age=60")
 	_, _ = io.Copy(w, reader)
+}
+
+func (s *Server) handleArtifactDiff(w http.ResponseWriter, r *http.Request) {
+	workspace, _, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	diff, err := s.artifacts.ReadDiff(r.Context(), workspace.ID, r.PathValue("artifactID"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	lines := make([]artifactDiffLineDTO, 0, len(diff.Lines))
+	for _, line := range diff.Lines {
+		lines = append(lines, artifactDiffLineDTO{
+			Kind: line.Kind, Text: line.Text,
+			OldLine: line.OldLine, NewLine: line.NewLine,
+		})
+	}
+	writeData(w, http.StatusOK, artifactDiffDTO{
+		ArtifactID: diff.ArtifactID,
+		Truncated:  diff.Truncated,
+		Lines:      lines,
+	})
 }
 
 func (s *Server) handleUploadAttachment(w http.ResponseWriter, r *http.Request) {

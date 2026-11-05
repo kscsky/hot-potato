@@ -139,13 +139,19 @@ func (s *Squads) ReplaceMembers(
 		member := domain.SquadMember{UserID: userID, AgentID: input.AgentID}
 		if input.AgentID != nil && strings.TrimSpace(*input.AgentID) != "" {
 			agentID := strings.TrimSpace(*input.AgentID)
-			if _, err := s.Store.AgentByID(ctx, s.Store.Pool, workspaceID, agentID); err != nil {
+			agent, err := s.Store.AgentByID(ctx, s.Store.Pool, workspaceID, agentID)
+			if err != nil {
 				if store.IsNotFound(err) {
 					return domain.Squad{}, apperr.Validation(map[string]string{
 						fmt.Sprintf("members[%d].agent_id", index): "请选择当前工作区的智能体。",
 					})
 				}
 				return domain.Squad{}, apperr.Internal()
+			}
+			if agent.OwnerUserID != userID {
+				return domain.Squad{}, apperr.Validation(map[string]string{
+					fmt.Sprintf("members[%d].agent_id", index): "只能借出这位成员自己的智能体。",
+				})
 			}
 			member.AgentID = &agentID
 		} else {

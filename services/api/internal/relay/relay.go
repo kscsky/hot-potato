@@ -40,13 +40,16 @@ func (s TurnState) IsActive() bool {
 type WaitingReason string
 
 const (
-	ReasonNoAgent        WaitingReason = "no_agent"
-	ReasonAgentDisabled  WaitingReason = "agent_disabled"
-	ReasonAgentDeleted   WaitingReason = "agent_deleted"
-	ReasonAgentFailed    WaitingReason = "agent_failed"
-	ReasonNoHolder       WaitingReason = "no_holder"
-	ReasonRuntimeOffline WaitingReason = "runtime_offline"
-	ReasonNoRuntime      WaitingReason = "no_runtime"
+	ReasonNoAgent               WaitingReason = "no_agent"
+	ReasonAgentDisabled         WaitingReason = "agent_disabled"
+	ReasonAgentDeleted          WaitingReason = "agent_deleted"
+	ReasonAgentFailed           WaitingReason = "agent_failed"
+	ReasonNoHolder              WaitingReason = "no_holder"
+	ReasonRuntimeOffline        WaitingReason = "runtime_offline"
+	ReasonNoRuntime             WaitingReason = "no_runtime"
+	ReasonRepositoryMissing     WaitingReason = "repository_missing"
+	ReasonRepositoryBusy        WaitingReason = "repository_busy"
+	ReasonRepositoryUnsupported WaitingReason = "repository_unsupported"
 )
 
 type Holder struct {
@@ -227,7 +230,8 @@ func ValidateSkipReason(reason string) map[string]string {
 func ValidWaitingReason(reason WaitingReason) bool {
 	switch reason {
 	case ReasonNoAgent, ReasonAgentDisabled, ReasonAgentDeleted, ReasonAgentFailed,
-		ReasonNoHolder, ReasonRuntimeOffline, ReasonNoRuntime:
+		ReasonNoHolder, ReasonRuntimeOffline, ReasonNoRuntime,
+		ReasonRepositoryMissing, ReasonRepositoryBusy, ReasonRepositoryUnsupported:
 		return true
 	default:
 		return false

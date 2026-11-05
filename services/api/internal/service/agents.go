@@ -35,6 +35,7 @@ type AgentCreateInput struct {
 	Initials     string
 	Instructions string
 	RuntimeID    string
+	OwnerUserID  string
 }
 
 type AgentPatch struct {
@@ -44,6 +45,7 @@ type AgentPatch struct {
 	Instructions *string
 	Enabled      *bool
 	RuntimeID    *string
+	OwnerUserID  *string
 }
 
 func (a *Agents) List(ctx context.Context, workspaceID string) ([]domain.Agent, error) {
@@ -121,10 +123,15 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 	if appErr != nil {
 		return domain.Agent{}, appErr
 	}
+	ownerID, appErr := a.resolveOwner(ctx, a.Store.Pool, workspaceID, input.OwnerUserID, actorID)
+	if appErr != nil {
+		return domain.Agent{}, appErr
+	}
 
 	created, err := a.Store.CreateAgent(
 		ctx, a.Store.Pool,
-		workspaceID, agent.Name, agent.Color, agent.Initials, agent.Instructions, runtimeID, actorID,
+		workspaceID, agent.Name, agent.Color, agent.Initials, agent.Instructions, runtimeID,
+		actorID, ownerID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -193,10 +200,21 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 	if patch.Enabled != nil {
 		enabled = *patch.Enabled
 	}
+	ownerID := existing.OwnerUserID
+	if ownerID == "" {
+		ownerID = actorID
+	}
+	if patch.OwnerUserID != nil {
+		ownerID, appErr = a.resolveOwner(ctx, tx, workspaceID, *patch.OwnerUserID, actorID)
+		if appErr != nil {
+			return domain.Agent{}, appErr
+		}
+	}
 
 	updated, err := a.Store.UpdateAgent(
 		ctx, tx, agentID,
-		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions, enabled, runtimeID,
+		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions,
+		enabled, runtimeID, ownerID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -269,6 +287,31 @@ func (a *Agents) resolveRuntimeBinding(
 		})
 	}
 	return &runtime.ID, nil
+}
+
+func (a *Agents) resolveOwner(
+	ctx context.Context,
+	db store.DB,
+	workspaceID, raw, fallback string,
+) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		raw = fallback
+	}
+	if raw == "" {
+		return "", apperr.Validation(map[string]string{
+			"owner_user_id": "请选择智能体的归属成员。",
+		})
+	}
+	if _, err := a.Store.WorkspaceMemberByID(ctx, db, workspaceID, raw); err != nil {
+		if store.IsNotFound(err) {
+			return "", apperr.Validation(map[string]string{
+				"owner_user_id": "归属成员必须在当前工作区。",
+			})
+		}
+		return "", apperr.Internal()
+	}
+	return raw, nil
 }
 
 func (a *Agents) stopAgentTurns(

@@ -2846,6 +2846,37 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/artifacts/{artifactID}/diff:
+    get:
+      operationId: getArtifactDiff
+      summary: Render a diff artifact as structured lines
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: artifactID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Structured diff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ArtifactDiff'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/issues/{id}/attachments:
     get:
       operationId: listIssueAttachments
@@ -3115,7 +3146,7 @@ components:
 
     Role:
       type: string
-      enum: [owner, admin, member]
+      enum: [owner, admin, member, viewer]
     HolderKind:
       type: string
       enum: [member, agent]
@@ -3127,7 +3158,7 @@ components:
       enum: [pending, ready, running, review, waiting, done, skipped]
     WaitingReason:
       type: [string, 'null']
-      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, null]
+      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, repository_missing, repository_busy, repository_unsupported, null]
     IssueStatus:
       type: string
       enum: [draft, active, done, cancelled]
@@ -3389,7 +3420,7 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, member]
+          enum: [admin, member, viewer]
         created_at:
           type: string
           format: date-time
@@ -3421,7 +3452,7 @@ components:
           format: email
         role:
           type: string
-          enum: [admin, member]
+          enum: [admin, member, viewer]
     CreateInvitationResponse:
       type: object
       required: [invitation]
@@ -3640,6 +3671,8 @@ components:
           type: string
         runtime_id:
           type: string
+        owner_user_id:
+          type: string
     UpdateAgentRequest:
       type: object
       properties:
@@ -3655,9 +3688,11 @@ components:
           type: boolean
         runtime_id:
           type: string
+        owner_user_id:
+          type: string
     Agent:
       type: object
-      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, usage_count, created_at, updated_at]
+      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, usage_count, created_at, updated_at]
       properties:
         id:
           type: string
@@ -3680,6 +3715,8 @@ components:
         execution_mode:
           type: string
           enum: [mock, runtime]
+        owner_user_id:
+          $ref: '#/components/schemas/NullableString'
         usage_count:
           type: integer
         created_at:
@@ -4596,6 +4633,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Artifact'
+    ArtifactDiffLine:
+      type: object
+      required: [kind, text, old_line, new_line]
+      properties:
+        kind:
+          type: string
+          enum: [meta, hunk, context, add, del]
+        text:
+          type: string
+        old_line:
+          type: [integer, 'null']
+        new_line:
+          type: [integer, 'null']
+    ArtifactDiff:
+      type: object
+      required: [artifact_id, truncated, lines]
+      properties:
+        artifact_id:
+          type: string
+        truncated:
+          type: boolean
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtifactDiffLine'
     Attachment:
       type: object
       required: [id, issue_id, comment_id, name, mime_type, size_bytes, sha256, created_at]

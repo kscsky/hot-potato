@@ -4,5829 +4,5872 @@
  */
 
 export interface paths {
-  "/statusz": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Public release, queue and runtime status */
-    get: operations["getStatus"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/public-config": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Public demo and support settings */
-    get: operations["getPublicConfig"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/register": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Create an account and start a session */
-    post: operations["register"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/login": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Sign in and rotate the session */
-    post: operations["login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** End the current session */
-    post: operations["logout"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Current user and workspace memberships */
-    get: operations["getMe"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/verify-email": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Verify an email address with a one-time token */
-    post: operations["verifyEmail"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/password/forgot": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Send a password reset link when the address exists */
-    post: operations["forgotPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/auth/password/reset": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Replace a password with a one-time reset token */
-    post: operations["resetPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/email-verification/resend": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Send another verification link to the current user */
-    post: operations["resendEmailVerification"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/invitations/accept": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Join a workspace with a one-time invitation token */
-    post: operations["acceptInvitation"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/account/export": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Export the current user's profile, memberships and authored work */
-    get: operations["exportAccountData"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/account/delete": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Delete the current account after password confirmation */
-    post: operations["deleteAccount"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Workspaces the current user belongs to */
-    get: operations["listWorkspaces"];
-    put?: never;
-    /** Create a workspace and become its owner */
-    post: operations["createWorkspace"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** One workspace the current user belongs to */
-    get: operations["getWorkspace"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/members": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Members of a workspace */
-    get: operations["listMembers"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/invitations": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Pending invitations in a workspace */
-    get: operations["listInvitations"];
-    put?: never;
-    /** Invite an email address to the workspace */
-    post: operations["createInvitation"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/invitations/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Revoke a pending invitation */
-    delete: operations["revokeInvitation"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/agents": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Agent roster */
-    get: operations["listAgents"];
-    put?: never;
-    /** Create an agent */
-    post: operations["createAgent"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/agents/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read one agent */
-    get: operations["getAgent"];
-    put?: never;
-    post?: never;
-    /** Soft-delete an agent */
-    delete: operations["deleteAgent"];
-    options?: never;
-    head?: never;
-    /** Update an agent */
-    patch: operations["updateAgent"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Issue list with cursor pagination */
-    get: operations["listIssues"];
-    put?: never;
-    /** Create an issue with an ordered route */
-    post: operations["createIssue"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Authoritative issue aggregate for the detail page */
-    get: operations["getIssue"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** Toggle issue-level memory injection */
-    patch: operations["patchIssue"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/pass": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Complete a human turn and hand off */
-    post: operations["passTurn"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/approve": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Accept an agent handoff and advance the route */
-    post: operations["approveTurn"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Reassign a waiting or ready turn */
-    post: operations["assignTurn"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Skip a ready, waiting, or reviewed turn */
-    post: operations["skipTurn"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/events": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Server-Sent Events for one issue
-     * @description Sends a snapshot event first, then outbox events with monotonically increasing ids. Reconnect with Last-Event-ID; if the cursor is outside the one hour retention window the server sends a fresh snapshot.
-     */
-    get: operations["issueEvents"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runtimes": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** 运行时列表与在线状态 */
-    get: operations["listRuntimes"];
-    put?: never;
-    /** 创建运行时并返回一次性 token */
-    post: operations["createRuntime"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runtimes/{runtimeID}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** 撤销运行时并下线 */
-    delete: operations["revokeRuntime"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Replace the runtime token; the old token stops working immediately */
-    post: operations["rotateRuntimeToken"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runtimes/{runtimeID}/revoke": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Revoke the runtime and keep it offline */
-    post: operations["revokeRuntimeToken"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/comments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Issue comments, newest first */
-    get: operations["listComments"];
-    put?: never;
-    /** Add a human comment */
-    post: operations["createComment"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/comments/{commentID}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Soft-delete a comment */
-    delete: operations["deleteComment"];
-    options?: never;
-    head?: never;
-    /** Edit your own comment */
-    patch: operations["updateComment"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/inbox": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Current user's actionable turns */
-    get: operations["getInbox"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/notifications": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Current user's notifications */
-    get: operations["listNotifications"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/notifications/{id}/read": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Mark one notification as read */
-    post: operations["markNotificationRead"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/notifications/read-all": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Mark all notifications read, optionally scoped to a workspace */
-    post: operations["markAllNotificationsRead"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/events": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** User-level SSE stream (notification.created, inbox.updated) */
-    get: operations["myEvents"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/runs": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** 任务最近运行记录 */
-    get: operations["listIssueRuns"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runs/{runID}/events": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** 按序号分页读取运行日志 */
-    get: operations["listRunEvents"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runs/{runID}/cancel": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** 请求取消一次运行 */
-    post: operations["cancelRun"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/heartbeat": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** daemon 上线心跳（Bearer runtime token） */
-    post: operations["daemonHeartbeat"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/claim": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** 长轮询领取属于本运行时的一次运行 */
-    get: operations["daemonClaim"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/heartbeat": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** 续租并查询取消请求 */
-    post: operations["daemonRunHeartbeat"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/events": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** 批量上传运行日志（按 seq 幂等） */
-    post: operations["daemonEvents"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/complete": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** 提交运行结果（幂等） */
-    post: operations["daemonComplete"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/fail": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** 上报运行失败（幂等） */
-    post: operations["daemonFail"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/comments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Agent comment during a run (requires a valid lease) */
-    post: operations["daemonComment"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/squads": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List squads */
-    get: operations["listSquads"];
-    put?: never;
-    /** Create a squad */
-    post: operations["createSquad"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/squads/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read a squad */
-    get: operations["getSquad"];
-    put?: never;
-    post?: never;
-    /** Soft-delete a squad */
-    delete: operations["deleteSquad"];
-    options?: never;
-    head?: never;
-    /** Update a squad */
-    patch: operations["updateSquad"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/squads/{id}/members": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** Replace squad membership */
-    put: operations["replaceSquadMembers"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/playbooks": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List route templates */
-    get: operations["listPlaybooks"];
-    put?: never;
-    /** Create a route template */
-    post: operations["createPlaybook"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/playbooks/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read a route template */
-    get: operations["getPlaybook"];
-    /** Replace a route template and bump its version */
-    put: operations["updatePlaybook"];
-    post?: never;
-    /** Soft-delete a route template */
-    delete: operations["deletePlaybook"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/playbooks/{id}/dispatch": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Snapshot a route template into a new issue */
-    post: operations["dispatchPlaybook"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/knowledge": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List or search team memory */
-    get: operations["listKnowledge"];
-    put?: never;
-    /** Create a team memory entry */
-    post: operations["createKnowledge"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/knowledge/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read a team memory entry */
-    get: operations["getKnowledge"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** Update a team memory entry */
-    patch: operations["updateKnowledge"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/knowledge/{id}/archive": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Archive a team memory entry */
-    post: operations["archiveKnowledge"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/knowledge/deposit": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Deposit a finished issue into team memory */
-    post: operations["depositKnowledge"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/runs/{runID}/citations": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List memory references attached to a run */
-    get: operations["listRunCitations"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/skills": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List workspace skills */
-    get: operations["listSkills"];
-    put?: never;
-    /** Create a skill */
-    post: operations["createSkill"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/skills/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read a skill */
-    get: operations["getSkill"];
-    put?: never;
-    post?: never;
-    /** Archive a skill */
-    delete: operations["archiveSkill"];
-    options?: never;
-    head?: never;
-    /** Update a skill */
-    patch: operations["updateSkill"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/agents/{id}/skills": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List the skills bound to an agent */
-    get: operations["listAgentSkills"];
-    /** Replace an agent's skill bindings */
-    put: operations["replaceAgentSkills"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/autopilots": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List scheduled playbook dispatches */
-    get: operations["listAutopilots"];
-    put?: never;
-    /** Create an autopilot */
-    post: operations["createAutopilot"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/autopilots/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Delete an autopilot */
-    delete: operations["deleteAutopilot"];
-    options?: never;
-    head?: never;
-    /** Update or enable an autopilot */
-    patch: operations["updateAutopilot"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/autopilots/{id}/run": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Dispatch an autopilot immediately */
-    post: operations["runAutopilot"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/autopilots/{id}/pause": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Pause an autopilot */
-    post: operations["pauseAutopilot"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/integrations": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List outbound integration endpoints */
-    get: operations["listIntegrations"];
-    put?: never;
-    /** Create a Slack or webhook endpoint */
-    post: operations["createIntegration"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/integrations/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Delete an integration endpoint */
-    delete: operations["deleteIntegration"];
-    options?: never;
-    head?: never;
-    /** Update an integration endpoint */
-    patch: operations["updateIntegration"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/links": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** List read-only links on an issue */
-    get: operations["listIssueLinks"];
-    put?: never;
-    /** Attach a GitHub link to an issue */
-    post: operations["createIssueLink"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/links/{linkID}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Remove a link from an issue */
-    delete: operations["deleteIssueLink"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/repositories": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Workspace repository registry */
-    get: operations["listRepositories"];
-    put?: never;
-    /** Register a logical repository */
-    post: operations["createRepository"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/repositories/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Read one repository */
-    get: operations["getRepository"];
-    put?: never;
-    post?: never;
-    /** Archive a repository (branches and artifacts are kept) */
-    delete: operations["archiveRepository"];
-    options?: never;
-    head?: never;
-    /** Update a repository */
-    patch: operations["updateRepository"];
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/repositories/{id}/status": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Daemon capability status for a repository */
-    get: operations["repositoryStatus"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/artifacts": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Run artifacts for an issue */
-    get: operations["listIssueArtifacts"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/artifacts/{artifactID}/download": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Stream an artifact (workspace members only) */
-    get: operations["downloadArtifact"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/issues/{id}/attachments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Human attachments for an issue */
-    get: operations["listIssueAttachments"];
-    put?: never;
-    /** Upload an attachment, optionally bound to a comment */
-    post: operations["uploadAttachment"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/workspaces/{ws}/attachments/{attachmentID}/download": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Stream an attachment (workspace members only) */
-    get: operations["downloadAttachment"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/daemon/runs/{runID}/artifacts": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Upload a run artifact (requires a valid lease) */
-    post: operations["daemonUploadArtifact"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/statusz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public release, queue and runtime status */
+        get: operations["getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public demo and support settings */
+        get: operations["getPublicConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an account and start a session */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in and rotate the session */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the current session */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current user and workspace memberships */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify an email address with a one-time token */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a password reset link when the address exists */
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace a password with a one-time reset token */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/email-verification/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send another verification link to the current user */
+        post: operations["resendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a workspace with a one-time invitation token */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export the current user's profile, memberships and authored work */
+        get: operations["exportAccountData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete the current account after password confirmation */
+        post: operations["deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspaces the current user belongs to */
+        get: operations["listWorkspaces"];
+        put?: never;
+        /** Create a workspace and become its owner */
+        post: operations["createWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One workspace the current user belongs to */
+        get: operations["getWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members of a workspace */
+        get: operations["listMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending invitations in a workspace */
+        get: operations["listInvitations"];
+        put?: never;
+        /** Invite an email address to the workspace */
+        post: operations["createInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a pending invitation */
+        delete: operations["revokeInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent roster */
+        get: operations["listAgents"];
+        put?: never;
+        /** Create an agent */
+        post: operations["createAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/agents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one agent */
+        get: operations["getAgent"];
+        put?: never;
+        post?: never;
+        /** Soft-delete an agent */
+        delete: operations["deleteAgent"];
+        options?: never;
+        head?: never;
+        /** Update an agent */
+        patch: operations["updateAgent"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issue list with cursor pagination */
+        get: operations["listIssues"];
+        put?: never;
+        /** Create an issue with an ordered route */
+        post: operations["createIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authoritative issue aggregate for the detail page */
+        get: operations["getIssue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Toggle issue-level memory injection */
+        patch: operations["patchIssue"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/turns/{turn}/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a human turn and hand off */
+        post: operations["passTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/turns/{turn}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept an agent handoff and advance the route */
+        post: operations["approveTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reassign a waiting or ready turn */
+        post: operations["assignTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip a ready, waiting, or reviewed turn */
+        post: operations["skipTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server-Sent Events for one issue
+         * @description Sends a snapshot event first, then outbox events with monotonically increasing ids. Reconnect with Last-Event-ID; if the cursor is outside the one hour retention window the server sends a fresh snapshot.
+         */
+        get: operations["issueEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runtimes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 运行时列表与在线状态 */
+        get: operations["listRuntimes"];
+        put?: never;
+        /** 创建运行时并返回一次性 token */
+        post: operations["createRuntime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runtimes/{runtimeID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 撤销运行时并下线 */
+        delete: operations["revokeRuntime"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the runtime token; the old token stops working immediately */
+        post: operations["rotateRuntimeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runtimes/{runtimeID}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke the runtime and keep it offline */
+        post: operations["revokeRuntimeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issue comments, newest first */
+        get: operations["listComments"];
+        put?: never;
+        /** Add a human comment */
+        post: operations["createComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/comments/{commentID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft-delete a comment */
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        /** Edit your own comment */
+        patch: operations["updateComment"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current user's actionable turns */
+        get: operations["getInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current user's notifications */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one notification as read */
+        post: operations["markNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all notifications read, optionally scoped to a workspace */
+        post: operations["markAllNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User-level SSE stream (notification.created, inbox.updated) */
+        get: operations["myEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 任务最近运行记录 */
+        get: operations["listIssueRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runs/{runID}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按序号分页读取运行日志 */
+        get: operations["listRunEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runs/{runID}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 请求取消一次运行 */
+        post: operations["cancelRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** daemon 上线心跳（Bearer runtime token） */
+        post: operations["daemonHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 长轮询领取属于本运行时的一次运行 */
+        get: operations["daemonClaim"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 续租并查询取消请求 */
+        post: operations["daemonRunHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量上传运行日志（按 seq 幂等） */
+        post: operations["daemonEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交运行结果（幂等） */
+        post: operations["daemonComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上报运行失败（幂等） */
+        post: operations["daemonFail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent comment during a run (requires a valid lease) */
+        post: operations["daemonComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/squads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List squads */
+        get: operations["listSquads"];
+        put?: never;
+        /** Create a squad */
+        post: operations["createSquad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/squads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a squad */
+        get: operations["getSquad"];
+        put?: never;
+        post?: never;
+        /** Soft-delete a squad */
+        delete: operations["deleteSquad"];
+        options?: never;
+        head?: never;
+        /** Update a squad */
+        patch: operations["updateSquad"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/squads/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace squad membership */
+        put: operations["replaceSquadMembers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/playbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List route templates */
+        get: operations["listPlaybooks"];
+        put?: never;
+        /** Create a route template */
+        post: operations["createPlaybook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/playbooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a route template */
+        get: operations["getPlaybook"];
+        /** Replace a route template and bump its version */
+        put: operations["updatePlaybook"];
+        post?: never;
+        /** Soft-delete a route template */
+        delete: operations["deletePlaybook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/playbooks/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Snapshot a route template into a new issue */
+        post: operations["dispatchPlaybook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List or search team memory */
+        get: operations["listKnowledge"];
+        put?: never;
+        /** Create a team memory entry */
+        post: operations["createKnowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/knowledge/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a team memory entry */
+        get: operations["getKnowledge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a team memory entry */
+        patch: operations["updateKnowledge"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/knowledge/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a team memory entry */
+        post: operations["archiveKnowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/knowledge/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deposit a finished issue into team memory */
+        post: operations["depositKnowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/runs/{runID}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List memory references attached to a run */
+        get: operations["listRunCitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List workspace skills */
+        get: operations["listSkills"];
+        put?: never;
+        /** Create a skill */
+        post: operations["createSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a skill */
+        get: operations["getSkill"];
+        put?: never;
+        post?: never;
+        /** Archive a skill */
+        delete: operations["archiveSkill"];
+        options?: never;
+        head?: never;
+        /** Update a skill */
+        patch: operations["updateSkill"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/agents/{id}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the skills bound to an agent */
+        get: operations["listAgentSkills"];
+        /** Replace an agent's skill bindings */
+        put: operations["replaceAgentSkills"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/autopilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scheduled playbook dispatches */
+        get: operations["listAutopilots"];
+        put?: never;
+        /** Create an autopilot */
+        post: operations["createAutopilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/autopilots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an autopilot */
+        delete: operations["deleteAutopilot"];
+        options?: never;
+        head?: never;
+        /** Update or enable an autopilot */
+        patch: operations["updateAutopilot"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/autopilots/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch an autopilot immediately */
+        post: operations["runAutopilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/autopilots/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause an autopilot */
+        post: operations["pauseAutopilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List outbound integration endpoints */
+        get: operations["listIntegrations"];
+        put?: never;
+        /** Create a Slack or webhook endpoint */
+        post: operations["createIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/integrations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an integration endpoint */
+        delete: operations["deleteIntegration"];
+        options?: never;
+        head?: never;
+        /** Update an integration endpoint */
+        patch: operations["updateIntegration"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List read-only links on an issue */
+        get: operations["listIssueLinks"];
+        put?: never;
+        /** Attach a GitHub link to an issue */
+        post: operations["createIssueLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/links/{linkID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a link from an issue */
+        delete: operations["deleteIssueLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspace repository registry */
+        get: operations["listRepositories"];
+        put?: never;
+        /** Register a logical repository */
+        post: operations["createRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/repositories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one repository */
+        get: operations["getRepository"];
+        put?: never;
+        post?: never;
+        /** Archive a repository (branches and artifacts are kept) */
+        delete: operations["archiveRepository"];
+        options?: never;
+        head?: never;
+        /** Update a repository */
+        patch: operations["updateRepository"];
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/repositories/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daemon capability status for a repository */
+        get: operations["repositoryStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run artifacts for an issue */
+        get: operations["listIssueArtifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/artifacts/{artifactID}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream an artifact (workspace members only) */
+        get: operations["downloadArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/artifacts/{artifactID}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Render a diff artifact as structured lines */
+        get: operations["getArtifactDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Human attachments for an issue */
+        get: operations["listIssueAttachments"];
+        put?: never;
+        /** Upload an attachment, optionally bound to a comment */
+        post: operations["uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/attachments/{attachmentID}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream an attachment (workspace members only) */
+        get: operations["downloadAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daemon/runs/{runID}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a run artifact (requires a valid lease) */
+        post: operations["daemonUploadArtifact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorBody: {
-      code: string;
-      message: string;
-      fields?: {
-        [key: string]: string;
-      };
-      details?: {
-        [key: string]: unknown;
-      };
-      request_id?: string;
-    };
-    ErrorEnvelope: {
-      data: null;
-      error: components["schemas"]["ErrorBody"];
-    };
-    MeEnvelope: {
-      data: components["schemas"]["MeResponse"];
-      error: null;
-    };
-    WorkspaceEnvelope: {
-      data: components["schemas"]["Workspace"];
-      error: null;
-    };
-    AgentEnvelope: {
-      data: components["schemas"]["Agent"];
-      error: null;
-    };
-    IssueDetailEnvelope: {
-      data: components["schemas"]["IssueDetail"];
-      error: null;
-    };
-    /** @enum {string} */
-    Role: "owner" | "admin" | "member";
-    /** @enum {string} */
-    HolderKind: "member" | "agent";
-    /** @enum {string} */
-    AgentColor: "potato" | "ember" | "butter" | "leaf" | "ink";
-    /** @enum {string} */
-    TurnState:
-      | "pending"
-      | "ready"
-      | "running"
-      | "review"
-      | "waiting"
-      | "done"
-      | "skipped";
-    /** @enum {string|null} */
-    WaitingReason:
-      | "no_agent"
-      | "agent_disabled"
-      | "agent_deleted"
-      | "agent_failed"
-      | "no_holder"
-      | "runtime_offline"
-      | "no_runtime"
-      | null;
-    /** @enum {string} */
-    IssueStatus: "draft" | "active" | "done" | "cancelled";
-    /** Format: date-time */
-    NullableTime: string | null;
-    NullableString: string | null;
-    PublicConfig: {
-      demo_mode: boolean;
-      support_email: string;
-      release: string;
-    };
-    Statusz: {
-      /** @enum {string} */
-      status: "ok" | "unavailable";
-      instance: string;
-      release: string;
-      /** @enum {string} */
-      database: "ok" | "unavailable";
-      queue: {
-        queued: number;
-        running: number;
-      };
-      runtimes: {
-        online: number;
-        total: number;
-      };
-      /** Format: date-time */
-      started_at: string;
-    };
-    OkResponse: {
-      ok: boolean;
-    };
-    OkEnvelope: {
-      data: components["schemas"]["OkResponse"];
-      error: null;
-    };
-    TokenRequest: {
-      token: string;
-    };
-    ResetPasswordRequest: {
-      token: string;
-      password: string;
-    };
-    ForgotPasswordRequest: {
-      /** Format: email */
-      email: string;
-    };
-    ForgotPasswordResponse: {
-      message: string;
-      dev_reset_url?: string;
-    };
-    ForgotPasswordEnvelope: {
-      data: components["schemas"]["ForgotPasswordResponse"];
-      error: null;
-    };
-    ResendVerificationResponse: {
-      ok: boolean;
-      dev_verification_url?: string;
-    };
-    ResendVerificationEnvelope: {
-      data: components["schemas"]["ResendVerificationResponse"];
-      error: null;
-    };
-    DeleteAccountRequest: {
-      password: string;
-    };
-    RegisterRequest: {
-      /** Format: email */
-      email: string;
-      password: string;
-      display_name: string;
-    };
-    LoginRequest: {
-      /** Format: email */
-      email: string;
-      password: string;
-    };
-    User: {
-      id: string;
-      email: string;
-      display_name: string;
-      email_verified: boolean;
-      /** Format: date-time */
-      created_at: string;
-    };
-    Membership: {
-      workspace_id: string;
-      workspace_name: string;
-      workspace_slug: string;
-      role: components["schemas"]["Role"];
-    };
-    MeResponse: {
-      user: components["schemas"]["User"];
-      memberships: components["schemas"]["Membership"][];
-      csrf_token: string;
-      /** @description Only present when running outside production with the log email sender */
-      dev_verification_url?: string;
-    };
-    CreateWorkspaceRequest: {
-      name: string;
-      slug?: string;
-    };
-    Workspace: {
-      id: string;
-      name: string;
-      slug: string;
-      role: components["schemas"]["Role"];
-      /** Format: date-time */
-      created_at: string;
-    };
-    WorkspacesResponse: {
-      workspaces: components["schemas"]["Workspace"][];
-    };
-    Member: {
-      user_id: string;
-      display_name: string;
-      email: string;
-      role: components["schemas"]["Role"];
-      /** Format: date-time */
-      created_at: string;
-    };
-    MembersResponse: {
-      members: components["schemas"]["Member"][];
-    };
-    Invitation: {
-      id: string;
-      email: string;
-      /** @enum {string} */
-      role: "admin" | "member";
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      expires_at: string;
-    };
-    InvitationsResponse: {
-      invitations: components["schemas"]["Invitation"][];
-    };
-    InvitationsEnvelope: {
-      data: components["schemas"]["InvitationsResponse"];
-      error: null;
-    };
-    CreateInvitationRequest: {
-      /** Format: email */
-      email: string;
-      /** @enum {string} */
-      role?: "admin" | "member";
-    };
-    CreateInvitationResponse: {
-      invitation: components["schemas"]["Invitation"];
-      /** @description Only present when running outside production with the log email sender */
-      dev_accept_url?: string;
-    };
-    CreateInvitationEnvelope: {
-      data: components["schemas"]["CreateInvitationResponse"];
-      error: null;
-    };
-    Comment: {
-      id: string;
-      issue_id: string;
-      /** @enum {string} */
-      author_kind: "user" | "agent" | "system";
-      author_id: string;
-      author_label: string;
-      author_color: string;
-      body: string;
-      /** Format: date-time */
-      created_at: string;
-      edited_at: components["schemas"]["NullableTime"];
-      deleted_at: components["schemas"]["NullableTime"];
-    };
-    CommentsResponse: {
-      comments: components["schemas"]["Comment"][];
-      next_before: components["schemas"]["NullableString"];
-    };
-    CommentRequest: {
-      body: string;
-    };
-    DaemonCommentRequest: {
-      lease_id: string;
-      body: string;
-    };
-    InboxItem: {
-      /** @enum {string} */
-      kind: "review" | "mine" | "failed" | "offline";
-      issue_id: string;
-      issue_title: string;
-      turn_id: string;
-      turn_title: string;
-      position: number;
-      state: components["schemas"]["TurnState"];
-      waiting_reason?: components["schemas"]["WaitingReason"];
-      holder_kind: components["schemas"]["HolderKind"];
-      holder_label: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    InboxResponse: {
-      items: components["schemas"]["InboxItem"][];
-      counts: {
-        [key: string]: number;
-      };
-    };
-    Notification: {
-      id: string;
-      workspace_id: string;
-      /** @enum {string} */
-      kind: "turn_assigned" | "review_ready" | "run_failed" | "comment_created";
-      issue_id: string;
-      comment_id: string;
-      /** @enum {string} */
-      actor_kind: "user" | "agent" | "system";
-      actor_id: string;
-      actor_label: string;
-      issue_title: string;
-      workspace_slug: string;
-      read_at: components["schemas"]["NullableTime"];
-      /** Format: date-time */
-      created_at: string;
-    };
-    NotificationsResponse: {
-      notifications: components["schemas"]["Notification"][];
-      unread: number;
-    };
-    AccountExport: {
-      /** Format: date-time */
-      exported_at: string;
-      user: {
-        [key: string]: unknown;
-      };
-      memberships: {
-        [key: string]: unknown;
-      }[];
-      created_workspaces: {
-        [key: string]: unknown;
-      }[];
-      created_issues: {
-        [key: string]: unknown;
-      }[];
-      handoffs: {
-        [key: string]: unknown;
-      }[];
-      comments: {
-        [key: string]: unknown;
-      }[];
-      invitations_sent: {
-        [key: string]: unknown;
-      }[];
-    };
-    AccountExportEnvelope: {
-      data: components["schemas"]["AccountExport"];
-      error: null;
-    };
-    CreateAgentRequest: {
-      name: string;
-      color?: components["schemas"]["AgentColor"];
-      initials?: string;
-      instructions?: string;
-      runtime_id?: string;
-    };
-    UpdateAgentRequest: {
-      name?: string;
-      color?: components["schemas"]["AgentColor"];
-      initials?: string;
-      instructions?: string;
-      enabled?: boolean;
-      runtime_id?: string;
-    };
-    Agent: {
-      id: string;
-      name: string;
-      color: components["schemas"]["AgentColor"];
-      initials: string;
-      instructions: string;
-      enabled: boolean;
-      runtime_id: components["schemas"]["NullableString"];
-      runtime_name: string;
-      runtime_online: boolean;
-      /** @enum {string} */
-      execution_mode: "mock" | "runtime";
-      usage_count: number;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    AgentsResponse: {
-      agents: components["schemas"]["Agent"][];
-    };
-    CreateTurnRequest: {
-      holder_kind: components["schemas"]["HolderKind"];
-      /** @description Person user id, agent id, or empty for an unassigned agent turn */
-      holder_id: string;
-      title?: string;
-      brief?: string;
-    };
-    CreateIssueRequest: {
-      title: string;
-      description?: string;
-      /** @description Optional workspace repository; binds a hotpotato/<issue> branch */
-      repository_id?: string;
-      turns: components["schemas"]["CreateTurnRequest"][];
-    };
-    PassRequest: {
-      summary: string;
-      next_brief?: string;
-      open_questions?: string[];
-    };
-    AssignRequest: {
-      holder_kind: components["schemas"]["HolderKind"];
-      holder_id: string;
-    };
-    SkipRequest: {
-      reason: string;
-    };
-    Handoff: {
-      id: string;
-      turn_id: string;
-      author_kind: components["schemas"]["HolderKind"];
-      author_id: string;
-      summary: string;
-      next_brief: string;
-      open_questions: string[];
-      accepted_at?: components["schemas"]["NullableTime"];
-      accepted_by?: components["schemas"]["NullableString"];
-      /** Format: date-time */
-      created_at: string;
-    };
-    Turn: {
-      id: string;
-      position: number;
-      title: string;
-      brief: string;
-      holder_kind: components["schemas"]["HolderKind"];
-      holder_id: string;
-      holder_label: string;
-      holder_color: string;
-      state: components["schemas"]["TurnState"];
-      waiting_reason?: components["schemas"]["WaitingReason"];
-      started_at: components["schemas"]["NullableTime"];
-      completed_at: components["schemas"]["NullableTime"];
-      handoff: components["schemas"]["Handoff"] | null;
-    };
-    SquadMember: {
-      user_id: string;
-      display_name: string;
-      agent_id: string | null;
-      agent_name: string;
-      agent_color: string;
-    };
-    Squad: {
-      id: string;
-      name: string;
-      description: string;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      members: components["schemas"]["SquadMember"][];
-    };
-    SquadsResponse: {
-      squads: components["schemas"]["Squad"][];
-    };
-    SquadEnvelope: {
-      data: components["schemas"]["Squad"];
-      error: null;
-    };
-    SquadRequest: {
-      name: string;
-      description?: string;
-    };
-    SquadMemberRequest: {
-      user_id: string;
-      agent_id?: string | null;
-    };
-    SquadMembersRequest: {
-      members: components["schemas"]["SquadMemberRequest"][];
-    };
-    PlaybookStep: {
-      id: string;
-      position: number;
-      title: string;
-      brief: string;
-      /** @enum {string} */
-      assignee_kind: "squad_member" | "agent" | "user";
-      assignee_id: string;
-      assignee_name: string;
-    };
-    Playbook: {
-      id: string;
-      squad_id: string | null;
-      squad_name: string;
-      repository_id?: components["schemas"]["NullableString"];
-      repository_name?: string;
-      name: string;
-      description: string;
-      knowledge_disabled: boolean;
-      version: number;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      steps: components["schemas"]["PlaybookStep"][];
-    };
-    PlaybooksResponse: {
-      playbooks: components["schemas"]["Playbook"][];
-    };
-    PlaybookEnvelope: {
-      data: components["schemas"]["Playbook"];
-      error: null;
-    };
-    PlaybookStepRequest: {
-      title: string;
-      brief?: string;
-      /** @enum {string} */
-      assignee_kind: "squad_member" | "agent" | "user";
-      assignee_id: string;
-    };
-    PlaybookRequest: {
-      name: string;
-      description?: string;
-      squad_id?: string | null;
-      repository_id?: string | null;
-      knowledge_disabled?: boolean;
-      steps: components["schemas"]["PlaybookStepRequest"][];
-    };
-    DispatchRequest: {
-      title: string;
-      description?: string;
-      squad_id?: string | null;
-    };
-    KnowledgeEntry: {
-      id: string;
-      title: string;
-      body: string;
-      /** @enum {string} */
-      source_kind: "manual" | "issue" | "run";
-      source_issue_id: string | null;
-      source_run_id: string | null;
-      created_by: string | null;
-      /** Format: date-time */
-      archived_at: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    KnowledgeResponse: {
-      entries: components["schemas"]["KnowledgeEntry"][];
-    };
-    KnowledgeRequest: {
-      title: string;
-      body: string;
-    };
-    KnowledgeDepositRequest: {
-      issue_id: string;
-      run_id?: string | null;
-      title: string;
-      body: string;
-    };
-    Citation: {
-      entry_id: string;
-      chunk_id: string;
-      label: string;
-      title: string;
-      score: number;
-      cited: boolean;
-      /** Format: date-time */
-      created_at: string;
-    };
-    CitationsResponse: {
-      citations: components["schemas"]["Citation"][];
-    };
-    IssuePatchRequest: {
-      knowledge_disabled?: boolean;
-    };
-    IntegrationEndpoint: {
-      id: string;
-      /** @enum {string} */
-      kind: "slack" | "webhook";
-      url: string;
-      events: (
-        "issue.completed" | "run.failed" | "turn.waiting" | "comment.created"
-      )[];
-      enabled: boolean;
-      /** Format: date-time */
-      created_at: string;
-    };
-    IntegrationsResponse: {
-      endpoints: components["schemas"]["IntegrationEndpoint"][];
-    };
-    CreateIntegrationRequest: {
-      /** @enum {string} */
-      kind: "slack" | "webhook";
-      url: string;
-      events: (
-        "issue.completed" | "run.failed" | "turn.waiting" | "comment.created"
-      )[];
-      enabled?: boolean;
-    };
-    CreateIntegrationResponse: {
-      endpoint: components["schemas"]["IntegrationEndpoint"];
-      secret: string;
-    };
-    IntegrationPatchRequest: {
-      url?: string;
-      events?: string[];
-      enabled?: boolean;
-    };
-    IssueLink: {
-      id: string;
-      /** @enum {string} */
-      provider: "github";
-      label: string;
-      url: string;
-      /** Format: date-time */
-      created_at: string;
-    };
-    IssueLinksResponse: {
-      links: components["schemas"]["IssueLink"][];
-    };
-    IssueLinkRequest: {
-      /** @enum {string} */
-      provider: "github";
-      label?: string;
-      url: string;
-    };
-    Autopilot: {
-      id: string;
-      playbook_id: string;
-      playbook_name: string;
-      name: string;
-      cron: string;
-      timezone: string;
-      enabled: boolean;
-      /** Format: date-time */
-      next_run_at: string | null;
-      /** Format: date-time */
-      last_run_at: string | null;
-      last_result: string;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    AutopilotsResponse: {
-      autopilots: components["schemas"]["Autopilot"][];
-    };
-    AutopilotRequest: {
-      name: string;
-      cron: string;
-      timezone?: string;
-      playbook_id: string;
-      enabled?: boolean;
-    };
-    AutopilotPatchRequest: {
-      name?: string;
-      cron?: string;
-      timezone?: string;
-      playbook_id?: string;
-      enabled?: boolean;
-    };
-    Skill: {
-      id: string;
-      name: string;
-      description: string;
-      content: string;
-      /** Format: date-time */
-      archived_at: string | null;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    SkillsResponse: {
-      skills: components["schemas"]["Skill"][];
-    };
-    SkillRequest: {
-      name: string;
-      description?: string;
-      content: string;
-    };
-    SkillBindingsRequest: {
-      skill_ids: string[];
-    };
-    Issue: {
-      id: string;
-      workspace_id: string;
-      title: string;
-      description: string;
-      status: components["schemas"]["IssueStatus"];
-      created_by: string;
-      squad_id?: string | null;
-      playbook_id?: string | null;
-      playbook_version?: number;
-      squad_name?: string;
-      playbook_name?: string;
-      knowledge_disabled?: boolean;
-      /** Format: date-time */
-      knowledge_injected_at?: string | null;
-      repository_id?: components["schemas"]["NullableString"];
-      repository_branch?: string;
-      repository_baseline?: string;
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    Activity: {
-      id: string;
-      /** @enum {string} */
-      actor_kind: "member" | "agent" | "system";
-      actor_label: string;
-      verb: string;
-      payload: {
-        [key: string]: unknown;
-      };
-      /** Format: date-time */
-      created_at: string;
-    };
-    IssueDetail: {
-      issue: components["schemas"]["Issue"];
-      turns: components["schemas"]["Turn"][];
-      current_turn_id?: components["schemas"]["NullableString"];
-      latest_handoff: components["schemas"]["Handoff"] | null;
-      latest_run?: components["schemas"]["Run"] | null;
-      activities: components["schemas"]["Activity"][];
-    };
-    TurnSummary: {
-      id: string;
-      position: number;
-      title: string;
-      holder_kind: components["schemas"]["HolderKind"];
-      holder_id: string;
-      holder_label: string;
-      holder_color: string;
-      state: components["schemas"]["TurnState"];
-      waiting_reason?: components["schemas"]["WaitingReason"];
-    };
-    IssueSummary: {
-      id: string;
-      title: string;
-      status: components["schemas"]["IssueStatus"];
-      /** Format: date-time */
-      created_at: string;
-      /** Format: date-time */
-      updated_at: string;
-      turn_count: number;
-      done_count: number;
-      current_turn: components["schemas"]["TurnSummary"] | null;
-    };
-    IssueListResponse: {
-      issues: components["schemas"]["IssueSummary"][];
-      next_cursor: components["schemas"]["NullableString"];
-    };
-    Repository: {
-      id: string;
-      name: string;
-      /** @enum {string} */
-      provider: "local" | "git";
-      remote_url: string;
-      default_branch: string;
-      /** @enum {string} */
-      execution_mode: "direct" | "worktree";
-      /** Format: date-time */
-      created_at: string;
-      archived_at: components["schemas"]["NullableTime"];
-    };
-    RepositoriesResponse: {
-      repositories: components["schemas"]["Repository"][];
-    };
-    RepositoryEnvelope: {
-      data: components["schemas"]["Repository"];
-      error: null;
-    };
-    RepositoryRequest: {
-      name: string;
-      /** @enum {string} */
-      provider: "local" | "git";
-      remote_url?: string;
-      default_branch?: string;
-      /** @enum {string} */
-      execution_mode?: "direct" | "worktree";
-    };
-    RepositoryRuntime: {
-      id: string;
-      name: string;
-      online: boolean;
-      worktree: boolean;
-      git: boolean;
-    };
-    RepositoryStatus: {
-      repository: components["schemas"]["Repository"];
-      runtimes: components["schemas"]["RepositoryRuntime"][];
-    };
-    Artifact: {
-      id: string;
-      run_id: string;
-      issue_id: string;
-      /** @enum {string} */
-      kind: "diff" | "file";
-      name: string;
-      mime_type: string;
-      /** Format: int64 */
-      size_bytes: number;
-      sha256: string;
-      external_url: string;
-      /** Format: date-time */
-      created_at: string;
-    };
-    ArtifactsResponse: {
-      artifacts: components["schemas"]["Artifact"][];
-    };
-    Attachment: {
-      id: string;
-      issue_id: string;
-      comment_id: components["schemas"]["NullableString"];
-      name: string;
-      mime_type: string;
-      /** Format: int64 */
-      size_bytes: number;
-      sha256: string;
-      /** Format: date-time */
-      created_at: string;
-    };
-    AttachmentsResponse: {
-      attachments: components["schemas"]["Attachment"][];
-    };
-    AttachmentEnvelope: {
-      data: components["schemas"]["Attachment"];
-      error: null;
-    };
-    AttachmentUploadRequest: {
-      /** Format: binary */
-      file: string;
-      comment_id?: string;
-    };
-    DaemonArtifactUploadRequest: {
-      /** Format: binary */
-      file: string;
-      lease_id: string;
-      /** @enum {string} */
-      kind: "diff" | "file";
-      name?: string;
-    };
-    Runtime: {
-      id: string;
-      name: string;
-      /** @enum {string} */
-      status: "online" | "offline";
-      online: boolean;
-      version: string;
-      token_prefix: string;
-      last_seen_at?: components["schemas"]["NullableTime"];
-      last_rotated_at?: components["schemas"]["NullableTime"];
-      /** Format: date-time */
-      created_at: string;
-      agent_count: number;
-    };
-    RuntimesResponse: {
-      runtimes: components["schemas"]["Runtime"][];
-    };
-    CreateRuntimeRequest: {
-      name: string;
-    };
-    CreateRuntimeResponse: {
-      runtime: components["schemas"]["Runtime"];
-      token: string;
-    };
-    Run: {
-      id: string;
-      issue_id: string;
-      turn_id: string;
-      agent_id: string;
-      runtime_id: components["schemas"]["NullableString"];
-      runtime_name: string;
-      /** @enum {string} */
-      status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-      attempt: number;
-      max_attempts: number;
-      error_code?: components["schemas"]["NullableString"];
-      error_message?: components["schemas"]["NullableString"];
-      started_at?: components["schemas"]["NullableTime"];
-      finished_at?: components["schemas"]["NullableTime"];
-      cancel_requested_at?: components["schemas"]["NullableTime"];
-      /** @enum {string} */
-      sandbox_kind: "none" | "container";
-      sandbox_ref: string;
-      repository_id?: components["schemas"]["NullableString"];
-      repository_branch?: string;
-      repository_baseline?: string;
-      repository_head?: string;
-      /** Format: date-time */
-      created_at: string;
-    };
-    RunsResponse: {
-      runs: components["schemas"]["Run"][];
-    };
-    RunEvent: {
-      id: number;
-      seq: number;
-      /** @enum {string} */
-      kind: "status" | "stdout" | "stderr" | "heartbeat";
-      content: string;
-      payload: {
-        [key: string]: unknown;
-      };
-      /** Format: date-time */
-      created_at: string;
-    };
-    RunEventsResponse: {
-      events: components["schemas"]["RunEvent"][];
-      next_after: number;
-    };
-    DaemonHeartbeatRequest: {
-      version?: string;
-    };
-    DaemonHeartbeatResponse: {
-      runtime_id: string;
-      name: string;
-      reactivated: number;
-      /** Format: date-time */
-      server_time: string;
-    };
-    DaemonPreviousHandoff: {
-      summary: string;
-      next_brief: string;
-      open_questions: string[];
-    };
-    DaemonClaim: {
-      run_id: string;
-      lease_id: string;
-      /** Format: date-time */
-      lease_expires_at: string;
-      attempt: number;
-      max_attempts: number;
-      has_next: boolean;
-      issue: {
-        [key: string]: unknown;
-      };
-      turn: {
-        [key: string]: unknown;
-      };
-      agent: {
-        [key: string]: unknown;
-      };
-      runtime: {
-        [key: string]: unknown;
-      };
-      previous_handoff?: components["schemas"]["DaemonPreviousHandoff"] | null;
-      repository?: {
-        id: string;
-        name: string;
+    schemas: {
+        ErrorBody: {
+            code: string;
+            message: string;
+            fields?: {
+                [key: string]: string;
+            };
+            details?: {
+                [key: string]: unknown;
+            };
+            request_id?: string;
+        };
+        ErrorEnvelope: {
+            data: null;
+            error: components["schemas"]["ErrorBody"];
+        };
+        MeEnvelope: {
+            data: components["schemas"]["MeResponse"];
+            error: null;
+        };
+        WorkspaceEnvelope: {
+            data: components["schemas"]["Workspace"];
+            error: null;
+        };
+        AgentEnvelope: {
+            data: components["schemas"]["Agent"];
+            error: null;
+        };
+        IssueDetailEnvelope: {
+            data: components["schemas"]["IssueDetail"];
+            error: null;
+        };
         /** @enum {string} */
-        mode: "direct" | "worktree";
-        base_branch: string;
-        branch: string;
-        baseline: string;
-      } | null;
+        Role: "owner" | "admin" | "member" | "viewer";
+        /** @enum {string} */
+        HolderKind: "member" | "agent";
+        /** @enum {string} */
+        AgentColor: "potato" | "ember" | "butter" | "leaf" | "ink";
+        /** @enum {string} */
+        TurnState: "pending" | "ready" | "running" | "review" | "waiting" | "done" | "skipped";
+        /** @enum {string|null} */
+        WaitingReason: "no_agent" | "agent_disabled" | "agent_deleted" | "agent_failed" | "no_holder" | "runtime_offline" | "no_runtime" | "repository_missing" | "repository_busy" | "repository_unsupported" | null;
+        /** @enum {string} */
+        IssueStatus: "draft" | "active" | "done" | "cancelled";
+        /** Format: date-time */
+        NullableTime: string | null;
+        NullableString: string | null;
+        PublicConfig: {
+            demo_mode: boolean;
+            support_email: string;
+            release: string;
+        };
+        Statusz: {
+            /** @enum {string} */
+            status: "ok" | "unavailable";
+            instance: string;
+            release: string;
+            /** @enum {string} */
+            database: "ok" | "unavailable";
+            queue: {
+                queued: number;
+                running: number;
+            };
+            runtimes: {
+                online: number;
+                total: number;
+            };
+            /** Format: date-time */
+            started_at: string;
+        };
+        OkResponse: {
+            ok: boolean;
+        };
+        OkEnvelope: {
+            data: components["schemas"]["OkResponse"];
+            error: null;
+        };
+        TokenRequest: {
+            token: string;
+        };
+        ResetPasswordRequest: {
+            token: string;
+            password: string;
+        };
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ForgotPasswordResponse: {
+            message: string;
+            dev_reset_url?: string;
+        };
+        ForgotPasswordEnvelope: {
+            data: components["schemas"]["ForgotPasswordResponse"];
+            error: null;
+        };
+        ResendVerificationResponse: {
+            ok: boolean;
+            dev_verification_url?: string;
+        };
+        ResendVerificationEnvelope: {
+            data: components["schemas"]["ResendVerificationResponse"];
+            error: null;
+        };
+        DeleteAccountRequest: {
+            password: string;
+        };
+        RegisterRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            display_name: string;
+        };
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        User: {
+            id: string;
+            email: string;
+            display_name: string;
+            email_verified: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Membership: {
+            workspace_id: string;
+            workspace_name: string;
+            workspace_slug: string;
+            role: components["schemas"]["Role"];
+        };
+        MeResponse: {
+            user: components["schemas"]["User"];
+            memberships: components["schemas"]["Membership"][];
+            csrf_token: string;
+            /** @description Only present when running outside production with the log email sender */
+            dev_verification_url?: string;
+        };
+        CreateWorkspaceRequest: {
+            name: string;
+            slug?: string;
+        };
+        Workspace: {
+            id: string;
+            name: string;
+            slug: string;
+            role: components["schemas"]["Role"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        WorkspacesResponse: {
+            workspaces: components["schemas"]["Workspace"][];
+        };
+        Member: {
+            user_id: string;
+            display_name: string;
+            email: string;
+            role: components["schemas"]["Role"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        MembersResponse: {
+            members: components["schemas"]["Member"][];
+        };
+        Invitation: {
+            id: string;
+            email: string;
+            /** @enum {string} */
+            role: "admin" | "member" | "viewer";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        InvitationsResponse: {
+            invitations: components["schemas"]["Invitation"][];
+        };
+        InvitationsEnvelope: {
+            data: components["schemas"]["InvitationsResponse"];
+            error: null;
+        };
+        CreateInvitationRequest: {
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            role?: "admin" | "member" | "viewer";
+        };
+        CreateInvitationResponse: {
+            invitation: components["schemas"]["Invitation"];
+            /** @description Only present when running outside production with the log email sender */
+            dev_accept_url?: string;
+        };
+        CreateInvitationEnvelope: {
+            data: components["schemas"]["CreateInvitationResponse"];
+            error: null;
+        };
+        Comment: {
+            id: string;
+            issue_id: string;
+            /** @enum {string} */
+            author_kind: "user" | "agent" | "system";
+            author_id: string;
+            author_label: string;
+            author_color: string;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            edited_at: components["schemas"]["NullableTime"];
+            deleted_at: components["schemas"]["NullableTime"];
+        };
+        CommentsResponse: {
+            comments: components["schemas"]["Comment"][];
+            next_before: components["schemas"]["NullableString"];
+        };
+        CommentRequest: {
+            body: string;
+        };
+        DaemonCommentRequest: {
+            lease_id: string;
+            body: string;
+        };
+        InboxItem: {
+            /** @enum {string} */
+            kind: "review" | "mine" | "failed" | "offline";
+            issue_id: string;
+            issue_title: string;
+            turn_id: string;
+            turn_title: string;
+            position: number;
+            state: components["schemas"]["TurnState"];
+            waiting_reason?: components["schemas"]["WaitingReason"];
+            holder_kind: components["schemas"]["HolderKind"];
+            holder_label: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        InboxResponse: {
+            items: components["schemas"]["InboxItem"][];
+            counts: {
+                [key: string]: number;
+            };
+        };
+        Notification: {
+            id: string;
+            workspace_id: string;
+            /** @enum {string} */
+            kind: "turn_assigned" | "review_ready" | "run_failed" | "comment_created";
+            issue_id: string;
+            comment_id: string;
+            /** @enum {string} */
+            actor_kind: "user" | "agent" | "system";
+            actor_id: string;
+            actor_label: string;
+            issue_title: string;
+            workspace_slug: string;
+            read_at: components["schemas"]["NullableTime"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        NotificationsResponse: {
+            notifications: components["schemas"]["Notification"][];
+            unread: number;
+        };
+        AccountExport: {
+            /** Format: date-time */
+            exported_at: string;
+            user: {
+                [key: string]: unknown;
+            };
+            memberships: {
+                [key: string]: unknown;
+            }[];
+            created_workspaces: {
+                [key: string]: unknown;
+            }[];
+            created_issues: {
+                [key: string]: unknown;
+            }[];
+            handoffs: {
+                [key: string]: unknown;
+            }[];
+            comments: {
+                [key: string]: unknown;
+            }[];
+            invitations_sent: {
+                [key: string]: unknown;
+            }[];
+        };
+        AccountExportEnvelope: {
+            data: components["schemas"]["AccountExport"];
+            error: null;
+        };
+        CreateAgentRequest: {
+            name: string;
+            color?: components["schemas"]["AgentColor"];
+            initials?: string;
+            instructions?: string;
+            runtime_id?: string;
+            owner_user_id?: string;
+        };
+        UpdateAgentRequest: {
+            name?: string;
+            color?: components["schemas"]["AgentColor"];
+            initials?: string;
+            instructions?: string;
+            enabled?: boolean;
+            runtime_id?: string;
+            owner_user_id?: string;
+        };
+        Agent: {
+            id: string;
+            name: string;
+            color: components["schemas"]["AgentColor"];
+            initials: string;
+            instructions: string;
+            enabled: boolean;
+            runtime_id: components["schemas"]["NullableString"];
+            runtime_name: string;
+            runtime_online: boolean;
+            /** @enum {string} */
+            execution_mode: "mock" | "runtime";
+            owner_user_id: components["schemas"]["NullableString"];
+            usage_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AgentsResponse: {
+            agents: components["schemas"]["Agent"][];
+        };
+        CreateTurnRequest: {
+            holder_kind: components["schemas"]["HolderKind"];
+            /** @description Person user id, agent id, or empty for an unassigned agent turn */
+            holder_id: string;
+            title?: string;
+            brief?: string;
+        };
+        CreateIssueRequest: {
+            title: string;
+            description?: string;
+            /** @description Optional workspace repository; binds a hotpotato/<issue> branch */
+            repository_id?: string;
+            turns: components["schemas"]["CreateTurnRequest"][];
+        };
+        PassRequest: {
+            summary: string;
+            next_brief?: string;
+            open_questions?: string[];
+        };
+        AssignRequest: {
+            holder_kind: components["schemas"]["HolderKind"];
+            holder_id: string;
+        };
+        SkipRequest: {
+            reason: string;
+        };
+        Handoff: {
+            id: string;
+            turn_id: string;
+            author_kind: components["schemas"]["HolderKind"];
+            author_id: string;
+            summary: string;
+            next_brief: string;
+            open_questions: string[];
+            accepted_at?: components["schemas"]["NullableTime"];
+            accepted_by?: components["schemas"]["NullableString"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        Turn: {
+            id: string;
+            position: number;
+            title: string;
+            brief: string;
+            holder_kind: components["schemas"]["HolderKind"];
+            holder_id: string;
+            holder_label: string;
+            holder_color: string;
+            state: components["schemas"]["TurnState"];
+            waiting_reason?: components["schemas"]["WaitingReason"];
+            started_at: components["schemas"]["NullableTime"];
+            completed_at: components["schemas"]["NullableTime"];
+            handoff: components["schemas"]["Handoff"] | null;
+        };
+        SquadMember: {
+            user_id: string;
+            display_name: string;
+            agent_id: string | null;
+            agent_name: string;
+            agent_color: string;
+        };
+        Squad: {
+            id: string;
+            name: string;
+            description: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            members: components["schemas"]["SquadMember"][];
+        };
+        SquadsResponse: {
+            squads: components["schemas"]["Squad"][];
+        };
+        SquadEnvelope: {
+            data: components["schemas"]["Squad"];
+            error: null;
+        };
+        SquadRequest: {
+            name: string;
+            description?: string;
+        };
+        SquadMemberRequest: {
+            user_id: string;
+            agent_id?: string | null;
+        };
+        SquadMembersRequest: {
+            members: components["schemas"]["SquadMemberRequest"][];
+        };
+        PlaybookStep: {
+            id: string;
+            position: number;
+            title: string;
+            brief: string;
+            /** @enum {string} */
+            assignee_kind: "squad_member" | "agent" | "user";
+            assignee_id: string;
+            assignee_name: string;
+        };
+        Playbook: {
+            id: string;
+            squad_id: string | null;
+            squad_name: string;
+            repository_id?: components["schemas"]["NullableString"];
+            repository_name?: string;
+            name: string;
+            description: string;
+            knowledge_disabled: boolean;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            steps: components["schemas"]["PlaybookStep"][];
+        };
+        PlaybooksResponse: {
+            playbooks: components["schemas"]["Playbook"][];
+        };
+        PlaybookEnvelope: {
+            data: components["schemas"]["Playbook"];
+            error: null;
+        };
+        PlaybookStepRequest: {
+            title: string;
+            brief?: string;
+            /** @enum {string} */
+            assignee_kind: "squad_member" | "agent" | "user";
+            assignee_id: string;
+        };
+        PlaybookRequest: {
+            name: string;
+            description?: string;
+            squad_id?: string | null;
+            repository_id?: string | null;
+            knowledge_disabled?: boolean;
+            steps: components["schemas"]["PlaybookStepRequest"][];
+        };
+        DispatchRequest: {
+            title: string;
+            description?: string;
+            squad_id?: string | null;
+        };
+        KnowledgeEntry: {
+            id: string;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            source_kind: "manual" | "issue" | "run";
+            source_issue_id: string | null;
+            source_run_id: string | null;
+            created_by: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KnowledgeResponse: {
+            entries: components["schemas"]["KnowledgeEntry"][];
+        };
+        KnowledgeRequest: {
+            title: string;
+            body: string;
+        };
+        KnowledgeDepositRequest: {
+            issue_id: string;
+            run_id?: string | null;
+            title: string;
+            body: string;
+        };
+        Citation: {
+            entry_id: string;
+            chunk_id: string;
+            label: string;
+            title: string;
+            score: number;
+            cited: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CitationsResponse: {
+            citations: components["schemas"]["Citation"][];
+        };
+        IssuePatchRequest: {
+            knowledge_disabled?: boolean;
+        };
+        IntegrationEndpoint: {
+            id: string;
+            /** @enum {string} */
+            kind: "slack" | "webhook";
+            url: string;
+            events: ("issue.completed" | "run.failed" | "turn.waiting" | "comment.created")[];
+            enabled: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        IntegrationsResponse: {
+            endpoints: components["schemas"]["IntegrationEndpoint"][];
+        };
+        CreateIntegrationRequest: {
+            /** @enum {string} */
+            kind: "slack" | "webhook";
+            url: string;
+            events: ("issue.completed" | "run.failed" | "turn.waiting" | "comment.created")[];
+            enabled?: boolean;
+        };
+        CreateIntegrationResponse: {
+            endpoint: components["schemas"]["IntegrationEndpoint"];
+            secret: string;
+        };
+        IntegrationPatchRequest: {
+            url?: string;
+            events?: string[];
+            enabled?: boolean;
+        };
+        IssueLink: {
+            id: string;
+            /** @enum {string} */
+            provider: "github";
+            label: string;
+            url: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        IssueLinksResponse: {
+            links: components["schemas"]["IssueLink"][];
+        };
+        IssueLinkRequest: {
+            /** @enum {string} */
+            provider: "github";
+            label?: string;
+            url: string;
+        };
+        Autopilot: {
+            id: string;
+            playbook_id: string;
+            playbook_name: string;
+            name: string;
+            cron: string;
+            timezone: string;
+            enabled: boolean;
+            /** Format: date-time */
+            next_run_at: string | null;
+            /** Format: date-time */
+            last_run_at: string | null;
+            last_result: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AutopilotsResponse: {
+            autopilots: components["schemas"]["Autopilot"][];
+        };
+        AutopilotRequest: {
+            name: string;
+            cron: string;
+            timezone?: string;
+            playbook_id: string;
+            enabled?: boolean;
+        };
+        AutopilotPatchRequest: {
+            name?: string;
+            cron?: string;
+            timezone?: string;
+            playbook_id?: string;
+            enabled?: boolean;
+        };
+        Skill: {
+            id: string;
+            name: string;
+            description: string;
+            content: string;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SkillsResponse: {
+            skills: components["schemas"]["Skill"][];
+        };
+        SkillRequest: {
+            name: string;
+            description?: string;
+            content: string;
+        };
+        SkillBindingsRequest: {
+            skill_ids: string[];
+        };
+        Issue: {
+            id: string;
+            workspace_id: string;
+            title: string;
+            description: string;
+            status: components["schemas"]["IssueStatus"];
+            created_by: string;
+            squad_id?: string | null;
+            playbook_id?: string | null;
+            playbook_version?: number;
+            squad_name?: string;
+            playbook_name?: string;
+            knowledge_disabled?: boolean;
+            /** Format: date-time */
+            knowledge_injected_at?: string | null;
+            repository_id?: components["schemas"]["NullableString"];
+            repository_branch?: string;
+            repository_baseline?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Activity: {
+            id: string;
+            /** @enum {string} */
+            actor_kind: "member" | "agent" | "system";
+            actor_label: string;
+            verb: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        IssueDetail: {
+            issue: components["schemas"]["Issue"];
+            turns: components["schemas"]["Turn"][];
+            current_turn_id?: components["schemas"]["NullableString"];
+            latest_handoff: components["schemas"]["Handoff"] | null;
+            latest_run?: components["schemas"]["Run"] | null;
+            activities: components["schemas"]["Activity"][];
+        };
+        TurnSummary: {
+            id: string;
+            position: number;
+            title: string;
+            holder_kind: components["schemas"]["HolderKind"];
+            holder_id: string;
+            holder_label: string;
+            holder_color: string;
+            state: components["schemas"]["TurnState"];
+            waiting_reason?: components["schemas"]["WaitingReason"];
+        };
+        IssueSummary: {
+            id: string;
+            title: string;
+            status: components["schemas"]["IssueStatus"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            turn_count: number;
+            done_count: number;
+            current_turn: components["schemas"]["TurnSummary"] | null;
+        };
+        IssueListResponse: {
+            issues: components["schemas"]["IssueSummary"][];
+            next_cursor: components["schemas"]["NullableString"];
+        };
+        Repository: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            provider: "local" | "git";
+            remote_url: string;
+            default_branch: string;
+            /** @enum {string} */
+            execution_mode: "direct" | "worktree";
+            /** Format: date-time */
+            created_at: string;
+            archived_at: components["schemas"]["NullableTime"];
+        };
+        RepositoriesResponse: {
+            repositories: components["schemas"]["Repository"][];
+        };
+        RepositoryEnvelope: {
+            data: components["schemas"]["Repository"];
+            error: null;
+        };
+        RepositoryRequest: {
+            name: string;
+            /** @enum {string} */
+            provider: "local" | "git";
+            remote_url?: string;
+            default_branch?: string;
+            /** @enum {string} */
+            execution_mode?: "direct" | "worktree";
+        };
+        RepositoryRuntime: {
+            id: string;
+            name: string;
+            online: boolean;
+            worktree: boolean;
+            git: boolean;
+        };
+        RepositoryStatus: {
+            repository: components["schemas"]["Repository"];
+            runtimes: components["schemas"]["RepositoryRuntime"][];
+        };
+        Artifact: {
+            id: string;
+            run_id: string;
+            issue_id: string;
+            /** @enum {string} */
+            kind: "diff" | "file";
+            name: string;
+            mime_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            sha256: string;
+            external_url: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ArtifactsResponse: {
+            artifacts: components["schemas"]["Artifact"][];
+        };
+        ArtifactDiffLine: {
+            /** @enum {string} */
+            kind: "meta" | "hunk" | "context" | "add" | "del";
+            text: string;
+            old_line: number | null;
+            new_line: number | null;
+        };
+        ArtifactDiff: {
+            artifact_id: string;
+            truncated: boolean;
+            lines: components["schemas"]["ArtifactDiffLine"][];
+        };
+        Attachment: {
+            id: string;
+            issue_id: string;
+            comment_id: components["schemas"]["NullableString"];
+            name: string;
+            mime_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            sha256: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AttachmentsResponse: {
+            attachments: components["schemas"]["Attachment"][];
+        };
+        AttachmentEnvelope: {
+            data: components["schemas"]["Attachment"];
+            error: null;
+        };
+        AttachmentUploadRequest: {
+            /** Format: binary */
+            file: string;
+            comment_id?: string;
+        };
+        DaemonArtifactUploadRequest: {
+            /** Format: binary */
+            file: string;
+            lease_id: string;
+            /** @enum {string} */
+            kind: "diff" | "file";
+            name?: string;
+        };
+        Runtime: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "online" | "offline";
+            online: boolean;
+            version: string;
+            token_prefix: string;
+            last_seen_at?: components["schemas"]["NullableTime"];
+            last_rotated_at?: components["schemas"]["NullableTime"];
+            /** Format: date-time */
+            created_at: string;
+            agent_count: number;
+        };
+        RuntimesResponse: {
+            runtimes: components["schemas"]["Runtime"][];
+        };
+        CreateRuntimeRequest: {
+            name: string;
+        };
+        CreateRuntimeResponse: {
+            runtime: components["schemas"]["Runtime"];
+            token: string;
+        };
+        Run: {
+            id: string;
+            issue_id: string;
+            turn_id: string;
+            agent_id: string;
+            runtime_id: components["schemas"]["NullableString"];
+            runtime_name: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            attempt: number;
+            max_attempts: number;
+            error_code?: components["schemas"]["NullableString"];
+            error_message?: components["schemas"]["NullableString"];
+            started_at?: components["schemas"]["NullableTime"];
+            finished_at?: components["schemas"]["NullableTime"];
+            cancel_requested_at?: components["schemas"]["NullableTime"];
+            /** @enum {string} */
+            sandbox_kind: "none" | "container";
+            sandbox_ref: string;
+            repository_id?: components["schemas"]["NullableString"];
+            repository_branch?: string;
+            repository_baseline?: string;
+            repository_head?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RunsResponse: {
+            runs: components["schemas"]["Run"][];
+        };
+        RunEvent: {
+            id: number;
+            seq: number;
+            /** @enum {string} */
+            kind: "status" | "stdout" | "stderr" | "heartbeat";
+            content: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        RunEventsResponse: {
+            events: components["schemas"]["RunEvent"][];
+            next_after: number;
+        };
+        DaemonHeartbeatRequest: {
+            version?: string;
+        };
+        DaemonHeartbeatResponse: {
+            runtime_id: string;
+            name: string;
+            reactivated: number;
+            /** Format: date-time */
+            server_time: string;
+        };
+        DaemonPreviousHandoff: {
+            summary: string;
+            next_brief: string;
+            open_questions: string[];
+        };
+        DaemonClaim: {
+            run_id: string;
+            lease_id: string;
+            /** Format: date-time */
+            lease_expires_at: string;
+            attempt: number;
+            max_attempts: number;
+            has_next: boolean;
+            issue: {
+                [key: string]: unknown;
+            };
+            turn: {
+                [key: string]: unknown;
+            };
+            agent: {
+                [key: string]: unknown;
+            };
+            runtime: {
+                [key: string]: unknown;
+            };
+            previous_handoff?: components["schemas"]["DaemonPreviousHandoff"] | null;
+            repository?: {
+                id: string;
+                name: string;
+                /** @enum {string} */
+                mode: "direct" | "worktree";
+                base_branch: string;
+                branch: string;
+                baseline: string;
+            } | null;
+        };
+        DaemonLeaseRequest: {
+            lease_id: string;
+        };
+        DaemonRunHeartbeatResponse: {
+            cancel_requested: boolean;
+            /** Format: date-time */
+            lease_expires_at: string;
+        };
+        DaemonEvent: {
+            seq: number;
+            /** @enum {string} */
+            kind: "status" | "stdout" | "stderr" | "heartbeat";
+            content?: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        DaemonEventsRequest: {
+            lease_id: string;
+            events: components["schemas"]["DaemonEvent"][];
+        };
+        DaemonEventsResponse: {
+            accepted: number;
+        };
+        DaemonCompleteRequest: {
+            lease_id: string;
+            result: {
+                delivered?: string;
+                summary: string;
+                next_brief?: string;
+                open_questions?: string[];
+                repository_branch?: string;
+                repository_baseline?: string;
+                repository_head?: string;
+            };
+        };
+        DaemonFailRequest: {
+            lease_id: string;
+            error_code: string;
+            error_message: string;
+            /** @enum {string} */
+            outcome?: "failed" | "cancelled";
+            repository_branch?: string;
+            repository_baseline?: string;
+            repository_head?: string;
+        };
+        DaemonStatusResponse: {
+            status: string;
+        };
     };
-    DaemonLeaseRequest: {
-      lease_id: string;
+    responses: {
+        /** @description Validation or malformed input */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description No valid session */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Authenticated but not allowed */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Resource not found in this workspace */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Duplicate value, state change, or idempotency conflict */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Rate limited or workspace quota exceeded */
+        TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Unexpected server error */
+        Internal: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
     };
-    DaemonRunHeartbeatResponse: {
-      cancel_requested: boolean;
-      /** Format: date-time */
-      lease_expires_at: string;
+    parameters: {
+        /** @description Workspace slug or UUID */
+        Workspace: string;
+        Id: string;
+        Turn: string;
+        /** @description Must match the hp_csrf cookie (double submit) */
+        CSRFToken: string;
+        /** @description Runtime token (Bearer) */
+        RuntimeBearer: string;
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        IdempotencyKey: string;
     };
-    DaemonEvent: {
-      seq: number;
-      /** @enum {string} */
-      kind: "status" | "stdout" | "stderr" | "heartbeat";
-      content?: string;
-      payload?: {
-        [key: string]: unknown;
-      };
-    };
-    DaemonEventsRequest: {
-      lease_id: string;
-      events: components["schemas"]["DaemonEvent"][];
-    };
-    DaemonEventsResponse: {
-      accepted: number;
-    };
-    DaemonCompleteRequest: {
-      lease_id: string;
-      result: {
-        delivered?: string;
-        summary: string;
-        next_brief?: string;
-        open_questions?: string[];
-        repository_branch?: string;
-        repository_baseline?: string;
-        repository_head?: string;
-      };
-    };
-    DaemonFailRequest: {
-      lease_id: string;
-      error_code: string;
-      error_message: string;
-      /** @enum {string} */
-      outcome?: "failed" | "cancelled";
-      repository_branch?: string;
-      repository_baseline?: string;
-      repository_head?: string;
-    };
-    DaemonStatusResponse: {
-      status: string;
-    };
-  };
-  responses: {
-    /** @description Validation or malformed input */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description No valid session */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description Authenticated but not allowed */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description Resource not found in this workspace */
-    NotFound: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description Duplicate value, state change, or idempotency conflict */
-    Conflict: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description Rate limited or workspace quota exceeded */
-    TooManyRequests: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-    /** @description Unexpected server error */
-    Internal: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["ErrorEnvelope"];
-      };
-    };
-  };
-  parameters: {
-    /** @description Workspace slug or UUID */
-    Workspace: string;
-    Id: string;
-    Turn: string;
-    /** @description Must match the hp_csrf cookie (double submit) */
-    CSRFToken: string;
-    /** @description Runtime token (Bearer) */
-    RuntimeBearer: string;
-    /** @description Replaying the same key and body within 24 hours returns the original response */
-    IdempotencyKey: string;
-  };
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  getStatus: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Service status */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Statusz"];
-        };
-      };
-      /** @description Database or queue unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Statusz"];
-        };
-      };
-    };
-  };
-  getPublicConfig: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Public configuration */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["PublicConfig"];
-            error: null;
-          };
-        };
-      };
-    };
-  };
-  register: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RegisterRequest"];
-      };
-    };
-    responses: {
-      /** @description Account created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MeEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      409: components["responses"]["Conflict"];
-      500: components["responses"]["Internal"];
-    };
-  };
-  login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
-    responses: {
-      /** @description Signed in */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MeEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      500: components["responses"]["Internal"];
-    };
-  };
-  logout: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Signed out */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["OkResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-    };
-  };
-  getMe: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Current user */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MeEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  verifyEmail: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TokenRequest"];
-      };
-    };
-    responses: {
-      /** @description Email verified */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      500: components["responses"]["Internal"];
-    };
-  };
-  forgotPassword: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ForgotPasswordRequest"];
-      };
-    };
-    responses: {
-      /** @description Generic acknowledgement */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ForgotPasswordEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      500: components["responses"]["Internal"];
-    };
-  };
-  resetPassword: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ResetPasswordRequest"];
-      };
-    };
-    responses: {
-      /** @description Password changed and sessions revoked */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      500: components["responses"]["Internal"];
-    };
-  };
-  resendEmailVerification: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Email queued */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResendVerificationEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  acceptInvitation: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TokenRequest"];
-      };
-    };
-    responses: {
-      /** @description Workspace joined */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["WorkspaceEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-    };
-  };
-  exportAccountData: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Account data export */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AccountExportEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  deleteAccount: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DeleteAccountRequest"];
-      };
-    };
-    responses: {
-      /** @description Account deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  listWorkspaces: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Workspace list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["WorkspacesResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  createWorkspace: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateWorkspaceRequest"];
-      };
-    };
-    responses: {
-      /** @description Workspace created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["WorkspaceEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  getWorkspace: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Workspace */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["WorkspaceEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listMembers: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Member list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["MembersResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listInvitations: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Invitation list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["InvitationsEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createInvitation: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateInvitationRequest"];
-      };
-    };
-    responses: {
-      /** @description Invitation created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CreateInvitationEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  revokeInvitation: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Invitation revoked */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listAgents: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Agent list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["AgentsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createAgent: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateAgentRequest"];
-      };
-    };
-    responses: {
-      /** @description Agent created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AgentEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  getAgent: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Agent */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AgentEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  deleteAgent: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Agent deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["OkResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateAgent: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UpdateAgentRequest"];
-      };
-    };
-    responses: {
-      /** @description Agent updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AgentEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  listIssues: {
-    parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string;
-      };
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Issue summaries */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["IssueListResponse"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createIssue: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateIssueRequest"];
-      };
-    };
-    responses: {
-      /** @description Issue created with its aggregate */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  getIssue: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Issue aggregate */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  patchIssue: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["IssuePatchRequest"];
-      };
-    };
-    responses: {
-      /** @description Issue updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  passTurn: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        turn: components["parameters"]["Turn"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PassRequest"];
-      };
-    };
-    responses: {
-      /** @description Turn passed; full aggregate returned */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  approveTurn: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        turn: components["parameters"]["Turn"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Turn approved; full aggregate returned */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  assignTurn: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        turn: components["parameters"]["Turn"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AssignRequest"];
-      };
-    };
-    responses: {
-      /** @description Turn reassigned; full aggregate returned */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  skipTurn: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        turn: components["parameters"]["Turn"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SkipRequest"];
-      };
-    };
-    responses: {
-      /** @description Turn skipped; full aggregate returned */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  issueEvents: {
-    parameters: {
-      query?: never;
-      header?: {
-        "Last-Event-ID"?: string;
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Event stream */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "text/event-stream": string;
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listRuntimes: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 运行时列表 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["RuntimesResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createRuntime: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateRuntimeRequest"];
-      };
-    };
-    responses: {
-      /** @description 运行时已创建 */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["CreateRuntimeResponse"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  revokeRuntime: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runtimeID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 已撤销 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["OkResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  rotateRuntimeToken: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runtimeID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description New token returned once */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["CreateRuntimeResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  revokeRuntimeToken: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runtimeID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Revoked */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["OkResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listComments: {
-    parameters: {
-      query?: {
-        before?: string;
-        limit?: number;
-      };
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Comment list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["CommentsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createComment: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CommentRequest"];
-      };
-    };
-    responses: {
-      /** @description Comment created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Comment"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  deleteComment: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        commentID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Comment deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateComment: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        commentID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CommentRequest"];
-      };
-    };
-    responses: {
-      /** @description Comment updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Comment"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  getInbox: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Inbox */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["InboxResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listNotifications: {
-    parameters: {
-      query?: {
-        workspace_id?: string;
-        unread?: boolean;
-        before?: string;
-        limit?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Notification list */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["NotificationsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  markNotificationRead: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Marked read */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      404: components["responses"]["NotFound"];
-    };
-  };
-  markAllNotificationsRead: {
-    parameters: {
-      query?: {
-        workspace_id?: string;
-      };
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Marked read */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: {
-              updated: number;
+    getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statusz"];
+                };
             };
-            error: null;
-          };
-        };
-      };
-    };
-  };
-  myEvents: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description text/event-stream */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "text/event-stream": string;
-        };
-      };
-    };
-  };
-  listIssueRuns: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 运行列表 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["RunsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listRunEvents: {
-    parameters: {
-      query?: {
-        after?: number;
-        limit?: number;
-      };
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 运行日志 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["RunEventsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  cancelRun: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 取消请求已记录 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Run"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  daemonHeartbeat: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["DaemonHeartbeatRequest"];
-      };
-    };
-    responses: {
-      /** @description 在线状态 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonHeartbeatResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  daemonClaim: {
-    parameters: {
-      query?: {
-        wait?: string;
-      };
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 领取到运行 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonClaim"];
-            error: null;
-          };
-        };
-      };
-      /** @description 等待窗口内没有可领取的运行 */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  daemonRunHeartbeat: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DaemonLeaseRequest"];
-      };
-    };
-    responses: {
-      /** @description 租约已续期 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonRunHeartbeatResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  daemonEvents: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DaemonEventsRequest"];
-      };
-    };
-    responses: {
-      /** @description 已接收 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonEventsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  daemonComplete: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DaemonCompleteRequest"];
-      };
-    };
-    responses: {
-      /** @description 已提交 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonStatusResponse"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  daemonFail: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DaemonFailRequest"];
-      };
-    };
-    responses: {
-      /** @description 已上报 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["DaemonStatusResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  daemonComment: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DaemonCommentRequest"];
-      };
-    };
-    responses: {
-      /** @description Comment created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Comment"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  listSquads: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Squads */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["SquadsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createSquad: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SquadRequest"];
-      };
-    };
-    responses: {
-      /** @description Squad created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SquadEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  getSquad: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Squad */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SquadEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  deleteSquad: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Squad deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateSquad: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SquadRequest"];
-      };
-    };
-    responses: {
-      /** @description Squad updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SquadEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  replaceSquadMembers: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SquadMembersRequest"];
-      };
-    };
-    responses: {
-      /** @description Squad membership replaced */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["SquadEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listPlaybooks: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Playbooks */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["PlaybooksResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createPlaybook: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PlaybookRequest"];
-      };
-    };
-    responses: {
-      /** @description Playbook created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PlaybookEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  getPlaybook: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Playbook */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PlaybookEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updatePlaybook: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PlaybookRequest"];
-      };
-    };
-    responses: {
-      /** @description Playbook updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PlaybookEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  deletePlaybook: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Playbook deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  dispatchPlaybook: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DispatchRequest"];
-      };
-    };
-    responses: {
-      /** @description Issue dispatched */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listKnowledge: {
-    parameters: {
-      query?: {
-        query?: string;
-        limit?: number;
-      };
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Team memory entries */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["KnowledgeResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createKnowledge: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["KnowledgeRequest"];
-      };
-    };
-    responses: {
-      /** @description Memory entry created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["KnowledgeEntry"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  getKnowledge: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Memory entry */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["KnowledgeEntry"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateKnowledge: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["KnowledgeRequest"];
-      };
-    };
-    responses: {
-      /** @description Memory entry updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["KnowledgeEntry"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  archiveKnowledge: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Memory entry archived */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  depositKnowledge: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["KnowledgeDepositRequest"];
-      };
-    };
-    responses: {
-      /** @description Memory deposited */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["KnowledgeEntry"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  listRunCitations: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Run citations */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["CitationsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listSkills: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Skills */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["SkillsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createSkill: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SkillRequest"];
-      };
-    };
-    responses: {
-      /** @description Skill created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Skill"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  getSkill: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Skill */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Skill"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  archiveSkill: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Skill archived */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateSkill: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SkillRequest"];
-      };
-    };
-    responses: {
-      /** @description Skill updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Skill"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  listAgentSkills: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Bound skills */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["SkillsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  replaceAgentSkills: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SkillBindingsRequest"];
-      };
-    };
-    responses: {
-      /** @description Bound skills replaced */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["SkillsResponse"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listAutopilots: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Autopilots */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["AutopilotsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createAutopilot: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AutopilotRequest"];
-      };
-    };
-    responses: {
-      /** @description Autopilot created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Autopilot"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-    };
-  };
-  deleteAutopilot: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Autopilot deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateAutopilot: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AutopilotPatchRequest"];
-      };
-    };
-    responses: {
-      /** @description Autopilot updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Autopilot"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  runAutopilot: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Issue created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["IssueDetailEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  pauseAutopilot: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Autopilot paused */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Autopilot"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listIntegrations: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Integration endpoints */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["IntegrationsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createIntegration: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CreateIntegrationRequest"];
-      };
-    };
-    responses: {
-      /** @description Integration created; the signing secret is returned once */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["CreateIntegrationResponse"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-    };
-  };
-  deleteIntegration: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Integration deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateIntegration: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["IntegrationPatchRequest"];
-      };
-    };
-    responses: {
-      /** @description Integration updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["IntegrationEndpoint"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listIssueLinks: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Issue links */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["IssueLinksResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createIssueLink: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["IssueLinkRequest"];
-      };
-    };
-    responses: {
-      /** @description Link created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["IssueLink"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  deleteIssueLink: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-        linkID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Link deleted */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listRepositories: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Repositories */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["RepositoriesResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  createRepository: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RepositoryRequest"];
-      };
-    };
-    responses: {
-      /** @description Repository created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RepositoryEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  getRepository: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Repository */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RepositoryEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  archiveRepository: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Repository archived */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["OkResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  updateRepository: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RepositoryRequest"];
-      };
-    };
-    responses: {
-      /** @description Repository updated */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["RepositoryEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      409: components["responses"]["Conflict"];
-    };
-  };
-  repositoryStatus: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Repository runtime capabilities (no host paths) */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["RepositoryStatus"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listIssueArtifacts: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Artifacts */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["ArtifactsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  downloadArtifact: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        artifactID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Artifact bytes */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/octet-stream": string;
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  listIssueAttachments: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Attachments */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["AttachmentsResponse"];
-            error: null;
-          };
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  uploadAttachment: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-        /** @description Replaying the same key and body within 24 hours returns the original response */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        id: components["parameters"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["AttachmentUploadRequest"];
-      };
-    };
-    responses: {
-      /** @description Attachment created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AttachmentEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  downloadAttachment: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Workspace slug or UUID */
-        ws: components["parameters"]["Workspace"];
-        attachmentID: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Attachment bytes */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/octet-stream": string;
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-    };
-  };
-  daemonUploadArtifact: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Runtime token (Bearer) */
-        Authorization: components["parameters"]["RuntimeBearer"];
-      };
-      path: {
-        runID: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["DaemonArtifactUploadRequest"];
-      };
-    };
-    responses: {
-      /** @description Artifact created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["Artifact"];
-            error: null;
-          };
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthorized"];
-      409: components["responses"]["Conflict"];
-    };
-  };
+            /** @description Database or queue unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statusz"];
+                };
+            };
+        };
+    };
+    getPublicConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicConfig"];
+                        error: null;
+                    };
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Account created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OkResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Email verified */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Generic acknowledgement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotPasswordEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed and sessions revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    resendEmailVerification: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Email queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResendVerificationEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace joined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    exportAccountData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Account data export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExportEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Account deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspacesResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createWorkspace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Member list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MembersResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationsEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateInvitationEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    revokeInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAgents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agent list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AgentsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAgent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description Agent created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteAgent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agent deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OkResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAgent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description Agent updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listIssues: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IssueListResponse"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createIssue: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description Issue created with its aggregate */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue aggregate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    patchIssue: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Issue updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    passTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                turn: components["parameters"]["Turn"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassRequest"];
+            };
+        };
+        responses: {
+            /** @description Turn passed; full aggregate returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    approveTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                turn: components["parameters"]["Turn"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turn approved; full aggregate returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    assignTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                turn: components["parameters"]["Turn"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Turn reassigned; full aggregate returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    skipTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                turn: components["parameters"]["Turn"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipRequest"];
+            };
+        };
+        responses: {
+            /** @description Turn skipped; full aggregate returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    issueEvents: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Last-Event-ID"?: string;
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRuntimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 运行时列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RuntimesResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createRuntime: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRuntimeRequest"];
+            };
+        };
+        responses: {
+            /** @description 运行时已创建 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreateRuntimeResponse"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeRuntime: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runtimeID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已撤销 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OkResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    rotateRuntimeToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runtimeID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New token returned once */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreateRuntimeResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeRuntimeToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runtimeID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OkResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listComments: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comment list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommentsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Comment"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                commentID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comment deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                commentID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Comment"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inbox */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                workspace_id?: string;
+                unread?: boolean;
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkEnvelope"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: {
+                workspace_id?: string;
+            };
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            updated: number;
+                        };
+                        error: null;
+                    };
+                };
+            };
+        };
+    };
+    myEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/event-stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+        };
+    };
+    listIssueRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 运行列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RunsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRunEvents: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 运行日志 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RunEventsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 取消请求已记录 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Run"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    daemonHeartbeat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DaemonHeartbeatRequest"];
+            };
+        };
+        responses: {
+            /** @description 在线状态 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonHeartbeatResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    daemonClaim: {
+        parameters: {
+            query?: {
+                wait?: string;
+            };
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 领取到运行 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonClaim"];
+                        error: null;
+                    };
+                };
+            };
+            /** @description 等待窗口内没有可领取的运行 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    daemonRunHeartbeat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaemonLeaseRequest"];
+            };
+        };
+        responses: {
+            /** @description 租约已续期 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonRunHeartbeatResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    daemonEvents: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaemonEventsRequest"];
+            };
+        };
+        responses: {
+            /** @description 已接收 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonEventsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    daemonComplete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaemonCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description 已提交 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonStatusResponse"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    daemonFail: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaemonFailRequest"];
+            };
+        };
+        responses: {
+            /** @description 已上报 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DaemonStatusResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    daemonComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaemonCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Comment"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSquads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Squads */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SquadsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSquad: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SquadRequest"];
+            };
+        };
+        responses: {
+            /** @description Squad created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SquadEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSquad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Squad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SquadEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSquad: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Squad deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSquad: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SquadRequest"];
+            };
+        };
+        responses: {
+            /** @description Squad updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SquadEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replaceSquadMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SquadMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description Squad membership replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SquadEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPlaybooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playbooks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlaybooksResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPlaybook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybookRequest"];
+            };
+        };
+        responses: {
+            /** @description Playbook created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybookEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPlaybook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybookEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePlaybook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybookRequest"];
+            };
+        };
+        responses: {
+            /** @description Playbook updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybookEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deletePlaybook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playbook deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    dispatchPlaybook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Issue dispatched */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listKnowledge: {
+        parameters: {
+            query?: {
+                query?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team memory entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createKnowledge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Memory entry created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeEntry"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Memory entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeEntry"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateKnowledge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Memory entry updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeEntry"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    archiveKnowledge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Memory entry archived */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    depositKnowledge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeDepositRequest"];
+            };
+        };
+        responses: {
+            /** @description Memory deposited */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["KnowledgeEntry"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listRunCitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run citations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CitationsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skills */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSkill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillRequest"];
+            };
+        };
+        responses: {
+            /** @description Skill created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Skill"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skill */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Skill"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    archiveSkill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skill archived */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSkill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillRequest"];
+            };
+        };
+        responses: {
+            /** @description Skill updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Skill"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listAgentSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bound skills */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replaceAgentSkills: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillBindingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Bound skills replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAutopilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Autopilots */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AutopilotsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAutopilot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutopilotRequest"];
+            };
+        };
+        responses: {
+            /** @description Autopilot created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Autopilot"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteAutopilot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Autopilot deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAutopilot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutopilotPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Autopilot updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Autopilot"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    runAutopilot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pauseAutopilot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Autopilot paused */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Autopilot"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listIntegrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Integration endpoints */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createIntegration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIntegrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Integration created; the signing secret is returned once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreateIntegrationResponse"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteIntegration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Integration deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateIntegration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Integration updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationEndpoint"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listIssueLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IssueLinksResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createIssueLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Link created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IssueLink"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteIssueLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+                linkID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRepositories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repositories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RepositoriesResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createRepository: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Repository created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repository */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    archiveRepository: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repository archived */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OkResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateRepository: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Repository updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    repositoryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repository runtime capabilities (no host paths) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RepositoryStatus"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listIssueArtifacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Artifacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArtifactsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                artifactID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Artifact bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getArtifactDiff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                artifactID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Structured diff */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArtifactDiff"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listIssueAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attachments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttachmentsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+                /** @description Replaying the same key and body within 24 hours returns the original response */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AttachmentUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Attachment created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentEnvelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                attachmentID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attachment bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    daemonUploadArtifact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Runtime token (Bearer) */
+                Authorization: components["parameters"]["RuntimeBearer"];
+            };
+            path: {
+                runID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["DaemonArtifactUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Artifact created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Artifact"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
 }

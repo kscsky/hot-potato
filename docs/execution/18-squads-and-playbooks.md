@@ -50,6 +50,7 @@ Squad
 关键语义：
 
 - **人借出 Agent**：`squad_members.agent_id` 可空；空表示这个人暂时没有可执行 Agent。
+- **Agent 有真实归属**：`agents.owner_user_id` 指向工作区成员；Squad 只能借出该成员自己的 Agent。
 - **Playbook 是模板，不是活对象**：派发时把步骤复制成 Issue 的 turns；之后改模板不影响已派发 Issue。
 - **快照保留来源**：Issue 记录 `playbook_id`、`squad_id`、`playbook_version`，便于追溯。
 - **没有 Agent 的成员仍是合法成员**：停在他们的回合，等待绑定或改派。
@@ -166,8 +167,9 @@ Playbook：
 - [x] 成员没有 agent 时，派发后的 turn 为 `waiting(no_agent)`，绑定 Agent 后可继续。
 - [x] Playbook 修改后，已派发 Issue 的 turn 标题、负责人、brief 不变。
 - [x] Playbook 版本号递增，Issue 记录派发时的版本。
-- [x] 非 owner/admin 不能修改 Squad/Playbook，但可以派发。
+- [x] 非 owner/admin 不能修改 Squad/Playbook，但成员可以派发；观察者只读。
 - [x] 跨 workspace 的 user/agent 不能加入 Squad。
+- [x] Squad 只能借出成员自己拥有的 Agent；跨成员借出返回字段错误。
 - [x] E2E：建小队 → 存模板 → 派发 → 停棒 → 改派 → 完成。
 
 ## 明确不复用

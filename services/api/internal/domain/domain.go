@@ -84,6 +84,7 @@ type Agent struct {
 	RuntimeOnline bool
 	ExecutionMode string
 	CreatedBy     string
+	OwnerUserID   string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     *time.Time
