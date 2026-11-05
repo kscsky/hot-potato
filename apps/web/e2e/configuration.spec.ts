@@ -8,20 +8,22 @@ test("squad and playbook dispatch stop, reassign, and finish", async ({
 
   const squadName = uniqueTitle("E2E 小队");
   await page.goto("/w/spud-lab/squads");
-  await page.getByRole("button", { name: "新建小队" }).click();
+  await page.getByRole("link", { name: "新建小队" }).first().click();
   await page.getByLabel("小队名称").fill(squadName);
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "创建小队" }).click();
+  await page.waitForURL(/\/w\/spud-lab\/squads$/);
 
   const squadCard = page.locator("li").filter({ hasText: squadName });
   await expect(squadCard).toBeVisible();
-  await squadCard.getByRole("button", { name: "编辑成员" }).click();
-  await squadCard.getByRole("checkbox", { name: "演示用户" }).check();
-  await squadCard.getByRole("button", { name: "保存成员" }).click();
+  await squadCard.getByRole("link", { name: "编辑成员" }).click();
+  await page.getByRole("checkbox", { name: "演示用户" }).check();
+  await page.getByRole("button", { name: "保存成员" }).click();
+  await page.waitForURL(/\/w\/spud-lab\/squads$/);
   await expect(squadCard.getByText("未借出智能体")).toBeVisible();
 
   const playbookName = uniqueTitle("E2E 模板");
   await page.goto("/w/spud-lab/playbooks");
-  await page.getByRole("button", { name: "新建模板" }).click();
+  await page.getByRole("link", { name: "新建模板" }).click();
   await page.getByLabel("模板名称").fill(playbookName);
   await page.getByLabel("默认小队").selectOption({ label: squadName });
   await page.getByLabel("第 1 步标题").fill("起草");
@@ -29,6 +31,7 @@ test("squad and playbook dispatch stop, reassign, and finish", async ({
     label: "演示用户 · 未借出",
   });
   await page.getByRole("button", { name: "保存模板" }).click();
+  await page.waitForURL(/\/w\/spud-lab\/playbooks$/);
 
   const playbookCard = page.locator("li").filter({ hasText: playbookName });
   await expect(playbookCard).toBeVisible();

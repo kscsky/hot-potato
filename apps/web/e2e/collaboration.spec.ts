@@ -210,10 +210,10 @@ test("human and agent comments meet in the inbox and notify", async ({
 
   await page.getByRole("link", { name: "我的回合" }).click();
   await expect(
-    page.getByRole("heading", { level: 2, name: "待我审核" }),
+    page.getByRole("heading", { level: 2, name: /待我审核/ }),
   ).toBeVisible();
   const reviewSection = page.locator("section").filter({
-    has: page.getByRole("heading", { level: 2, name: "待我审核" }),
+    has: page.getByRole("heading", { level: 2, name: /待我审核/ }),
   });
   await expect(reviewSection.getByText(title)).toBeVisible();
 

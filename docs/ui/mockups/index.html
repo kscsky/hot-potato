@@ -606,7 +606,7 @@
           </svg>
           <span class="brand-name">Hot Potato</span>
         </a>
-        <span class="index-context">界面验收 · 批次 A</span>
+        <span class="index-context">界面验收 · 批次 B</span>
       </header>
 
       <section class="index-hero">
@@ -615,9 +615,9 @@
           <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
         </div>
         <div class="hero-action" data-ui>
-          <strong>2 / 17</strong>
-          <p>两个核心页面，十七个完整状态</p>
-          <a class="btn" href="screens/shell.html">开始验收</a>
+          <strong>7 / 39</strong>
+          <p>七个页面，三十九个完整状态</p>
+          <a class="btn" href="#batch-b">开始验收</a>
         </div>
       </section>
 
@@ -715,6 +715,71 @@
         </article>
       </section>
 
+      <section class="mock-list" id="batch-b" aria-label="批次 B 页面" style="margin-top: 24px">
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>Inbox：每天先打开的那一页。</h2>
+            <p>只放现在需要你的事：待审核、轮到你、失败、离线。每一行说清为什么在这里、等了多久、点哪里处理。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <div class="state-links">
+              <a href="screens/inbox.html">正常</a>
+              <a href="screens/inbox.html?state=empty">空态</a>
+              <a href="screens/inbox.html?state=loading">加载</a>
+              <a href="screens/inbox.html?state=error">错误</a>
+              <a href="screens/inbox.html?state=permission">权限不足</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>小队：谁借出了哪台智能体。</h2>
+            <p>成员和借出的智能体放在一张卡里，未借出、机器离线一眼可见；编辑态把「勾选成员 + 选择借出」做成一张表。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>小队列表</h3>
+            <div class="state-links">
+              <a href="screens/squads.html">正常</a>
+              <a href="screens/squads.html?state=empty">空态</a>
+              <a href="screens/squads.html?state=loading">加载</a>
+              <a href="screens/squads.html?state=error">错误</a>
+              <a href="screens/squads.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">编辑小队</h3>
+            <div class="state-links">
+              <a href="screens/squad-edit.html">编辑态</a>
+              <a href="screens/squad-edit.html?state=readonly">只读</a>
+              <a href="screens/squad-edit.html?state=loading">加载</a>
+              <a href="screens/squad-edit.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>路线模板：跑过的路直接再跑。</h2>
+            <p>列表说清绑定的小队、仓库和记忆开关；编辑页用「拖动中的那一步」静态示意排序；派发是深板岩主操作面板。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>模板列表</h3>
+            <div class="state-links">
+              <a href="screens/playbooks.html">正常</a>
+              <a href="screens/playbooks.html?state=dispatch">派发</a>
+              <a href="screens/playbooks.html?state=empty">空态</a>
+              <a href="screens/playbooks.html?state=loading">加载</a>
+              <a href="screens/playbooks.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">编辑模板</h3>
+            <div class="state-links">
+              <a href="screens/playbook-edit.html">编辑态</a>
+              <a href="screens/playbook-edit.html?state=loading">加载</a>
+              <a href="screens/playbook-edit.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
       <div class="index-bottom">
         <section class="rules">
           <h2>怎么验收</h2>
@@ -728,10 +793,10 @@
         <section>
           <h2>交付节奏</h2>
           <div class="batch-list">
-            <div class="batch-row active"><span>批次 A · 壳 + Issue 详情</span><span>本次待验收</span></div>
-            <div class="batch-row"><span>批次 B · Inbox + 总览</span><span>等待 A</span></div>
-            <div class="batch-row"><span>批次 C · Squad + Playbook</span><span>等待 A</span></div>
-            <div class="batch-row"><span>批次 D · 仓库与运行时</span><span>等待 A</span></div>
+            <div class="batch-row"><span>批次 A · 壳 + 总览 + Issue 详情</span><span>已验收 · 已落地</span></div>
+            <div class="batch-row active"><span>批次 B · Inbox + Squad + Playbook</span><span>本次待验收</span></div>
+            <div class="batch-row"><span>批次 C · 仓库 + 运行时</span><span>等待 B</span></div>
+            <div class="batch-row"><span>批次 D · 记忆 / 技能 / 派发 / 通知</span><span>等待 B</span></div>
           </div>
         </section>
       </div>

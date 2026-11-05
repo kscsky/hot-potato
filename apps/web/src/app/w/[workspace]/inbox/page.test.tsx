@@ -71,22 +71,17 @@ describe("InboxPage", () => {
     render(<InboxPage />);
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "待我审核" }),
+      screen.getByRole("heading", { level: 2, name: /待我审核/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "轮到我" }),
+      screen.getByRole("heading", { level: 2, name: /轮到我/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "需要处理" }),
+      screen.getByRole("heading", { level: 2, name: /需要处理/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "运行时离线" }),
+      screen.getByRole("heading", { level: 2, name: /运行时离线/ }),
     ).toBeInTheDocument();
-
-    expect(screen.getByText("待我审核 1")).toBeInTheDocument();
-    expect(screen.getByText("轮到我 1")).toBeInTheDocument();
-    expect(screen.getByText("需要处理 1")).toBeInTheDocument();
-    expect(screen.getByText("运行时离线 1")).toBeInTheDocument();
 
     for (const title of [
       "发布最终稿",
@@ -96,8 +91,8 @@ describe("InboxPage", () => {
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument();
     }
-    expect(screen.getByText("智能体连续失败")).toBeInTheDocument();
-    expect(screen.getAllByText("运行时离线").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/智能体连续失败/)).toBeInTheDocument();
+    expect(screen.getAllByText(/运行时离线/).length).toBeGreaterThanOrEqual(2);
 
     expect(screen.getByRole("link", { name: /发布最终稿/ })).toHaveAttribute(
       "href",
@@ -105,7 +100,7 @@ describe("InboxPage", () => {
     );
   });
 
-  it("shows an explicit empty state for every section", () => {
+  it("shows one explicit empty state when nothing needs attention", () => {
     useInboxMock.mockReturnValue({
       data: {
         counts: { review: 0, mine: 0, failed: 0, offline: 0 },
@@ -118,7 +113,10 @@ describe("InboxPage", () => {
 
     render(<InboxPage />);
 
-    expect(screen.getAllByText("这里暂时是空的。")).toHaveLength(4);
+    expect(
+      screen.getByRole("heading", { name: "现在没有轮到你的事情。" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("待我审核")).not.toBeInTheDocument();
   });
 
   it("offers a retry when loading fails", () => {
@@ -132,7 +130,9 @@ describe("InboxPage", () => {
 
     render(<InboxPage />);
 
-    expect(screen.getByText("Inbox 加载失败。")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "重试" })).toBeInTheDocument();
+    expect(screen.getByText("队列加载失败。")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "重新加载" }),
+    ).toBeInTheDocument();
   });
 });
