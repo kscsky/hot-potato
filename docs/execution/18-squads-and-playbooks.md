@@ -1,6 +1,6 @@
 # 18 — Squad 与 Playbook：平台配置层
 
-> 状态：待实施（2026-11-05）  
+> 状态：已完成（2026-11-05）
 > 前置：[17-collaboration-layer.md](./17-collaboration-layer.md) 至少完成评论与 Inbox  
 > 目标：把 QuickWork 主旨里的“组装小队、保存路线、复用路线”补成 Hot Potato 的平台配置层。
 
@@ -162,13 +162,13 @@ Playbook：
 
 ### 5. 测试与验收
 
-- [ ] Squad 成员替换后，派发使用最新绑定。
-- [ ] 成员没有 agent 时，派发后的 turn 为 `waiting(no_agent)`，绑定 Agent 后可继续。
-- [ ] Playbook 修改后，已派发 Issue 的 turn 标题、负责人、brief 不变。
-- [ ] Playbook 版本号递增，Issue 记录派发时的版本。
-- [ ] 非 owner/admin 不能修改 Squad/Playbook，但可以派发。
-- [ ] 跨 workspace 的 user/agent 不能加入 Squad。
-- [ ] E2E：建小队 → 存模板 → 派发 → 停棒 → 改派 → 完成。
+- [x] Squad 成员替换后，派发使用最新绑定。
+- [x] 成员没有 agent 时，派发后的 turn 为 `waiting(no_agent)`，绑定 Agent 后可继续。
+- [x] Playbook 修改后，已派发 Issue 的 turn 标题、负责人、brief 不变。
+- [x] Playbook 版本号递增，Issue 记录派发时的版本。
+- [x] 非 owner/admin 不能修改 Squad/Playbook，但可以派发。
+- [x] 跨 workspace 的 user/agent 不能加入 Squad。
+- [x] E2E：建小队 → 存模板 → 派发 → 停棒 → 改派 → 完成。
 
 ## 明确不复用
 
