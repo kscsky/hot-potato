@@ -33,7 +33,8 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 13 | [部署、备份与可观测性](./13-deployment-and-observability.md) | 12 | 已实施并完成演练 | 干净机器可部署，删库可恢复，指标可定位 |
 | 14 | [安全、运行时与配额](./14-security-and-quotas.md) | 13 | 已实施并验收 | token 可轮换，日志脱敏，配额可控 |
 | 15 | [公开发布门禁](./15-public-launch.md) | 12–14 | 已实施（仅自部署） | 许可证、条款、演示隔离与 clean-room 审计 |
-| 16 | [下一阶段重构计划](./16-next-phase-refactor.md) | 15 | 待实施 | 拆分大模块、测试库隔离、多实例与沙箱边界 |
+| 16 | [下一阶段重构计划](./16-next-phase-refactor.md) | 15 | R1/R2 待实施 | 拆分大模块、测试库隔离、多实例与沙箱边界 |
+| 17 | [协作层](./17-collaboration-layer.md) | 15 + 16 R1/R2 | 待实施 | 评论、我的回合 Inbox、站内通知与 Agent 评论 |
 
 ## 当前验收结果
 
@@ -88,7 +89,8 @@ Web: http://localhost:3000
 1. 所有执行方案（00–15）已实施；自部署版本门禁通过。
 2. 所有者确认后创建 `v0.2.0` tag 并按 [release notes](../releases/v0.2.0.md) 发布。
 3. 按 [16-next-phase-refactor.md](./16-next-phase-refactor.md) 先做 R1（拆分 `execution.go`）与 R2（测试库隔离），再决定沙箱、多实例和客户端。
-4. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
+4. 平台层从 [17-collaboration-layer.md](./17-collaboration-layer.md) 开始：评论 → Inbox → 通知，再接团队/记忆。
+5. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
 
 ## 参考标记
 
