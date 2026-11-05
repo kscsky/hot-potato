@@ -69,10 +69,11 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | M8 | 记忆层 | [19](./19-knowledge-memory.md) | Agent 自动带团队记忆并可引用 |
 | M9 | 自动化层 | [20](./20-skills-autopilot-integrations.md) | 技能、定时任务、Slack/Webhook |
 | M10 | 执行隔离 | [21](./21-container-sandbox.md) | Agent 在一次性容器内运行 |
-| M11 | 水平扩容 | [22](./22-multi-instance.md) | 多 API 实例共享事件与限流（按需） |
+| M11 | 仓库与产物 | [23](./23-repository-and-artifacts.md) | 分支、diff、附件与对象存储 |
+| M12 | 水平扩容 | [22](./22-multi-instance.md) | 多 API 实例共享事件与限流（按需） |
 | M6.0 | 结构准备 | [16](./16-next-phase-refactor.md) R1/R2 | `execution.go` 拆分、测试库隔离 |
 
-建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21**；22 只在决定公共托管或需要多副本时启动。
+建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21 → 23**；22 只在决定公共托管或需要多副本时启动。
 
 ## 与 QuickWork 主旨的对应
 

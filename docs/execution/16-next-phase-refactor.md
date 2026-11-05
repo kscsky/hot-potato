@@ -133,6 +133,8 @@ service/run_maintenance.go       // 租约回收 / 清理 / Runtime 离线
 - 容器无法读取宿主 home、无法访问未授权网络。
 - 沙箱不可用时明确失败，不静默回退到宿主执行。
 
+> R4 之后的产品地基是仓库与产物层，见 [23-repository-and-artifacts.md](./23-repository-and-artifacts.md)：worktree、分支、diff、附件和对象存储。没有这一层，Agent 的代码产出无法留在 Issue 上。
+
 ## R5（P1）— 前端拆分
 
 现状：
