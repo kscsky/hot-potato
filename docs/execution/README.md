@@ -1,6 +1,6 @@
 # Hot Potato — 任务执行方案
 
-> 阶段：自部署版本 v0.2.0 门禁已完成（2026-11-05）；公共托管不在发布范围。
+> 阶段：自部署版本 v0.2.0 门禁已完成（2026-11-05）；平台地基方案见 [PLATFORM.md](./PLATFORM.md)。
 > Clean-room 基线：本仓库不包含从 QuickWork / Multica 复制的源码、样式、文案、迁移、资产或 Git 历史。
 
 Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工作区。第一阶段只证明一个闭环：**创建带路线的 Issue → Agent 跑完一棒 → 人审核交接 → 交给下一棒 → 完成且不丢上下文。**
@@ -35,6 +35,9 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 15 | [公开发布门禁](./15-public-launch.md) | 12–14 | 已实施（仅自部署） | 许可证、条款、演示隔离与 clean-room 审计 |
 | 16 | [下一阶段重构计划](./16-next-phase-refactor.md) | 15 | R1/R2 待实施 | 拆分大模块、测试库隔离、多实例与沙箱边界 |
 | 17 | [协作层](./17-collaboration-layer.md) | 15 + 16 R1/R2 | 待实施 | 评论、我的回合 Inbox、站内通知与 Agent 评论 |
+| 18 | [Squad 与 Playbook](./18-squads-and-playbooks.md) | 17 | 待实施 | 组队、借出 Agent、保存并复用路线 |
+| 19 | [团队记忆](./19-knowledge-memory.md) | 18 | 待实施 | 记忆检索、注入、引用与沉淀 |
+| 20 | [Skills、Autopilot 与集成](./20-skills-autopilot-integrations.md) | 18–19 | 待实施 | 技能、定时派发、Slack/Webhook 通知 |
 
 ## 当前验收结果
 
@@ -89,7 +92,7 @@ Web: http://localhost:3000
 1. 所有执行方案（00–15）已实施；自部署版本门禁通过。
 2. 所有者确认后创建 `v0.2.0` tag 并按 [release notes](../releases/v0.2.0.md) 发布。
 3. 按 [16-next-phase-refactor.md](./16-next-phase-refactor.md) 先做 R1（拆分 `execution.go`）与 R2（测试库隔离），再决定沙箱、多实例和客户端。
-4. 平台层从 [17-collaboration-layer.md](./17-collaboration-layer.md) 开始：评论 → Inbox → 通知，再接团队/记忆。
+4. 平台层按 [PLATFORM.md](./PLATFORM.md) 执行：17 协作 → 18 配置 → 19 记忆 → 20 自动化。
 5. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
 
 ## 参考标记
