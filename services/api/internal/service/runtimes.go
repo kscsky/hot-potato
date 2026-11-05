@@ -36,15 +36,50 @@ func (r *Runtimes) Create(ctx context.Context, workspaceID, actorID, name string
 			"name": "名称最多 80 个字符。",
 		})
 	}
-	raw, hash, err := auth.NewSessionToken()
+	raw, hash, err := newRuntimeToken()
 	if err != nil {
 		return RuntimeCreation{}, apperr.Internal()
 	}
-	runtime, err := r.Store.CreateRuntime(ctx, r.Store.Pool, workspaceID, name, hash, actorID)
+	runtime, err := r.Store.CreateRuntime(
+		ctx, r.Store.Pool, workspaceID, name, hash, runtimeTokenPrefix(raw), actorID,
+	)
 	if err != nil {
 		return RuntimeCreation{}, apperr.Cause(err)
 	}
 	return RuntimeCreation{Runtime: runtime, Token: raw}, nil
+}
+
+func (r *Runtimes) Rotate(ctx context.Context, workspaceID, runtimeID string) (RuntimeCreation, error) {
+	raw, hash, err := newRuntimeToken()
+	if err != nil {
+		return RuntimeCreation{}, apperr.Internal()
+	}
+	runtime, err := r.Store.RotateRuntimeToken(
+		ctx, r.Store.Pool, workspaceID, runtimeID, hash, runtimeTokenPrefix(raw),
+	)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return RuntimeCreation{}, apperr.NotFound("runtime_not_found", "找不到运行时")
+		}
+		return RuntimeCreation{}, apperr.Cause(err)
+	}
+	return RuntimeCreation{Runtime: runtime, Token: raw}, nil
+}
+
+func newRuntimeToken() (raw, hash string, err error) {
+	value, _, err := auth.NewSessionToken()
+	if err != nil {
+		return "", "", err
+	}
+	raw = "hp_" + value
+	return raw, auth.HashToken(raw), nil
+}
+
+func runtimeTokenPrefix(raw string) string {
+	if len(raw) <= 10 {
+		return raw
+	}
+	return raw[:10] + "…"
 }
 
 func (r *Runtimes) List(ctx context.Context, workspaceID string) ([]domain.Runtime, error) {

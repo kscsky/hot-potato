@@ -17,7 +17,9 @@ services/api/             Go API
   internal/realtime/      进程内事件中心和 outbox 发布器
   internal/runner/        Runner 接口、Postgres 队列 worker、MockRunner
   internal/ratelimit/     公共写路径的固定窗口限流
-  internal/mailer/        SMTP 发送器与开发日志发送器
+  internal/mailer/        SMTP、开发日志与 no-op 发送器
+  internal/redact/        API 侧日志脱敏规则
+  internal/observability/ Prometheus 指标、Sentinel 兼容错误上报、状态刷新
   migrations/             内嵌、有序的 SQL 迁移
 services/daemon/           独立 daemon（不链接进 API 二进制）
   cmd/hotpotato-daemon/    长轮询、租约和 CLI 执行入口
@@ -126,16 +128,29 @@ type Runner interface {
 - 邮箱验证和密码重置 token 都是 32 字节随机值，只存 SHA-256 哈希，一次性使用并带过期时间；重置密码会在同一事务里删除该用户全部 session。
 - 邀请 token 绑定 workspace 和规范化邮箱，7 天有效，可撤销；接受时要求登录邮箱与邀请邮箱一致，接受成功即视为验证了该邮箱。
 - 未验证用户可以浏览工作区，但创建智能体/运行时返回 `403 email_not_verified`。
-- 邮件通过 `internal/mailer` 发送：开发环境用日志发送器并把链接写进 API 日志，生产环境强制 SMTP。
+- 邮件通过 `internal/mailer` 发送：开发环境用日志发送器并把链接写进 API 日志，生产环境强制 SMTP；demo 模式使用 no-op。
+- Runtime token 带可展示前缀，可轮换和撤销；轮换后旧 hash 立即失效。
+- 运行日志在 daemon 和 API 双层脱敏，单条 8000 字符、单批 200000 字符、单 run 默认 1 MiB，超过后写 `log_truncated`；默认保留 30 天。
+- 每个 workspace 有活跃 run、Agent 并发和 UTC 每日任务配额，超限返回 `429 quota_exceeded`，details 带 kind/limit/current/window。
+- `HP_DEMO_MODE` 阻止注册、工作区创建、邀请、删除账号和运行时写入；演示账号必须使用非默认密码。
 - workspace 路由按 slug 或 UUID 解析 `{ws}`，并要求 membership。成员关系本身就是资源存在性的证明。
 
 固定窗口限流覆盖登录/注册/验证/重置/重发验证（20 次/分钟/IP）以及工作区、智能体、Issue 创建、接受邀请、注销账号（60 次/分钟/IP）。这是刻意的单进程实现。
 
+## 可观测性与部署
+
+- `internal/observability` 维护独立 Prometheus registry；`HP_METRICS_ADDR` 提供 `/metrics`，不经过 nginx。
+- `/statusz` 返回 release、数据库状态、队列和运行时数量；数据库不可用返回 503，不泄露连接串。
+- 5xx 在请求日志中间件统一上报到 Sentry 兼容 DSN，只带 request_id、路由模板和状态码。
+- 生产配置强制 `HP_AUTO_MIGRATE=false`、HTTPS origin、非占位 secret、非默认数据库密码、SMTP 和 `HP_SUPPORT_EMAIL`。
+- 迁移是独立 `cmd/migrate`；`compose.prod.yml` 让迁移成功后才启动 API。
+
 ## Web
 
-- Next.js App Router；落地页和认证页公开。
+- Next.js App Router；落地页、认证页、法律页、状态页和支持页公开。
 - `NEXT_PUBLIC_HP_API_BASE_URL` 由 `HP_API_BASE_URL` 派生，浏览器不会接触服务端密钥。
 - TanStack Query 负责服务器数据；本地 state 负责弹窗、tabs 和草稿。
+- `/api/public-config` 提供 demo 模式和支持邮箱；注册/登录页据此隐藏不可用入口。
 - 每个打开的 Issue 维持一个 `EventSource`，收到 snapshot 时 `setQueryData`，收到增量事件时失效查询。
 - 设计 tokens 在 `globals.css`；智能体颜色使用共享的命名 palette。
 - 客户端防御式解析响应 envelope，并展示稳定错误码对应的中文信息。
@@ -145,5 +160,6 @@ type Runner interface {
 - 没有容器沙箱；公开演示只能开放受控工作区。
 - Mock 仍是默认演示；真实执行需要单独运行 daemon，且当前只有最小进程隔离。
 - SSE、限流、worker 和 daemon 租约都只支持单 API 进程。
-- 部署、备份、指标、错误追踪、日志保留和每工作区配额尚未实现。
+- 配额使用固定默认值，没有管理页面；费用限制未强制执行。
+- 运行日志按保留期清理，已完成 run 的空壳记录保留用于审计。
 - 账号删除会转交有其他人的工作区所有权；没有软删除或恢复窗口。

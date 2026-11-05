@@ -59,7 +59,23 @@ test("landing and workspace pages fit a 390px viewport", async ({ page }) => {
 test("capture the seeded completed route", async ({ page }) => {
   await loginDemo(page);
   await page.goto("/w/spud-lab/issues");
-  await page.getByRole("link", { name: /发布 Q3 报告/i }).click();
+  const seeded = page.getByRole("link", { name: /发布 Q3 报告/i });
+  const loadMore = page.getByRole("button", { name: "加载更多" });
+  for (
+    let attempt = 0;
+    attempt < 30 && (await seeded.count()) === 0;
+    attempt += 1
+  ) {
+    if ((await loadMore.count()) === 0) break;
+    const nextPage = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        response.url().includes("/api/workspaces/spud-lab/issues?"),
+    );
+    await loadMore.click();
+    await nextPage;
+  }
+  await seeded.click();
   await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
   await page.screenshot({
     path: "../../docs/screenshots/issue-done.png",

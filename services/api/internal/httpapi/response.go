@@ -14,6 +14,7 @@ type ErrorBody struct {
 	Code      string            `json:"code"`
 	Message   string            `json:"message"`
 	Fields    map[string]string `json:"fields,omitempty"`
+	Details   map[string]any    `json:"details,omitempty"`
 	RequestID string            `json:"request_id,omitempty"`
 }
 

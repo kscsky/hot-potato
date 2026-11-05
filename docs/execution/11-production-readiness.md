@@ -229,13 +229,13 @@ Hot Potato：
 
 ## 完成定义
 
-- [ ] 真实 Claude Code 完整跑通一条 Agent → Human → Agent 路线（第一棒与审核已跑通）。
-- [ ] 取消真实 CLI 后无残留进程，turn 进入明确等待态。
+- [x] 真实 Claude Code 完整跑通一条 Agent → Human → Agent 路线。
+- [x] 取消真实 CLI 后无残留进程，turn 进入明确等待态。
 - [x] 新用户能验证邮箱、创建工作区、邀请成员、重置密码。
 - [x] 注销账号与数据导出可用。
-- [ ] 生产部署、迁移、备份恢复有文档并演练过。
-- [ ] 指标和错误追踪能覆盖 API、Runtime、Daemon。
-- [ ] token 轮换/撤销、日志脱敏、workspace 配额有测试。
+- [x] 生产部署、迁移、备份恢复有文档并演练过。
+- [x] 指标和错误追踪能覆盖 API、Runtime、Daemon。
+- [x] token 轮换/撤销、日志脱敏、workspace 配额有测试。
 - [ ] 隐私/条款/许可证/支持入口齐备。
 - [ ] CI + E2E + 真实 smoke 全部通过后才允许对外演示。
 

@@ -1,7 +1,7 @@
 # 12 — 真实 Agent 失败矩阵（Gate 0 收尾）
 
-> 状态：待实施（2026-11-04）  
-> 前置：[10-real-agent-runtime.md](./10-real-agent-runtime.md) 已实现；真实 Claude Code 成功路径 smoke 已通过  
+> 状态：已实施（2026-11-04）；默认失败矩阵、API 幂等测试与真实 CLI 取消验收均通过
+> 前置：[10-real-agent-runtime.md](./10-real-agent-runtime.md) 已实现；真实 Claude Code 成功路径 smoke 已通过
 > 目标：证明执行器在真实 CLI 的失败与取消路径上行为确定，不残留进程、不重复交接、不泄露 secret。
 
 ## 任务目标
@@ -113,19 +113,25 @@ Adapter 返回统一错误类型，由 `loop` 映射为 run 结果：
 
 ## 测试与验收
 
-- [ ] 六类失败各自有自动化测试，且断言 run 状态、`waiting_reason`、是否重试。
-- [ ] 取消真实 CLI 后无残留子进程（Unix 检查进程组，Windows 检查任务列表）。
-- [ ] 输出无效时 run 日志保留原始文本尾部，但交接未被写入，路线未推进。
-- [ ] 重复上报 complete/fail 不产生双重 handoff。
-- [ ] CLI 路径不存在时 daemon 不崩溃，错误进入 `agent_failed`。
-- [ ] 超时与取消都不会触发无限重试。
-- [ ] 日志与 handoff 中不出现 runtime token、API key、Authorization。
+- [x] 六类失败各自有自动化测试，且断言 run 状态、`waiting_reason`、是否重试。
+- [x] 取消真实 CLI 后无残留子进程（Unix 检查进程组，Windows 检查任务列表）。
+- [x] 输出无效时 run 日志保留原始文本尾部，但交接未被写入，路线未推进。
+- [x] 重复上报 complete/fail 不产生双重 handoff。
+- [x] CLI 路径不存在时 daemon 不崩溃，错误进入 `agent_failed`。
+- [x] 超时与取消都不会触发无限重试。
+- [x] 日志与 handoff 中不出现 runtime token、API key、Authorization。
 
 ## 完成定义（DoD）
 
 - 默认测试、API 集成测试、daemon 测试全部通过。
 - 真实 smoke 至少完成一次成功 + 一次取消的人工验收，并把结果写回本文档状态行。
 - `docs/execution/README.md` 中“真实 CLI 失败路径”标记完成。
+
+2026-11-04 验收记录：
+
+- 默认测试：adapter 使用测试自建 helper 可执行文件覆盖成功、CLI 缺失、启动失败、非零退出、非法 JSON、超时、取消和进程树清理。
+- API 集成测试：非重试失败只产生一个 run；超时/取消进入 `cancelled + agent_failed`；取消后 complete 返回 `cancel_requested`；重复 complete/fail 不产生第二个 handoff；重连重试受 `MaxAttempts` 限制。
+- 真实 CLI：成功 smoke 41s；取消 smoke 约 9.5s，返回 `ErrCancelled`，Windows 进程树清理后测试临时目录可正常删除。
 
 ## 风险与待定
 

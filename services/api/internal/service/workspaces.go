@@ -58,6 +58,9 @@ func (w *Workspaces) Create(ctx context.Context, userID, name, slugInput string)
 	if err := w.Store.CreateMembership(ctx, tx, workspace.ID, userID, "owner"); err != nil {
 		return domain.Workspace{}, domain.Membership{}, apperr.Internal()
 	}
+	if err := w.Store.EnsureWorkspaceQuota(ctx, tx, workspace.ID); err != nil {
+		return domain.Workspace{}, domain.Membership{}, apperr.Internal()
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.Workspace{}, domain.Membership{}, apperr.Internal()
 	}

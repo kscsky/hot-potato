@@ -31,6 +31,8 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		method string
 		path   string
 	}{
+		{http.MethodGet, "/statusz"},
+		{http.MethodGet, "/api/public-config"},
 		{http.MethodPost, "/api/auth/register"},
 		{http.MethodPost, "/api/auth/login"},
 		{http.MethodPost, "/api/auth/logout"},
@@ -64,6 +66,8 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/events"},
 		{http.MethodGet, "/api/workspaces/{ws}/runtimes"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes"},
+		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate"},
+		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/revoke"},
 		{http.MethodDelete, "/api/workspaces/{ws}/runtimes/{runtimeID}"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/runs"},
 		{http.MethodGet, "/api/workspaces/{ws}/runs/{runID}/events"},

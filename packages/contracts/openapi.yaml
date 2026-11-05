@@ -14,6 +14,44 @@ security:
   - cookieAuth: []
 
 paths:
+  /statusz:
+    get:
+      operationId: getStatus
+      summary: Public release, queue and runtime status
+      security: []
+      responses:
+        '200':
+          description: Service status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statusz'
+        '503':
+          description: Database or queue unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statusz'
+
+  /api/public-config:
+    get:
+      operationId: getPublicConfig
+      summary: Public demo and support settings
+      security: []
+      responses:
+        '200':
+          description: Public configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PublicConfig'
+                  error:
+                    type: 'null'
+
   /api/auth/register:
     post:
       operationId: register
@@ -877,6 +915,70 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/runtimes/{runtimeID}/rotate:
+    post:
+      operationId: rotateRuntimeToken
+      summary: Replace the runtime token; the old token stops working immediately
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: New token returned once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateRuntimeResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runtimes/{runtimeID}/revoke:
+    post:
+      operationId: revokeRuntimeToken
+      summary: Revoke the runtime and keep it offline
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/issues/{id}/runs:
     get:
       operationId: listIssueRuns
@@ -1285,6 +1387,9 @@ components:
           type: object
           additionalProperties:
             type: string
+        details:
+          type: object
+          additionalProperties: true
         request_id:
           type: string
     ErrorEnvelope:
@@ -1351,6 +1456,49 @@ components:
       format: date-time
     NullableString:
       type: [string, 'null']
+
+    PublicConfig:
+      type: object
+      required: [demo_mode, support_email, release]
+      properties:
+        demo_mode:
+          type: boolean
+        support_email:
+          type: string
+        release:
+          type: string
+
+    Statusz:
+      type: object
+      required: [status, release, database, queue, runtimes, started_at]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        release:
+          type: string
+        database:
+          type: string
+          enum: [ok, unavailable]
+        queue:
+          type: object
+          required: [queued, running]
+          properties:
+            queued:
+              type: integer
+            running:
+              type: integer
+        runtimes:
+          type: object
+          required: [online, total]
+          properties:
+            online:
+              type: integer
+            total:
+              type: integer
+        started_at:
+          type: string
+          format: date-time
 
     OkResponse:
       type: object
@@ -1966,7 +2114,7 @@ components:
 
     Runtime:
       type: object
-      required: [id, name, status, online, version, created_at, agent_count]
+      required: [id, name, status, online, version, token_prefix, created_at, agent_count]
       properties:
         id:
           type: string
@@ -1979,7 +2127,11 @@ components:
           type: boolean
         version:
           type: string
+        token_prefix:
+          type: string
         last_seen_at:
+          $ref: '#/components/schemas/NullableTime'
+        last_rotated_at:
           $ref: '#/components/schemas/NullableTime'
         created_at:
           type: string
@@ -2220,6 +2372,9 @@ components:
           type: string
         error_message:
           type: string
+        outcome:
+          type: string
+          enum: [failed, cancelled]
     DaemonStatusResponse:
       type: object
       required: [status]

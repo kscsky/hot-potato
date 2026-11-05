@@ -181,6 +181,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {signingOut ? "正在退出…" : "退出登录"}
             </button>
           </div>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
+            <Link href="/status" className="hover:text-ink">
+              状态
+            </Link>
+            <Link href="/privacy" className="hover:text-ink">
+              隐私
+            </Link>
+            <Link href="/terms" className="hover:text-ink">
+              条款
+            </Link>
+            <Link href="/support" className="hover:text-ink">
+              支持
+            </Link>
+          </div>
         </div>
       </aside>
 

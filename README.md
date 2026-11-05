@@ -15,7 +15,7 @@ M0–M4 与账号生命周期（Gate 1）已完成并通过本地验收：
 - Playwright 端到端测试 11/11 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局、运行时接入、fake daemon 执行日志与取消、注册→验证→邀请→接受。
 - 真实 Claude Code smoke 已跑通（显式开启，消耗模型额度，默认 CI 不执行）。
 
-M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。Gate 1 补齐了邮箱验证、密码重置、成员邀请、数据导出和账号删除。SSE、限流、worker 和 daemon 协议仍假设单个 API 进程；部署、安全配额与公开发布门禁（Gate 2–4）尚未完成。
+M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。Gate 1 补齐了邮箱验证、密码重置、成员邀请、数据导出和账号删除；Gate 2–3 补齐了生产部署、指标、状态端点、备份恢复、token 轮换、双层脱敏、日志上限/保留和每工作区配额；Gate 4 补齐了 Apache-2.0 许可证、隐私/条款/数据删除/状态/支持页面、演示隔离和 clean-room 审计。项目定位为**自部署**，不提供仓库维护者运营的公共托管服务；SSE、限流、worker 和 daemon 协议仍假设单个 API 进程。
 
 ## 运行环境
 
@@ -40,6 +40,26 @@ pnpm dev
 `pnpm dev` 会启动数据库容器、等待健康检查，再同时启动 API 和 Web。打开 <http://localhost:3000>。
 
 API 默认监听 `127.0.0.1:8080`。如果端口被占用，需要同时修改 `.env` 里的 `HP_HTTP_ADDR`、`HP_HEALTH_URL` 和 `HP_API_BASE_URL`。
+
+开发模式还会启动一个独立的 Prometheus 监听（默认 `127.0.0.1:9090/metrics`）；可用 `HP_METRICS_ADDR=off` 关闭。
+
+## 生产自部署
+
+生产路径不使用 `pnpm dev`。它使用两个生产镜像、独立迁移 job、PostgreSQL 内网、nginx 统一入口和 TLS：
+
+```bash
+cp .env.prod.example .env.prod
+# 填写数据库密码、session secret、HTTPS 域名和 SMTP
+docker compose -f compose.prod.yml --env-file .env.prod build
+docker compose -f compose.prod.yml --env-file .env.prod run --rm migrate
+docker compose -f compose.prod.yml --env-file .env.prod up -d
+```
+
+只有 nginx 暴露宿主机 80/443；API、Web、数据库和指标都在 compose 内网。部署、回滚、
+`/statusz`、指标、错误追踪和备份恢复见：
+
+- [部署与可观测性](docs/operations/deployment.md)
+- [备份与恢复](docs/operations/backup.md)
 
 ## 演示数据
 
@@ -108,12 +128,22 @@ go build -o hotpotato-daemon ./cmd/hotpotato-daemon
 
 daemon 配置也可以放在 `~/.hotpotato/daemon.json`，或使用 `HP_SERVER_URL`、`HP_RUNTIME_TOKEN`、`HP_AGENT_ADAPTER`、`HP_AGENT_CLI`、`HP_AGENT_CLI_ARGS`。`--adapter fake` 是不调用真实 CLI 的演示适配器。默认 CLI 参数保守；包含自动批准权限的参数必须显式加 `--allow-dangerous-args`。
 
+失败与取消：
+
+- CLI 不存在、启动失败、非零退出、输出不是单个合法 JSON：run 进入 `failed`，回合停在 `waiting(agent_failed)`，不做自动重试。
+- 超时或用户取消：run 进入 `cancelled`，回合停在 `waiting(agent_failed)`；取消会终止整个进程树，不会无限重试。
+- daemon 崩溃、租约过期或 complete/fail 未送达：API 按租约回收并重试，最多 `MaxAttempts` 次，之后停在 `agent_failed`。
+- 重复 complete/fail 是幂等的；取消请求到达后，迟到的 complete 会被拒绝，不会产生第二个 handoff。
+
 安全边界：
 
 - Runtime token 只在创建时显示一次，数据库只存 SHA-256；撤销立即生效。
 - daemon 不继承 API 的数据库、session 或 runtime token 环境变量；子进程只拿到 OS 基础变量和 CLI 自己的模型凭证。
 - 每次运行使用独立工作目录，写入 `ISSUE.md` 与 `HANDOFF.json`；当前不做 Git 克隆或容器沙箱。
-- 日志在上传前脱敏 runtime token，服务端限制单条/单批大小。
+- daemon 与 API 双层脱敏 Bearer、API key、数据库 URL、绝对用户路径等敏感内容。
+- 单条事件 8000 字符、单批 200000 字符；每个 run 默认最多 1 MiB 日志，超限后写入 `log_truncated` 并停止保存。
+- 运行日志默认保留 30 天；每个工作区默认 3 个活跃 run、每 Agent 1 个并发、每日 50 个 run，超限返回 `quota_exceeded`。
+- Runtime token 支持轮换和撤销；轮换后旧 token 立即失效，新 token 只显示一次。
 
 可选的真实 CLI smoke（会消耗模型额度，默认 CI 不执行）：
 
@@ -168,17 +198,31 @@ pnpm --filter web e2e
 - 跨工作区资源返回 `404`，不返回 `403`。
 - 幂等键按用户和请求体隔离，保留 24 小时。
 - 登录、注册、验证、重置、重发验证和创建接口有固定窗口限流。
+- Runtime token 可轮换/撤销，旧 token 立即失效；列表只展示前缀。
+- 运行日志在 daemon 和 API 双层脱敏，并有单条、单批、单 run 上限与保留期限。
+- 每工作区限制活跃 run、Agent 并发和每日任务数，超限返回稳定的 `quota_exceeded`。
 - 内部错误原因只进日志，不返回客户端。
 
 ## 当前限制
 
-- 部署、备份恢复、指标、错误追踪、日志保留与配额尚未实现（Gate 2–3）。
-- 公开托管前仍需补 Runtime token 轮换、日志保留/清理和每工作区配额。
+- 仅面向自部署；不提供由仓库维护者运营的公共托管服务。
+- 配额使用固定默认值，管理页面和费用限制尚未实现。
+- 运行日志按保留期清理；已完成 run 的空壳记录保留用于审计。
 - Mock 仍是默认演示执行方式；真实执行通过可选 daemon + Claude Code，尚未提供容器沙箱。
 - SSE、限流、模拟 worker 和 daemon 协议只支持单 API 进程。
 - daemon 的安全边界是最小进程隔离与脱敏，不是生产级沙箱。
 - 没有计费、GitHub 集成、桌面端或移动端。
-- 仓库尚未选择许可证。
-- 第三方依赖使用 MIT、BSD 或 Apache-2.0 兼容许可证；内置的 Fraunces、DM Sans 和 IBM Plex Mono 字体使用 SIL OFL 1.1。
 
-本仓库是从 [docs/execution/](docs/execution/) 独立实现的 clean-room 项目，不包含 QuickWork 或 Multica 的代码、样式、文案、迁移、资产或 Git 历史。
+## 许可证
+
+本项目以 **Apache License 2.0** 发布，仅面向自部署。见 [LICENSE](LICENSE)、
+[NOTICE](NOTICE) 和 [许可证决策记录](docs/legal/licensing.md)。
+
+法律与运行信息：
+
+- 部署后提供 `/privacy`、`/terms`、`/data-deletion`、`/status`、`/support` 页面。
+- [故障响应](docs/operations/incidents.md)
+- [公开演示隔离](docs/operations/public-demo.md)
+- [Clean-room 审计](docs/legal/clean-room-audit.md)
+
+本仓库是从 [docs/execution/](docs/execution/) 独立实现的 clean-room 项目，不包含任何 fork 项目的代码、样式、文案、迁移、资产或 Git 历史。

@@ -10,21 +10,26 @@ import (
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/redact"
 	"hotpotato/api/internal/relay"
 	"hotpotato/api/internal/store"
 )
 
 const (
-	LeaseDuration     = 30 * time.Second
-	daemonRetryDelay  = 5 * time.Second
-	daemonMaxAttempts = 2
-	maxEventBatch     = 100
-	maxEventContent   = 8000
-	maxEventTotal     = 200_000
+	LeaseDuration           = 30 * time.Second
+	daemonRetryDelay        = 5 * time.Second
+	daemonMaxAttempts       = 2
+	maxEventBatch           = 100
+	maxEventContent         = 8000
+	maxEventTotal           = 200_000
+	defaultRunEventMaxBytes = 1 << 20
 )
 
 type Execution struct {
-	Store *store.Store
+	Store              *store.Store
+	EventMaxBytes      int64
+	EventRetentionDays int
+	lastCleanup        time.Time
 }
 
 func NewExecution(st *store.Store) *Execution {
@@ -57,13 +62,40 @@ func (e *Execution) Heartbeat(ctx context.Context, runtime domain.Runtime, versi
 		return 0, apperr.Cause(err)
 	}
 	for _, turn := range turns {
+		maxAttempt, err := e.Store.MaxAttemptForTurn(ctx, tx, turn.TurnID)
+		if err != nil {
+			return 0, apperr.Cause(err)
+		}
+		if maxAttempt >= daemonMaxAttempts {
+			if err := e.Store.SetWaitingTurnReason(ctx, tx, turn.TurnID, string(relay.ReasonAgentFailed)); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			payload := map[string]any{
+				"turn_id":     turn.TurnID,
+				"runtime_id":  runtime.ID,
+				"reason":      string(relay.ReasonAgentFailed),
+				"error_code":  "retry_exhausted",
+				"actor_label": runtime.Name + " 重试次数已用尽",
+			}
+			if err := e.Store.InsertActivity(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "system", nil, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			if err := e.Store.InsertOutboxEvent(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			continue
+		}
 		if err := e.Store.ActivateTurn(ctx, tx, turn.TurnID, string(relay.StateRunning), nil, nil); err != nil {
 			return 0, apperr.Cause(err)
 		}
 		runtimeID := runtime.ID
 		if err := e.Store.CreateQueuedRun(
 			ctx, tx, turn.WorkspaceID, turn.IssueID, turn.TurnID, turn.AgentID,
-			&runtimeID, 1, daemonMaxAttempts,
+			&runtimeID, maxAttempt+1, daemonMaxAttempts,
 		); err != nil {
 			return 0, apperr.Cause(err)
 		}
@@ -192,12 +224,13 @@ func (e *Execution) AppendEvents(
 				"events": "事件序号必须大于 0。",
 			})
 		}
-		if utf8.RuneCountInString(input.Content) > maxEventContent {
+		content := redact.Text(input.Content)
+		if utf8.RuneCountInString(content) > maxEventContent {
 			return 0, apperr.Validation(map[string]string{
 				"events": "单条日志最多 8000 个字符。",
 			})
 		}
-		total += len(input.Content)
+		total += len(content)
 		if total > maxEventTotal {
 			return 0, apperr.Validation(map[string]string{
 				"events": "单批日志总量超过限制。",
@@ -205,7 +238,7 @@ func (e *Execution) AppendEvents(
 		}
 		events = append(events, domain.RunEvent{
 			RunID: runID, Seq: input.Seq, Kind: input.Kind,
-			Content: input.Content, Payload: input.Payload,
+			Content: content, Payload: input.Payload,
 		})
 	}
 
@@ -223,22 +256,54 @@ func (e *Execution) AppendEvents(
 		}
 		return 0, apperr.Cause(err)
 	}
-	accepted, err := e.Store.InsertRunEvents(ctx, tx, runID, events)
+	maxBytes := e.EventMaxBytes
+	if maxBytes <= 0 {
+		maxBytes = defaultRunEventMaxBytes
+	}
+	allowed, err := e.Store.ReserveRunLogBytes(ctx, tx, runID, total, maxBytes)
 	if err != nil {
 		return 0, apperr.Cause(err)
 	}
-	payload := map[string]any{
-		"run_id":  runID,
-		"count":   accepted,
-		"latest":  events[len(events)-1].Seq,
-		"runtime": runtime.Name,
-	}
-	run, err := e.Store.RunByID(ctx, tx, runtime.WorkspaceID, runID)
-	if err == nil {
-		if err := e.Store.InsertOutboxEvent(
-			ctx, tx, runtime.WorkspaceID, run.IssueID, "run.events", payload,
-		); err != nil {
+
+	accepted := 0
+	truncated := false
+	if allowed {
+		accepted, err = e.Store.InsertRunEvents(ctx, tx, runID, events)
+		if err != nil {
 			return 0, apperr.Cause(err)
+		}
+	} else if marked, err := e.Store.MarkRunLogTruncated(ctx, tx, runID); err != nil {
+		return 0, apperr.Cause(err)
+	} else if marked {
+		seq, err := e.Store.NextRunEventSeq(ctx, tx, runID)
+		if err != nil {
+			return 0, apperr.Cause(err)
+		}
+		if _, err := e.Store.InsertRunEvents(ctx, tx, runID, []domain.RunEvent{{
+			RunID: runID, Seq: seq, Kind: "status",
+			Content: "log_truncated: 运行日志已达到上限，后续输出不再保存。",
+			Payload: map[string]any{"limit_bytes": maxBytes},
+		}}); err != nil {
+			return 0, apperr.Cause(err)
+		}
+		truncated = true
+	}
+
+	if accepted > 0 || truncated {
+		payload := map[string]any{
+			"run_id":    runID,
+			"count":     accepted,
+			"latest":    events[len(events)-1].Seq,
+			"runtime":   runtime.Name,
+			"truncated": truncated,
+		}
+		run, err := e.Store.RunByID(ctx, tx, runtime.WorkspaceID, runID)
+		if err == nil {
+			if err := e.Store.InsertOutboxEvent(
+				ctx, tx, runtime.WorkspaceID, run.IssueID, "run.events", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -281,6 +346,9 @@ func (e *Execution) Complete(
 	}
 	if run.Status == "succeeded" {
 		return nil
+	}
+	if run.CancelRequestedAt != nil {
+		return apperr.Conflict("cancel_requested", "这次运行已经请求取消，不能再提交结果。")
 	}
 	if run.Status != "running" {
 		return runStateChanged()
@@ -356,6 +424,18 @@ func (e *Execution) Complete(
 type FailInput struct {
 	Code    string
 	Message string
+	Outcome string
+}
+
+var nonRetryableRunFailures = map[string]bool{
+	"cli_not_found":    true,
+	"cli_start_failed": true,
+	"cli_exit":         true,
+	"invalid_handoff":  true,
+	"invalid_output":   true,
+	"workdir_error":    true,
+	"cancelled":        true,
+	"timeout":          true,
 }
 
 func (e *Execution) Fail(
@@ -371,6 +451,22 @@ func (e *Execution) Fail(
 	if input.Code == "cancelled" {
 		input.Message = "用户取消了这次运行。"
 	}
+
+	outcome := strings.TrimSpace(input.Outcome)
+	if outcome == "" {
+		if input.Code == "cancelled" || input.Code == "timeout" {
+			outcome = "cancelled"
+		} else {
+			outcome = "failed"
+		}
+	}
+	if outcome != "failed" && outcome != "cancelled" {
+		return apperr.Validation(map[string]string{
+			"outcome": "outcome 只能是 failed 或 cancelled。",
+		})
+	}
+	cancelled := outcome == "cancelled"
+
 	input.Message = strings.TrimSpace(input.Message)
 	if utf8.RuneCountInString(input.Message) > 500 {
 		input.Message = string([]rune(input.Message)[:500])
@@ -395,7 +491,11 @@ func (e *Execution) Fail(
 	if err := e.checkLease(run, leaseID); err != nil {
 		return err
 	}
-	if _, err := e.Store.FailRun(ctx, tx, runID, input.Code, input.Message); err != nil {
+	if cancelled {
+		if _, err := e.Store.MarkRunCancelled(ctx, tx, runID, input.Code, input.Message); err != nil {
+			return apperr.Cause(err)
+		}
+	} else if _, err := e.Store.FailRun(ctx, tx, runID, input.Code, input.Message); err != nil {
 		return apperr.Cause(err)
 	}
 
@@ -404,25 +504,30 @@ func (e *Execution) Fail(
 		return apperr.Cause(err)
 	}
 	if turn.State == "running" {
-		if input.Code == "cancelled" {
+		switch {
+		case cancelled, nonRetryableRunFailures[input.Code]:
 			if err := e.Store.SetTurnWaiting(ctx, tx, run.TurnID, string(relay.ReasonAgentFailed)); err != nil {
 				return apperr.Cause(err)
 			}
 			e.turnWaitingEvent(ctx, tx, runtime, run, "agent_failed", input.Code)
-		} else if run.Attempt < run.MaxAttempts {
+		case run.Attempt < run.MaxAttempts:
 			if err := e.retry(ctx, tx, run, runtime); err != nil {
 				return err
 			}
-		} else {
+		default:
 			if err := e.Store.SetTurnWaiting(ctx, tx, run.TurnID, string(relay.ReasonAgentFailed)); err != nil {
 				return apperr.Cause(err)
 			}
 			e.turnWaitingEvent(ctx, tx, runtime, run, "agent_failed", input.Code)
 		}
 	}
+	status := "failed"
+	if cancelled {
+		status = "cancelled"
+	}
 	if err := e.Store.InsertOutboxEvent(
 		ctx, tx, runtime.WorkspaceID, run.IssueID, "run.updated",
-		map[string]any{"run_id": run.ID, "status": "failed", "error_code": input.Code},
+		map[string]any{"run_id": run.ID, "status": status, "error_code": input.Code},
 	); err != nil {
 		return apperr.Cause(err)
 	}
@@ -539,8 +644,7 @@ func (e *Execution) ListEvents(ctx context.Context, workspaceID, runID string, a
 }
 
 func (e *Execution) RunMaintenance(ctx context.Context, logger *slog.Logger) {
-	e.RecoverExpiredLeases(ctx, logger)
-	e.MarkStaleRuntimesOffline(ctx, logger)
+	e.runMaintenanceTick(ctx, logger)
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -548,9 +652,39 @@ func (e *Execution) RunMaintenance(ctx context.Context, logger *slog.Logger) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			e.RecoverExpiredLeases(ctx, logger)
-			e.MarkStaleRuntimesOffline(ctx, logger)
+			e.runMaintenanceTick(ctx, logger)
 		}
+	}
+}
+
+func (e *Execution) runMaintenanceTick(ctx context.Context, logger *slog.Logger) {
+	e.RecoverExpiredLeases(ctx, logger)
+	e.MarkStaleRuntimesOffline(ctx, logger)
+	if e.EventRetentionDays > 0 && (e.lastCleanup.IsZero() || time.Since(e.lastCleanup) >= time.Hour) {
+		e.CleanupRunEvents(ctx, logger)
+		e.lastCleanup = time.Now()
+	}
+}
+
+func (e *Execution) CleanupRunEvents(ctx context.Context, logger *slog.Logger) {
+	if e.EventRetentionDays <= 0 {
+		return
+	}
+	cutoff := time.Now().AddDate(0, 0, -e.EventRetentionDays)
+	deleted := 0
+	for {
+		count, err := e.Store.DeleteOldRunEvents(ctx, cutoff, 5000)
+		if err != nil {
+			logger.Error("清理运行日志失败", "error", err)
+			return
+		}
+		deleted += count
+		if count < 5000 {
+			break
+		}
+	}
+	if deleted > 0 {
+		logger.Info("已清理过期运行日志", "deleted", deleted, "retention_days", e.EventRetentionDays)
 	}
 }
 

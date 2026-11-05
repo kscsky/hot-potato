@@ -1,7 +1,7 @@
 # 14 — 安全、运行时与配额（Gate 3）
 
-> 状态：待实施（2026-11-04）  
-> 前置：[13-deployment-and-observability.md](./13-deployment-and-observability.md) 至少完成配置校验与状态端点  
+> 状态：已实施并验收（2026-11-04）
+> 前置：[13-deployment-and-observability.md](./13-deployment-and-observability.md) 至少完成配置校验与状态端点
 > 目标：Runtime token 可轮换可撤销、日志不含 secret、配额失败有稳定错误码、失败不无限重试。
 
 ## 任务目标
@@ -146,14 +146,14 @@ CREATE TABLE workspace_quotas (
 
 ## 测试与验收
 
-- [ ] 旧 token 轮换后立即失效；撤销后 daemon 401；新 token 可用。
-- [ ] 列表接口永不返回明文 token。
-- [ ] 恶意输出中的 Bearer、`sk-*`、数据库 URL、用户路径在 API 入库前被替换。
-- [ ] 单 run 超过字节上限后停止追加并记录 `log_truncated`。
-- [ ] 超过活跃 Run / Agent 并发 / 每日任务数时返回 `quota_exceeded`，UI 中文提示。
-- [ ] 租约过期重试最多 2 次，之后进入 `waiting(agent_failed)`。
-- [ ] 重复 complete/fail 不产生双重 handoff。
-- [ ] claim 响应不含命令/参数/环境变量；危险参数默认被拒。
+- [x] 旧 token 轮换后立即失效；撤销后 daemon 401；新 token 可用。
+- [x] 列表接口永不返回明文 token。
+- [x] 恶意输出中的 Bearer、`sk-*`、数据库 URL、用户路径在 API 入库前被替换。
+- [x] 单 run 超过字节上限后停止追加并记录 `log_truncated`。
+- [x] 超过活跃 Run / Agent 并发 / 每日任务数时返回 `quota_exceeded`，UI 中文提示。
+- [x] 租约过期重试最多 2 次，之后进入 `waiting(agent_failed)`。
+- [x] 重复 complete/fail 不产生双重 handoff。
+- [x] claim 响应不含命令/参数/环境变量；危险参数默认被拒。
 
 ## 完成定义（DoD）
 
@@ -162,6 +162,14 @@ CREATE TABLE workspace_quotas (
 - 配额三类限制可验证，错误码稳定。
 - 重试有界，重复执行有测试。
 - CLI 白名单契约测试通过。
+
+2026-11-04 验收记录：
+
+- 轮换后旧 token 立即 401，新 token 心跳成功；列表只返回前缀；撤销后新 token 也 401。
+- API 与 daemon 使用同一组脱敏测试向量；入库日志已替换 Bearer、`sk-*`、数据库 URL 和用户路径。
+- `HP_RUN_EVENT_MAX_BYTES=200` 的集成测试验证超限批次被丢弃并写入 `log_truncated`；`HP_RUN_EVENT_RETENTION_DAYS=1` 的清理测试删除旧事件、保留新事件。
+- 活跃 Run、Agent 并发、UTC 每日任务数分别返回 `429 quota_exceeded`，details 带 kind/limit/current/window。
+- claim 响应契约测试断言不存在 `command/args/env/environment/cli_path`；危险参数默认拒绝的单元测试已存在。
 
 ## 风险与待定
 

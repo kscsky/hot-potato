@@ -8,13 +8,13 @@ import (
 )
 
 const runtimeColumns = `
-	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.status, r.version,
-	r.last_seen_at, COALESCE(r.created_by::text, ''), r.revoked_at, r.created_at, r.updated_at
+	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.token_prefix, r.status, r.version,
+	r.last_seen_at, r.last_rotated_at, COALESCE(r.created_by::text, ''), r.revoked_at, r.created_at, r.updated_at
 `
 
 const runtimeReturningColumns = `
-	id::text, workspace_id::text, name, token_hash, status, version,
-	last_seen_at, COALESCE(created_by::text, ''), revoked_at, created_at, updated_at
+	id::text, workspace_id::text, name, token_hash, token_prefix, status, version,
+	last_seen_at, last_rotated_at, COALESCE(created_by::text, ''), revoked_at, created_at, updated_at
 `
 
 func scanRuntime(row interface {
@@ -22,22 +22,40 @@ func scanRuntime(row interface {
 }, runtime *domain.Runtime) error {
 	return row.Scan(
 		&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
-		&runtime.Status, &runtime.Version, &runtime.LastSeenAt, &runtime.CreatedBy,
-		&runtime.RevokedAt, &runtime.CreatedAt, &runtime.UpdatedAt,
+		&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
+		&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
+		&runtime.UpdatedAt,
 	)
 }
 
 func (s *Store) CreateRuntime(
 	ctx context.Context,
 	db DB,
-	workspaceID, name, tokenHash, createdBy string,
+	workspaceID, name, tokenHash, tokenPrefix, createdBy string,
 ) (domain.Runtime, error) {
 	var runtime domain.Runtime
 	err := scanRuntime(db.QueryRow(ctx, `
-		INSERT INTO runtimes (workspace_id, name, token_hash, created_by)
-		VALUES ($1::uuid, $2, $3, $4::uuid)
+		INSERT INTO runtimes (workspace_id, name, token_hash, token_prefix, created_by)
+		VALUES ($1::uuid, $2, $3, $4, $5::uuid)
 		RETURNING `+runtimeReturningColumns,
-		workspaceID, name, tokenHash, createdBy,
+		workspaceID, name, tokenHash, tokenPrefix, createdBy,
+	), &runtime)
+	return runtime, err
+}
+
+func (s *Store) RotateRuntimeToken(
+	ctx context.Context,
+	db DB,
+	workspaceID, runtimeID, tokenHash, tokenPrefix string,
+) (domain.Runtime, error) {
+	var runtime domain.Runtime
+	err := scanRuntime(db.QueryRow(ctx, `
+		UPDATE runtimes
+		SET token_hash = $3, token_prefix = $4, last_rotated_at = now(),
+		    status = 'offline', version = '', updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND revoked_at IS NULL
+		RETURNING `+runtimeReturningColumns,
+		runtimeID, workspaceID, tokenHash, tokenPrefix,
 	), &runtime)
 	return runtime, err
 }
@@ -61,8 +79,9 @@ func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]
 		var runtime domain.Runtime
 		if err := rows.Scan(
 			&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
-			&runtime.Status, &runtime.Version, &runtime.LastSeenAt, &runtime.CreatedBy,
-			&runtime.RevokedAt, &runtime.CreatedAt, &runtime.UpdatedAt, &runtime.AgentCount,
+			&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
+			&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
+			&runtime.UpdatedAt, &runtime.AgentCount,
 		); err != nil {
 			return nil, err
 		}
@@ -86,7 +105,7 @@ func (s *Store) RuntimeByTokenHash(ctx context.Context, db DB, tokenHash string)
 	err := scanRuntime(db.QueryRow(ctx, `
 		SELECT `+runtimeColumns+`
 		FROM runtimes r
-		WHERE r.token_hash = $1
+		WHERE r.token_hash = $1 AND r.revoked_at IS NULL
 	`, tokenHash), &runtime)
 	return runtime, err
 }

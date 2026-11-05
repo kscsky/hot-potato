@@ -10,7 +10,10 @@ blob-report/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 *.log
+deploy/certs/*.pem
+backups/
 .dev/
 .idea/
 services/api/api

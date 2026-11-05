@@ -104,6 +104,7 @@ type daemonFailRequest struct {
 	LeaseID      string `json:"lease_id"`
 	ErrorCode    string `json:"error_code"`
 	ErrorMessage string `json:"error_message"`
+	Outcome      string `json:"outcome"`
 }
 
 type daemonStatusResponse struct {
@@ -306,7 +307,7 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.execution.Fail(
 		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
-		service.FailInput{Code: req.ErrorCode, Message: req.ErrorMessage},
+		service.FailInput{Code: req.ErrorCode, Message: req.ErrorMessage, Outcome: req.Outcome},
 	); err != nil {
 		s.writeServiceError(w, r, err)
 		return

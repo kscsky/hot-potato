@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+  "/statusz": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Public release, queue and runtime status */
+    get: operations["getStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/public-config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Public demo and support settings */
+    get: operations["getPublicConfig"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/auth/register": {
     parameters: {
       query?: never;
@@ -473,6 +507,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Replace the runtime token; the old token stops working immediately */
+    post: operations["rotateRuntimeToken"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runtimes/{runtimeID}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke the runtime and keep it offline */
+    post: operations["revokeRuntimeToken"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/runs": {
     parameters: {
       query?: never;
@@ -636,6 +704,9 @@ export interface components {
       fields?: {
         [key: string]: string;
       };
+      details?: {
+        [key: string]: unknown;
+      };
       request_id?: string;
     };
     ErrorEnvelope: {
@@ -688,6 +759,28 @@ export interface components {
     /** Format: date-time */
     NullableTime: string | null;
     NullableString: string | null;
+    PublicConfig: {
+      demo_mode: boolean;
+      support_email: string;
+      release: string;
+    };
+    Statusz: {
+      /** @enum {string} */
+      status: "ok" | "unavailable";
+      release: string;
+      /** @enum {string} */
+      database: "ok" | "unavailable";
+      queue: {
+        queued: number;
+        running: number;
+      };
+      runtimes: {
+        online: number;
+        total: number;
+      };
+      /** Format: date-time */
+      started_at: string;
+    };
     OkResponse: {
       ok: boolean;
     };
@@ -995,7 +1088,9 @@ export interface components {
       status: "online" | "offline";
       online: boolean;
       version: string;
+      token_prefix: string;
       last_seen_at?: components["schemas"]["NullableTime"];
+      last_rotated_at?: components["schemas"]["NullableTime"];
       /** Format: date-time */
       created_at: string;
       agent_count: number;
@@ -1122,6 +1217,8 @@ export interface components {
       lease_id: string;
       error_code: string;
       error_message: string;
+      /** @enum {string} */
+      outcome?: "failed" | "cancelled";
     };
     DaemonStatusResponse: {
       status: string;
@@ -1201,6 +1298,58 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Service status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Statusz"];
+        };
+      };
+      /** @description Database or queue unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Statusz"];
+        };
+      };
+    };
+  };
+  getPublicConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Public configuration */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PublicConfig"];
+            error: null;
+          };
+        };
+      };
+    };
+  };
   register: {
     parameters: {
       query?: never;
@@ -2209,6 +2358,72 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description 已撤销 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OkResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  rotateRuntimeToken: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runtimeID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description New token returned once */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CreateRuntimeResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  revokeRuntimeToken: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runtimeID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Revoked */
       200: {
         headers: {
           [name: string]: unknown;

@@ -148,11 +148,22 @@ export default function HomePage() {
             烫手山芋，也得有人接得住。
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link className="hover:text-ink" href="/status">
+            状态
+          </Link>
+          <Link className="hover:text-ink" href="/privacy">
+            隐私
+          </Link>
+          <Link className="hover:text-ink" href="/terms">
+            条款
+          </Link>
+          <Link className="hover:text-ink" href="/support">
+            支持
+          </Link>
           <Link className="hover:text-ink" href="/login">
             登录
           </Link>
-          <p className="font-mono text-xs">公开构建 · 模拟执行</p>
         </div>
       </footer>
     </div>

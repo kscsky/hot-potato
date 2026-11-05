@@ -92,6 +92,25 @@ jobs:
       - name: Build
         run: pnpm --filter web build
 
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t hot-potato-api:ci services/api
+      - name: Build web image
+        run: docker build -t hot-potato-web:ci --build-arg HP_API_BASE_URL= -f apps/web/Dockerfile .
+      - name: Validate production compose
+        env:
+          HP_DB_PASSWORD: ci-db-password
+          HP_SESSION_SECRET: ci-session-secret-that-is-long-enough-for-tests
+          HP_WEB_ORIGIN: https://hotpotato.example.com
+          HP_PUBLIC_URL: https://hotpotato.example.com
+          HP_SMTP_ADDR: smtp.example.com:587
+          HP_SMTP_FROM: Hot Potato <no-reply@example.com>
+          HP_SUPPORT_EMAIL: support@example.com
+        run: docker compose -f compose.prod.yml config > /dev/null
+
   e2e:
     needs: [api, daemon, web]
     runs-on: ubuntu-latest
@@ -119,6 +138,8 @@ jobs:
       HP_MOCK_RUNNER: "1"
       HP_MOCK_RUNNER_SEED: "20260901"
       HP_AUTO_MIGRATE: "1"
+      HP_METRICS_ADDR: "off"
+      HP_RELEASE: ci
       HP_DEMO_PASSWORD: hot-potato-demo
       PW_DEMO_PASSWORD: hot-potato-demo
       PW_API_URL: http://localhost:8080

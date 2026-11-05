@@ -14,6 +14,7 @@ import (
 	"hotpotato/api/internal/config"
 	"hotpotato/api/internal/httpapi"
 	"hotpotato/api/internal/mailer"
+	"hotpotato/api/internal/observability"
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/runner"
 	"hotpotato/api/internal/service"
@@ -35,7 +36,7 @@ func run() error {
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 		Level: cfg.LogLevel,
-	}))
+	})).With("release", cfg.Release, "env", cfg.Env)
 	slog.SetDefault(logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -61,17 +62,31 @@ func run() error {
 	go publisher.Run(ctx)
 
 	execution := service.NewExecution(db)
+	execution.EventMaxBytes = cfg.RunEventMaxBytes
+	execution.EventRetentionDays = cfg.RunEventRetentionDays
 	go execution.RunMaintenance(ctx, logger)
 
-	sender, err := mailer.New(cfg.EmailSender, mailer.Options{
-		Addr:     cfg.SMTPAddr,
-		Username: cfg.SMTPUsername,
-		Password: cfg.SMTPPassword,
-		From:     cfg.SMTPFrom,
-		Logger:   logger,
-	})
+	metrics := observability.NewMetrics(cfg.Release)
+	go observability.NewRefresher(db, metrics).Run(ctx, logger)
+	reporter, err := observability.NewReporter(cfg.SentryDSN, cfg.Release, cfg.Env, logger)
 	if err != nil {
 		return err
+	}
+
+	var sender mailer.Sender
+	if cfg.DemoMode {
+		sender = mailer.Noop{}
+	} else {
+		sender, err = mailer.New(cfg.EmailSender, mailer.Options{
+			Addr:     cfg.SMTPAddr,
+			Username: cfg.SMTPUsername,
+			Password: cfg.SMTPPassword,
+			From:     cfg.SMTPFrom,
+			Logger:   logger,
+		})
+		if err != nil {
+			return err
+		}
 	}
 	emailer := service.Emailer{
 		Sender:         sender,
@@ -97,6 +112,8 @@ func run() error {
 		Issues:      service.NewIssues(db, cfg.MockRunner),
 		Runtimes:    service.NewRuntimes(db),
 		Execution:   execution,
+		Metrics:     metrics,
+		Reporter:    reporter,
 	}
 
 	server := &http.Server{
@@ -104,6 +121,21 @@ func run() error {
 		Handler:           httpapi.New(cfg, deps, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       2 * time.Minute,
+	}
+
+	var metricsServer *http.Server
+	if cfg.MetricsAddr != "" && cfg.MetricsAddr != "off" {
+		metricsServer = &http.Server{
+			Addr:              cfg.MetricsAddr,
+			Handler:           metrics.Handler(),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			logger.Info("metrics listening", "addr", cfg.MetricsAddr)
+			if err := metricsServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Error("metrics server failed", "error", err)
+			}
+		}()
 	}
 
 	workerDone := make(chan struct{})
@@ -125,7 +157,7 @@ func run() error {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		logger.Info("api listening", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		logger.Info("api listening", "addr", cfg.HTTPAddr)
 		serverErr <- server.ListenAndServe()
 	}()
 
@@ -142,6 +174,11 @@ func run() error {
 	defer cancelShutdown()
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("graceful shutdown: %w", err)
+	}
+	if metricsServer != nil {
+		if err := metricsServer.Shutdown(shutdownCtx); err != nil {
+			logger.Warn("metrics shutdown", "error", err)
+		}
 	}
 
 	select {

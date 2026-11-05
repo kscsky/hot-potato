@@ -61,6 +61,10 @@ func New(kind string, opts Options) (Sender, error) {
 	}
 }
 
+type Noop struct{}
+
+func (Noop) Send(context.Context, Message) error { return nil }
+
 type Log struct {
 	Logger *slog.Logger
 }

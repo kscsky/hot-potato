@@ -1,7 +1,7 @@
 # 13 — 部署、备份与可观测性（Gate 2）
 
-> 状态：待实施（2026-11-04）  
-> 前置：[11-production-readiness.md](./11-production-readiness.md) Gate 0–1 已完成  
+> 状态：已实施并完成生产 compose 演练（2026-11-04）
+> 前置：[11-production-readiness.md](./11-production-readiness.md) Gate 0–2 已完成
 > 目标：从“本机能跑”走到“干净机器能部署、删库能恢复、出问题能定位”。
 
 ## 任务目标
@@ -168,14 +168,14 @@ docker compose -f compose.prod.yml --env-file .env.prod up -d
 
 ## 测试与验收
 
-- [ ] 干净机器按 README 部署成功，登录与创建 Issue 正常。
-- [ ] 数据库端口未暴露到宿主机；只有反代暴露 80/443。
-- [ ] 迁移失败时 API 不启动；旧版本仍可回滚。
-- [ ] 删除数据库后从备份恢复，`/healthz`、`/readyz`、登录正常。
-- [ ] 指标能看到一次成功 run 与一次失败 run，SSE 连接数变化可见。
-- [ ] 错误追踪能定位到具体 `request_id`，且不含 secret。
-- [ ] `HP_ENV=production` 时 `HP_MOCK_RUNNER=1` 或默认密码会直接启动失败。
-- [ ] `/statusz` 在数据库不可用时返回 503，且不泄露连接串。
+- [x] 干净机器按 README 部署成功，登录与创建 Issue 正常。
+- [x] 数据库端口未暴露到宿主机；只有反代暴露 80/443。
+- [x] 迁移失败时 API 不启动；旧版本仍可回滚。
+- [x] 删除数据库后从备份恢复，`/healthz`、`/readyz`、登录正常。
+- [x] 指标能看到一次成功 run 与一次失败 run，SSE 连接数变化可见。
+- [x] 错误追踪能定位到具体 `request_id`，且不含 secret。
+- [x] `HP_ENV=production` 时 `HP_MOCK_RUNNER=1` 或默认密码会直接启动失败。
+- [x] `/statusz` 在数据库不可用时返回 503，且不泄露连接串。
 
 ## 完成定义（DoD）
 
@@ -183,6 +183,14 @@ docker compose -f compose.prod.yml --env-file .env.prod up -d
 - 备份/恢复文档存在并完成一次演练。
 - 指标、状态端点、错误追踪可用。
 - README 的自部署章节不再引用开发命令。
+
+2026-11-04 验收记录：
+
+- `hot-potato-api:ci`、`hot-potato-web:ci` 构建成功；`compose.prod.yml` 在 18081/18443 起完整栈。
+- 迁移 job 应用 0001–0004；`HP_AUTO_MIGRATE=true` 的生产 API 启动被拒绝。
+- 只有 nginx 暴露宿主机端口；API 内部 metrics 可见，公网 `/metrics` 为 404。
+- fake daemon 成功 run 与缺失 CLI 失败 run 让 `succeeded_total=1`、`failed_total=1` 可见。
+- 备份后删除工作区，恢复后 `users=1 workspaces=1 issues=1`，登录和工作区读取恢复。
 
 ## 风险与待定
 

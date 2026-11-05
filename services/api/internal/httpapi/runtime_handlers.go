@@ -50,6 +50,26 @@ func (s *Server) handleCreateRuntime(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) handleRotateRuntime(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以轮换运行时令牌。"))
+		return
+	}
+	rotated, err := s.runtimes.Rotate(r.Context(), workspace.ID, r.PathValue("runtimeID"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, createRuntimeResponse{
+		Runtime: toRuntimeDTO(rotated.Runtime),
+		Token:   rotated.Token,
+	})
+}
+
 func (s *Server) handleRevokeRuntime(w http.ResponseWriter, r *http.Request) {
 	workspace, membership, ok := s.agentContext(w, r)
 	if !ok {

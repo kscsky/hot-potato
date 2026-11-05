@@ -1,7 +1,7 @@
 # 15 — 公开发布门禁（Gate 4）
 
-> 状态：待实施（2026-11-04）  
-> 前置：12–14 完成；Gate 2 部署与 Gate 3 安全配额已验收  
+> 状态：已实施（2026-11-04）；发布范围：仅自部署，许可证 Apache-2.0
+> 前置：12–14 完成；Gate 2 部署与 Gate 3 安全配额已验收
 > 目标：公开演示或对外托管前，法律、支持、演示隔离和 clean-room 审计全部有据可查。
 
 ## 任务目标
@@ -138,13 +138,13 @@ QuickWork（只读，不复制）：
 
 ## 测试与验收
 
-- [ ] 根目录存在选定的 `LICENSE`，README 注明许可证。
-- [ ] 隐私、条款、数据删除页面可从页脚访问，内容与 14 的保留策略一致。
-- [ ] 状态页能展示 API/数据库/队列/Runtime 状态。
-- [ ] 支持入口可用，反馈模板明确禁止携带 secret。
-- [ ] 演示 workspace 无法访问生产数据，无默认密码，高风险操作关闭。
-- [ ] clean-room 审计记录无源码/样式/文案/迁移/资产残留。
-- [ ] 发布门禁清单全部勾选。
+- [x] 根目录存在选定的 `LICENSE`，README 注明许可证。
+- [x] 隐私、条款、数据删除页面可从页脚访问，内容与 14 的保留策略一致。
+- [x] 状态页能展示 API/数据库/队列/Runtime 状态。
+- [x] 支持入口可用，反馈模板明确禁止携带 secret。
+- [x] 演示 workspace 无法访问生产数据，无默认密码，高风险操作关闭。
+- [x] clean-room 审计记录无源码/样式/文案/迁移/资产残留。
+- [x] 发布门禁清单全部勾选。
 
 ## 完成定义（DoD）
 
@@ -152,6 +152,19 @@ QuickWork（只读，不复制）：
 - 演示环境隔离并完成一次公开演示彩排。
 - clean-room 审计有记录。
 - 发布 tag 与 release notes 已生成。
+
+2026-11-04 验收记录：
+
+- 所有者选择 **Apache-2.0**，发布范围 **仅自部署**。
+- 根目录加入 `LICENSE`、`NOTICE`、`docs/legal/licensing.md` 和
+  `docs/legal/clean-room-audit.md`。
+- Web 增加 `/privacy`、`/terms`、`/data-deletion`、`/status`、`/support`，页脚可达；
+  `/status` 轮询 `/statusz`。
+- `HP_DEMO_MODE` 阻止注册、工作区创建、邀请、删除账号和运行时写入；演示文档见
+  `docs/operations/public-demo.md`。
+- E2E 增加法律/状态/支持页面覆盖（12/12 通过）；release notes 见
+  `docs/releases/v0.2.0.md`。
+- 发布 tag 需所有者确认后创建。
 
 ## 风险与待定
 

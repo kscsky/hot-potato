@@ -124,6 +124,71 @@ func (s *Store) FailRun(ctx context.Context, db DB, runID, code, message string)
 	return tag.RowsAffected() == 1, nil
 }
 
+func (s *Store) ReserveRunLogBytes(ctx context.Context, db DB, runID string, delta int, maxBytes int64) (bool, error) {
+	var total int64
+	err := db.QueryRow(ctx, `
+		UPDATE runs
+		SET log_bytes = log_bytes + $2
+		WHERE id = $1::uuid AND log_bytes + $2 <= $3
+		RETURNING log_bytes
+	`, runID, delta, maxBytes).Scan(&total)
+	if err != nil {
+		if IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+func (s *Store) MarkRunLogTruncated(ctx context.Context, db DB, runID string) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE runs SET log_truncated = true
+		WHERE id = $1::uuid AND log_truncated = false
+	`, runID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (s *Store) NextRunEventSeq(ctx context.Context, db DB, runID string) (int, error) {
+	var seq int
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE(MAX(seq), 0) + 1 FROM run_events WHERE run_id = $1::uuid
+	`, runID).Scan(&seq)
+	return seq, err
+}
+
+func (s *Store) DeleteOldRunEvents(ctx context.Context, cutoff time.Time, limit int) (int, error) {
+	if limit <= 0 {
+		limit = 5000
+	}
+	tag, err := s.Pool.Exec(ctx, `
+		DELETE FROM run_events
+		WHERE id IN (
+			SELECT id FROM run_events WHERE created_at < $1 ORDER BY id LIMIT $2
+		)
+	`, cutoff, limit)
+	if err != nil {
+		return 0, err
+	}
+	return int(tag.RowsAffected()), nil
+}
+
+func (s *Store) MarkRunCancelled(ctx context.Context, db DB, runID, code, message string) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE runs
+		SET status = 'cancelled', error_code = $2, error_message = $3,
+		    finished_at = now(), heartbeat_at = now()
+		WHERE id = $1::uuid AND status = 'running'
+	`, runID, code, message)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 func (s *Store) RequeueRun(ctx context.Context, runID string) error {
 	_, err := s.Pool.Exec(ctx, `
 		UPDATE runs

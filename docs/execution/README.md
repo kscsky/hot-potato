@@ -1,6 +1,6 @@
 # Hot Potato — 任务执行方案
 
-> 阶段：核心闭环已实现并验收（2026-11-04）；公开发布尚未执行。
+> 阶段：自部署版本 v0.2.0 门禁已完成（2026-11-05）；公共托管不在发布范围。
 > Clean-room 基线：本仓库不包含从 QuickWork / Multica 复制的源码、样式、文案、迁移、资产或 Git 历史。
 
 Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工作区。第一阶段只证明一个闭环：**创建带路线的 Issue → Agent 跑完一棒 → 人审核交接 → 交给下一棒 → 完成且不丢上下文。**
@@ -28,11 +28,11 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 08 | [Mock Runner](./08-mock-runner.md) | 04、05 | 已验收 | Agent 回合自动推进到审核 |
 | 09 | [E2E 与发布](./09-e2e-and-release.md) | 01–08 | E2E 已验收，发布未执行 | 核心闭环自动验收、可复现 |
 | 10 | [真实 Agent Runtime](./10-real-agent-runtime.md) | 09 + 基线提交 | 已实施，FakeDaemon E2E 与真实 Claude Code smoke 通过 | daemon + Claude Code 适配器 + 执行日志 |
-| 11 | [可交付版本](./11-production-readiness.md) | 10 + 真实 smoke | Gate 0–1 已实施，Gate 2–4 待实施 | 生产认证、部署运维、安全与发布门禁 |
-| 12 | [真实 Agent 失败矩阵](./12-agent-failure-matrix.md) | 10 + 真实 smoke | 待实施 | 取消、超时、失败、重复上报都有确定状态 |
-| 13 | [部署、备份与可观测性](./13-deployment-and-observability.md) | 12 | 待实施 | 干净机器可部署，删库可恢复，指标可定位 |
-| 14 | [安全、运行时与配额](./14-security-and-quotas.md) | 13 | 待实施 | token 可轮换，日志脱敏，配额可控 |
-| 15 | [公开发布门禁](./15-public-launch.md) | 12–14 | 待实施 | 许可证、条款、演示隔离与 clean-room 审计 |
+| 11 | [可交付版本](./11-production-readiness.md) | 10 + 真实 smoke | Gate 0–3 已实施，Gate 4 待实施 | 生产认证、部署运维、安全与发布门禁 |
+| 12 | [真实 Agent 失败矩阵](./12-agent-failure-matrix.md) | 10 + 真实 smoke | 已实施并验收 | 取消、超时、失败、重复上报都有确定状态 |
+| 13 | [部署、备份与可观测性](./13-deployment-and-observability.md) | 12 | 已实施并完成演练 | 干净机器可部署，删库可恢复，指标可定位 |
+| 14 | [安全、运行时与配额](./14-security-and-quotas.md) | 13 | 已实施并验收 | token 可轮换，日志脱敏，配额可控 |
+| 15 | [公开发布门禁](./15-public-launch.md) | 12–14 | 已实施（仅自部署） | 许可证、条款、演示隔离与 clean-room 审计 |
 
 ## 当前验收结果
 
@@ -48,9 +48,13 @@ ESLint：通过
 Prettier：通过
 Web 生产构建：通过
 Daemon 编译：通过
-Playwright：11/11 通过
-真实 Claude Code smoke：通过（显式授权，单次 41s，返回合法 JSON 交接）
+Playwright：12/12 通过
+真实 Claude Code smoke：通过（成功 41s，取消约 9.5s，完整 Agent → Human → Agent 路线完成）
 Gate 1 账号生命周期：集成测试与 E2E 通过
+Gate 0 失败矩阵：adapter/loop/API 自动化测试与真实取消验收通过
+Gate 2 部署：生产镜像、compose、迁移、指标、/statusz、备份恢复演练通过
+Gate 3 安全：token 轮换/撤销、双层脱敏、日志上限与保留、三类配额测试通过
+Gate 4 发布：Apache-2.0、法律/状态/支持页面、演示隔离、clean-room 审计通过
 ```
 
 Playwright 覆盖：
@@ -76,13 +80,13 @@ Web: http://localhost:3000
 演示账号: demo@hotpotato.local
 ```
 
-仍未完成：真实 CLI 取消/失败路径验收、部署运维、安全配额、公开发布门禁、桌面/移动客户端。
+仍未完成：桌面/移动客户端、容器沙箱、多 API 实例。
 
 ## 下一步
 
-1. 基线已提交并打 `v0.1.0-mvp`；M4 与 Gate 1 已提交推送（`5e5c026`）。
-2. 按顺序执行：[12 失败矩阵](./12-agent-failure-matrix.md) → [13 部署与可观测性](./13-deployment-and-observability.md) → [14 安全与配额](./14-security-and-quotas.md) → [15 公开发布](./15-public-launch.md)。
-3. 12 完成前不扩大对外演示；13 完成前不声称“可生产部署”；15 完成前不公开仓库或演示环境。
+1. 所有执行方案（00–15）已实施；自部署版本门禁通过。
+2. 所有者确认后创建 `v0.2.0` tag 并按 [release notes](../releases/v0.2.0.md) 发布。
+3. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
 
 ## 参考标记
 
@@ -100,7 +104,7 @@ Web: http://localhost:3000
 - **M2**：05 API/实时、06 Web 壳、07 Dashboard/详情、08 Mock Runner
 - **M3**：09 E2E 与发布
 - **M4**：10 真实 Agent Runtime（已实现，FakeDaemon 与真实 smoke 通过）
-- **M5**：11 可交付版本（Gate 0–1 已完成，Gate 2–4 进行中）
+- **M5**：11 可交付版本（12–15 已完成，仅自部署）
 
 ## 已定决策
 

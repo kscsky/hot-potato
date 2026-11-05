@@ -7,14 +7,16 @@ import (
 )
 
 type runtimeDTO struct {
-	ID         string     `json:"id"`
-	Name       string     `json:"name"`
-	Status     string     `json:"status"`
-	Online     bool       `json:"online"`
-	Version    string     `json:"version"`
-	LastSeenAt *time.Time `json:"last_seen_at"`
-	CreatedAt  time.Time  `json:"created_at"`
-	AgentCount int        `json:"agent_count"`
+	ID            string     `json:"id"`
+	Name          string     `json:"name"`
+	Status        string     `json:"status"`
+	Online        bool       `json:"online"`
+	Version       string     `json:"version"`
+	TokenPrefix   string     `json:"token_prefix"`
+	LastSeenAt    *time.Time `json:"last_seen_at"`
+	LastRotatedAt *time.Time `json:"last_rotated_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	AgentCount    int        `json:"agent_count"`
 }
 
 type runtimesResponse struct {
@@ -74,7 +76,8 @@ func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
 	}
 	return runtimeDTO{
 		ID: runtime.ID, Name: runtime.Name, Status: status, Online: online,
-		Version: runtime.Version, LastSeenAt: runtime.LastSeenAt,
+		Version: runtime.Version, TokenPrefix: runtime.TokenPrefix,
+		LastSeenAt: runtime.LastSeenAt, LastRotatedAt: runtime.LastRotatedAt,
 		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
 	}
 }

@@ -258,6 +258,23 @@ func (s *Store) RequestRunCancel(ctx context.Context, db DB, runID, workspaceID 
 	return tag.RowsAffected() == 1, nil
 }
 
+func (s *Store) SetWaitingTurnReason(ctx context.Context, db DB, turnID, reason string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE turns
+		SET waiting_reason = $2, updated_at = now()
+		WHERE id = $1::uuid AND state = 'waiting'
+	`, turnID, reason)
+	return err
+}
+
+func (s *Store) MaxAttemptForTurn(ctx context.Context, db DB, turnID string) (int, error) {
+	var attempt int
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE(MAX(attempt), 0) FROM runs WHERE turn_id = $1::uuid
+	`, turnID).Scan(&attempt)
+	return attempt, err
+}
+
 func (s *Store) CancelQueuedRun(ctx context.Context, db DB, runID string) error {
 	_, err := db.Exec(ctx, `
 		UPDATE runs

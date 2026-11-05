@@ -200,9 +200,14 @@ func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Res
 		map[string]any{"lease_id": leaseID, "result": result}, nil)
 }
 
-func (c *Client) Fail(ctx context.Context, runID, leaseID, code, message string) error {
-	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/fail",
-		map[string]string{"lease_id": leaseID, "error_code": code, "error_message": message}, nil)
+func (c *Client) Fail(ctx context.Context, runID, leaseID, code, message, outcome string) error {
+	body := map[string]string{
+		"lease_id": leaseID, "error_code": code, "error_message": message,
+	}
+	if outcome != "" {
+		body["outcome"] = outcome
+	}
+	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/fail", body, nil)
 }
 
 func truncate(value string, limit int) string {

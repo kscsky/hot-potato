@@ -38,3 +38,5 @@ export type ForgotPasswordResponse =
 export type ResendVerificationResponse =
   components["schemas"]["ResendVerificationResponse"];
 export type AccountExport = components["schemas"]["AccountExport"];
+export type PublicConfig = components["schemas"]["PublicConfig"];
+export type Statusz = components["schemas"]["Statusz"];

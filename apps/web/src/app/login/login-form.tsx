@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { MeResponse } from "@/lib/api/types";
+import { usePublicConfig } from "@/lib/api/use-public-config";
 import { buttonPrimaryClass, FormError, TextField } from "@/components/ui/form";
 
 function safeNext(value: string | null): string | null {
@@ -14,6 +16,7 @@ function safeNext(value: string | null): string | null {
 
 export function LoginForm() {
   const searchParams = useSearchParams();
+  const config = usePublicConfig();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -84,23 +87,29 @@ export function LoginForm() {
         {pending ? "正在接住…" : "接住这颗土豆"}
       </button>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm text-ink-muted">
-        <p>
-          第一次来？{" "}
-          <a
-            className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
-            href="/register"
-          >
-            创建账号
-          </a>
+      {config.data?.demo_mode ? (
+        <p className="pt-1 text-sm text-ink-muted">
+          演示环境使用管理员提供的账号登录。需要自己的空间？请在本机自部署。
         </p>
-        <a
-          className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
-          href="/forgot-password"
-        >
-          忘记密码
-        </a>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm text-ink-muted">
+          <p>
+            第一次来？{" "}
+            <Link
+              className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
+              href="/register"
+            >
+              创建账号
+            </Link>
+          </p>
+          <Link
+            className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-potato"
+            href="/forgot-password"
+          >
+            忘记密码
+          </Link>
+        </div>
+      )}
     </form>
   );
 }

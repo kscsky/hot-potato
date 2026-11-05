@@ -49,6 +49,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if cfg.AllowDangerousArgs {
+		logger.Warn("已允许危险自动批准参数；请确认只在本机受控环境使用",
+			"adapter", agent.Name())
+	}
 	logger.Info("daemon 已启动",
 		"server", cfg.ServerURL,
 		"adapter", agent.Name(),

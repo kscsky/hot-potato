@@ -8,6 +8,7 @@ import (
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/config"
+	"hotpotato/api/internal/observability"
 	"hotpotato/api/internal/ratelimit"
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/service"
@@ -30,6 +31,8 @@ type Dependencies struct {
 	Issues      *service.Issues
 	Runtimes    *service.Runtimes
 	Execution   *service.Execution
+	Metrics     *observability.Metrics
+	Reporter    observability.Reporter
 }
 
 type Server struct {
@@ -46,6 +49,9 @@ type Server struct {
 	issues       *service.Issues
 	runtimes     *service.Runtimes
 	execution    *service.Execution
+	metrics      *observability.Metrics
+	reporter     observability.Reporter
+	startedAt    time.Time
 	authLimiter  *ratelimit.Limiter
 	writeLimiter *ratelimit.Limiter
 }
@@ -65,6 +71,9 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		issues:       deps.Issues,
 		runtimes:     deps.Runtimes,
 		execution:    deps.Execution,
+		metrics:      deps.Metrics,
+		reporter:     deps.Reporter,
+		startedAt:    time.Now().UTC(),
 		authLimiter:  ratelimit.New(20, time.Minute),
 		writeLimiter: ratelimit.New(60, time.Minute),
 	}
@@ -74,15 +83,19 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /statusz", s.handleStatus)
+	mux.HandleFunc("GET /api/public-config", s.handlePublicConfig)
 
 	if s.auth != nil && s.workspaces != nil {
-		mux.HandleFunc("POST /api/auth/register", s.handleRegister)
+		mux.Handle("POST /api/auth/register", s.notInDemo(http.HandlerFunc(s.handleRegister)))
 		mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 		mux.Handle("POST /api/auth/logout", s.requireUser(http.HandlerFunc(s.handleLogout)))
 		mux.Handle("GET /api/me", s.requireUser(http.HandlerFunc(s.handleMe)))
 
 		mux.Handle("GET /api/workspaces", s.requireUser(http.HandlerFunc(s.handleListWorkspaces)))
-		mux.Handle("POST /api/workspaces", s.requireUser(http.HandlerFunc(s.handleCreateWorkspace)))
+		mux.Handle("POST /api/workspaces", s.requireUser(
+			s.notInDemo(http.HandlerFunc(s.handleCreateWorkspace)),
+		))
 		mux.Handle("GET /api/workspaces/{ws}", s.requireUser(
 			s.requireWorkspace(http.HandlerFunc(s.handleGetWorkspace)),
 		))
@@ -100,7 +113,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/account/export",
 			s.requireUser(http.HandlerFunc(s.handleExportAccount)))
 		mux.Handle("POST /api/account/delete",
-			s.requireUser(http.HandlerFunc(s.handleDeleteAccount)))
+			s.requireUser(s.notInDemo(http.HandlerFunc(s.handleDeleteAccount))))
 		mux.Handle("POST /api/invitations/accept",
 			s.requireUser(http.HandlerFunc(s.handleAcceptInvitation)))
 	}
@@ -112,9 +125,9 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/invitations",
 			invitationRoute(s.handleListInvitations))
 		mux.Handle("POST /api/workspaces/{ws}/invitations",
-			invitationRoute(s.handleCreateInvitation))
+			invitationRoute(s.notInDemo(http.HandlerFunc(s.handleCreateInvitation)).ServeHTTP))
 		mux.Handle("DELETE /api/workspaces/{ws}/invitations/{id}",
-			invitationRoute(s.handleRevokeInvitation))
+			invitationRoute(s.notInDemo(http.HandlerFunc(s.handleRevokeInvitation)).ServeHTTP))
 	}
 
 	if s.agents != nil {
@@ -152,8 +165,14 @@ func (s *Server) Handler() http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
 		}
 		mux.Handle("GET /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleListRuntimes))
-		mux.Handle("POST /api/workspaces/{ws}/runtimes", s.requireVerified(runtimeRoute(s.handleCreateRuntime)))
-		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}", runtimeRoute(s.handleRevokeRuntime))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes",
+			s.notInDemo(s.requireVerified(runtimeRoute(s.handleCreateRuntime))))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/rotate",
+			s.notInDemo(runtimeRoute(s.handleRotateRuntime)))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/revoke",
+			s.notInDemo(runtimeRoute(s.handleRevokeRuntime)))
+		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}",
+			s.notInDemo(runtimeRoute(s.handleRevokeRuntime)))
 	}
 
 	if s.runtimes != nil && s.execution != nil {
@@ -179,8 +198,8 @@ func (s *Server) Handler() http.Handler {
 	handler = s.withRateLimits(handler)
 	handler = withSecurityHeaders(handler)
 	handler = withCORS(s.cfg.WebOrigin, handler)
-	handler = withLogging(s.logger, handler)
+	handler = withLogging(s.logger, s.metrics, s.reporter, handler)
 	handler = withRecovery(s.logger, handler)
-	handler = withRequestID(handler)
+	handler = withRequestID(s.cfg.TrustProxy, handler)
 	return handler
 }

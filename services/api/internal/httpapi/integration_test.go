@@ -47,6 +47,10 @@ type testEnv struct {
 }
 
 func newTestEnv(t *testing.T) *testEnv {
+	return newTestEnvWithConfig(t, nil)
+}
+
+func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	t.Helper()
 	db := testutil.OpenTestStore(t)
 
@@ -54,6 +58,10 @@ func newTestEnv(t *testing.T) *testEnv {
 		Env:           "test",
 		WebOrigin:     "http://localhost:3000",
 		SessionSecret: []byte(strings.Repeat("s", 32)),
+		Release:       "test-release",
+	}
+	if mutate != nil {
+		mutate(&cfg)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	hub := realtime.NewHub()

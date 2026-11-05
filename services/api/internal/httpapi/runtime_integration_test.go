@@ -214,6 +214,15 @@ func TestRuntimeDaemonProtocol(t *testing.T) {
 	// repeated complete is idempotent
 	client.daemonJSON("POST", "/api/daemon/runs/"+claim.RunID+"/complete",
 		runtime.Token, complete, http.StatusOK, nil)
+	var handoffs int
+	if err := env.store.Pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM handoffs WHERE turn_id = $1::uuid
+	`, issue.Turns[0].ID).Scan(&handoffs); err != nil {
+		t.Fatal(err)
+	}
+	if handoffs != 1 {
+		t.Fatalf("repeated complete produced %d handoffs, want 1", handoffs)
+	}
 
 	review := client.getIssue(workspace.ID, issue.Issue.ID)
 	if review.Turns[0].State != "review" || review.Turns[0].Handoff == nil {

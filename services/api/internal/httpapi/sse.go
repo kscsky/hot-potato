@@ -42,6 +42,10 @@ func (s *Server) handleIssueEvents(w http.ResponseWriter, r *http.Request) {
 	// Subscribe before taking the snapshot so no live event can fall through a gap.
 	events, unsubscribe := s.hub.Subscribe(issueID)
 	defer unsubscribe()
+	if s.metrics != nil {
+		s.metrics.SSEConnections.Inc()
+		defer s.metrics.SSEConnections.Dec()
+	}
 
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-transform")

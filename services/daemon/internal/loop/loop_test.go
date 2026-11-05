@@ -3,6 +3,7 @@ package loop
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,16 @@ import (
 	"hotpotato/daemon/internal/config"
 	"hotpotato/daemon/internal/redact"
 )
+
+type failingAdapter struct {
+	err error
+}
+
+func (f failingAdapter) Name() string { return "failing" }
+
+func (f failingAdapter) Run(context.Context, adapter.Invocation, func(adapter.Event) error) (adapter.Result, error) {
+	return adapter.Result{}, f.err
+}
 
 type fakeAPI struct {
 	mu          sync.Mutex
@@ -146,6 +157,74 @@ func TestLoopRunsFakeAdapter(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(workRoot, "run-1", "HANDOFF.json")); err != nil {
 		t.Fatalf("handoff file missing: %v", err)
+	}
+}
+
+func TestLoopStopsWhenTokenIsRejected(t *testing.T) {
+	server := httptest.NewServer(newFakeAPI().handler())
+	defer server.Close()
+	runner := New(
+		client.New(server.URL, "wrong-token"),
+		&adapter.FakeAdapter{Delay: 10 * time.Millisecond},
+		config.Config{ServerURL: server.URL, RuntimeToken: "wrong-token", RunTimeout: time.Minute},
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+		redact.New("wrong-token"),
+	)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		runner.Run(ctx)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("loop kept polling with a rejected token")
+	}
+}
+
+func TestLoopMapsAdapterErrors(t *testing.T) {
+	cases := []struct {
+		name        string
+		err         error
+		wantCode    string
+		wantOutcome string
+	}{
+		{name: "plain", err: errors.New("generic"), wantCode: "adapter_error", wantOutcome: "failed"},
+		{name: "not found", err: adapter.ErrExecutableNotFound, wantCode: "cli_not_found", wantOutcome: "failed"},
+		{name: "start", err: adapter.ErrStart, wantCode: "cli_start_failed", wantOutcome: "failed"},
+		{name: "exit", err: &adapter.ExitError{Code: 9, StderrTail: "boom"}, wantCode: "cli_exit", wantOutcome: "failed"},
+		{name: "invalid handoff", err: adapter.ErrInvalidHandoff, wantCode: "invalid_handoff", wantOutcome: "failed"},
+		{name: "timeout", err: adapter.ErrTimeout, wantCode: "timeout", wantOutcome: "cancelled"},
+		{name: "cancelled", err: adapter.ErrCancelled, wantCode: "cancelled", wantOutcome: "cancelled"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api := newFakeAPI()
+			runner := newTestLoop(t, api, failingAdapter{err: tc.err}, t.TempDir())
+
+			ctx, cancel := context.WithCancel(context.Background())
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				runner.Run(ctx)
+			}()
+
+			select {
+			case body := <-api.failure:
+				if body["error_code"] != tc.wantCode {
+					t.Fatalf("error_code = %v, want %s", body["error_code"], tc.wantCode)
+				}
+				if body["outcome"] != tc.wantOutcome {
+					t.Fatalf("outcome = %v, want %s", body["outcome"], tc.wantOutcome)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("loop did not report failure")
+			}
+			cancel()
+			<-done
+		})
 	}
 }
 

@@ -47,7 +47,8 @@ func buildPrompt(inv Invocation) string {
 			builder.WriteString("\n")
 		}
 	}
-	builder.WriteString("\n你只能修改当前运行目录中的文件。完成这一棒后，输出唯一一个 JSON 对象，不要输出其他内容：\n")
+	builder.WriteString("\n输出长度限制：summary 最多 4000 个字符，next_brief 最多 2000 个字符；open_questions 最多 50 条、每条最多 500 个字符。超出限制会被服务端拒绝。\n")
+	builder.WriteString("你只能修改当前运行目录中的文件。完成这一棒后，输出唯一一个 JSON 对象，不要输出其他内容：\n")
 	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[]}`)
 	builder.WriteString("\n")
 	if inv.HasNext {

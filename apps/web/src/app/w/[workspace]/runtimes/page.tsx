@@ -4,10 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import type { Runtime } from "@/lib/api/types";
+import type { CreateRuntimeResponse, Runtime } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useRuntimes } from "@/lib/hooks/workspace-data";
 import { CreateRuntimeDialog } from "@/components/runtimes/create-runtime-dialog";
+import { RotatedTokenDialog } from "@/components/runtimes/rotated-token-dialog";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
 
@@ -26,21 +27,45 @@ export default function RuntimesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
+  const [confirmRotate, setConfirmRotate] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [rotated, setRotated] = useState<{
+    runtimeName: string;
+    token: string;
+  } | null>(null);
 
   async function revoke(runtime: Runtime) {
     setBusyId(runtime.id);
     setError(null);
     try {
       await apiFetch(
-        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(runtime.id)}`,
-        { method: "DELETE" },
+        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(runtime.id)}/revoke`,
+        { method: "POST" },
       );
       await queryClient.invalidateQueries({ queryKey: ["runtimes", slug] });
       await queryClient.invalidateQueries({ queryKey: ["issues", slug] });
       setConfirmRevoke(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "出了点问题，请重试。");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function rotate(runtime: Runtime) {
+    setBusyId(runtime.id);
+    setError(null);
+    try {
+      const response = await apiFetch<CreateRuntimeResponse>(
+        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(runtime.id)}/rotate`,
+        { method: "POST" },
+      );
+      setRotated({ runtimeName: runtime.name, token: response.token });
+      setConfirmRotate(null);
+      await queryClient.invalidateQueries({ queryKey: ["runtimes", slug] });
+      await queryClient.invalidateQueries({ queryKey: ["issues", slug] });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "轮换失败，请重试。");
     } finally {
       setBusyId(null);
     }
@@ -145,9 +170,46 @@ export default function RuntimesPage() {
                     <dt className="text-xs text-ink-muted">最后心跳</dt>
                     <dd>{formatDateTime(runtime.last_seen_at)}</dd>
                   </div>
+                  <div>
+                    <dt className="text-xs text-ink-muted">令牌前缀</dt>
+                    <dd className="font-mono text-xs">
+                      {runtime.token_prefix || "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-muted">上次轮换</dt>
+                    <dd>{formatDateTime(runtime.last_rotated_at)}</dd>
+                  </div>
                 </dl>
                 {canManage ? (
-                  <div className="mt-4 flex items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    {confirmRotate === runtime.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => rotate(runtime)}
+                          disabled={busyId === runtime.id}
+                          className="rounded-md bg-ember px-3 py-2 text-sm font-medium text-paper-raised disabled:opacity-60"
+                        >
+                          确认轮换
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRotate(null)}
+                          className="text-sm text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                        >
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRotate(runtime.id)}
+                        className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                      >
+                        轮换令牌
+                      </button>
+                    )}
                     {confirmRevoke === runtime.id ? (
                       <>
                         <button
@@ -190,6 +252,13 @@ export default function RuntimesPage() {
           onClose={() => setDialogOpen(false)}
         />
       ) : null}
+
+      <RotatedTokenDialog
+        runtimeName={rotated?.runtimeName ?? ""}
+        token={rotated?.token ?? ""}
+        open={rotated !== null}
+        onClose={() => setRotated(null)}
+      />
     </div>
   );
 }

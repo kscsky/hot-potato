@@ -190,6 +190,9 @@ func (s *Store) CreateQueuedRun(
 	runtimeID *string,
 	attempt, maxAttempts int,
 ) error {
+	if err := s.CheckRunQuota(ctx, db, workspaceID, agentID); err != nil {
+		return err
+	}
 	_, err := db.Exec(ctx, `
 		INSERT INTO runs (workspace_id, issue_id, turn_id, agent_id, runtime_id, status, attempt, max_attempts)
 		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7)

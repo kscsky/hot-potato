@@ -18,11 +18,12 @@ import (
 var Version = "dev"
 
 type Loop struct {
-	Client   *client.Client
-	Adapter  adapter.Adapter
-	Config   config.Config
-	Logger   *slog.Logger
-	Redactor *redact.Redactor
+	Client     *client.Client
+	Adapter    adapter.Adapter
+	Config     config.Config
+	Logger     *slog.Logger
+	Redactor   *redact.Redactor
+	authFailed atomic.Bool
 }
 
 func New(
@@ -36,28 +37,37 @@ func New(
 }
 
 func (l *Loop) Run(ctx context.Context) {
+	loopCtx, cancelLoop := context.WithCancel(ctx)
+	defer cancelLoop()
+
 	var waitGroup sync.WaitGroup
 	waitGroup.Add(1)
 	go func() {
 		defer waitGroup.Done()
-		l.heartbeatLoop(ctx)
+		l.heartbeatLoop(loopCtx)
 	}()
 
-	for ctx.Err() == nil {
-		claim, err := l.Client.Claim(ctx, 25*time.Second)
+	for loopCtx.Err() == nil && !l.authFailed.Load() {
+		claim, err := l.Client.Claim(loopCtx, 25*time.Second)
 		if err != nil {
-			if ctx.Err() != nil {
+			if loopCtx.Err() != nil {
+				break
+			}
+			if isAuthError(err) {
+				l.authFailed.Store(true)
+				l.Logger.Error("运行时凭据无效或已轮换，daemon 停止轮询；请更新本地 token 后重启")
 				break
 			}
 			l.Logger.Error("领取任务失败", "error", err)
-			sleep(ctx, 2*time.Second)
+			sleep(loopCtx, 2*time.Second)
 			continue
 		}
 		if claim == nil {
 			continue
 		}
-		l.execute(ctx, claim)
+		l.execute(loopCtx, claim)
 	}
+	cancelLoop()
 	waitGroup.Wait()
 }
 
@@ -67,6 +77,11 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 		defer cancel()
 		response, err := l.Client.Heartbeat(beatCtx, Version)
 		if err != nil {
+			if isAuthError(err) {
+				l.authFailed.Store(true)
+				l.Logger.Error("运行时凭据无效或已轮换，daemon 停止心跳；请更新本地 token 后重启")
+				return
+			}
 			if ctx.Err() == nil {
 				l.Logger.Warn("运行时心跳失败", "error", err)
 			}
@@ -77,6 +92,9 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 		}
 	}
 	send()
+	if l.authFailed.Load() {
+		return
+	}
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -85,6 +103,9 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 			return
 		case <-ticker.C:
 			send()
+			if l.authFailed.Load() {
+				return
+			}
 		}
 	}
 }
@@ -109,7 +130,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	dir, err := workdir.Prepare(l.Config.WorkRoot, invocation)
 	if err != nil {
 		l.Logger.Error("创建运行目录失败", "run_id", claim.RunID, "error", err)
-		l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。")
+		l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed")
 		return
 	}
 	invocation.WorkDir = dir
@@ -140,6 +161,12 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 				response, err := l.Client.RunHeartbeat(beatCtx, claim.RunID, claim.LeaseID)
 				cancel()
 				if err != nil {
+					if isAuthError(err) {
+						l.authFailed.Store(true)
+						l.Logger.Error("运行时凭据无效或已轮换，停止本次执行", "run_id", claim.RunID)
+						cancelRun()
+						return
+					}
 					var apiErr *client.APIError
 					if errors.As(err, &apiErr) &&
 						(apiErr.Code == "stale_lease" || apiErr.Code == "lease_expired") {
@@ -172,18 +199,31 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	finishCtx, cancelFinish := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelFinish()
 
+	// A cancel can arrive after the last periodic heartbeat. Check once more
+	// before accepting the result so an in-flight run cannot complete anyway.
+	if runErr == nil && !cancelled.Load() && parent.Err() == nil {
+		beatCtx, cancelBeat := context.WithTimeout(context.Background(), 5*time.Second)
+		response, beatErr := l.Client.RunHeartbeat(beatCtx, claim.RunID, claim.LeaseID)
+		cancelBeat()
+		if beatErr == nil && response.CancelRequested {
+			cancelled.Store(true)
+		}
+	}
+
 	switch {
 	case cancelled.Load():
 		l.Logger.Info("运行被用户取消", "run_id", claim.RunID)
-		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。")
+		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled")
 	case runErr != nil:
-		message := l.Redactor.Redact(runErr.Error())
+		code, message, outcome := l.classifyRunError(runErr)
 		if parent.Err() != nil {
-			l.reportFail(finishCtx, claim, "daemon_shutdown", "daemon 正在退出。")
+			code = "daemon_shutdown"
+			message = "daemon 正在退出。"
+			outcome = "failed"
 		} else {
-			l.Logger.Warn("运行失败", "run_id", claim.RunID, "error", message)
-			l.reportFail(finishCtx, claim, "adapter_error", message)
+			l.Logger.Warn("运行失败", "run_id", claim.RunID, "code", code, "error", message)
 		}
+		l.reportFail(finishCtx, claim, code, message, outcome)
 	default:
 		result.Delivered = l.Redactor.Redact(result.Delivered)
 		result.Summary = l.Redactor.Redact(result.Summary)
@@ -193,10 +233,17 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		}
 		if err := l.completeWithRetry(finishCtx, claim, result); err != nil {
 			var apiErr *client.APIError
-			if errors.As(err, &apiErr) && apiErr.Code == "validation_failed" {
-				l.Logger.Warn("交接内容不完整，已上报失败", "run_id", claim.RunID)
-				l.reportFail(finishCtx, claim, "invalid_output", apiErr.Message)
-				return
+			if errors.As(err, &apiErr) {
+				switch apiErr.Code {
+				case "validation_failed":
+					l.Logger.Warn("交接内容不完整，已上报失败", "run_id", claim.RunID)
+					l.reportFail(finishCtx, claim, "invalid_output", apiErr.Message, "failed")
+					return
+				case "cancel_requested":
+					l.Logger.Info("完成前发现取消请求", "run_id", claim.RunID)
+					l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled")
+					return
+				}
 			}
 			l.Logger.Error("提交运行结果失败", "run_id", claim.RunID, "error", err)
 			return
@@ -205,10 +252,31 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	}
 }
 
-func (l *Loop) reportFail(ctx context.Context, claim *client.Claim, code, message string) {
+func (l *Loop) classifyRunError(err error) (code, message, outcome string) {
+	message = l.Redactor.Redact(err.Error())
+	var exit *adapter.ExitError
+	switch {
+	case errors.Is(err, adapter.ErrExecutableNotFound):
+		return "cli_not_found", message, "failed"
+	case errors.Is(err, adapter.ErrStart):
+		return "cli_start_failed", message, "failed"
+	case errors.Is(err, adapter.ErrInvalidHandoff):
+		return "invalid_handoff", message, "failed"
+	case errors.Is(err, adapter.ErrTimeout):
+		return "timeout", message, "cancelled"
+	case errors.Is(err, adapter.ErrCancelled):
+		return "cancelled", message, "cancelled"
+	case errors.As(err, &exit):
+		return "cli_exit", message, "failed"
+	default:
+		return "adapter_error", message, "failed"
+	}
+}
+
+func (l *Loop) reportFail(ctx context.Context, claim *client.Claim, code, message, outcome string) {
 	var lastErr error
 	for attempt := 0; attempt < 5; attempt++ {
-		if err := l.Client.Fail(ctx, claim.RunID, claim.LeaseID, code, message); err == nil {
+		if err := l.Client.Fail(ctx, claim.RunID, claim.LeaseID, code, message, outcome); err == nil {
 			return
 		} else {
 			lastErr = err
@@ -251,6 +319,8 @@ type eventBatcher struct {
 	logger   *slog.Logger
 	events   chan client.Event
 	done     chan struct{}
+	mu       sync.Mutex
+	closed   bool
 }
 
 func newEventBatcher(
@@ -269,6 +339,11 @@ func newEventBatcher(
 }
 
 func (b *eventBatcher) add(event client.Event) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return
+	}
 	select {
 	case b.events <- event:
 	default:
@@ -277,7 +352,12 @@ func (b *eventBatcher) add(event client.Event) {
 }
 
 func (b *eventBatcher) close() {
-	close(b.events)
+	b.mu.Lock()
+	if !b.closed {
+		b.closed = true
+		close(b.events)
+	}
+	b.mu.Unlock()
 	<-b.done
 }
 
@@ -332,6 +412,11 @@ func (b *eventBatcher) run() {
 			flush()
 		}
 	}
+}
+
+func isAuthError(err error) bool {
+	var apiErr *client.APIError
+	return errors.As(err, &apiErr) && apiErr.Status == 401
 }
 
 func sleep(ctx context.Context, duration time.Duration) {

@@ -4,43 +4,60 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
 )
 
 type Config struct {
-	Env            string
-	HTTPAddr       string
-	DatabaseURL    string
-	SessionSecret  []byte
-	WebOrigin      string
-	PublicURL      string
-	EmailSender    string
-	SMTPAddr       string
-	SMTPUsername   string
-	SMTPPassword   string
-	SMTPFrom       string
-	AutoMigrate    bool
-	MockRunner     bool
-	MockRunnerSeed *int64
-	LogLevel       slog.Level
+	Env                   string
+	HTTPAddr              string
+	DatabaseURL           string
+	SessionSecret         []byte
+	WebOrigin             string
+	PublicURL             string
+	EmailSender           string
+	SMTPAddr              string
+	SMTPUsername          string
+	SMTPPassword          string
+	SMTPFrom              string
+	Release               string
+	MetricsAddr           string
+	SentryDSN             string
+	TrustProxy            bool
+	RunEventMaxBytes      int64
+	RunEventRetentionDays int
+	DemoMode              bool
+	SupportEmail          string
+	AutoMigrate           bool
+	MockRunner            bool
+	MockRunnerSeed        *int64
+	LogLevel              slog.Level
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		Env:          envOr("HP_ENV", "development"),
-		HTTPAddr:     strings.TrimSpace(os.Getenv("HP_HTTP_ADDR")),
-		DatabaseURL:  strings.TrimSpace(os.Getenv("HP_DATABASE_URL")),
-		WebOrigin:    strings.TrimSpace(envOr("HP_WEB_ORIGIN", "http://localhost:3000")),
-		EmailSender:  strings.ToLower(strings.TrimSpace(envOr("HP_EMAIL_SENDER", "log"))),
-		SMTPAddr:     strings.TrimSpace(os.Getenv("HP_SMTP_ADDR")),
-		SMTPUsername: strings.TrimSpace(os.Getenv("HP_SMTP_USERNAME")),
-		SMTPPassword: os.Getenv("HP_SMTP_PASSWORD"),
-		SMTPFrom:     strings.TrimSpace(os.Getenv("HP_SMTP_FROM")),
-		AutoMigrate:  boolEnv("HP_AUTO_MIGRATE", true),
-		MockRunner:   boolEnv("HP_MOCK_RUNNER", false),
-		LogLevel:     parseLevel(envOr("HP_LOG_LEVEL", "info")),
+		Env:                   envOr("HP_ENV", "development"),
+		HTTPAddr:              strings.TrimSpace(os.Getenv("HP_HTTP_ADDR")),
+		DatabaseURL:           strings.TrimSpace(os.Getenv("HP_DATABASE_URL")),
+		WebOrigin:             strings.TrimSpace(envOr("HP_WEB_ORIGIN", "http://localhost:3000")),
+		EmailSender:           strings.ToLower(strings.TrimSpace(envOr("HP_EMAIL_SENDER", "log"))),
+		SMTPAddr:              strings.TrimSpace(os.Getenv("HP_SMTP_ADDR")),
+		SMTPUsername:          strings.TrimSpace(os.Getenv("HP_SMTP_USERNAME")),
+		SMTPPassword:          os.Getenv("HP_SMTP_PASSWORD"),
+		SMTPFrom:              strings.TrimSpace(os.Getenv("HP_SMTP_FROM")),
+		Release:               envOr("HP_RELEASE", "dev"),
+		MetricsAddr:           envOr("HP_METRICS_ADDR", "127.0.0.1:9090"),
+		SentryDSN:             strings.TrimSpace(os.Getenv("HP_SENTRY_DSN")),
+		TrustProxy:            boolEnv("HP_TRUST_PROXY", false),
+		RunEventMaxBytes:      int64Env("HP_RUN_EVENT_MAX_BYTES", 1<<20),
+		RunEventRetentionDays: intEnv("HP_RUN_EVENT_RETENTION_DAYS", 30),
+		DemoMode:              boolEnv("HP_DEMO_MODE", false),
+		SupportEmail:          strings.TrimSpace(os.Getenv("HP_SUPPORT_EMAIL")),
+		AutoMigrate:           boolEnv("HP_AUTO_MIGRATE", true),
+		MockRunner:            boolEnv("HP_MOCK_RUNNER", false),
+		LogLevel:              parseLevel(envOr("HP_LOG_LEVEL", "info")),
 	}
 
 	switch cfg.Env {
@@ -64,6 +81,12 @@ func Load() (Config, error) {
 	if cfg.WebOrigin == "" {
 		return Config{}, errors.New("HP_WEB_ORIGIN is required")
 	}
+	if cfg.RunEventMaxBytes <= 0 {
+		return Config{}, errors.New("HP_RUN_EVENT_MAX_BYTES must be positive")
+	}
+	if cfg.RunEventRetentionDays <= 0 {
+		return Config{}, errors.New("HP_RUN_EVENT_RETENTION_DAYS must be positive")
+	}
 	cfg.PublicURL = strings.TrimSpace(envOr("HP_PUBLIC_URL", cfg.WebOrigin))
 
 	switch cfg.EmailSender {
@@ -75,11 +98,36 @@ func Load() (Config, error) {
 		if cfg.MockRunner {
 			return Config{}, errors.New("HP_MOCK_RUNNER must be disabled in production")
 		}
-		if cfg.EmailSender != "smtp" {
-			return Config{}, errors.New("HP_EMAIL_SENDER must be smtp in production")
+		if cfg.AutoMigrate {
+			return Config{}, errors.New("HP_AUTO_MIGRATE must be false in production; run cmd/migrate explicitly")
 		}
-		if cfg.SMTPAddr == "" || cfg.SMTPFrom == "" {
-			return Config{}, errors.New("HP_SMTP_ADDR and HP_SMTP_FROM are required in production")
+		if !strings.HasPrefix(cfg.WebOrigin, "https://") {
+			return Config{}, errors.New("HP_WEB_ORIGIN must use https in production")
+		}
+		if !strings.HasPrefix(cfg.PublicURL, "https://") {
+			return Config{}, errors.New("HP_PUBLIC_URL must use https in production")
+		}
+		if placeholderSecret(string(cfg.SessionSecret)) {
+			return Config{}, errors.New("HP_SESSION_SECRET still uses a placeholder value")
+		}
+		if defaultDatabasePassword(cfg.DatabaseURL) {
+			return Config{}, errors.New("HP_DATABASE_URL must not use an empty or default password")
+		}
+		if !validSupportEmail(cfg.SupportEmail) {
+			return Config{}, errors.New("HP_SUPPORT_EMAIL is required in production")
+		}
+		if !cfg.DemoMode {
+			if cfg.EmailSender != "smtp" {
+				return Config{}, errors.New("HP_EMAIL_SENDER must be smtp in production")
+			}
+			if cfg.SMTPAddr == "" || cfg.SMTPFrom == "" {
+				return Config{}, errors.New("HP_SMTP_ADDR and HP_SMTP_FROM are required in production")
+			}
+		} else {
+			demoPassword := os.Getenv("HP_DEMO_PASSWORD")
+			if demoPassword == "" || demoPassword == "hot-potato-demo" {
+				return Config{}, errors.New("HP_DEMO_MODE requires a non-default HP_DEMO_PASSWORD")
+			}
 		}
 	}
 
@@ -114,6 +162,61 @@ func boolEnv(key string, fallback bool) bool {
 	default:
 		return fallback
 	}
+}
+
+func placeholderSecret(secret string) bool {
+	lower := strings.ToLower(secret)
+	for _, marker := range []string{"replace-with", "changeme", "change-me", "example-secret"} {
+		if strings.Contains(lower, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func defaultDatabasePassword(databaseURL string) bool {
+	parsed, err := url.Parse(databaseURL)
+	if err != nil {
+		return true
+	}
+	password, ok := parsed.User.Password()
+	if !ok || strings.TrimSpace(password) == "" {
+		return true
+	}
+	switch strings.ToLower(password) {
+	case "postgres", "password", "hotpotato", "changeme",
+		"replace-with-a-long-random-password":
+		return true
+	}
+	return false
+}
+
+func validSupportEmail(email string) bool {
+	return strings.Contains(email, "@") && len(email) <= 254 && !strings.ContainsAny(email, " \t\r\n")
+}
+
+func intEnv(key string, fallback int) int {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return fallback
+	}
+	return value
+}
+
+func int64Env(key string, fallback int64) int64 {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	value, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+	if err != nil {
+		return fallback
+	}
+	return value
 }
 
 func parseLevel(raw string) slog.Level {

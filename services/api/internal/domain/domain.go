@@ -91,18 +91,20 @@ type Agent struct {
 }
 
 type Runtime struct {
-	ID          string
-	WorkspaceID string
-	Name        string
-	TokenHash   string
-	Status      string
-	Version     string
-	LastSeenAt  *time.Time
-	CreatedBy   string
-	RevokedAt   *time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	AgentCount  int
+	ID            string
+	WorkspaceID   string
+	Name          string
+	TokenHash     string
+	TokenPrefix   string
+	Status        string
+	Version       string
+	LastSeenAt    *time.Time
+	LastRotatedAt *time.Time
+	CreatedBy     string
+	RevokedAt     *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	AgentCount    int
 }
 
 const RuntimeOfflineAfter = 30 * time.Second

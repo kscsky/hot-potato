@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { MeResponse } from "@/lib/api/types";
+import { usePublicConfig } from "@/lib/api/use-public-config";
 import { buttonPrimaryClass, FormError, TextField } from "@/components/ui/form";
 
 export function RegisterForm() {
+  const config = usePublicConfig();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,6 +38,19 @@ export function RegisterForm() {
       }
       setPending(false);
     }
+  }
+
+  if (config.data?.demo_mode) {
+    return (
+      <div className="mt-7 space-y-4">
+        <p className="rounded-lg border border-line bg-paper p-4 text-sm leading-relaxed text-ink-muted">
+          演示环境不开放注册。请使用管理员提供的演示账号登录。
+        </p>
+        <Link href="/login" className={`${buttonPrimaryClass} w-full`}>
+          去登录
+        </Link>
+      </div>
+    );
   }
 
   if (created) {

@@ -21,6 +21,11 @@ func setValidEnv(t *testing.T) {
 	t.Setenv("HP_SMTP_USERNAME", "")
 	t.Setenv("HP_SMTP_PASSWORD", "")
 	t.Setenv("HP_PUBLIC_URL", "")
+	t.Setenv("HP_DEMO_MODE", "0")
+	t.Setenv("HP_DEMO_PASSWORD", "")
+	t.Setenv("HP_SUPPORT_EMAIL", "")
+	t.Setenv("HP_RUN_EVENT_MAX_BYTES", "")
+	t.Setenv("HP_RUN_EVENT_RETENTION_DAYS", "")
 }
 
 func TestLoadValid(t *testing.T) {
@@ -64,17 +69,23 @@ func TestLoadFailsClosed(t *testing.T) {
 	}
 }
 
-func setProductionEmailEnv(t *testing.T) {
+func setProductionEnv(t *testing.T) {
 	t.Helper()
+	t.Setenv("HP_ENV", "production")
+	t.Setenv("HP_AUTO_MIGRATE", "0")
+	t.Setenv("HP_WEB_ORIGIN", "https://hotpotato.example.com")
+	t.Setenv("HP_PUBLIC_URL", "https://hotpotato.example.com")
+	t.Setenv("HP_DATABASE_URL", "postgres://hotpotato:real-random-password@127.0.0.1:55432/hotpotato?sslmode=disable")
+	t.Setenv("HP_SESSION_SECRET", strings.Repeat("a", 32))
 	t.Setenv("HP_EMAIL_SENDER", "smtp")
 	t.Setenv("HP_SMTP_ADDR", "smtp.example.com:587")
 	t.Setenv("HP_SMTP_FROM", "Hot Potato <no-reply@example.com>")
+	t.Setenv("HP_SUPPORT_EMAIL", "support@hotpotato.example.com")
 }
 
 func TestProductionRejectsMockRunner(t *testing.T) {
 	setValidEnv(t)
-	t.Setenv("HP_ENV", "production")
-	setProductionEmailEnv(t)
+	setProductionEnv(t)
 	t.Setenv("HP_MOCK_RUNNER", "1")
 
 	if _, err := Load(); err == nil {
@@ -84,17 +95,57 @@ func TestProductionRejectsMockRunner(t *testing.T) {
 
 func TestProductionRequiresSMTP(t *testing.T) {
 	setValidEnv(t)
-	t.Setenv("HP_ENV", "production")
+	setProductionEnv(t)
+	t.Setenv("HP_EMAIL_SENDER", "log")
 
 	if _, err := Load(); err == nil {
 		t.Fatal("expected production to reject the log email sender")
 	}
 }
 
+func TestProductionRejectsUnsafeConfig(t *testing.T) {
+	tests := []struct {
+		name  string
+		key   string
+		value string
+	}{
+		{name: "auto migrate", key: "HP_AUTO_MIGRATE", value: "1"},
+		{name: "http origin", key: "HP_WEB_ORIGIN", value: "http://hotpotato.example.com"},
+		{name: "http public url", key: "HP_PUBLIC_URL", value: "http://hotpotato.example.com"},
+		{name: "placeholder secret", key: "HP_SESSION_SECRET", value: strings.Repeat("replace-with-", 3)},
+		{name: "default db password", key: "HP_DATABASE_URL", value: "postgres://hotpotato:postgres@127.0.0.1:55432/hotpotato"},
+		{name: "empty db password", key: "HP_DATABASE_URL", value: "postgres://hotpotato@127.0.0.1:55432/hotpotato"},
+		{name: "missing support email", key: "HP_SUPPORT_EMAIL", value: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setValidEnv(t)
+			setProductionEnv(t)
+			t.Setenv(tt.key, tt.value)
+			if _, err := Load(); err == nil {
+				t.Fatal("expected production to reject the unsafe configuration")
+			}
+		})
+	}
+}
+
+func TestProductionDemoModeRequiresNonDefaultPassword(t *testing.T) {
+	setValidEnv(t)
+	setProductionEnv(t)
+	t.Setenv("HP_DEMO_MODE", "1")
+	t.Setenv("HP_DEMO_PASSWORD", "hot-potato-demo")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected demo mode to reject the default password")
+	}
+	t.Setenv("HP_DEMO_PASSWORD", "demo-only-password-123")
+	if _, err := Load(); err != nil {
+		t.Fatalf("demo mode with a real password: %v", err)
+	}
+}
+
 func TestProductionAcceptsSMTP(t *testing.T) {
 	setValidEnv(t)
-	t.Setenv("HP_ENV", "production")
-	setProductionEmailEnv(t)
+	setProductionEnv(t)
 
 	cfg, err := Load()
 	if err != nil {
@@ -105,6 +156,9 @@ func TestProductionAcceptsSMTP(t *testing.T) {
 	}
 	if cfg.PublicURL != cfg.WebOrigin {
 		t.Fatalf("public url = %q, want web origin %q", cfg.PublicURL, cfg.WebOrigin)
+	}
+	if cfg.Release != "dev" {
+		t.Fatalf("release = %q", cfg.Release)
 	}
 }
 
