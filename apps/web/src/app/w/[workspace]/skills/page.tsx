@@ -89,18 +89,14 @@ export default function SkillsPage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            技能。
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">技能。</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-            技能是可复用的纯文本/Markdown
-            操作规程。挂到智能体后，运行时会和团队记忆一起进入提示词。
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            技能是可复用的纯文本/Markdown 操作规程。挂到智能体后，运行时会和团队记忆一起进入提示词。
           </p>
         </div>
         {canManage ? (
@@ -117,7 +113,7 @@ export default function SkillsPage() {
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (
-        <section className="mt-6 rounded-lg border border-line bg-paper-raised p-5">
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
           <h2 className="font-display text-xl font-semibold">
             {editing ? "编辑技能" : "新建技能"}
           </h2>
@@ -212,44 +208,48 @@ export default function SkillsPage() {
             </p>
           </div>
         ) : (
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul className="space-y-2.5">
             {skills.data.skills.map((skill) => (
               <li
                 key={skill.id}
-                className={`rounded-lg border border-line p-5 ${
-                  skill.archived_at ? "bg-paper opacity-70" : "bg-paper-raised"
+                className={`rounded-[18px] p-5 ${
+                  skill.archived_at ? "bg-paper-deep opacity-75" : "bg-paper-raised"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg font-semibold">
+                    <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
                       {skill.name}
                     </h2>
-                    <p className="mt-1 text-sm text-ink-muted">
+                    <p className="mt-1 text-[13px] text-ink-muted">
                       {skill.description || "没有写说明。"}
                     </p>
                   </div>
                   {skill.archived_at ? (
-                    <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
                       已归档
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-semibold text-ember-strong">
+                      挂载请到智能体页
+                    </span>
+                  )}
                 </div>
-                <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-line bg-paper p-3 font-mono text-xs leading-relaxed text-ink-muted">
+                <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[10px] bg-paper p-3 font-mono text-[12px] leading-[1.7] text-ink-muted">
                   {skill.content}
                 </pre>
                 {canManage && !skill.archived_at ? (
-                  <div className="mt-3 flex gap-3 text-sm">
+                  <div className="mt-3 flex gap-3 text-[12px]">
                     <button
                       type="button"
-                      className="font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                      className="font-semibold text-ink-muted hover:text-ink"
                       onClick={() => openEdit(skill)}
                     >
                       编辑
                     </button>
                     <button
                       type="button"
-                      className="font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger"
+                      className="font-semibold text-danger hover:underline"
                       disabled={busy}
                       onClick={() => archive(skill)}
                     >

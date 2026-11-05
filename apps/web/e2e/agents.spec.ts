@@ -8,7 +8,7 @@ test("agent roster creates, disables, and deletes an agent", async ({
   await page.goto("/w/spud-lab/agents");
 
   const name = uniqueTitle("E2E 智能体");
-  await page.getByRole("button", { name: "添加智能体" }).click();
+  await page.getByRole("button", { name: "新建智能体" }).click();
   await page.getByLabel("名称").fill(name);
   await page.getByRole("radio", { name: "叶绿" }).check({ force: true });
   await page.getByRole("button", { name: "确认添加" }).click();

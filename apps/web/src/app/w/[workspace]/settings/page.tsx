@@ -13,20 +13,17 @@ export default function SettingsPage() {
   );
 
   return (
-    <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-        工作区
-      </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-        设置，不玩惊喜。
+    <div className="hp-rise">
+      <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+        <span className="hp-title-reveal">设置，不玩惊喜。</span>
       </h1>
-      <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
+      <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
         工作区成员与邀请在成员页管理；邮箱验证、数据导出和账号删除在账号设置里。
       </p>
 
-      <section className="mt-8 max-w-xl rounded-lg border border-line bg-paper-raised p-5">
-        <h2 className="font-display text-lg font-semibold">当前工作区</h2>
-        <dl className="mt-4 space-y-3 text-sm">
+      <section className="mt-8 max-w-xl rounded-[24px] bg-paper-raised p-6">
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">当前工作区</h2>
+        <dl className="mt-4 space-y-3 text-[14px]">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-ink-muted">名称</dt>
             <dd className="font-medium">

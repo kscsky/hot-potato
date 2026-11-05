@@ -115,18 +115,14 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            出站通知。
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">出站通知。</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-            Slack Incoming Webhook 或通用
-            Webhook。载荷只包含任务标题、链接、状态和等待原因，不含正文、日志或令牌。
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            Slack Incoming Webhook 或通用 Webhook。载荷只包含任务标题、链接、状态和等待原因，不含正文、日志或令牌。
           </p>
         </div>
         {canManage ? (
@@ -143,7 +139,7 @@ export default function IntegrationsPage() {
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (
-        <section className="mt-6 rounded-lg border border-line bg-paper-raised p-5">
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
           <h2 className="font-display text-xl font-semibold">新建端点</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
@@ -270,41 +266,46 @@ export default function IntegrationsPage() {
             </p>
           </div>
         ) : (
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul className="space-y-2.5">
             {integrations.data.endpoints.map((endpoint) => (
               <li
                 key={endpoint.id}
-                className="rounded-lg border border-line bg-paper-raised p-5"
+                className="rounded-[18px] bg-paper-raised p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg font-semibold">
-                      {endpoint.kind === "slack" ? "Slack" : "Webhook"}
+                    <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
+                      {endpoint.kind === "slack" ? "Slack 机器人" : "通用 Webhook"}
                     </h2>
-                    <p className="mt-1 font-mono text-xs text-ink-muted">
+                    <p className="mt-1 break-all font-mono text-[12px] text-ink-muted">
                       {endpoint.url}
                     </p>
                   </div>
                   <span
                     className={
                       endpoint.enabled
-                        ? "rounded-full bg-leaf/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-leaf"
-                        : "rounded-full border border-line px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted"
+                        ? "rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-leaf"
+                        : "rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-semibold text-ink-muted"
                     }
                   >
                     {endpoint.enabled ? "已启用" : "已停用"}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-ink-muted">
-                  {endpoint.events
-                    .map((event) => eventLabels[event] ?? event)
-                    .join("、")}
-                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {endpoint.events.map((event) => (
+                    <span
+                      key={event}
+                      className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-medium text-ember-strong"
+                    >
+                      {eventLabels[event] ?? event}
+                    </span>
+                  ))}
+                </div>
                 {canManage ? (
-                  <div className="mt-3 flex gap-3 text-sm">
+                  <div className="mt-3 flex gap-3 text-[12px]">
                     <button
                       type="button"
-                      className={buttonSecondaryClass}
+                      className="font-semibold text-ink hover:text-ember-strong disabled:opacity-60"
                       disabled={busy}
                       onClick={() => toggleEnabled(endpoint)}
                     >
@@ -312,7 +313,7 @@ export default function IntegrationsPage() {
                     </button>
                     <button
                       type="button"
-                      className="font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger"
+                      className="font-semibold text-danger hover:underline disabled:opacity-60"
                       disabled={busy}
                       onClick={() => remove(endpoint)}
                     >

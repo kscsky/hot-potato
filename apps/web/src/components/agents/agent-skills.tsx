@@ -5,11 +5,7 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { SkillsResponse } from "@/lib/api/types";
 import { useAgentSkills, useSkills } from "@/lib/hooks/platform";
-import {
-  buttonPrimaryClass,
-  buttonSecondaryClass,
-  FormError,
-} from "@/components/ui/form";
+import { buttonPrimaryClass, buttonSecondaryClass, FormError } from "@/components/ui/form";
 
 type AgentSkillsProps = {
   slug: string;
@@ -18,17 +14,36 @@ type AgentSkillsProps = {
 };
 
 export function AgentSkills({ slug, agentId, canManage }: AgentSkillsProps) {
+  const bound = useAgentSkills(slug, agentId);
   const [open, setOpen] = useState(false);
+  const skills = bound.data?.skills ?? [];
+
   return (
     <div className="mt-3">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-      >
-        技能
-      </button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {skills.length === 0 ? (
+          <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+            未绑定技能
+          </span>
+        ) : (
+          skills.map((skill) => (
+            <span
+              key={skill.id}
+              className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-medium text-ember-strong"
+            >
+              {skill.name}
+            </span>
+          ))
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          className="ml-auto text-[12px] font-semibold text-ink-muted hover:text-ink"
+        >
+          {open ? "收起" : canManage ? "管理技能" : "查看技能"}
+        </button>
+      </div>
       {open ? (
         <AgentSkillsEditor
           slug={slug}
@@ -83,13 +98,13 @@ function AgentSkillsEditor({ slug, agentId, canManage }: AgentSkillsProps) {
   );
 
   return (
-    <div className="mt-2 rounded-md border border-line bg-paper p-3">
+    <div className="mt-2 rounded-[12px] bg-paper p-3">
       {activeSkills.length === 0 ? (
-        <p className="text-sm text-ink-muted">
+        <p className="text-[13px] text-ink-muted">
           还没有可用技能。先在工作区的“技能”页面创建。
         </p>
       ) : (
-        <ul className="space-y-1.5 text-sm">
+        <ul className="space-y-1.5 text-[13px]">
           {activeSkills.map((skill) => (
             <li key={skill.id}>
               <label className="flex items-center gap-2">
@@ -107,7 +122,7 @@ function AgentSkillsEditor({ slug, agentId, canManage }: AgentSkillsProps) {
       )}
       {error ? <FormError>{error}</FormError> : null}
       {canManage ? (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-3 flex gap-2">
           <button
             type="button"
             className={buttonPrimaryClass}

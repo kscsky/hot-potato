@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent } from "@/lib/api/types";
-import { useRuntimes } from "@/lib/hooks/workspace-data";
+import { useMe } from "@/lib/auth/use-me";
+import { useMembers, useRuntimes } from "@/lib/hooks/workspace-data";
 import {
   AGENT_COLORS,
   AGENT_COLOR_LABELS,
@@ -34,9 +35,12 @@ export function CreateAgentDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
   const runtimes = useRuntimes(slug);
+  const members = useMembers(slug);
+  const me = useMe();
   const [name, setName] = useState("");
   const [color, setColor] = useState<AgentColorName>("potato");
   const [runtimeID, setRuntimeID] = useState("");
+  const [ownerUserID, setOwnerUserID] = useState("");
   const [instructions, setInstructions] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -56,6 +60,7 @@ export function CreateAgentDialog({
     setName("");
     setColor("potato");
     setRuntimeID("");
+    setOwnerUserID("");
     setInstructions("");
     onClose();
   }
@@ -70,7 +75,13 @@ export function CreateAgentDialog({
         `/api/workspaces/${encodeURIComponent(slug)}/agents`,
         {
           method: "POST",
-          body: { name, color, instructions, runtime_id: runtimeID },
+          body: {
+            name,
+            color,
+            instructions,
+            runtime_id: runtimeID,
+            owner_user_id: ownerUserID,
+          },
         },
       );
       await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
@@ -190,6 +201,41 @@ export function CreateAgentDialog({
           ) : (
             <p className="mt-1.5 text-xs text-ink-muted">
               绑定运行时后，由本机 daemon 执行；离线时回合会停住等待。
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="agent-owner" className="block text-sm font-medium">
+            归属成员
+          </label>
+          <select
+            id="agent-owner"
+            value={ownerUserID}
+            onChange={(event) => setOwnerUserID(event.target.value)}
+            className={inputClass}
+          >
+            <option value="">
+              我自己
+              {me.data?.user.display_name
+                ? `（${me.data.user.display_name}）`
+                : ""}
+            </option>
+            {(members.data?.members ?? [])
+              .filter((member) => member.user_id !== me.data?.user.id)
+              .map((member) => (
+                <option key={member.user_id} value={member.user_id}>
+                  {member.display_name} · {member.email}
+                </option>
+              ))}
+          </select>
+          {fieldErrors.owner_user_id ? (
+            <p className="mt-1.5 text-sm text-danger">
+              {fieldErrors.owner_user_id}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-muted">
+              只有这位成员本人可以把这台智能体借给小队。
             </p>
           )}
         </div>

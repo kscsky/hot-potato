@@ -7,6 +7,7 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, IssueDetail, Member } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
+import { useRepositories } from "@/lib/hooks/platform";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import {
   buttonPrimaryClass,
@@ -80,9 +81,11 @@ export default function NewIssuePage() {
   const me = useMe();
   const members = useMembers(slug);
   const agents = useAgents(slug);
+  const repositories = useRepositories(slug);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [repositoryID, setRepositoryID] = useState("");
   const [draftRows, setDraftRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -172,7 +175,12 @@ export default function NewIssuePage() {
         `/api/workspaces/${encodeURIComponent(slug)}/issues`,
         {
           method: "POST",
-          body: { title, description, turns },
+          body: {
+            title,
+            description,
+            repository_id: repositoryID || undefined,
+            turns,
+          },
         },
       );
       router.push(`/w/${slug}/issues/${detail.issue.id}`);
@@ -200,24 +208,21 @@ export default function NewIssuePage() {
   ];
 
   return (
-    <div>
-      <nav aria-label="面包屑" className="text-sm text-ink-muted">
+    <div className="hp-rise">
+      <nav aria-label="面包屑" className="text-[13px] text-ink-muted">
         <Link
           href={`/w/${slug}/issues`}
-          className="underline decoration-line underline-offset-4 hover:text-ink"
+          className="hover:text-ink"
         >
           ← 全部任务
         </Link>
       </nav>
 
       <header className="mt-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-          新路线
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-          发起一条接力。
+        <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+          <span className="hp-title-reveal">发起一条接力。</span>
         </h1>
-        <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
+        <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
           先给工作起名，再排好回合。成员交棒时必须写摘要；智能体的产出先进入审核，路线才会前进。
         </p>
       </header>
@@ -239,7 +244,7 @@ export default function NewIssuePage() {
       ) : null}
 
       <form className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
-        <section className="rounded-lg border border-line bg-paper-raised p-5">
+        <section className="rounded-[24px] bg-paper-raised p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="issue-title"
@@ -269,10 +274,37 @@ export default function NewIssuePage() {
                 placeholder="这条路线是为什么服务的？"
               />
             </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="issue-repository"
+                className="block text-sm font-medium"
+              >
+                仓库{" "}
+                <span className="font-normal text-ink-muted">（可选）</span>
+              </label>
+              <select
+                id="issue-repository"
+                value={repositoryID}
+                onChange={(event) => setRepositoryID(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">不绑定仓库</option>
+                {(repositories.data?.repositories ?? [])
+                  .filter((repository) => !repository.archived_at)
+                  .map((repository) => (
+                    <option key={repository.id} value={repository.id}>
+                      {repository.name} · {repository.execution_mode}
+                    </option>
+                  ))}
+              </select>
+              <p className="mt-1.5 text-xs text-ink-muted">
+                绑定后，这一棒会在仓库 worktree 中执行，产出分支和 diff。
+              </p>
+            </div>
           </div>
         </section>
 
-        <section className="rounded-lg border border-line bg-paper-raised p-5">
+        <section className="rounded-[24px] bg-paper-raised p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-semibold">路线</h2>
@@ -323,7 +355,7 @@ export default function NewIssuePage() {
                 return (
                   <li
                     key={row.key}
-                    className="rounded-md border border-line bg-paper p-4"
+                    className="rounded-[14px] bg-paper p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">

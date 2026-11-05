@@ -6,17 +6,30 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { useAgents } from "@/lib/hooks/workspace-data";
+import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { AgentSkills } from "@/components/agents/agent-skills";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
+
+function agentState(agent: Agent) {
+  if (!agent.enabled) {
+    return { label: "已停用", className: "bg-paper-deep text-ink-muted" };
+  }
+  if (agent.execution_mode === "runtime") {
+    return agent.runtime_online
+      ? { label: "在线", className: "bg-success-soft text-leaf" }
+      : { label: "离线", className: "bg-danger-soft text-danger" };
+  }
+  return { label: "演示", className: "bg-warning-soft text-[#865814]" };
+}
 
 export default function AgentsPage() {
   const params = useParams<{ workspace: string }>();
   const slug = params.workspace;
   const me = useMe();
   const agents = useAgents(slug);
+  const members = useMembers(slug);
   const queryClient = useQueryClient();
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -28,6 +41,13 @@ export default function AgentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const memberNames = new Map(
+    (members.data?.members ?? []).map((member) => [
+      member.user_id,
+      member.display_name,
+    ]),
+  );
 
   async function toggle(agent: Agent) {
     setBusyId(agent.id);
@@ -63,17 +83,14 @@ export default function AgentsPage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            智能体名册。
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">智能体名册。</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-            智能体负责路线中的回合。停用的智能体不能再接新活；正在等它的回合会停在原地，并说明准确原因。
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            每台智能体由谁借出、在哪个运行时上、绑了什么技能，一眼看到。
           </p>
         </div>
         {canManage ? (
@@ -82,7 +99,7 @@ export default function AgentsPage() {
             className={buttonPrimaryClass}
             onClick={() => setDialogOpen(true)}
           >
-            添加智能体
+            新建智能体
           </button>
         ) : null}
       </div>
@@ -91,156 +108,148 @@ export default function AgentsPage() {
 
       <section className="mt-7">
         {agents.isPending ? (
-          <div
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-            aria-busy="true"
-          >
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
             {[0, 1, 2].map((index) => (
-              <div
-                key={index}
-                className="h-48 animate-pulse rounded-lg bg-line/40"
-              />
+              <div key={index} className="h-48 animate-pulse rounded-[20px] bg-paper-raised" />
             ))}
           </div>
         ) : agents.isError ? (
-          <div className="rounded-lg border border-line bg-paper-raised p-6">
+          <div className="rounded-[20px] bg-paper-raised p-6">
             <p className="text-ink-muted">智能体名册加载失败。</p>
             <button
               type="button"
               onClick={() => agents.refetch()}
-              className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm font-medium hover:border-potato"
+              className="mt-3 rounded-[10px] bg-paper-deep px-3.5 py-2 text-sm font-semibold hover:bg-line"
             >
               重试
             </button>
           </div>
         ) : agents.data.agents.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line p-8 text-center">
-            <h2 className="font-display text-xl font-semibold">
+          <div className="flex flex-col items-center rounded-[24px] bg-paper-raised px-6 py-16 text-center">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-[20px] bg-teal-soft text-ember-strong">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 10a3 3 0 0 1 5.9 1.7l-.8 1.6M17 20h-1M12 14l-2 2m0 0-2-2m2 2v-6" />
+                <path d="M10 11a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4v-1" />
+              </svg>
+            </span>
+            <h2 className="mt-5 font-display text-2xl font-medium tracking-[-0.03em]">
               还没有智能体。
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
-              添加一个智能体，路线里才会有智能体回合。之后可以停用或删除它，不会抹掉历史。
+            <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
+              先注册一台智能体，并把它借给小队成员，路线模板里的智能体步骤才能执行。
             </p>
             {canManage ? (
               <button
                 type="button"
-                className={`${buttonPrimaryClass} mt-5`}
+                className={`${buttonPrimaryClass} mt-6`}
                 onClick={() => setDialogOpen(true)}
               >
-                添加第一个智能体
+                新建第一个智能体
               </button>
             ) : null}
           </div>
         ) : (
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {agents.data.agents.map((agent) => (
-              <li
-                key={agent.id}
-                className="flex flex-col rounded-lg border border-line bg-paper-raised p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <HolderAvatar
-                      kind="agent"
-                      label={agent.name}
-                      color={agent.color}
-                      size="lg"
-                    />
-                    <div>
-                      <p className="font-display text-lg font-semibold leading-tight">
-                        {agent.name}
-                      </p>
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                        智能体 · {agent.initials}
-                      </p>
+            {agents.data.agents.map((agent) => {
+              const state = agentState(agent);
+              return (
+                <li
+                  key={agent.id}
+                  className="flex flex-col rounded-[20px] bg-paper-raised p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <HolderAvatar
+                        kind="agent"
+                        label={agent.name}
+                        color={agent.color}
+                        size="lg"
+                      />
+                      <div>
+                        <p className="text-lg font-semibold leading-tight tracking-[-0.02em]">
+                          {agent.name}
+                        </p>
+                        <p className="mt-0.5 text-[13px] text-ink-muted">
+                          归属{" "}
+                          {agent.owner_user_id
+                            ? memberNames.get(agent.owner_user_id) ?? "未知成员"
+                            : "未指定"}
+                        </p>
+                      </div>
                     </div>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${state.className}`}>
+                      {state.label}
+                    </span>
                   </div>
-                  <span
-                    className={
-                      agent.enabled
-                        ? "rounded-full bg-leaf/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-leaf"
-                        : "rounded-full border border-line px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted"
-                    }
-                  >
-                    {agent.enabled ? "已启用" : "已停用"}
-                  </span>
-                </div>
 
-                <p className="mt-3 min-h-[2.5rem] line-clamp-2 text-sm leading-relaxed text-ink-muted">
-                  {agent.instructions || "还没有填写职责说明。"}
-                </p>
+                  <p className="mt-3 min-h-[2.5rem] line-clamp-2 text-[13px] leading-[1.6] text-ink-muted">
+                    {agent.instructions || "还没有填写职责说明。"}
+                  </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                    {agent.execution_mode === "runtime" ? "Runtime" : "Mock"}
-                  </span>
-                  {agent.execution_mode === "runtime" ? (
-                    <span
-                      className={
-                        agent.runtime_online ? "text-leaf" : "text-danger"
-                      }
-                    >
-                      {agent.runtime_name || "未命名运行时"} ·{" "}
-                      {agent.runtime_online ? "在线" : "离线"}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`h-[7px] w-[7px] rounded-full ${
+                          agent.execution_mode === "runtime"
+                            ? agent.runtime_online
+                              ? "bg-[#55ad88]"
+                              : "bg-[#e47a71]"
+                            : "bg-butter"
+                        }`}
+                      />
+                      {agent.execution_mode === "runtime"
+                        ? `${agent.runtime_name || "未命名运行时"} · ${
+                            agent.runtime_online ? "在线" : "离线"
+                          }`
+                        : "演示模式，不执行真实 CLI"}
                     </span>
-                  ) : (
-                    <span className="text-ink-muted">
-                      仅演示，不执行真实 CLI
-                    </span>
-                  )}
-                </div>
+                    <span>被 {agent.usage_count} 条路线使用</span>
+                  </div>
 
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                  被 {agent.usage_count} 条路线使用
-                </p>
+                  <AgentSkills slug={slug} agentId={agent.id} canManage={canManage} />
 
-                <AgentSkills
-                  slug={slug}
-                  agentId={agent.id}
-                  canManage={canManage}
-                />
-
-                {canManage ? (
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => toggle(agent)}
-                      disabled={busyId === agent.id}
-                      className="rounded-md border border-line bg-paper px-3 py-2 text-sm font-medium hover:border-potato disabled:opacity-60"
-                    >
-                      {agent.enabled ? "停用" : "启用"}
-                    </button>
-                    {confirmDelete === agent.id ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => remove(agent)}
-                          disabled={busyId === agent.id}
-                          className="rounded-md bg-danger px-3 py-2 text-sm font-medium text-paper-raised hover:opacity-90 disabled:opacity-60"
-                        >
-                          确认删除
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(null)}
-                          className="text-sm text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-                        >
-                          取消
-                        </button>
-                      </>
-                    ) : (
+                  {canManage ? (
+                    <div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-[13px]">
                       <button
                         type="button"
-                        onClick={() => setConfirmDelete(agent.id)}
-                        className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger"
+                        onClick={() => toggle(agent)}
+                        disabled={busyId === agent.id}
+                        className="font-semibold text-ink hover:text-ember-strong disabled:opacity-60"
                       >
-                        删除
+                        {agent.enabled ? "停用" : "启用"}
                       </button>
-                    )}
-                  </div>
-                ) : null}
-              </li>
-            ))}
+                      {confirmDelete === agent.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => remove(agent)}
+                            disabled={busyId === agent.id}
+                            className="font-semibold text-danger disabled:opacity-60"
+                          >
+                            确认删除
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(null)}
+                            className="text-ink-muted hover:text-ink"
+                          >
+                            取消
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(agent.id)}
+                          className="text-danger hover:underline"
+                        >
+                          删除
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

@@ -60,7 +60,7 @@ test("skill, autopilot, and webhook notifications work together", async ({
 
     await page.goto("/w/spud-lab/agents");
     const agentCard = page.locator("li").filter({ hasText: "薯条" }).first();
-    await agentCard.getByRole("button", { name: "技能", exact: true }).click();
+    await agentCard.getByRole("button", { name: /管理技能|查看技能/ }).click();
     await agentCard.getByRole("checkbox", { name: skillName }).check();
     await agentCard.getByRole("button", { name: "保存绑定" }).click();
     await expect(

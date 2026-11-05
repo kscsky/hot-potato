@@ -112,13 +112,13 @@ test("runtime page creates a runtime and shows offline waiting", async ({
   // Bind an agent to the offline runtime through the UI.
   await page.goto("/w/spud-lab/agents");
   const agentName = uniqueTitle("E2E 绑定智能体");
-  await page.getByRole("button", { name: "添加智能体" }).click();
+  await page.getByRole("button", { name: "新建智能体" }).click();
   await page.getByLabel("名称").fill(agentName);
   const runtimeSelect = page.getByLabel("执行方式");
   await runtimeSelect.selectOption({ label: `${runtimeName}（离线）` });
   await page.getByRole("button", { name: "确认添加" }).click();
   const card = page.locator("li").filter({ hasText: agentName });
-  await expect(card.getByText(/离线/)).toBeVisible();
+  await expect(card.getByText("离线", { exact: true })).toBeVisible();
 
   await createBoundIssue(page, agentName);
   await expect(page.getByText("运行时离线").first()).toBeVisible();

@@ -57,21 +57,21 @@ function RepositoryCapabilities({
       {status.data.runtimes.map((runtime) => (
         <li
           key={runtime.id}
-          className="flex flex-wrap items-center gap-2 text-ink-muted"
+          className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted"
         >
           <span
             aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${
-              runtime.online ? "bg-leaf" : "bg-line"
+            className={`h-[7px] w-[7px] rounded-full ${
+              runtime.online ? "bg-[#55ad88]" : "bg-line-strong"
             }`}
           />
-          <span className="font-medium text-ink">{runtime.name}</span>
+          <span className="font-semibold text-ink">{runtime.name}</span>
           <span>{runtime.online ? "在线" : "离线"}</span>
           <span
             className={
               runtime.git
-                ? "rounded-full bg-leaf/15 px-2 py-0.5 text-leaf"
-                : "rounded-full bg-line/40 px-2 py-0.5"
+                ? "rounded-full bg-success-soft px-2 py-0.5 font-medium text-leaf"
+                : "rounded-full bg-paper-deep px-2 py-0.5"
             }
           >
             git {runtime.git ? "已声明" : "未声明"}
@@ -79,8 +79,8 @@ function RepositoryCapabilities({
           <span
             className={
               runtime.worktree
-                ? "rounded-full bg-leaf/15 px-2 py-0.5 text-leaf"
-                : "rounded-full bg-line/40 px-2 py-0.5"
+                ? "rounded-full bg-success-soft px-2 py-0.5 font-medium text-leaf"
+                : "rounded-full bg-paper-deep px-2 py-0.5"
             }
           >
             worktree {runtime.worktree ? "已声明" : "未声明"}
@@ -175,19 +175,15 @@ export default function RepositoriesPage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            仓库。
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">仓库。</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-            服务端只登记逻辑仓库，不保存宿主机路径。daemon 用 `--repo-map`
-            把仓库 ID 映射到本地目录；worktree
-            模式每个运行独立目录，直接模式同一仓库串行执行。
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            服务端只登记逻辑仓库，不保存宿主机路径。daemon 用 --repo-map
+            把仓库 ID 映射到本地目录；worktree 模式每个运行独立目录，直接模式同一仓库串行执行。
           </p>
         </div>
         {canManage ? (
@@ -204,7 +200,7 @@ export default function RepositoriesPage() {
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (
-        <section className="mt-6 rounded-lg border border-line bg-paper-raised p-5">
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
           <h2 className="font-display text-xl font-semibold">
             {editing ? "修改仓库" : "登记仓库"}
           </h2>
@@ -316,7 +312,7 @@ export default function RepositoriesPage() {
         {repositories.data?.repositories.map((repository) => (
           <article
             key={repository.id}
-            className="rounded-lg border border-line bg-paper-raised p-5"
+            className="rounded-[20px] bg-paper-raised p-5"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>

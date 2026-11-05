@@ -72,18 +72,15 @@ export default function RuntimesPage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            运行时
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">运行时</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
-            运行时是本机执行 Agent 的进程。没有绑定运行时，且 Mock
-            未开启时，智能体回合会停在原地等待。
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            运行时是本机执行 Agent 的进程。token 只显示前缀，轮换后旧 token
+            立即失效；离线机器不会领取新任务。
           </p>
         </div>
         {canManage ? (
@@ -140,7 +137,7 @@ export default function RuntimesPage() {
             {runtimes.data.runtimes.map((runtime) => (
               <li
                 key={runtime.id}
-                className="rounded-lg border border-line bg-paper-raised p-5"
+                className="rounded-[20px] bg-paper-raised p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>

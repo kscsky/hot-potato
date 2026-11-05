@@ -99,16 +99,13 @@ export default function KnowledgePage() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-            工作区
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            团队记忆。
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">团队记忆。</span>
           </h1>
-          <p className="mt-2 max-w-2xl leading-relaxed text-ink-muted">
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
             每次运行都会自动检索这里的条目，并在预算内带入提示词。引用会记录到运行上，方便回看。
           </p>
         </div>
@@ -152,7 +149,7 @@ export default function KnowledgePage() {
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (
-        <section className="mt-6 rounded-lg border border-line bg-paper-raised p-5">
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
           <h2 className="font-display text-xl font-semibold">
             {editing ? "编辑记忆" : "新建记忆"}
           </h2>
@@ -237,19 +234,19 @@ export default function KnowledgePage() {
             </p>
           </div>
         ) : (
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul className="space-y-2.5">
             {knowledge.data.entries.map((entry) => (
               <li
                 key={entry.id}
-                className={`rounded-lg border border-line p-5 ${
-                  entry.archived_at ? "bg-paper opacity-70" : "bg-paper-raised"
+                className={`rounded-[18px] p-5 ${
+                  entry.archived_at ? "bg-paper-deep opacity-75" : "bg-paper-raised"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="font-display text-lg font-semibold">
+                  <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
                     {entry.title}
                   </h2>
-                  <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
                     {entry.source_kind === "manual"
                       ? "手写"
                       : entry.source_kind === "issue"
@@ -258,31 +255,39 @@ export default function KnowledgePage() {
                     {entry.archived_at ? " · 已归档" : ""}
                   </span>
                 </div>
-                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">
+                <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-[1.65] text-ink-muted">
                   {entry.body}
                 </p>
-                <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                  更新于 {formatDateTime(entry.updated_at)}
-                </p>
-                {canEdit(entry) && !entry.archived_at ? (
-                  <div className="mt-3 flex gap-3 text-sm">
-                    <button
-                      type="button"
-                      className="font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-                      onClick={() => openEdit(entry)}
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-ink-muted">
+                  <span>更新于 {formatDateTime(entry.updated_at)}</span>
+                  {entry.source_issue_id ? (
+                    <a
+                      href={`/w/${slug}/issues/${entry.source_issue_id}`}
+                      className="font-semibold text-ember-strong hover:underline"
                     >
-                      编辑
-                    </button>
-                    <button
-                      type="button"
-                      className="font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger"
-                      disabled={busy}
-                      onClick={() => archive(entry)}
-                    >
-                      归档
-                    </button>
-                  </div>
-                ) : null}
+                      查看来源任务
+                    </a>
+                  ) : null}
+                  {canEdit(entry) && !entry.archived_at ? (
+                    <div className="ml-auto flex gap-3">
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        onClick={() => openEdit(entry)}
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-danger hover:underline"
+                        disabled={busy}
+                        onClick={() => archive(entry)}
+                      >
+                        归档
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>

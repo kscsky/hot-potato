@@ -1,6 +1,6 @@
 # 24 — UI 设计系统与成品 HTML 验收流程
 
-> 状态：批次 A 成品 HTML 待验收（2026-11-05）  
+> 状态：批次 A/B 已验收并实现（2026-11-05），后续页面继续按 HTML 验收流程推进  
 > 前置：21/23 已完成；后端 API、OpenAPI、错误码稳定  
 > 目标：先把 Hot Potato 从“功能页面集合”变成一套有信息层级的平台界面，并且**每个界面先出成品 HTML，确认后再写实现**。
 
@@ -11,6 +11,14 @@
 - 新设计方向为 Frost and slate：冷板岩 + 深青、Work Sans / Noto Sans SC；通过 `.product-theme` 限定在工作区内，营销页和登录页保留原暖色品牌。
 - 生产实现保留真实数据流与全部操作：审批、退回、改派、跳过、交棒、评论、运行日志、Diff 产物、仓库绑定、团队记忆引用与沉淀、Squad 借出、Playbook 派发。
 - 剩余页面（团队记忆、技能、自动派发、仓库、运行时、出站通知等能力页）继续按“先 HTML、后实现”的流程推进。
+
+## 设计可直接依赖的契约（2026-11-05 已落地）
+
+- 角色新增 `viewer`（观察者）：工作流只读；创建/交棒/审批/派发/配置等写入返回 `403 viewer_read_only`。观察者仍可评论，通知标记已读等个人操作也不受影响。
+- `WaitingReason` 已包含 `repository_missing`、`repository_busy`、`repository_unsupported`，与 daemon 的仓库失败分类一致。
+- `Agent.owner_user_id` 是真实归属；Squad 只能借出成员自己的 Agent，跨成员借出会被拒绝。
+- `GET /api/workspaces/{ws}/artifacts/{id}/diff` 返回结构化 diff 行：`meta/hunk/context/add/del`，带新旧行号与 `truncated`，设计可直接画行级 Diff 查看器。
+- 以上字段已写入 OpenAPI 并生成到 `apps/web/src/lib/api/schema.d.ts`；页面实现尚未接入，等设计确认。
 
 ## 第 0 条规则（硬性）
 
