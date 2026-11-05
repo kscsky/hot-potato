@@ -1,6 +1,6 @@
 # 21 — 容器沙箱执行
 
-> 状态：已完成（2026-11-05）；真实 Claude 镜像验收待环境
+> 状态：已完成（2026-11-05）；真实 Claude 沙箱 run 已验收
 > 前置：[12-agent-failure-matrix.md](./12-agent-failure-matrix.md)、[16-next-phase-refactor.md](./16-next-phase-refactor.md) R1/R2  
 > 目标：Agent CLI 不再直接跑在宿主机，每次 run 在一次性容器里执行，取消/超时/崩溃都不留容器和进程。
 
@@ -156,12 +156,20 @@ docker run --rm \
 
 验收：
 
-- [ ] `--sandbox=container` 下真实 Claude 完成一次 run（本轮无带 Claude CLI 的镜像，未执行）。
+- [x] `--sandbox=container` 下真实 Claude 完成一次 run（2026-11-05，本地镜像 + 代理端点）。
 - [x] 取消/超时后无残留容器与进程。
 - [x] 容器内看不到宿主 home、`HP_*`、数据库 URL、session secret。
 - [x] 沙箱不可用时启动失败，不静默回退。
 - [x] 运行记录与 UI 显示沙箱类型和镜像。
 - [x] 默认 `none` 行为与 12 完全一致。
+
+## 真实验收记录（2026-11-05）
+
+- 本地镜像 `hotpotato-sandbox:claude`：`node:22-alpine` + `@anthropic-ai/claude-code@2.1.116`，`ENV HOME=/tmp` 配合只读根文件系统与 `/tmp` tmpfs。
+- 先以相同约束（只读根、非 root、cap-drop、no-new-privileges、pids/内存/CPU 上限）运行 `claude -p`，确认模型可通过 `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` 代理调用。
+- 再启动真实 daemon：`--sandbox=container --sandbox-image hotpotato-sandbox:claude`，运行时领取真实 Issue，run 成功进入 review；接口记录 `sandbox_kind=container`、`sandbox_ref=hotpotato-sandbox:claude`，交接摘要包含约定口令 `HP-SANDBOX-OK`。
+- 运行结束后按实例标签检查无残留容器；容器内不可见 `HP_*`、数据库 URL、session secret 和宿主 home。
+- 生产镜像仍需固定 digest 并补齐 CLI/工具链；本次镜像只用于环境验收，不作为发布镜像。
 
 ## 明确不复用
 

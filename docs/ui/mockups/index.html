@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 界面验收台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/app.css" />
+    <style>
+      .index-body {
+        background: var(--slate);
+        color: #eff6f6;
+      }
+
+      .index-wrap {
+        width: min(1180px, calc(100% - 48px));
+        margin: 0 auto;
+        padding: 28px 0 64px;
+      }
+
+      .index-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        animation: rise-in 420ms ease-out both;
+      }
+
+      .index-top .brand-name {
+        color: #ffffff;
+        font-size: 18px;
+      }
+
+      .index-body .btn {
+        font-size: 13px;
+      }
+
+      .index-context {
+        color: #aec0c5;
+        font-size: 13px;
+      }
+
+      .index-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 48px;
+        align-items: end;
+        padding: 84px 0 72px;
+      }
+
+      .index-hero h1 {
+        overflow: hidden;
+        max-width: 760px;
+        font-size: clamp(52px, 7.4vw, 92px);
+        font-weight: 400;
+        letter-spacing: -0.055em;
+        line-height: 1.02;
+      }
+
+      .index-hero p {
+        max-width: 590px;
+        margin-top: 24px;
+        color: #b7c8cd;
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .hero-action {
+        padding: 24px;
+        border-radius: var(--radius-lg);
+        background: #223b44;
+        animation: rise-in 520ms 180ms ease-out both;
+      }
+
+      .hero-action strong {
+        display: block;
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+      }
+
+      .hero-action p {
+        margin: 4px 0 20px;
+        color: #b7c8cd;
+        font-size: 13px;
+      }
+
+      .hero-action .btn {
+        width: 100%;
+        background: #b8e0d9;
+        color: #153d43;
+      }
+
+      .hero-action .btn:hover {
+        background: #d2ece7;
+      }
+
+      .mock-list {
+        display: grid;
+        gap: 24px;
+      }
+
+      .mock-card {
+        overflow: hidden;
+        border-radius: var(--radius-xl);
+        background: var(--paper);
+        color: var(--ink);
+        animation: rise-in 560ms 240ms ease-out both;
+      }
+
+      .mock-card:nth-child(2) {
+        animation-delay: 320ms;
+      }
+
+      .mock-card-link {
+        display: grid;
+        grid-template-columns: minmax(0, 0.85fr) minmax(420px, 1.15fr);
+        min-height: 390px;
+      }
+
+      .mock-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 42px;
+      }
+
+      .mock-number {
+        color: var(--ember-strong);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .mock-card h2 {
+        margin-top: 18px;
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.12;
+      }
+
+      .mock-copy > p {
+        max-width: 390px;
+        margin-top: 16px;
+        color: var(--ink-muted);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .mock-open {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: auto;
+        padding: 10px 17px;
+        border-radius: 10px;
+        background: var(--slate);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background-color 160ms ease, transform 160ms ease;
+      }
+
+      .mock-card-link:hover .mock-open {
+        background: var(--ember);
+        transform: translateY(-2px);
+      }
+
+      .mock-preview {
+        position: relative;
+        min-height: 390px;
+        overflow: hidden;
+        background: #dfe8e9;
+      }
+
+      .preview-window {
+        position: absolute;
+        inset: 34px -50px -60px 34px;
+        display: grid;
+        grid-template-columns: 130px minmax(0, 1fr);
+        overflow: hidden;
+        border-radius: 16px 0 0;
+        background: var(--paper-raised);
+        transition: transform 300ms ease;
+      }
+
+      .mock-card-link:hover .preview-window {
+        transform: translate(-6px, -6px);
+      }
+
+      .preview-nav {
+        padding: 20px 14px;
+        background: var(--slate);
+        color: #dce8e9;
+      }
+
+      .preview-brand {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .preview-nav-items {
+        display: grid;
+        gap: 7px;
+        margin-top: 28px;
+      }
+
+      .preview-nav-items span {
+        padding: 8px 10px;
+        border-radius: 7px;
+        color: #b5c7cc;
+        font-size: 13px;
+      }
+
+      .preview-nav-items .selected {
+        background: #d9ebe8;
+        color: #173b42;
+      }
+
+      .preview-main {
+        padding: 26px;
+      }
+
+      .preview-heading {
+        max-width: 310px;
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+      }
+
+      .preview-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 24px;
+      }
+
+      .preview-stats div {
+        min-height: 82px;
+        padding: 13px;
+        border-radius: 10px;
+        background: var(--paper-deep);
+        font-size: 13px;
+      }
+
+      .preview-stats div:first-child {
+        background: var(--slate);
+        color: #ffffff;
+      }
+
+      .preview-stats strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 30px;
+        font-weight: 500;
+      }
+
+      .preview-queue {
+        display: grid;
+        gap: 8px;
+        margin-top: 20px;
+      }
+
+      .preview-queue p {
+        padding: 13px;
+        border-radius: 9px;
+        background: #f0f4f5;
+        color: #40565e;
+        font-size: 13px;
+      }
+
+      .preview-queue p:first-child {
+        background: var(--teal-soft);
+        color: #184b52;
+      }
+
+      .preview-issue {
+        position: absolute;
+        inset: 34px -40px -50px 34px;
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 14px;
+        transition: transform 300ms ease;
+      }
+
+      .mock-card-link:hover .preview-issue {
+        transform: translate(-6px, -6px);
+      }
+
+      .preview-route,
+      .preview-handoff {
+        border-radius: 16px 16px 0 0;
+        background: var(--paper-raised);
+      }
+
+      .preview-route {
+        padding: 24px 18px;
+      }
+
+      .preview-route h3,
+      .preview-handoff h3 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .preview-route ol {
+        display: grid;
+        gap: 12px;
+        margin-top: 22px;
+      }
+
+      .preview-route li {
+        position: relative;
+        padding: 12px 10px 12px 38px;
+        border-radius: 9px;
+        color: #5c7077;
+        font-size: 13px;
+      }
+
+      .preview-route li::before {
+        content: "";
+        position: absolute;
+        left: 13px;
+        top: 17px;
+        width: 10px;
+        height: 10px;
+        border: 2px solid #a8b9be;
+        border-radius: 50%;
+      }
+
+      .preview-route li.done::before {
+        border-color: #6aaf93;
+        background: #d9eee4;
+      }
+
+      .preview-route li.active {
+        background: var(--teal-soft);
+        color: #173f46;
+        font-weight: 600;
+      }
+
+      .preview-route li.active::before {
+        border-color: var(--ember);
+        background: var(--ember);
+      }
+
+      .preview-handoff {
+        overflow: hidden;
+      }
+
+      .preview-turn {
+        min-height: 145px;
+        padding: 24px;
+        background: var(--slate);
+        color: #ffffff;
+      }
+
+      .preview-turn span {
+        color: #b7c8cd;
+        font-size: 13px;
+      }
+
+      .preview-turn strong {
+        display: block;
+        max-width: 300px;
+        margin-top: 14px;
+        font-size: 30px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+
+      .preview-delivery {
+        padding: 24px;
+      }
+
+      .preview-delivery p {
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 10px;
+        background: #f0f4f5;
+        color: #4c6169;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+
+      .preview-approve {
+        display: inline-flex;
+        margin: 0 24px;
+        padding: 10px 16px;
+        border-radius: 9px;
+        background: var(--ember);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .state-panel {
+        padding: 0 42px 36px;
+      }
+
+      .state-panel h3 {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .state-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .state-links a {
+        min-height: 34px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: var(--paper-deep);
+        color: #4e6269;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background-color 160ms ease, color 160ms ease;
+      }
+
+      .state-links a:hover {
+        background: var(--teal-soft);
+        color: var(--ember-strong);
+      }
+
+      .index-bottom {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+        gap: 60px;
+        padding: 72px 0 20px;
+        animation: rise-in 560ms 400ms ease-out both;
+      }
+
+      .index-bottom h2 {
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+      }
+
+      .rules ol {
+        display: grid;
+        gap: 18px;
+        margin-top: 24px;
+        padding-left: 22px;
+        list-style: decimal;
+        color: #b7c8cd;
+        font-size: 16px;
+        line-height: 1.65;
+      }
+
+      .rules li::marker {
+        color: #b8e0d9;
+        font-weight: 600;
+      }
+
+      .rules code {
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: #29434b;
+        color: #d9e8e8;
+        font-family: var(--font-code);
+        font-size: 13px;
+      }
+
+      .batch-list {
+        display: grid;
+        gap: 8px;
+        margin-top: 24px;
+      }
+
+      .batch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 15px 16px;
+        border-radius: 10px;
+        background: #223b44;
+        color: #d5e2e5;
+        font-size: 13px;
+      }
+
+      .batch-row span:last-child {
+        color: #9fb5bb;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .batch-row.active {
+        background: #b8e0d9;
+        color: #173b42;
+      }
+
+      .batch-row.active span:last-child {
+        color: #315c61;
+      }
+
+      @media (max-width: 900px) {
+        .index-hero {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 30px;
+          padding: 64px 0 48px;
+        }
+
+        .hero-action {
+          max-width: 360px;
+        }
+
+        .mock-card-link {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .mock-copy {
+          min-height: 330px;
+        }
+
+        .mock-preview {
+          min-height: 370px;
+        }
+
+        .index-bottom {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 48px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .index-wrap {
+          width: calc(100% - 28px);
+          padding-top: 18px;
+        }
+
+        .index-context {
+          display: none;
+        }
+
+        .index-hero {
+          padding: 54px 0 40px;
+        }
+
+        .index-hero h1 {
+          font-size: 52px;
+        }
+
+        .index-hero p {
+          font-size: 16px;
+        }
+
+        .mock-copy {
+          min-height: 350px;
+          padding: 28px 24px;
+        }
+
+        .mock-card h2 {
+          font-size: 32px;
+        }
+
+        .mock-preview {
+          min-height: 330px;
+        }
+
+        .preview-window {
+          inset: 22px -110px -50px 18px;
+          grid-template-columns: 112px minmax(0, 1fr);
+        }
+
+        .preview-main {
+          padding: 20px;
+        }
+
+        .preview-issue {
+          inset: 22px -100px -40px 18px;
+          grid-template-columns: 150px 310px;
+        }
+
+        .state-panel {
+          padding: 0 24px 28px;
+        }
+
+        .state-links {
+          gap: 7px;
+        }
+
+        .index-bottom {
+          padding-top: 52px;
+        }
+      }
+    </style>
+  </head>
+  <body class="index-body">
+    <main class="index-wrap">
+      <header class="index-top">
+        <a class="brand" href="index.html" aria-label="Hot Potato 界面验收台">
+          <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+            <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">Hot Potato</span>
+        </a>
+        <span class="index-context">界面验收 · 批次 A</span>
+      </header>
+
+      <section class="index-hero">
+        <div>
+          <h1><span class="title-reveal">每一棒，<br />都有下文。</span></h1>
+          <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
+        </div>
+        <div class="hero-action" data-ui>
+          <strong>2 / 17</strong>
+          <p>两个核心页面，十七个完整状态</p>
+          <a class="btn" href="screens/shell.html">开始验收</a>
+        </div>
+      </section>
+
+      <section class="mock-list" aria-label="批次 A 页面">
+        <article class="mock-card">
+          <a class="mock-card-link" href="screens/shell.html">
+            <div class="mock-copy">
+              <h2>应用壳：<br />先处理最重要的回合。</h2>
+              <p>工作脉搏、待处理队列和实时活动共享一个清楚的首屏。导航退后，当前决策向前。</p>
+              <span class="mock-open">打开应用壳</span>
+            </div>
+            <div class="mock-preview" data-ui aria-hidden="true">
+              <div class="preview-window">
+                <div class="preview-nav" data-ui>
+                  <span class="preview-brand">Hot Potato</span>
+                  <div class="preview-nav-items">
+                    <span class="selected">总览</span><span>我的回合　3</span><span>任务　12</span><span>智能体　4</span><span>仓库</span><span>运行时</span>
+                  </div>
+                </div>
+                <div class="preview-main">
+                  <h3 class="preview-heading">现在需要你拍板。</h3>
+                  <div class="preview-stats" data-ui>
+                    <div>轮到我<strong>3</strong></div><div>待审核<strong>2</strong></div><div>需要处理<strong>2</strong></div>
+                  </div>
+                  <div class="preview-queue" data-ui>
+                    <p><strong>HP-142 · 待审核</strong><br />把发布流程迁到自动接力</p>
+                    <p><strong>HP-139 · 执行失败</strong><br />预览环境健康检查超时</p>
+                    <p><strong>HP-136 · 轮到我</strong><br />补齐回滚与值班交接</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a>
+          <div class="state-panel">
+            <h3>页面状态</h3>
+            <div class="state-links">
+              <a href="screens/shell.html?state=normal">正常</a>
+              <a href="screens/shell.html?state=loading">加载</a>
+              <a href="screens/shell.html?state=error">错误</a>
+              <a href="screens/shell.html?state=permission">权限不足</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <a class="mock-card-link" href="screens/issue-detail.html?state=review">
+            <div class="mock-copy">
+              <h2>Issue 详情：<br />每次交接都有凭据。</h2>
+              <p>路线、当前回合、交接包和运行上下文围绕同一个决策组织；失败与暂停也说明下一步。</p>
+              <span class="mock-open">打开 Issue 详情</span>
+            </div>
+            <div class="mock-preview" data-ui aria-hidden="true">
+              <div class="preview-issue">
+                <div class="preview-route" data-ui>
+                  <h3>发布接力</h3>
+                  <ol>
+                    <li class="done">拆解发布步骤</li>
+                    <li class="done">实现发布脚本</li>
+                    <li class="active">预览环境冒烟验证</li>
+                    <li>上线评审与回滚</li>
+                  </ol>
+                </div>
+                <div class="preview-handoff" data-ui>
+                  <div class="preview-turn">
+                    <span>第 3 棒 · 拿铁已交付</span>
+                    <strong>在预览环境跑冒烟验证</strong>
+                  </div>
+                  <div class="preview-delivery">
+                    <h3>交接包</h3>
+                    <p>12 项检查全部通过。报告、日志、Diff 与回滚 dry-run 已归档，等待陈默批准。</p>
+                  </div>
+                  <span class="preview-approve">批准并交给陈默</span>
+                </div>
+              </div>
+            </div>
+          </a>
+          <div class="state-panel">
+            <h3>任务与系统状态</h3>
+            <div class="state-links">
+              <a href="screens/issue-detail.html?state=review">待审核</a>
+              <a href="screens/issue-detail.html?state=running">运行中</a>
+              <a href="screens/issue-detail.html?state=no_agent">未绑定智能体</a>
+              <a href="screens/issue-detail.html?state=agent_failed">执行失败</a>
+              <a href="screens/issue-detail.html?state=runtime_offline">运行时离线</a>
+              <a href="screens/issue-detail.html?state=repository_busy">仓库忙</a>
+              <a href="screens/issue-detail.html?state=repository_missing">仓库未映射</a>
+              <a href="screens/issue-detail.html?state=repository_unsupported">worktree 能力不足</a>
+              <a href="screens/issue-detail.html?state=done">已完成</a>
+              <a href="screens/issue-detail.html?state=empty">空态</a>
+              <a href="screens/issue-detail.html?state=loading">加载</a>
+              <a href="screens/issue-detail.html?state=error">错误</a>
+              <a href="screens/issue-detail.html?state=permission">权限不足</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="index-bottom">
+        <section class="rules">
+          <h2>怎么验收</h2>
+          <ol>
+            <li>先打开成品页面，在浏览器里点击、滚动和缩放。</li>
+            <li>用页面底部的状态切换器检查异常与空态，也可以直接访问 <code>?state=</code> 参数。</li>
+            <li>分别检查 1440px 桌面和 390px 手机；移动端重点看操作顺序与横向溢出。</li>
+            <li>本阶段只调整 HTML 高保真稿，确认后再进入 Next.js 实现。</li>
+          </ol>
+        </section>
+        <section>
+          <h2>交付节奏</h2>
+          <div class="batch-list">
+            <div class="batch-row active"><span>批次 A · 壳 + Issue 详情</span><span>本次待验收</span></div>
+            <div class="batch-row"><span>批次 B · Inbox + 总览</span><span>等待 A</span></div>
+            <div class="batch-row"><span>批次 C · Squad + Playbook</span><span>等待 A</span></div>
+            <div class="batch-row"><span>批次 D · 仓库与运行时</span><span>等待 A</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

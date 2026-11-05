@@ -23,7 +23,7 @@ test("repository binding and issue attachments", async ({ page }) => {
     .getByLabel("选择仓库")
     .selectOption({ label: `${repositoryName} · worktree` });
   await page.getByRole("button", { name: "绑定仓库" }).click();
-  await expect(page.getByText(/hotpotato\/[0-9a-f]+/)).toBeVisible();
+  await expect(page.getByText(/hotpotato\/[0-9a-f]+/).first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "复制分支命令" }),
   ).toBeVisible();

@@ -10,7 +10,7 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const inputClass =
-  "mt-1.5 w-full rounded-md border border-line bg-paper px-3 py-2.5 text-ink placeholder:text-ink-muted/60";
+  "mt-1.5 w-full rounded-[10px] border border-line bg-paper-raised px-3 py-2.5 text-ink placeholder:text-ink-muted/60 focus:border-potato focus:outline-none";
 
 export function TextField({
   id,
@@ -35,7 +35,7 @@ export function TextField({
         {...props}
       />
       {hint && !error ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-[13px] text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -52,7 +52,7 @@ export function FormError({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="mt-5 rounded-md border border-ember/60 bg-ember/10 px-3 py-2.5 text-sm text-danger"
+      className="mt-5 rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger"
     >
       {children}
     </div>
@@ -60,7 +60,13 @@ export function FormError({ children }: { children: ReactNode }) {
 }
 
 export const buttonPrimaryClass =
-  "inline-flex items-center justify-center rounded-md bg-ember px-4 py-2.5 font-medium text-paper-raised hover:bg-ember-strong disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-[42px] items-center justify-center rounded-[10px] bg-ember px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ember-strong disabled:cursor-not-allowed disabled:opacity-45";
 
 export const buttonSecondaryClass =
-  "inline-flex items-center justify-center rounded-md border border-line bg-paper-raised px-4 py-2.5 font-medium text-ink hover:border-potato disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-[42px] items-center justify-center rounded-[10px] bg-paper-deep px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-line disabled:cursor-not-allowed disabled:opacity-45";
+
+export const buttonGhostClass =
+  "inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-paper-deep hover:text-ink disabled:cursor-not-allowed disabled:opacity-45";
+
+export const buttonDangerClass =
+  "inline-flex min-h-[42px] items-center justify-center rounded-[10px] bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft/70 disabled:cursor-not-allowed disabled:opacity-45";

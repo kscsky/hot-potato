@@ -170,7 +170,6 @@ test("human and agent comments meet in the inbox and notify", async ({
   ).toBeVisible();
 
   // 人类先留下上下文。
-  await page.getByRole("tab", { name: "讨论" }).click();
   const humanComment = "人类评论 E2E：请同步验收标准。";
   await page.getByLabel("评论正文").fill(humanComment);
   await page.getByRole("button", { name: "发表评论" }).click();
@@ -219,7 +218,7 @@ test("human and agent comments meet in the inbox and notify", async ({
   await expect(reviewSection.getByText(title)).toBeVisible();
 
   await page.getByRole("button", { name: /^通知，\d+ 条未读$/ }).click();
-  await page.getByRole("button", { name: "全部已读" }).click();
+  await page.getByRole("button", { name: "全部标为已读" }).click();
   await expect(
     page.getByRole("button", { name: "通知", exact: true }),
   ).toBeVisible({

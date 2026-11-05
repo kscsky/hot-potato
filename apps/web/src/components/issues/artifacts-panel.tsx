@@ -68,14 +68,12 @@ export function ArtifactsPanel({
 
   return (
     <section
+      id="issue-artifacts"
       aria-labelledby="artifacts-heading"
-      className="mt-6 rounded-lg border border-line bg-paper-raised p-5"
+      className="mt-5 scroll-mt-24 rounded-[18px] bg-paper-raised p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2
-          id="artifacts-heading"
-          className="font-display text-xl font-semibold"
-        >
+        <h2 id="artifacts-heading" className="text-base font-semibold">
           产物与附件
         </h2>
         <p className="text-xs text-ink-muted">
@@ -86,9 +84,7 @@ export function ArtifactsPanel({
 
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div>
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-            运行产物
-          </h3>
+          <h3 className="text-[13px] font-semibold text-[#61747b]">运行产物</h3>
           {artifacts.isPending ? (
             <p className="mt-2 text-sm text-ink-muted">正在读取…</p>
           ) : null}
@@ -113,7 +109,7 @@ export function ArtifactsPanel({
                 </div>
                 <a
                   href={downloadURL(slug, "artifacts", artifact.id)}
-                  className="text-sm font-medium text-ember underline decoration-line underline-offset-4 hover:text-ember-strong"
+                  className="text-sm font-medium text-ember-strong hover:underline"
                 >
                   下载
                 </a>
@@ -123,9 +119,7 @@ export function ArtifactsPanel({
         </div>
 
         <div>
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-            人工附件
-          </h3>
+          <h3 className="text-[13px] font-semibold text-[#61747b]">人工附件</h3>
           {attachments.data?.attachments.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">
               还没有附件。可以上传日志、截图或复现材料。
@@ -147,7 +141,7 @@ export function ArtifactsPanel({
                 </div>
                 <a
                   href={downloadURL(slug, "attachments", attachment.id)}
-                  className="text-sm font-medium text-ember underline decoration-line underline-offset-4 hover:text-ember-strong"
+                  className="text-sm font-medium text-ember-strong hover:underline"
                 >
                   下载
                 </a>

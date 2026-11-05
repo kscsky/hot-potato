@@ -1,8 +1,15 @@
 # 24 — UI 设计系统与成品 HTML 验收流程
 
-> 状态：待实施（2026-11-05）  
+> 状态：批次 A 成品 HTML 待验收（2026-11-05）  
 > 前置：21/23 已完成；后端 API、OpenAPI、错误码稳定  
 > 目标：先把 Hot Potato 从“功能页面集合”变成一套有信息层级的平台界面，并且**每个界面先出成品 HTML，确认后再写实现**。
+
+## 当前进度
+
+- 批次 A 成品 HTML 已验收，并已落到生产 UI：工作区壳、总览、Issue 详情。
+- 新设计方向为 Frost and slate：冷板岩 + 深青、Work Sans / Noto Sans SC；通过 `.product-theme` 限定在工作区内，营销页和登录页保留原暖色品牌。
+- 生产实现保留真实数据流与全部操作：审批、退回、改派、跳过、交棒、评论、运行日志、Diff 产物、仓库绑定、团队记忆引用与沉淀。
+- 剩余批次（Inbox/总览以外的能力页、Squad/Playbook、仓库/运行时详情）继续按“先 HTML、后实现”的流程推进。
 
 ## 第 0 条规则（硬性）
 
@@ -35,8 +42,8 @@
 
 ## 前置依赖
 
-- 当前品牌：暖纸、烤土豆棕、焦橙、炭黑；Fraunces / DM Sans / IBM Plex Mono；
-- 现有导航有 14 个 workspace 条目，需要分组；
+- 工作区品牌：Frost and slate（冷板岩 + 深青）、Work Sans；营销与登录页暂时保留暖色品牌；
+- 现有导航有 14 个 workspace 条目，已按 4 组落地；
 - 现有页面：总览、我的回合、任务、小队、路线模板、团队记忆、技能、自动派发、出站通知、智能体、仓库、运行时、成员、设置。
 
 ## 信息架构
@@ -76,21 +83,29 @@
 
 ## 视觉 token
 
-沿用现有品牌，不重新发明：
+批次 A 已确认 Frost and slate。token 写在 `globals.css`，通过 `.product-theme` 作用域生效：
 
 ```css
---paper: #f3e6cc;
---paper-raised: #fff8ea;
---ink: #24170f;
---ink-muted: #6b5545;
---line: #d8c4a3;
---potato: #8a5a2b;
---potato-light: #a97746;
---ember: #d94b2b;
---ember-strong: #bf3d21;
---butter: #f0b843;
---leaf: #4a6a45;
---danger: #a82828;
+--paper: #f7f9fa;
+--paper-raised: #ffffff;
+--paper-deep: #ecf0f2;
+--ink: #1f3038;
+--ink-muted: #5d6b72;
+--line: #dfe6e8;
+--potato: #0d7480;
+--potato-light: #4f9aa2;
+--ember: #0d7480;
+--ember-strong: #075c66;
+--butter: #e8aa45;
+--leaf: #28765d;
+--danger: #b64843;
+--slate: #172b33;
+--slate-raised: #223b44;
+--slate-muted: #9fb1b7;
+--teal-soft: #e2f0ef;
+--success-soft: #e4f1eb;
+--warning-soft: #fff1d8;
+--danger-soft: #fbe9e7;
 ```
 
 补充语义色：
@@ -101,14 +116,13 @@
 | waiting | butter | 停住、等待审核、等待绑定 |
 | success | leaf | 完成、在线 |
 | failed | danger | 失败、撤销 |
-| offline | ink-muted | Runtime 离线、归档 |
+| offline | slate-muted / danger-soft | Runtime 离线、归档 |
 
 字体：
 
-- 标题/品牌：Fraunces + Noto Serif SC；
-- 正文：DM Sans + Noto Sans SC；
-- 代码/ID/日志：IBM Plex Mono + CJK fallback；
-- 中文正文最小 13px；辅助标签用 11px；10px 只用于非关键元数据；
+- 标题/正文：Work Sans + Noto Sans SC；
+- 代码/ID/日志：Work Sans，数字使用 tabular-nums；日志与 Diff 保持深色底；
+- 中文正文最小 13px；辅助标签用 12–13px；
 - **禁止 7.5–9.5px 等小数 px**，1x Windows 会发虚。
 
 间距：4 / 8 / 12 / 16 / 24 / 32 / 48；圆角：6 / 10 / 16 / 20；边框优先于阴影。
@@ -222,8 +236,8 @@ Issue 详情额外覆盖：`no_agent`、`agent_failed`、`runtime_offline`、`re
 
 ## 明确不做
 
-- 不在本阶段重做品牌 logo 或换字体；
-- 不做暗色主题（后续单独设计）；
+- 不在本阶段重做营销页品牌 logo；工作区已按验收稿切换 Work Sans；
+- 不做整站暗色主题；当前仅工作区壳使用深板岩侧边栏；
 - 不做桌面/移动客户端专用布局，只做 Web 响应式；
 - 不用设计工具导出图片代替成品 HTML。
 

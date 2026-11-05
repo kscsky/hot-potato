@@ -1,30 +1,105 @@
 @import "tailwindcss";
 
-@theme {
-  --color-paper: #f3e6cc;
-  --color-paper-raised: #fff8ea;
-  --color-ink: #24170f;
-  --color-ink-muted: #6b5545;
-  --color-line: #d8c4a3;
-  --color-potato: #8a5a2b;
-  --color-potato-light: #a97746;
-  --color-ember: #d94b2b;
-  --color-ember-strong: #bf3d21;
-  --color-butter: #f0b843;
-  --color-leaf: #4a6a45;
-  --color-danger: #a82828;
+@theme inline {
+  --color-paper: var(--hp-paper);
+  --color-paper-raised: var(--hp-paper-raised);
+  --color-paper-deep: var(--hp-paper-deep);
+  --color-ink: var(--hp-ink);
+  --color-ink-muted: var(--hp-ink-muted);
+  --color-line: var(--hp-line);
+  --color-potato: var(--hp-potato);
+  --color-potato-light: var(--hp-potato-light);
+  --color-ember: var(--hp-ember);
+  --color-ember-strong: var(--hp-ember-strong);
+  --color-butter: var(--hp-butter);
+  --color-leaf: var(--hp-leaf);
+  --color-danger: var(--hp-danger);
+  --color-slate: var(--hp-slate);
+  --color-slate-raised: var(--hp-slate-raised);
+  --color-slate-muted: var(--hp-slate-muted);
+  --color-teal-soft: var(--hp-teal-soft);
+  --color-success-soft: var(--hp-success-soft);
+  --color-warning-soft: var(--hp-warning-soft);
+  --color-danger-soft: var(--hp-danger-soft);
 
-  --font-display:
-    "Fraunces Variable", "Noto Serif SC", "Songti SC", "SimSun", Georgia,
-    "Times New Roman", serif;
-  --font-sans:
-    "DM Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
-    "Segoe UI", system-ui, sans-serif;
-  --font-mono:
-    "IBM Plex Mono", "Cascadia Mono", "Noto Sans SC", "Microsoft YaHei",
-    ui-monospace, monospace;
+  --font-display: var(--hp-font-display);
+  --font-sans: var(--hp-font-sans);
+  --font-mono: var(--hp-font-mono);
 
   --radius-potato: 1.25rem;
+}
+
+:root {
+  --hp-paper: #f3e6cc;
+  --hp-paper-raised: #fff8ea;
+  --hp-paper-deep: #eadcc2;
+  --hp-ink: #24170f;
+  --hp-ink-muted: #6b5545;
+  --hp-line: #d8c4a3;
+  --hp-potato: #8a5a2b;
+  --hp-potato-light: #a97746;
+  --hp-ember: #d94b2b;
+  --hp-ember-strong: #bf3d21;
+  --hp-butter: #f0b843;
+  --hp-leaf: #4a6a45;
+  --hp-danger: #a82828;
+  --hp-slate: #2b1d13;
+  --hp-slate-raised: #3a281b;
+  --hp-slate-muted: #b7a089;
+  --hp-teal-soft: #e7eadd;
+  --hp-success-soft: #e2ead9;
+  --hp-warning-soft: #f8e8bd;
+  --hp-danger-soft: #f3ddd2;
+
+  --hp-font-display:
+    "Fraunces Variable", "Noto Serif SC", "Songti SC", "SimSun", Georgia,
+    "Times New Roman", serif;
+  --hp-font-sans:
+    "DM Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    "Segoe UI", system-ui, sans-serif;
+  --hp-font-mono:
+    "IBM Plex Mono", "Cascadia Mono", "Noto Sans SC", "Microsoft YaHei",
+    ui-monospace, monospace;
+}
+
+/* Frost and slate: scoped to the workspace product so marketing/auth keep the
+   original warm brand until their own batches are approved. */
+.product-theme {
+  --hp-paper: #f7f9fa;
+  --hp-paper-raised: #ffffff;
+  --hp-paper-deep: #ecf0f2;
+  --hp-ink: #1f3038;
+  --hp-ink-muted: #5d6b72;
+  --hp-line: #dfe6e8;
+  --hp-potato: #0d7480;
+  --hp-potato-light: #4f9aa2;
+  --hp-ember: #0d7480;
+  --hp-ember-strong: #075c66;
+  --hp-butter: #e8aa45;
+  --hp-leaf: #28765d;
+  --hp-danger: #b64843;
+  --hp-slate: #172b33;
+  --hp-slate-raised: #223b44;
+  --hp-slate-muted: #9fb1b7;
+  --hp-teal-soft: #e2f0ef;
+  --hp-success-soft: #e4f1eb;
+  --hp-warning-soft: #fff1d8;
+  --hp-danger-soft: #fbe9e7;
+
+  --hp-font-display:
+    "Work Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  --hp-font-sans:
+    "Work Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  --hp-font-mono:
+    "Work Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+
+  background-color: var(--hp-paper);
+  color: var(--hp-ink);
+  font-family: var(--hp-font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
@@ -33,14 +108,14 @@
   }
 
   body {
-    background-color: var(--color-paper);
+    background-color: var(--hp-paper);
     background-image: radial-gradient(
       rgba(36, 23, 15, 0.05) 0.6px,
       transparent 0.6px
     );
     background-size: 14px 14px;
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    color: var(--hp-ink);
+    font-family: var(--hp-font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -60,6 +135,125 @@
   ::selection {
     background-color: var(--color-butter);
     color: var(--color-ink);
+  }
+}
+
+.product-theme ::selection {
+  background-color: #b9deda;
+  color: var(--hp-slate);
+}
+
+.product-theme
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+  ):focus-visible {
+  outline: 3px solid #24a6ad;
+  outline-offset: 3px;
+}
+
+@keyframes hp-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hp-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hp-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.hp-rise {
+  animation: hp-rise-in 480ms ease-out both;
+}
+
+.hp-rise-late {
+  animation: hp-rise-in 520ms 140ms ease-out both;
+}
+
+.hp-title-reveal {
+  display: block;
+  overflow: hidden;
+  animation: hp-title-in 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.hp-pulse {
+  animation: hp-pulse-soft 1.4s ease-in-out infinite;
+}
+
+.issue-layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-areas:
+    "main"
+    "rail"
+    "side";
+}
+
+.issue-route {
+  grid-area: rail;
+  min-width: 0;
+}
+
+.issue-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.issue-side {
+  grid-area: side;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .issue-layout {
+    grid-template-columns: 238px minmax(0, 1fr);
+    grid-template-areas:
+      "rail main"
+      "side main";
+  }
+}
+
+@media (min-width: 1280px) {
+  .issue-layout {
+    grid-template-columns: 238px minmax(0, 1fr) 278px;
+    grid-template-areas: "rail main side";
+  }
+
+  .issue-route,
+  .issue-side {
+    position: sticky;
+    top: 20px;
   }
 }
 

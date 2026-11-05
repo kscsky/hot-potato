@@ -1,0 +1,197 @@
+:root {
+  --paper: #f7f9fa;
+  --paper-raised: #ffffff;
+  --paper-deep: #ecf0f2;
+  --ink: #1f3038;
+  --ink-muted: #5d6b72;
+  --line: #dfe6e8;
+  --line-strong: #bdcbd0;
+  --potato: #0d7480;
+  --potato-light: #4f9aa2;
+  --ember: #0d7480;
+  --ember-strong: #075c66;
+  --butter: #e8aa45;
+  --leaf: #28765d;
+  --danger: #b64843;
+  --slate: #172b33;
+  --slate-raised: #223b44;
+  --slate-muted: #9fb1b7;
+  --teal-soft: #e2f0ef;
+  --success-soft: #e4f1eb;
+  --warning-soft: #fff1d8;
+  --danger-soft: #fbe9e7;
+
+  --font-display: "Work Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Work Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-code: ui-monospace, "Cascadia Mono", monospace; /* taste-skill-ignore */
+
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lead: 18px;
+  --text-title: 28px;
+  --text-display: clamp(36px, 4vw, 52px);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --sidebar: 248px;
+  --content: 1520px;
+
+  --shadow-drawer: 0 24px 64px rgba(15, 33, 40, 0.24);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+svg {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #24a6ad;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #b9deda;
+  color: var(--slate);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-code,
+.mono {
+  font-family: var(--font-code);
+}
+
+.text-muted {
+  color: var(--ink-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

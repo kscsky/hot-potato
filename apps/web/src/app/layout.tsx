@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/work-sans";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";

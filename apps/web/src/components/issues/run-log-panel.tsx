@@ -5,11 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Run } from "@/lib/api/types";
 import { useRunEvents } from "@/lib/hooks/workspace-data";
-import {
-  buttonPrimaryClass,
-  buttonSecondaryClass,
-  FormError,
-} from "@/components/ui/form";
+import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
 
 const statusLabels: Record<string, string> = {
@@ -73,26 +69,23 @@ export function RunLogPanel({
 
   const executor = run.runtime_name ? run.runtime_name : "Mock Runner";
   const status = statusLabels[run.status] ?? run.status;
+  const sandbox =
+    run.sandbox_kind === "container"
+      ? `容器 · ${run.sandbox_ref || "node:22-alpine"}`
+      : "宿主直接执行";
 
   return (
-    <div className="mt-5 rounded-md border border-line bg-paper p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-            执行日志
+          <p className="text-sm font-semibold">
+            {executor} · {status}
           </p>
-          <p className="mt-1 text-sm">
-            <span className="font-medium">{executor}</span>
-            <span className="text-ink-muted">
-              {" "}
-              · 第 {run.attempt} / {run.max_attempts} 次 · {status}
-              {run.sandbox_kind === "container"
-                ? ` · 容器沙箱 · ${run.sandbox_ref}`
-                : ""}
-              {run.started_at
-                ? ` · 开始于 ${formatDateTime(run.started_at)}`
-                : ""}
-            </span>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            第 {run.attempt} / {run.max_attempts} 次 · {sandbox}
+            {run.started_at
+              ? ` · 开始于 ${formatDateTime(run.started_at)}`
+              : ""}
           </p>
         </div>
         {canCancel && active ? (
@@ -102,7 +95,7 @@ export function RunLogPanel({
                 type="button"
                 onClick={cancel}
                 disabled={pending}
-                className="rounded-md bg-danger px-3 py-2 text-xs font-medium text-paper-raised disabled:opacity-60"
+                className="inline-flex min-h-9 items-center justify-center rounded-[8px] bg-danger px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-60"
               >
                 {pending ? "取消中…" : "确认取消"}
               </button>
@@ -110,7 +103,7 @@ export function RunLogPanel({
                 type="button"
                 onClick={() => setConfirming(false)}
                 disabled={pending}
-                className={buttonSecondaryClass}
+                className="inline-flex min-h-9 items-center justify-center rounded-[8px] bg-paper-deep px-3 py-1.5 text-[13px] font-semibold disabled:opacity-60"
               >
                 返回
               </button>
@@ -119,7 +112,7 @@ export function RunLogPanel({
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="rounded-md border border-danger/50 px-3 py-2 text-xs font-medium text-danger hover:bg-danger/5"
+              className="inline-flex min-h-9 items-center justify-center rounded-[8px] bg-danger-soft px-3 py-1.5 text-[13px] font-semibold text-danger hover:bg-danger-soft/70"
             >
               取消运行
             </button>
@@ -128,67 +121,74 @@ export function RunLogPanel({
       </div>
 
       {run.cancel_requested_at ? (
-        <p className="mt-2 text-xs text-danger">
+        <p className="mt-2 text-[13px] text-danger">
           已请求取消，等待执行器终止进程。
         </p>
       ) : null}
-
       {run.error_message ? (
-        <p className="mt-2 text-xs text-danger">{run.error_message}</p>
+        <p className="mt-2 text-[13px] text-danger">{run.error_message}</p>
       ) : null}
-
       {error ? <FormError>{error}</FormError> : null}
 
-      <details open={active} className="mt-3">
-        <summary className="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink">
-          查看输出（{events.data?.events.length ?? 0} 行）
-        </summary>
-        <div
-          ref={listRef}
-          onScroll={(event) => {
-            const element = event.currentTarget;
-            setFollow(
-              element.scrollHeight - element.scrollTop - element.clientHeight <
-                24,
-            );
-          }}
-          className="mt-2 max-h-64 overflow-y-auto rounded bg-ink/95 p-3 font-mono text-[11px] leading-relaxed text-paper"
-        >
-          {events.isPending ? (
-            <p className="text-paper/70">正在读取日志…</p>
-          ) : events.isError ? (
-            <p className="text-ember">日志读取失败。</p>
-          ) : events.data.events.length === 0 ? (
-            <p className="text-paper/60">
-              {active ? "等待第一行输出…" : "这次运行没有输出。"}
+      <div
+        ref={listRef}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          setFollow(
+            element.scrollHeight - element.scrollTop - element.clientHeight <
+              24,
+          );
+        }}
+        className="mt-3 max-h-[320px] overflow-y-auto rounded-[12px] bg-[#14262d] px-4 py-3 text-[13px] leading-[1.65] text-[#d7e4e6]"
+        aria-label="运行日志"
+      >
+        {events.isPending ? (
+          <p className="text-[#9eb2b8]">正在读取日志…</p>
+        ) : events.isError ? (
+          <p className="text-[#ee9a92]">日志读取失败。</p>
+        ) : events.data.events.length === 0 ? (
+          <p className="text-[#829ba3]">
+            {active ? "等待第一行输出…" : "这次运行没有输出。"}
+          </p>
+        ) : (
+          events.data.events.map((event) => (
+            <p
+              key={event.id}
+              className={`whitespace-pre-wrap break-words ${
+                event.kind === "stderr"
+                  ? "text-[#ee9a92]"
+                  : event.kind === "status"
+                    ? "text-[#edc77f]"
+                    : "text-[#d7e4e6]"
+              }`}
+            >
+              <span className="mr-2 inline-block w-[64px] shrink-0 text-[#829ba3]">
+                {new Date(event.created_at).toLocaleTimeString("zh-CN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  hour12: false,
+                })}
+              </span>
+              {event.content}
             </p>
-          ) : (
-            events.data.events.map((event) => (
-              <p
-                key={event.id}
-                className={
-                  event.kind === "stderr"
-                    ? "whitespace-pre-wrap break-words text-ember"
-                    : event.kind === "status"
-                      ? "whitespace-pre-wrap break-words text-butter"
-                      : "whitespace-pre-wrap break-words text-paper/90"
-                }
-              >
-                {event.content}
-              </p>
-            ))
-          )}
-        </div>
-        {active && !follow ? (
-          <button
-            type="button"
-            onClick={() => setFollow(true)}
-            className={`${buttonPrimaryClass} mt-2 text-xs`}
-          >
-            跟随最新日志
-          </button>
-        ) : null}
-      </details>
+          ))
+        )}
+      </div>
+
+      {active && !follow ? (
+        <button
+          type="button"
+          onClick={() => setFollow(true)}
+          className={`${buttonPrimaryClass} mt-2 min-h-8 px-3 py-1 text-[12px]`}
+        >
+          跟随最新日志
+        </button>
+      ) : null}
+
+      <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
+        日志在服务端和 daemon 双层脱敏，单条上限 8000 字符。
+      </p>
     </div>
   );
 }

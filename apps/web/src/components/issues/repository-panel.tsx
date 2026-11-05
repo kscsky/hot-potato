@@ -74,117 +74,134 @@ export function RepositoryPanel({
     }
   }
 
-  if (!issue.repository_id) {
-    if (!canManage) return null;
-    return (
-      <section className="mt-4 rounded-lg border border-dashed border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-medium">这个任务还没有绑定仓库。</p>
-          <select
-            aria-label="选择仓库"
-            className={`${inputClass} mt-0 max-w-xs`}
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
-          >
-            <option value="">选择仓库…</option>
-            {repositories.data?.repositories.map((repository) => (
-              <option key={repository.id} value={repository.id}>
-                {repository.name} · {repository.execution_mode}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className={buttonPrimaryClass}
-            disabled={busy || !selected}
-            onClick={() => void changeRepository(selected)}
-          >
-            绑定仓库
-          </button>
-        </div>
-        {error ? <FormError>{error}</FormError> : null}
-      </section>
-    );
-  }
-
   return (
-    <section className="mt-4 rounded-lg border border-line bg-paper-raised px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-potato">
-            仓库
-          </span>
-          <span className="font-medium">
-            {bound?.name ?? issue.repository_id}
-          </span>
-          {bound ? (
-            <span className="text-xs text-ink-muted">
-              {bound.provider} · {bound.execution_mode}
-            </span>
-          ) : null}
-          <span className="font-mono text-xs text-ink-muted">
-            {issue.repository_branch || "等待分支"}
-          </span>
-          <span className="text-xs text-ink-muted">
-            baseline {shortSHA(issue.repository_baseline)}
-          </span>
-          {run?.repository_head ? (
-            <span className="text-xs text-ink-muted">
-              head {shortSHA(run.repository_head)}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonSecondaryClass}
-            onClick={() => void copyBranch()}
-          >
-            {copied ? "已复制" : "复制分支命令"}
-          </button>
-          {canManage ? (
-            <button
-              type="button"
-              className={buttonSecondaryClass}
-              disabled={busy}
-              onClick={() => void changeRepository("")}
-            >
-              解绑
-            </button>
-          ) : null}
-        </div>
+    <section
+      aria-labelledby="repo-title"
+      className="overflow-hidden rounded-[18px] bg-paper-raised"
+    >
+      <div className="flex items-center justify-between gap-3 px-[18px] pb-2.5 pt-[17px]">
+        <h2 id="repo-title" className="text-base font-semibold">
+          仓库
+        </h2>
+        <span className="text-[13px] text-ink-muted">
+          {bound?.execution_mode ?? (issue.repository_id ? "已绑定" : "未绑定")}
+        </span>
       </div>
-      {canManage ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select
-            aria-label="更换仓库"
-            className={`${inputClass} mt-0 max-w-xs`}
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
-          >
-            <option value="">更换为…</option>
-            {repositories.data?.repositories
-              .filter((repository) => repository.id !== issue.repository_id)
-              .map((repository) => (
-                <option key={repository.id} value={repository.id}>
-                  {repository.name} · {repository.execution_mode}
-                </option>
-              ))}
-          </select>
-          <button
-            type="button"
-            className={buttonSecondaryClass}
-            disabled={busy || !selected}
-            onClick={() => void changeRepository(selected)}
-          >
-            更换
-          </button>
-          <span className="text-xs text-ink-muted">
-            更换后新的运行从新仓库的默认分支开始。
-          </span>
-        </div>
-      ) : null}
-      {error ? <FormError>{error}</FormError> : null}
+      <div className="px-[18px] pb-[18px]">
+        {!issue.repository_id ? (
+          <>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              {canManage
+                ? "这个任务还没有绑定仓库。绑定后，智能体运行会从默认分支开始。"
+                : "这个任务还没有绑定仓库。"}
+            </p>
+            {canManage ? (
+              <div className="mt-3">
+                <select
+                  aria-label="选择仓库"
+                  className={`${inputClass} mt-0`}
+                  value={selected}
+                  onChange={(event) => setSelected(event.target.value)}
+                >
+                  <option value="">选择仓库…</option>
+                  {repositories.data?.repositories.map((repository) => (
+                    <option key={repository.id} value={repository.id}>
+                      {repository.name} · {repository.execution_mode}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={`${buttonPrimaryClass} mt-2 w-full`}
+                  disabled={busy || !selected}
+                  onClick={() => void changeRepository(selected)}
+                >
+                  {busy ? "正在绑定…" : "绑定仓库"}
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5 text-sm font-semibold">
+              <span className="h-[7px] w-[7px] rounded-full bg-[#55ad88]" />
+              {bound?.name ?? issue.repository_id}
+            </div>
+            {bound ? (
+              <p className="mt-1 text-[12px] text-ink-muted">
+                {bound.provider} · 默认分支 {bound.default_branch}
+              </p>
+            ) : null}
+            <div className="mt-2.5 flex items-center gap-2 rounded-[8px] bg-paper-deep px-2.5 py-2">
+              <span className="min-w-0 flex-1 truncate text-[12px] text-ink">
+                {issue.repository_branch || "等待分支"}
+              </span>
+              <button
+                type="button"
+                aria-label="复制分支命令"
+                onClick={() => void copyBranch()}
+                className="shrink-0 rounded-[6px] bg-paper-raised px-2 py-1 text-[12px] text-ink-muted hover:text-ink"
+              >
+                {copied ? "已复制" : "复制"}
+              </button>
+            </div>
+            <dl className="mt-3 grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13px]">
+              <dt className="text-ink-muted">{"baseline "}</dt>
+              <dd className="truncate">
+                {shortSHA(issue.repository_baseline)}
+              </dd>
+              <dt className="text-ink-muted">head</dt>
+              <dd className="truncate">{shortSHA(run?.repository_head)}</dd>
+            </dl>
+
+            {canManage ? (
+              <details className="mt-3 border-t border-line pt-3">
+                <summary className="cursor-pointer text-[13px] font-medium text-ink-muted hover:text-ink">
+                  仓库设置
+                </summary>
+                <div className="mt-2 space-y-2">
+                  <select
+                    aria-label="更换仓库"
+                    className={`${inputClass} mt-0`}
+                    value={selected}
+                    onChange={(event) => setSelected(event.target.value)}
+                  >
+                    <option value="">更换为…</option>
+                    {repositories.data?.repositories
+                      .filter(
+                        (repository) => repository.id !== issue.repository_id,
+                      )
+                      .map((repository) => (
+                        <option key={repository.id} value={repository.id}>
+                          {repository.name} · {repository.execution_mode}
+                        </option>
+                      ))}
+                  </select>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className={buttonSecondaryClass}
+                      disabled={busy || !selected}
+                      onClick={() => void changeRepository(selected)}
+                    >
+                      更换
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-3 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+                      disabled={busy}
+                      onClick={() => void changeRepository("")}
+                    >
+                      解绑
+                    </button>
+                  </div>
+                </div>
+              </details>
+            ) : null}
+          </>
+        )}
+        {error ? <FormError>{error}</FormError> : null}
+      </div>
     </section>
   );
 }

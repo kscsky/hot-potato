@@ -6,7 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { IssueDetail, Turn } from "@/lib/api/types";
 import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
-import { findCurrentTurn, hasLaterTurn, holderKindLabel } from "@/lib/issues";
+import {
+  findCurrentTurn,
+  formatDateTime,
+  hasLaterTurn,
+  holderKindLabel,
+  waitedFor,
+} from "@/lib/issues";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import {
   buttonPrimaryClass,
@@ -14,9 +20,12 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
-import { TurnStateBadge, waitingLabel } from "@/components/ui/turn-state-badge";
+import {
+  TurnStateBadge,
+  waitingDetail,
+  waitingLabel,
+} from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
-import { RunLogPanel } from "./run-log-panel";
 
 type CurrentTurnPanelProps = {
   slug: string;
@@ -24,6 +33,14 @@ type CurrentTurnPanelProps = {
   role: string;
   userId: string;
   onRefresh: () => void;
+};
+
+const runStatusLabels: Record<string, string> = {
+  queued: "排队中",
+  running: "运行中",
+  succeeded: "运行成功",
+  failed: "运行失败",
+  cancelled: "已取消",
 };
 
 export function CurrentTurnPanel({
@@ -36,36 +53,20 @@ export function CurrentTurnPanel({
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
   const canManage = role === "owner" || role === "admin";
   const isIssueCreator = detail.issue.created_by === userId;
-  const canCancel = canManage || isIssueCreator;
+  const completed = detail.issue.status === "done";
 
-  if (!current) {
-    if (detail.issue.status === "done") {
-      return (
-        <section className="rounded-lg border border-leaf/50 bg-paper-raised p-6">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-leaf">
-            已完成
-          </p>
-          <h2 className="mt-2 font-display text-2xl font-semibold">
-            这颗土豆落地了。
-          </h2>
-          <p className="mt-2 leading-relaxed text-ink-muted">
-            每一棒都已完成或跳过。路线和交接仍可在下方查看。
-          </p>
-          <Link
-            href={`/w/${slug}/issues`}
-            className="mt-5 inline-flex rounded-md border border-line bg-paper px-4 py-2.5 font-medium hover:border-potato"
-          >
-            返回全部任务
-          </Link>
-        </section>
-      );
+  if (!current || (completed && current.state === "done")) {
+    if (completed) {
+      return <CompletedTurn detail={detail} slug={slug} />;
     }
     return (
-      <section className="rounded-lg border border-line bg-paper-raised p-6">
-        <h2 className="font-display text-2xl font-semibold">
+      <section className="overflow-hidden rounded-[18px] bg-paper-raised p-6">
+        <h2 className="font-display text-2xl font-medium tracking-[-0.03em]">
           当前没有进行中的回合。
         </h2>
-        <p className="mt-2 text-ink-muted">这条路线现在没有需要接手的内容。</p>
+        <p className="mt-2 text-sm text-ink-muted">
+          这条路线现在没有需要接手的内容。
+        </p>
       </section>
     );
   }
@@ -78,86 +79,183 @@ export function CurrentTurnPanel({
     current.state === "review" && (canManage || isIssueCreator);
   const hasNext = hasLaterTurn(detail.turns, current.position);
   const isLastTurn = !hasNext;
+  const handoff = current.handoff;
+  const latestRun =
+    detail.latest_run && detail.latest_run.turn_id === current.id
+      ? detail.latest_run
+      : null;
+  const stop =
+    current.state === "waiting"
+      ? waitingDetail(current.waiting_reason, slug)
+      : null;
+  const failed = current.waiting_reason === "agent_failed";
+
+  const chips: { label: string }[] = [];
+  if (handoff) {
+    chips.push({
+      label: handoff.accepted_at ? "交接已接受" : "交接待审核",
+    });
+  }
+  if (latestRun) {
+    chips.push({
+      label: runStatusLabels[latestRun.status] ?? latestRun.status,
+    });
+  }
+  if (current.state === "waiting") {
+    chips.push({ label: waitingLabel(current.waiting_reason) });
+  }
+  if (current.state === "running") {
+    chips.push({ label: "实时日志" });
+  }
+
+  const waitedLabel =
+    current.state === "review"
+      ? `交接于 ${formatDateTime(current.completed_at)}`
+      : current.state === "running"
+        ? `开始于 ${formatDateTime(current.started_at)}`
+        : current.state === "waiting"
+          ? waitedFor(current.started_at)
+          : current.state === "done"
+            ? `完成于 ${formatDateTime(current.completed_at)}`
+            : "轮到你接手";
 
   return (
     <section
       aria-live="polite"
-      className="rounded-lg border border-line bg-paper-raised p-6"
+      className="overflow-hidden rounded-[18px] bg-paper-raised"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-          当前回合 · 第 {current.position} / {detail.turns.length} 棒
-        </p>
-        <TurnStateBadge state={current.state} />
-      </div>
-
-      <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
-        {current.title}
-      </h2>
-
-      <div className="mt-3 flex items-center gap-2.5">
-        <HolderAvatar
-          kind={current.holder_kind}
-          label={current.holder_label}
-          color={current.holder_color}
-        />
-        <div>
-          <p className="text-sm font-medium">
-            {current.holder_label || "未绑定"}
-          </p>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-            {holderKindLabel(current.holder_kind)}
-            {current.holder_kind === "member" && current.holder_id === userId
-              ? " · 你"
-              : ""}
-          </p>
+      <div className="flex min-h-[190px] flex-wrap items-start justify-between gap-4 bg-slate px-[26px] py-[26px] text-[#f3f8f8]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#a9bdc2]">
+            <span>
+              第 {current.position} 棒 / 共 {detail.turns.length} 棒
+            </span>
+            <TurnStateBadge state={current.state} />
+          </div>
+          <h2 className="mt-3.5 max-w-[580px] font-display text-[28px] font-medium leading-[1.2] tracking-[-0.035em] break-words">
+            {current.title}
+          </h2>
+          <div className="mt-5 flex flex-wrap items-center gap-x-[18px] gap-y-2.5 text-[13px] text-[#a9bdc2]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#eff6f6]">
+              <HolderAvatar
+                kind={current.holder_kind}
+                label={current.holder_label}
+                color={current.holder_color}
+                size="sm"
+              />
+              {current.holder_label || "未绑定"}
+              <small className="text-[13px] font-normal text-[#a9bdc2]">
+                {holderKindLabel(current.holder_kind)}
+                {current.holder_kind === "member" &&
+                current.holder_id === userId
+                  ? " · 你"
+                  : ""}
+              </small>
+            </span>
+            <span>{waitedLabel}</span>
+          </div>
         </div>
+        {chips.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((chip) => (
+              <span
+                key={chip.label}
+                className="inline-flex items-center rounded-full bg-[#2a444c] px-2.5 py-1 text-[13px] text-[#d5e4e5]"
+              >
+                {chip.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {current.brief ? (
-        <div className="mt-4 rounded-md border border-line bg-paper p-3.5">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-            本棒说明
-          </p>
-          <p className="mt-1 text-sm leading-relaxed">{current.brief}</p>
+        <div className="bg-[#f0f4f5] px-[26px] py-5 text-[15px] leading-[1.7] text-[#485c64]">
+          {current.brief}
+        </div>
+      ) : null}
+
+      {stop ? (
+        <div className="px-6 pt-5">
+          <div
+            className={`rounded-[12px] p-4 ${
+              failed
+                ? "bg-danger-soft text-[#7f3733]"
+                : "bg-warning-soft text-[#664c25]"
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 font-semibold" aria-hidden="true">
+                !
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-semibold">{stop.title}</p>
+                <p className="mt-1 text-sm leading-relaxed">{stop.copy}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-paper-raised/60 px-2 py-0.5 text-[12px] font-medium">
+                    {waitingLabel(current.waiting_reason)}
+                  </span>
+                  {stop.href ? (
+                    <Link
+                      href={stop.href}
+                      className="text-[13px] font-medium underline underline-offset-4"
+                    >
+                      {stop.linkLabel}
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {current.state === "running" ? (
+        <div className="px-6 pt-5">
+          <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-teal-soft px-4 py-3 text-sm text-[#244e53]">
+            <span className="h-[7px] w-[7px] rounded-full bg-butter" />
+            <span className="flex-1">
+              <strong className="font-semibold">
+                {latestRun?.runtime_name
+                  ? `由 ${latestRun.runtime_name} 执行中。`
+                  : "智能体正在执行这一棒。"}
+              </strong>{" "}
+              交接到达时页面会自动更新，不需要刷新。执行输出见下方日志。
+            </span>
+          </div>
         </div>
       ) : null}
 
       {current.state === "ready" ? (
-        canPass ? (
-          <>
-            <p className="mt-5 font-display text-lg font-semibold">
-              轮到你了。
+        <div className="px-6 pt-5 pb-6">
+          {canPass ? (
+            <>
+              <p className="font-display text-lg font-semibold">轮到你了。</p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {isLastTurn
+                  ? "这是最后一棒。写清摘要即可完成路线。"
+                  : "留下摘要，并写给下一棒承接人的说明。"}
+              </p>
+              <PassForm
+                slug={slug}
+                issue={detail}
+                turn={current}
+                hasNext={hasNext}
+              />
+            </>
+          ) : (
+            <p className="rounded-[12px] bg-paper-deep px-4 py-3 text-sm text-ink-muted">
+              等待 {current.holder_label} 接手。
             </p>
-            <p className="mt-1 text-sm text-ink-muted">
-              {isLastTurn
-                ? "这是最后一棒。写清摘要即可完成路线。"
-                : "留下摘要，并写给下一棒承接人的说明。"}
-            </p>
-            <PassForm
+          )}
+          {canManage && current.state === "ready" ? (
+            <ManageActions
               slug={slug}
-              issue={detail}
+              detail={detail}
               turn={current}
-              hasNext={hasNext}
+              onRefresh={onRefresh}
             />
-          </>
-        ) : (
-          <p className="mt-5 rounded-md border border-line bg-paper p-3.5 text-sm text-ink-muted">
-            等待 {current.holder_label} 接手。
-          </p>
-        )
-      ) : null}
-
-      {current.state === "running" ? (
-        <div className="mt-5 rounded-md border border-butter/60 bg-butter/15 p-3.5">
-          <p className="font-medium">
-            {detail.latest_run?.runtime_name
-              ? `由 ${detail.latest_run.runtime_name} 执行中。`
-              : "Mock Runner 执行中。"}
-          </p>
-          <p className="mt-1 text-sm text-ink-muted">
-            交接到达时页面会自动更新，不需要刷新。执行输出见下方日志。
-          </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -168,42 +266,13 @@ export function CurrentTurnPanel({
           turn={current}
           canApprove={canApprove}
           canManage={canManage}
+          isLastTurn={isLastTurn}
           onRefresh={onRefresh}
         />
       ) : null}
 
       {current.state === "waiting" ? (
-        <div className="mt-5">
-          <div className="rounded-md border border-danger/50 bg-danger/5 p-3.5">
-            <p className="font-medium text-danger">
-              {waitingLabel(current.waiting_reason)}
-            </p>
-            <p className="mt-1 text-sm text-ink-muted">
-              停住的回合不会被悄悄跳过。请指派承接人，或填写原因后跳过。
-            </p>
-            {current.waiting_reason === "runtime_offline" ? (
-              <p className="mt-2 text-sm text-ink-muted">
-                绑定的机器当前离线。daemon 恢复心跳后，这一棒会自动继续。
-                <Link
-                  href={`/w/${slug}/runtimes`}
-                  className="ml-1 font-medium underline decoration-line underline-offset-4 hover:text-ink"
-                >
-                  查看运行时
-                </Link>
-              </p>
-            ) : null}
-            {current.waiting_reason === "no_runtime" ? (
-              <p className="mt-2 text-sm text-ink-muted">
-                该智能体还没有绑定运行时，且当前环境没有启用 Mock。
-                <Link
-                  href={`/w/${slug}/runtimes`}
-                  className="ml-1 font-medium underline decoration-line underline-offset-4 hover:text-ink"
-                >
-                  接入运行时
-                </Link>
-              </p>
-            ) : null}
-          </div>
+        <div className="px-6 pt-4 pb-6">
           {canManage ? (
             <WaitingActions
               slug={slug}
@@ -212,40 +281,90 @@ export function CurrentTurnPanel({
               onRefresh={onRefresh}
             />
           ) : (
-            <p className="mt-3 text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted">
               工作区管理者可以指派承接人或跳过这一棒。
             </p>
           )}
         </div>
       ) : null}
+    </section>
+  );
+}
 
-      {canManage && current.state === "ready" ? (
-        <ManageActions
-          slug={slug}
-          detail={detail}
-          turn={current}
-          onRefresh={onRefresh}
-        />
-      ) : null}
+function CompletedTurn({
+  detail,
+  slug,
+}: {
+  detail: IssueDetail;
+  slug: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const handoff = detail.latest_handoff;
 
-      {current.state === "review" && canManage ? (
-        <ManageActions
-          slug={slug}
-          detail={detail}
-          turn={current}
-          onRefresh={onRefresh}
-          compact
-        />
-      ) : null}
+  async function copyBranch() {
+    const branch = detail.issue.repository_branch;
+    if (!branch) return;
+    try {
+      await navigator.clipboard.writeText(
+        `git fetch origin && git checkout ${branch}`,
+      );
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be unavailable; the branch is visible in the repo card.
+    }
+  }
 
-      {detail.latest_run && detail.latest_run.turn_id === current.id ? (
-        <RunLogPanel
-          slug={slug}
-          issueId={detail.issue.id}
-          run={detail.latest_run}
-          canCancel={canCancel}
-        />
+  return (
+    <section className="overflow-hidden rounded-[18px] bg-paper-raised">
+      <div className="bg-slate px-[26px] py-[26px] text-[#f3f8f8]">
+        <div className="flex items-center gap-2.5 text-[13px] text-[#a9bdc2]">
+          <span>路线完成</span>
+          <span className="rounded-full bg-success-soft px-2.5 py-1 text-[13px] font-medium text-leaf">
+            已完成
+          </span>
+        </div>
+        <h2 className="mt-3.5 font-display text-[28px] font-medium tracking-[-0.035em]">
+          这颗土豆落地了。
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#a9bdc2]">
+          每一棒都已完成或跳过。交接、产物和分支都保留下来，供你审查或
+          cherry-pick。
+        </p>
+      </div>
+      {handoff ? (
+        <div className="space-y-3 px-6 py-5 text-sm leading-relaxed">
+          <div className="rounded-[12px] bg-[#f1f5f6] p-[18px]">
+            <p className="text-[13px] font-semibold text-[#61747b]">最终交付</p>
+            <p className="mt-2">{handoff.summary}</p>
+          </div>
+          {handoff.next_brief ? (
+            <div>
+              <p className="text-[13px] font-semibold text-[#61747b]">
+                后续说明
+              </p>
+              <p className="mt-1 text-ink-muted">{handoff.next_brief}</p>
+            </div>
+          ) : null}
+        </div>
       ) : null}
+      <div className="flex flex-wrap items-center gap-2 bg-[#e5efee] px-6 py-4">
+        {detail.issue.repository_branch ? (
+          <button
+            type="button"
+            onClick={copyBranch}
+            className={buttonPrimaryClass}
+          >
+            {copied ? "已复制分支命令" : "复制分支命令"}
+          </button>
+        ) : null}
+        <Link href={`/w/${slug}/issues/new`} className={buttonSecondaryClass}>
+          新建后续任务
+        </Link>
+        <span className="ml-auto max-w-[240px] text-right text-[13px] text-[#577077]">
+          这条路线已落地，不会自动合并到主分支
+        </span>
+      </div>
     </section>
   );
 }
@@ -281,6 +400,7 @@ function ReviewSection({
   turn,
   canApprove,
   canManage,
+  isLastTurn,
   onRefresh,
 }: {
   slug: string;
@@ -288,6 +408,7 @@ function ReviewSection({
   turn: Turn;
   canApprove: boolean;
   canManage: boolean;
+  isLastTurn: boolean;
   onRefresh: () => void;
 }) {
   const commit = useCommit(slug, detail.issue.id);
@@ -334,52 +455,78 @@ function ReviewSection({
   }
 
   return (
-    <div className="mt-5">
-      <p className="font-display text-lg font-semibold">
-        {turn.holder_label} 完成了这一棒。
-      </p>
-      {handoff ? (
-        <div className="mt-3 space-y-3">
-          <div className="rounded-md border border-line bg-paper p-3.5">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-              摘要
+    <div>
+      <div className="px-6 pt-5">
+        <p className="text-base font-semibold">
+          {turn.holder_label} 完成了这一棒。
+        </p>
+        {handoff ? (
+          <div className="mt-3 space-y-4">
+            <div className="rounded-[12px] bg-[#f1f5f6] p-[18px]">
+              <p className="text-[13px] font-semibold text-[#61747b]">
+                交付摘要
+              </p>
+              <p className="mt-2 text-[15px] leading-[1.75]">
+                {handoff.summary}
+              </p>
+            </div>
+            {handoff.next_brief ? (
+              <div>
+                <p className="text-[13px] font-semibold text-[#61747b]">
+                  下一棒说明
+                </p>
+                <p className="mt-1.5 text-[15px] leading-[1.75] text-ink-muted">
+                  {handoff.next_brief}
+                </p>
+              </div>
+            ) : null}
+            {handoff.open_questions.length > 0 ? (
+              <div>
+                <p className="text-[13px] font-semibold text-[#61747b]">
+                  未决问题
+                </p>
+                <ul className="mt-1.5 space-y-2">
+                  {handoff.open_questions.map((question, index) => (
+                    <li
+                      key={question}
+                      className="flex gap-2 rounded-[10px] bg-warning-soft px-3.5 py-3 text-sm leading-relaxed"
+                    >
+                      <span className="shrink-0 text-[12px] font-semibold text-[#865814]">
+                        Q{index + 1}
+                      </span>
+                      <span>{question}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="text-[12px] text-ink-muted">
+              {handoff.accepted_at
+                ? `已接受于 ${formatDateTime(handoff.accepted_at)}`
+                : "等待人工审核"}
             </p>
-            <p className="mt-1 text-sm leading-relaxed">{handoff.summary}</p>
           </div>
-          {handoff.next_brief ? (
-            <div className="rounded-md border border-line bg-paper p-3.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                建议的下一棒说明
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                {handoff.next_brief}
-              </p>
-            </div>
-          ) : null}
-          {handoff.open_questions.length > 0 ? (
-            <div className="rounded-md border border-line bg-paper p-3.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                未决问题
-              </p>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-sm text-ink-muted">
-                {handoff.open_questions.map((question) => (
-                  <li key={question}>{question}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-ink-muted">没有记录到交接内容。</p>
-      )}
+        ) : (
+          <p className="mt-2 text-sm text-ink-muted">没有记录到交接内容。</p>
+        )}
 
-      {canApprove ? (
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {confirming ? (
+        {error ? <FormError>{error}</FormError> : null}
+
+        {canManage ? (
+          <ManageActions
+            slug={slug}
+            detail={detail}
+            turn={turn}
+            onRefresh={onRefresh}
+            compact
+          />
+        ) : null}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2 bg-[#e5efee] px-6 py-4">
+        {canApprove ? (
+          confirming ? (
             <>
-              <p className="w-full text-sm text-ink-muted">
-                批准后会接受这份交接，并激活下一棒。
-              </p>
               <button
                 type="button"
                 className={buttonPrimaryClass}
@@ -405,25 +552,28 @@ function ReviewSection({
             >
               批准交接
             </button>
-          )}
-          {canManage && turn.holder_kind === "agent" ? (
-            <button
-              type="button"
-              className={buttonSecondaryClass}
-              onClick={sendBack}
-              disabled={resending}
-            >
-              {resending ? "正在退回…" : `退回给 ${turn.holder_label}`}
-            </button>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mt-5 text-sm text-ink-muted">
-          工作区管理者或任务创建者可以审核这份交接。
-        </p>
-      )}
-
-      {error ? <FormError>{error}</FormError> : null}
+          )
+        ) : (
+          <span className="text-sm text-ink-muted">
+            工作区管理者或任务创建者可以审核这份交接。
+          </span>
+        )}
+        {canApprove && canManage && turn.holder_kind === "agent" ? (
+          <button
+            type="button"
+            className={buttonSecondaryClass}
+            onClick={sendBack}
+            disabled={resending}
+          >
+            {resending ? "正在退回…" : `退回给 ${turn.holder_label}`}
+          </button>
+        ) : null}
+        <span className="ml-auto max-w-[220px] text-right text-[13px] text-[#577077]">
+          {isLastTurn
+            ? "批准后这条路线会结束并保留分支与产物"
+            : "批准后下一棒会立即激活"}
+        </span>
+      </div>
     </div>
   );
 }
@@ -588,7 +738,7 @@ function AssignAndSkip({
         </button>
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-md px-4 py-2.5 font-medium text-danger underline decoration-danger/40 underline-offset-4 hover:bg-danger/5"
+          className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
           onClick={() => setSkipOpen(!skipOpen)}
           aria-expanded={skipOpen}
         >
@@ -597,7 +747,7 @@ function AssignAndSkip({
       </div>
 
       {assignOpen ? (
-        <div className="mt-3 rounded-md border border-line bg-paper p-3.5">
+        <div className="mt-3 rounded-[12px] bg-paper-deep p-3.5">
           <label htmlFor="assign-holder" className="block text-sm font-medium">
             新的承接人
           </label>
@@ -635,7 +785,7 @@ function AssignAndSkip({
       ) : null}
 
       {skipOpen ? (
-        <div className="mt-3 rounded-md border border-danger/40 bg-danger/5 p-3.5">
+        <div className="mt-3 rounded-[12px] bg-danger-soft p-3.5">
           <label htmlFor="skip-reason" className="block text-sm font-medium">
             为什么要跳过这一棒？
           </label>
@@ -650,7 +800,7 @@ function AssignAndSkip({
           <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
-              className="inline-flex items-center justify-center rounded-md bg-danger px-4 py-2.5 font-medium text-paper-raised disabled:opacity-60"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] bg-danger px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
               onClick={skip}
               disabled={skipping || skipReason.trim() === ""}
             >

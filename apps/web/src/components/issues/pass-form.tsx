@@ -4,7 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { IssueDetail, Turn } from "@/lib/api/types";
-import { buttonPrimaryClass, FormError, TextField } from "@/components/ui/form";
+import {
+  buttonPrimaryClass,
+  FormError,
+  inputClass,
+  TextField,
+} from "@/components/ui/form";
 
 type PassFormProps = {
   slug: string;
@@ -87,7 +92,7 @@ export function PassForm({ slug, issue, turn, hasNext }: PassFormProps) {
             fieldErrors.summary ? "pass-summary-error" : undefined
           }
           placeholder="这一棒产出了什么？下一位承接人需要知道什么？"
-          className="mt-1.5 w-full rounded-md border border-line bg-paper px-3 py-2.5 text-ink placeholder:text-ink-muted/60"
+          className={inputClass}
         />
         {fieldErrors.summary ? (
           <p id="pass-summary-error" className="mt-1.5 text-sm text-danger">
@@ -115,7 +120,7 @@ export function PassForm({ slug, issue, turn, hasNext }: PassFormProps) {
               fieldErrors.next_brief ? "pass-next-brief-error" : undefined
             }
             placeholder="下一步具体要接什么？"
-            className="mt-1.5 w-full rounded-md border border-line bg-paper px-3 py-2.5 text-ink placeholder:text-ink-muted/60"
+            className={inputClass}
           />
           {fieldErrors.next_brief ? (
             <p
@@ -152,7 +157,7 @@ export function PassForm({ slug, issue, turn, hasNext }: PassFormProps) {
                 onClick={() =>
                   setQuestions(questions.filter((_, i) => i !== index))
                 }
-                className="mt-7 h-10 shrink-0 rounded-md border border-line px-3 text-sm text-ink-muted hover:border-danger hover:text-danger"
+                className="mt-7 h-10 shrink-0 rounded-[10px] bg-paper-deep px-3 text-sm text-ink-muted hover:bg-danger-soft hover:text-danger"
                 aria-label={`移除问题 ${index + 1}`}
               >
                 移除
@@ -175,10 +180,7 @@ export function PassForm({ slug, issue, turn, hasNext }: PassFormProps) {
       </div>
 
       {conflict ? (
-        <div
-          role="alert"
-          className="rounded-md border border-ember/60 bg-ember/10 p-3 text-sm"
-        >
+        <div role="alert" className="rounded-[12px] bg-danger-soft p-3 text-sm">
           <p className="font-medium text-danger">有人先处理了这一棒。</p>
           <p className="mt-1 text-ink-muted">
             你的草稿还在这里。刷新最新状态，再决定下一步。
@@ -186,7 +188,7 @@ export function PassForm({ slug, issue, turn, hasNext }: PassFormProps) {
           <button
             type="button"
             onClick={refresh}
-            className="mt-2 rounded-md border border-line bg-paper-raised px-3 py-2 font-medium hover:border-potato"
+            className="mt-2 rounded-[10px] bg-paper-raised px-3 py-2 font-medium hover:bg-paper-deep"
           >
             刷新任务
           </button>

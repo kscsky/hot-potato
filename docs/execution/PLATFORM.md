@@ -47,8 +47,8 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | 配置 | Squad、借出 Agent、Playbook 快照派发 | 已验收 |
 | 记忆 | 分块检索、统一注入、引用、沉淀、知识开关 | 已验收 |
 | 自动化 | Skills、cron Autopilot、Slack/Webhook、GitHub 链接 | 已验收 |
-| 沙箱 | 一次性容器、只挂载工作目录、资源上限、取消清理 | 已验收（真实 Claude 镜像待环境） |
-| 多实例 | Postgres 事件扇出、共享限流、单写维护、实例标识 | 已验收（nginx 浏览器验收待部署） |
+| 沙箱 | 一次性容器、只挂载工作目录、资源上限、取消清理 | 已验收（真实 Claude 沙箱 run 已通过） |
+| 多实例 | Postgres 事件扇出、共享限流、单写维护、实例标识 | 已验收（本地双实例 + nginx 浏览器 SSE） |
 | 仓库与产物 | worktree/direct、分支延续、diff、附件、local 对象存储 | 已验收（S3 待实现） |
 
 ## 平台地基 v1（已完成，2026-11-05）

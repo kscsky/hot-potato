@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · Issue 详情</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">我的回合</span><span class="nav-count ember">3</span></a>
+            <a class="nav-link" href="#" aria-current="page"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="#"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">路线模板</span><span class="nav-count">5</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="#"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="#"><span class="nav-label">出站通知</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="#"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sidebar-user">
+            <span class="avatar">陈</span>
+            <div>
+              <p class="sidebar-user-name">陈默</p>
+              <p class="sidebar-user-email">chenmo@example.com</p>
+            </div>
+          </div>
+          <div class="sidebar-links">
+            <a href="#">账号设置</a>
+            <a href="#">退出登录</a>
+            <a href="../index.html">验收台</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="breadcrumbs">
+              <a href="shell.html">土豆实验室</a>
+              <span class="sep">/</span>
+              <a href="#">任务</a>
+              <span class="sep">/</span>
+              <span class="current" data-breadcrumb-issue>HP-142</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="search-label">搜索任务、成员和记忆</span>
+              <span class="kbd">⌘K</span>
+            </button>
+            <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              </svg>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+
+        <main class="content" id="main">
+          <section data-view="normal">
+            <header class="issue-header">
+              <div class="breadcrumbs">
+                <span>HP-142</span><span class="sep">·</span><span>来自模板「发布接力」v3</span>
+              </div>
+              <div class="issue-title-row">
+                <div style="min-width: 0">
+                  <h1 class="issue-title"><span class="title-reveal">把发布流程从手工清单迁到自动接力</span></h1>
+                  <div class="issue-meta">
+                    <span class="badge" data-issue-status>待审核</span>
+                    <span>陈默 创建</span>
+                    <span class="sep">/</span>
+                    <span>2 天前</span>
+                    <span class="sep">/</span>
+                    <span>4 棒 · 完成 2 棒</span>
+                    <span class="sep">/</span>
+                    <span>最近更新 12 分钟前</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button class="btn btn-secondary" type="button">复制链接</button>
+                  <button class="btn btn-ghost" type="button" aria-label="更多操作">···</button>
+                </div>
+              </div>
+              <p class="issue-description">
+                把现有 14 步手工发布清单拆成可执行的接力路线：脚本负责可重复步骤，人只保留上线评审和回滚决策。
+              </p>
+
+              <div class="repo-strip" aria-label="仓库上下文" data-ui>
+                <span><strong>hot-potato</strong> · worktree</span>
+                <span>分支 <span class="branch" data-field="repo-branch">hotpotato/8f2c19d4a0b3</span></span>
+                <span>baseline <span class="mono" data-field="repo-baseline">3f9a1c2</span></span>
+                <span>head <span class="mono" data-field="repo-head">9b0d4ee</span></span>
+                <span data-field="repo-diff">+382 / −127 · 14 个文件</span>
+                <span class="badge warning" id="repo-warning" hidden>仓库需要处理</span>
+              </div>
+            </header>
+
+            <div class="banner warning" id="permission-banner" hidden style="margin-top: 14px">
+              <span class="banner-icon" aria-hidden="true">!</span>
+              <div>
+                <strong>你是观察者，当前回合只读。</strong>
+                可以查看交接包、评论和运行日志；批准、退回、改派需要所有者、管理员或任务创建者。
+              </div>
+            </div>
+
+            <div class="issue-layout">
+              <div class="route-col">
+                <section data-ui class="card route-card" aria-labelledby="route-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="route-title">路线</h2>
+                    <span class="card-meta">4 棒</span>
+                  </div>
+                  <div class="route-list">
+                    <a class="route-item done" data-route="1" href="#">
+                      <span class="route-step"><span class="route-number">1</span></span>
+                      <div class="route-content">
+                        <p class="route-title">拆解发布步骤与回滚边界</p>
+                        <p class="route-holder"><span class="avatar sm potato">陈</span>陈默 <small>成员</small></p>
+                        <p class="route-state"><span class="badge leaf">已交接</span><span>10:42</span></p>
+                      </div>
+                    </a>
+                    <a class="route-item done" data-route="2" href="#">
+                      <span class="route-step"><span class="route-number">2</span></span>
+                      <div class="route-content">
+                        <p class="route-title">实现发布脚本与健康检查</p>
+                        <p class="route-holder"><span class="avatar sm agent">薯</span>薯条 <small>智能体</small></p>
+                        <p class="route-state"><span class="badge leaf">已交接</span><span>11:18</span></p>
+                      </div>
+                    </a>
+                    <a class="route-item active" data-route="3" href="#">
+                      <span class="route-step"><span class="route-number">3</span></span>
+                      <div class="route-content">
+                        <p class="route-title">在预览环境跑冒烟验证</p>
+                        <p class="route-holder"><span class="avatar sm agent">拿</span>拿铁 <small>智能体</small></p>
+                        <p class="route-state"><span class="badge butter" data-route-badge>待审核</span><span data-route-note>等待你审核</span></p>
+                      </div>
+                    </a>
+                    <a class="route-item" data-route="4" href="#">
+                      <span class="route-step"><span class="route-number">4</span></span>
+                      <div class="route-content">
+                        <p class="route-title">上线评审与回滚演练</p>
+                        <p class="route-holder"><span class="avatar sm potato">陈</span>陈默 <small>成员</small></p>
+                        <p class="route-state"><span class="badge muted" data-route-badge-4>未开始</span><span data-route-note-4>尚未开始</span></p>
+                      </div>
+                    </a>
+                  </div>
+                </section>
+              </div>
+
+              <div class="main-col">
+                <section data-ui class="card turn-card" aria-labelledby="turn-title">
+                  <div class="turn-head">
+                    <div style="min-width: 0">
+                      <div class="turn-context">
+                        <span>第 3 棒 / 共 4 棒</span>
+                        <span class="badge butter" data-turn-state>待审核</span>
+                      </div>
+                      <h2 class="turn-title" id="turn-title" data-field="turn-title">在预览环境跑冒烟验证</h2>
+                      <div class="holder-row">
+                        <span class="holder"><span class="avatar sm agent">拿</span>拿铁 <small>智能体 · <span data-field="holder-note">本机 · 在线</span></small></span>
+                        <span>等待 <strong data-field="waited">2 小时</strong></span>
+                      </div>
+                    </div>
+                    <div id="turn-chips" style="display: flex; gap: 6px; flex-wrap: wrap">
+                      <span class="badge leaf">12 项通过</span>
+                      <span class="badge">重试 2 次</span>
+                    </div>
+                  </div>
+
+                  <div class="turn-brief" data-field="turn-brief">
+                    在预览环境执行 12 项冒烟检查，覆盖登录、创建任务、触发接力、通知与回滚 dry-run。交付一份可复核的报告和完整运行日志。
+                  </div>
+
+                  <div class="banner warning stop-banner" id="stop-banner" hidden>
+                    <span class="banner-icon" aria-hidden="true">!</span>
+                    <div style="flex: 1">
+                      <strong id="stop-title">为什么停住</strong>
+                      <p id="stop-copy" style="margin-top: 2px"></p>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" type="button" id="stop-action">处理</button>
+                  </div>
+
+                  <div id="running-panel" hidden style="padding: 18px">
+                    <div class="banner info" style="margin-bottom: 12px">
+                      <span class="status-dot warning"></span>
+                      <div style="flex: 1">
+                        <strong>拿铁正在预览环境中执行第 9 项检查。</strong>
+                        日志和进度每 5 秒同步；租约剩余 18 秒时自动续租。
+                      </div>
+                      <span class="mono" style="font-size: 13px">12:08</span>
+                    </div>
+                    <div class="log" aria-label="实时运行日志">
+                      <div class="log-line"><span class="log-time">11:42:18</span><span class="log-level ok">ok</span><span class="log-text">step 8/12 通知发送 · passed (1.8s)</span></div>
+                      <div class="log-line"><span class="log-time">11:42:20</span><span class="log-level">info</span><span class="log-text">step 9/12 等待 turn.started SSE 事件…</span></div>
+                      <div class="log-line"><span class="log-time">11:42:21</span><span class="log-level">info</span><span class="log-text">heartbeat · lease renewed · expires in 30s</span></div>
+                    </div>
+                  </div>
+
+                  <div class="handoff" id="handoff" data-ui>
+                    <div class="handoff-head">
+                      <p class="handoff-title">
+                        <span class="badge solid">交接包</span>
+                        <span data-field="handoff-label">拿铁的交付</span>
+                      </p>
+                      <span class="card-meta">ACCEPTED BY REVIEW</span>
+                    </div>
+
+                    <div class="handoff-section">
+                      <p class="handoff-label">交付摘要</p>
+                      <p class="handoff-body" data-field="handoff-summary">
+                        冒烟脚本已在预览环境跑通：登录、创建任务、触发一条接力、收到通知，全部符合验收清单。预览环境使用 release candidate 2026.11.05-rc2。
+                      </p>
+                    </div>
+
+                    <div class="handoff-section">
+                      <p class="handoff-label">验证结果</p>
+                      <ul class="handoff-list">
+                        <li>12 项冒烟检查全部通过，耗时 6 分 42 秒。</li>
+                        <li>健康检查 /readyz 返回 200，数据库迁移 0015 已在预览库执行。</li>
+                        <li>回滚脚本 dry-run 成功，未发现未释放的存储卷。</li>
+                      </ul>
+                    </div>
+
+                    <div class="handoff-section">
+                      <p class="handoff-label">下一棒说明</p>
+                      <p class="handoff-body" data-field="handoff-next">
+                        请在 15:00 前完成上线评审。批准后由陈默执行正式发布，并保留 30 分钟观察窗口；如果 /readyz 异常，按记忆 M2 的回滚步骤处理。
+                      </p>
+                    </div>
+
+                    <div class="handoff-section">
+                      <p class="handoff-label">未决问题</p>
+                      <div class="questions">
+                        <div class="question"><span class="q">Q1</span><span>正式发布窗口是否仍定为 15:00？需要提前通知值班同事。</span></div>
+                        <div class="question"><span class="q">Q2</span><span>预览机只剩 2 核，是否需要在发布前临时扩容？</span></div>
+                      </div>
+                    </div>
+
+                    <div class="handoff-section">
+                      <p class="handoff-label">引用记忆</p>
+                      <div class="citations">
+                        <a class="citation" href="#"><span class="tag">M1</span>发布检查清单 v3</a>
+                        <a class="citation" href="#"><span class="tag">M2</span>回滚与值班交接手册</a>
+                        <a class="citation" href="#"><span class="tag">M3</span>预览环境容量说明</a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="banner success" id="final-banner" hidden style="margin: 0 18px 18px">
+                    <span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>
+                    <div>
+                      <strong>这条路线已经落地。</strong>
+                      不会自动合并到主分支；分支和产物保留，供你审查或 cherry-pick。
+                    </div>
+                  </div>
+
+                  <div class="action-bar" id="action-bar">
+                    <button class="btn btn-primary" type="button" id="action-primary" disabled>批准并交给陈默</button>
+                    <button class="btn btn-secondary" type="button" data-action-secondary="0">退回修改</button>
+                    <button class="btn btn-secondary" type="button" data-action-secondary="1">改派</button>
+                    <button class="btn btn-secondary" type="button" data-action-secondary="2">跳过</button>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button" data-action-secondary="3" hidden>新建后续任务</button>
+                    <span class="hint" id="action-hint">批准后第 4 棒会立即激活</span>
+                  </div>
+                </section>
+
+                <section data-ui class="card comments-card" aria-labelledby="comments-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="comments-title">讨论</h2>
+                    <span class="card-meta">2 条评论</span>
+                  </div>
+                  <div class="comments">
+                    <article class="comment">
+                      <span class="avatar sm potato">陈</span>
+                      <div class="comment-body">
+                        <p class="comment-head"><strong>陈默</strong><span>11:26</span><span>· 所有者</span></p>
+                        <p class="comment-text">预览环境我这边能访问了。请把冒烟报告里的失败重试次数也写进交接包。</p>
+                        <div class="comment-actions"><button type="button">回复</button><button type="button">复制链接</button></div>
+                      </div>
+                    </article>
+                    <article class="comment">
+                      <span class="avatar sm agent">拿</span>
+                      <div class="comment-body">
+                        <p class="comment-head"><strong>拿铁</strong><span>11:41</span><span class="badge">智能体</span></p>
+                        <p class="comment-text">已补在交接包的验证结果里：登录接口第一次 502，自动重试后通过。回滚 dry-run 没有改动任何数据。</p>
+                        <div class="comment-actions"><button type="button">回复</button></div>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="composer">
+                    <label class="sr-only" for="comment-input">写评论</label>
+                    <textarea id="comment-input" placeholder="写评论…支持 @成员 和 @智能体"></textarea>
+                    <div class="composer-row">
+                      <span>Ctrl + Enter 发送</span>
+                      <span class="action-spacer"></span>
+                      <button class="btn btn-sm btn-secondary" type="button">上传附件</button>
+                      <button class="btn btn-sm btn-primary" type="button">发送评论</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section data-ui class="card tabs-card" aria-label="详情页签">
+                  <div class="tabs" role="tablist">
+                    <button class="tab" type="button" role="tab" aria-selected="true" data-tab="log">运行日志</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="diff">Diff <span class="count">14</span></button>
+                    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="history">历史交接</button>
+                  </div>
+                  <div class="tab-panel" data-panel="log">
+                    <div class="log" id="log-list"></div>
+                    <p class="text-muted" id="log-empty" hidden style="font-size: 13px">这一棒还没有运行日志。</p>
+                    <p class="log-note">日志在服务端和 daemon 双层脱敏，单条上限 8000 字符；这里展示最近 9 行。</p>
+                  </div>
+                  <div class="tab-panel" data-panel="diff" hidden>
+                    <div class="diff" role="region" aria-label="Diff 预览" tabindex="0">
+                      <div class="diff-line diff-head"><span class="num"></span><span>diff --git a/scripts/release.sh b/scripts/release.sh</span></div>
+                      <div class="diff-line diff-head"><span class="num"></span><span>index 3f9a1c2..9b0d4ee 100755</span></div>
+                      <div class="diff-line diff-head"><span class="num"></span><span>--- a/scripts/release.sh</span></div>
+                      <div class="diff-line diff-head"><span class="num"></span><span>+++ b/scripts/release.sh</span></div>
+                      <div class="diff-line"><span class="num">1</span><span> #!/usr/bin/env bash</span></div>
+                      <div class="diff-line"><span class="num">2</span><span> set -euo pipefail</span></div>
+                      <div class="diff-line diff-del"><span class="num">3</span><span>-./deploy.sh --manual</span></div>
+                      <div class="diff-line diff-add"><span class="num">3</span><span>+./deploy.sh --env "$HP_ENV" --wait-ready</span></div>
+                      <div class="diff-line diff-add"><span class="num">4</span><span>+./smoke.sh --report artifacts/smoke-report.md</span></div>
+                      <div class="diff-line"><span class="num">5</span><span> ./rollback.sh --dry-run</span></div>
+                      <div class="diff-line diff-add"><span class="num">6</span><span>+echo "release ok: $(git rev-parse --short HEAD)"</span></div>
+                    </div>
+                    <p class="log-note">Diff 由 daemon 在运行结束时生成，baseline 固定在 3f9a1c2；不展示宿主机路径。</p>
+                  </div>
+                  <div class="tab-panel" data-panel="history" hidden>
+                    <div class="history">
+                      <div class="history-item"><span class="history-badge">3</span><div class="history-main">拿铁提交交接包<div class="history-meta">2026-11-05 11:41 · 等待陈默审核 · 12 项检查通过</div></div></div>
+                      <div class="history-item"><span class="history-badge">2</span><div class="history-main">陈默批准「实现发布脚本」<div class="history-meta">2026-11-05 11:18 · 交接摘要已接受</div></div></div>
+                      <div class="history-item"><span class="history-badge">1</span><div class="history-main">陈默完成「拆解发布步骤」<div class="history-meta">2026-11-05 10:42 · 下一棒说明已写入</div></div></div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <aside class="side-col">
+                <section data-ui class="card side-card" aria-labelledby="run-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="run-title">运行</h2>
+                    <span class="badge leaf" data-field="run-label">运行成功</span>
+                  </div>
+                  <div class="side-body">
+                    <div class="run-status-line">
+                      <span data-field="run-status">已结束</span>
+                      <span class="mono" data-field="run-duration" style="font-size: 13px">6m 42s</span>
+                    </div>
+                    <p class="run-sub" data-field="run-sub">run_9b0d4ee · 6 分 42 秒</p>
+                    <dl class="kv">
+                      <dt>运行时</dt><dd><span class="status-dot online" data-field="run-dot"></span> <span data-field="run-runtime">本机 · 在线</span></dd>
+                      <dt>沙箱</dt><dd data-field="run-sandbox">容器 · node:22-alpine</dd>
+                      <dt>租约</dt><dd data-field="run-lease">已释放</dd>
+                      <dt>尝试</dt><dd>第 1 次 · 自动重试 2 次</dd>
+                    </dl>
+                    <p class="run-sub" style="margin-top: 10px" data-field="run-note">12 项检查通过，2 次自动重试。</p>
+                    <div class="banner danger" id="run-error" hidden style="margin-top: 10px; font-size: 13px">
+                      <span class="banner-icon" aria-hidden="true">!</span><span data-field="run-error-text"></span>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" type="button" style="width: 100%; margin-top: 12px" data-goto-tab="log">查看完整日志</button>
+                  </div>
+                </section>
+
+                <section data-ui class="card side-card" aria-labelledby="repo-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="repo-title">仓库</h2>
+                    <span class="card-meta">worktree</span>
+                  </div>
+                  <div class="side-body">
+                    <div class="repo-line">
+                      <span class="status-dot online"></span>
+                      <span style="font-weight: 600">hot-potato</span>
+                    </div>
+                    <div class="repo-line" style="margin-top: 8px">
+                      <span class="branch-name" data-field="repo-branch">hotpotato/8f2c19d4a0b3</span>
+                      <button class="copy-button" type="button" data-copy-branch>复制</button>
+                    </div>
+                    <dl class="kv">
+                      <dt>baseline</dt><dd class="mono" data-field="repo-baseline">3f9a1c2</dd>
+                      <dt>head</dt><dd class="mono" data-field="repo-head">9b0d4ee</dd>
+                      <dt>变更</dt><dd data-field="repo-diff">+382 / −127 · 14 个文件</dd>
+                    </dl>
+                    <div class="cap-row" id="repo-capabilities" hidden></div>
+                    <button class="btn btn-sm btn-secondary" type="button" style="width: 100%; margin-top: 12px" data-goto-tab="diff">查看 Diff</button>
+                  </div>
+                </section>
+
+                <section data-ui class="card side-card" aria-labelledby="artifacts-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="artifacts-title">产物</h2>
+                    <span class="card-meta" data-field="artifact-count">2 个</span>
+                  </div>
+                  <div class="side-body" id="artifact-list"></div>
+                  <a class="side-link" href="#"><span>产物与附件</span><span>打开 →</span></a>
+                </section>
+
+                <section data-ui class="card side-card" aria-labelledby="memory-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="memory-title">引用记忆</h2>
+                    <span class="card-meta">3 条</span>
+                  </div>
+                  <div class="side-body" style="padding-top: 6px; padding-bottom: 6px">
+                    <div class="citation-row"><span class="tag">M1</span><div><p class="title">发布检查清单 v3</p><p class="meta">相关度 0.91 · 已引用</p></div></div>
+                    <div class="citation-row"><span class="tag">M2</span><div><p class="title">回滚与值班交接手册</p><p class="meta">相关度 0.87 · 已引用</p></div></div>
+                    <div class="citation-row"><span class="tag">M3</span><div><p class="title">预览环境容量说明</p><p class="meta">相关度 0.74 · 未引用</p></div></div>
+                  </div>
+                  <a class="side-link" href="#"><span>在团队记忆中查看</span><span>→</span></a>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section data-view="empty" hidden>
+            <header class="issue-header">
+              <h1 class="issue-title" style="margin-top: 8px">补齐发布后的值班交接清单</h1>
+              <div class="issue-meta"><span class="badge muted">草稿</span><span>陈默 创建</span><span class="sep">/</span><span>刚刚</span></div>
+            </header>
+            <div class="empty-state" style="margin-top: 20px">
+              <span class="empty-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              <h2 class="empty-title">这条任务还没有回合。</h2>
+              <p class="empty-copy">加上第一棒，选出谁先接。可以从空白开始，也可以套用一条路线模板。</p>
+              <div class="empty-actions">
+                <button class="btn btn-primary" type="button">添加第一棒</button>
+                <button class="btn btn-secondary" type="button">从模板开始</button>
+              </div>
+            </div>
+          </section>
+
+          <section data-view="loading" hidden aria-busy="true">
+            <div class="skeleton skeleton-line" style="width: 120px"></div>
+            <div class="skeleton skeleton-title" style="width: 64%; margin-top: 16px"></div>
+            <div class="skeleton skeleton-line" style="width: 40%; margin-top: 14px"></div>
+            <div class="skeleton-layout">
+              <div class="skeleton-card"><div class="skeleton skeleton-line" style="width: 40%"></div><div class="skeleton skeleton-line" style="width: 80%"></div><div class="skeleton skeleton-line" style="width: 70%"></div><div class="skeleton skeleton-line" style="width: 76%"></div></div>
+              <div class="skeleton-panel"><div class="skeleton skeleton-line" style="width: 30%"></div><div class="skeleton skeleton-line" style="width: 90%"></div><div class="skeleton skeleton-line" style="width: 84%"></div><div class="skeleton skeleton-line" style="width: 88%"></div><div class="skeleton skeleton-line" style="width: 56%"></div></div>
+              <div class="skeleton-card"><div class="skeleton skeleton-line" style="width: 50%"></div><div class="skeleton skeleton-line" style="width: 70%"></div><div class="skeleton skeleton-line" style="width: 60%"></div><div class="skeleton skeleton-line" style="width: 80%"></div></div>
+            </div>
+            <p class="text-muted" style="margin-top: 16px; font-size: 13px">正在读取任务、运行和交接包…</p>
+          </section>
+
+          <section data-view="error" hidden>
+            <div class="error-state">
+              <span class="empty-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 8v5" /><path d="M12 17h.01" />
+                  <path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" />
+                </svg>
+              </span>
+              <h1 class="error-title">任务加载失败。</h1>
+              <p class="error-copy">任务可能被归档，或者网络暂时中断。你的运行和交接包都还在。</p>
+              <div class="empty-actions" style="justify-content: center">
+                <button class="btn btn-primary" type="button">重新加载</button>
+                <a class="btn btn-secondary" href="shell.html">回到总览</a>
+              </div>
+              <p class="error-code">request_id req_6a11c07 · 如果持续失败，把这一行发给支持</p>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="review" aria-pressed="true">待审核</button>
+      <button class="demo-chip" type="button" data-demo-state="running" aria-pressed="false">运行中</button>
+      <button class="demo-chip" type="button" data-demo-state="no_agent" aria-pressed="false">未绑定</button>
+      <button class="demo-chip" type="button" data-demo-state="agent_failed" aria-pressed="false">执行失败</button>
+      <button class="demo-chip" type="button" data-demo-state="runtime_offline" aria-pressed="false">机器离线</button>
+      <button class="demo-chip" type="button" data-demo-state="repository_busy" aria-pressed="false">仓库忙</button>
+      <button class="demo-chip" type="button" data-demo-state="repository_missing" aria-pressed="false">缺少路径</button>
+      <button class="demo-chip" type="button" data-demo-state="repository_unsupported" aria-pressed="false">能力不足</button>
+      <button class="demo-chip" type="button" data-demo-state="done" aria-pressed="false">已完成</button>
+      <button class="demo-chip" type="button" data-demo-state="empty" aria-pressed="false">空态</button>
+      <button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button>
+      <button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button>
+      <button class="demo-chip" type="button" data-demo-state="permission" aria-pressed="false">权限不足</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+
+    <script src="../fixtures/data.js"></script>
+    <script>
+      (function () {
+        var data = window.HP_MOCKUP;
+        var body = document.body;
+        var params = new URLSearchParams(location.search);
+        var validStates = Object.keys(data.states).concat(["empty", "loading", "error", "permission"]);
+        var stateName = params.get("state") || "review";
+        if (!validStates.includes(stateName)) stateName = "review";
+
+        var route3 = document.querySelector('[data-route="3"]');
+        var route4 = document.querySelector('[data-route="4"]');
+        var issueStatus = document.querySelector("[data-issue-status]");
+        var turnState = document.querySelector("[data-turn-state]");
+        var turnTitle = document.querySelector('[data-field="turn-title"]');
+        var turnBrief = document.querySelector('[data-field="turn-brief"]');
+        var holderNote = document.querySelector('[data-field="holder-note"]');
+        var stopBanner = document.getElementById("stop-banner");
+        var stopTitle = document.getElementById("stop-title");
+        var stopCopy = document.getElementById("stop-copy");
+        var stopAction = document.getElementById("stop-action");
+        var runningPanel = document.getElementById("running-panel");
+        var handoff = document.getElementById("handoff");
+        var finalBanner = document.getElementById("final-banner");
+        var permissionBanner = document.getElementById("permission-banner");
+        var repoWarning = document.getElementById("repo-warning");
+        var repoCapabilities = document.getElementById("repo-capabilities");
+        var actionPrimary = document.getElementById("action-primary");
+        var actionHint = document.getElementById("action-hint");
+        var secondaryButtons = Array.from(document.querySelectorAll("[data-action-secondary]"));
+        var runLabel = document.querySelector('[data-field="run-label"]');
+        var runStatus = document.querySelector('[data-field="run-status"]');
+        var runDuration = document.querySelector('[data-field="run-duration"]');
+        var runSub = document.querySelector('[data-field="run-sub"]');
+        var runRuntime = document.querySelector('[data-field="run-runtime"]');
+        var runDot = document.querySelector('[data-field="run-dot"]');
+        var runSandbox = document.querySelector('[data-field="run-sandbox"]');
+        var runLease = document.querySelector('[data-field="run-lease"]');
+        var runNote = document.querySelector('[data-field="run-note"]');
+        var runError = document.getElementById("run-error");
+        var runErrorText = document.querySelector('[data-field="run-error-text"]');
+        var logList = document.getElementById("log-list");
+        var logEmpty = document.getElementById("log-empty");
+        var artifactList = document.getElementById("artifact-list");
+        var artifactCount = document.querySelector('[data-field="artifact-count"]');
+        var waited = document.querySelector('[data-field="waited"]');
+
+        function setBadge(node, text, tone) {
+          node.className = "badge" + (tone ? " " + tone : "");
+          node.textContent = text;
+        }
+
+        function setText(selector, value) {
+          document.querySelectorAll(selector).forEach(function (node) {
+            node.textContent = value;
+          });
+        }
+
+        function secondaryLabel(text) {
+          secondaryButtons.forEach(function (button) {
+            var slot = button.getAttribute("data-action-secondary");
+            if (slot !== "3") {
+              button.hidden = true;
+              button.textContent = "";
+              button.disabled = true;
+            }
+          });
+          secondaryButtons.slice(0, 3).forEach(function (button, index) {
+            var label = text[index];
+            if (!label) return;
+            button.hidden = false;
+            button.disabled = false;
+            button.textContent = label;
+          });
+        }
+
+        function renderActions(actions, mode) {
+          actionPrimary.className = "btn " + (mode === "permission" ? "btn-secondary" : mode === "running" ? "btn-danger" : "btn-primary");
+          actionPrimary.textContent = actions.primary;
+          actionPrimary.disabled = mode === "permission";
+          actionHint.textContent = actions.hint;
+          secondaryLabel(actions.secondary || []);
+          if (mode === "done") {
+            var extra = document.querySelector('[data-action-secondary="3"]');
+            extra.hidden = true;
+          }
+        }
+
+        function renderRun(run) {
+          setBadge(runLabel, run.label, run.tone);
+          setText('[data-field="run-status"]', run.status);
+          var duration = run.sub.split("·").pop().trim();
+          setText('[data-field="run-duration"]', duration);
+          setText('[data-field="run-sub"]', run.sub);
+          setText('[data-field="run-runtime"]', run.runtime);
+          runDot.className = "status-dot " + (run.runtimeDot || "offline");
+          setText('[data-field="run-sandbox"]', run.sandbox);
+          setText('[data-field="run-lease"]', run.lease);
+          setText('[data-field="run-note"]', run.note);
+          runError.hidden = !run.error;
+          if (run.error) runErrorText.textContent = run.error;
+        }
+
+        function renderArtifacts(mode) {
+          var artifacts = data.issue.artifacts;
+          if (mode === "empty") artifacts = [];
+          if (mode === "partial") artifacts = artifacts.slice(0, 1);
+          if (mode === "done") {
+            artifacts = artifacts.concat([
+              { icon: "file", name: "release-notes.md", meta: "Markdown · 1.8 KiB · 已归档" },
+            ]);
+          }
+          artifactList.innerHTML = "";
+          artifactCount.textContent = artifacts.length ? artifacts.length + " 个" : "0 个";
+          if (artifacts.length === 0) {
+            var empty = document.createElement("p");
+            empty.className = "text-muted";
+            empty.style.fontSize = "11px";
+            empty.textContent = "这次运行还没有产物。";
+            artifactList.appendChild(empty);
+            return;
+          }
+          artifacts.forEach(function (artifact) {
+            var row = document.createElement("div");
+            row.className = "artifact-row";
+            var icon = document.createElement("span");
+            icon.className = "artifact-icon";
+            icon.textContent = artifact.icon === "diff" ? "±" : "▤";
+            var main = document.createElement("div");
+            main.className = "artifact-main";
+            var name = document.createElement("p");
+            name.className = "artifact-name";
+            name.textContent = artifact.name;
+            var meta = document.createElement("p");
+            meta.className = "artifact-meta";
+            meta.textContent = artifact.meta;
+            main.appendChild(name);
+            main.appendChild(meta);
+            var download = document.createElement("button");
+            download.className = "download";
+            download.type = "button";
+            download.setAttribute("aria-label", "下载 " + artifact.name);
+            download.textContent = "↓";
+            row.appendChild(icon);
+            row.appendChild(main);
+            row.appendChild(download);
+            artifactList.appendChild(row);
+          });
+        }
+
+        function renderLogs(mode) {
+          var logs = data.issue.log.slice();
+          if (mode === "running") {
+            logs = logs.slice(0, 5).concat([
+              { time: "11:42:18", level: "ok", text: "step 8/12 通知发送 · passed (1.8s)" },
+              { time: "11:42:20", level: "info", text: "step 9/12 等待 turn.started SSE 事件…" },
+            ]);
+          }
+          if (mode === "failed") {
+            logs = data.issue.log.slice(0, 4).concat([
+              { time: "11:35:12", level: "err", text: "SSE wait timed out after 30s · turn.started" },
+              { time: "11:35:13", level: "err", text: "step 3/4 通知与 SSE · failed" },
+              { time: "11:35:14", level: "err", text: "run failed · cli_exit 1 · 4m 18s" },
+            ]);
+          }
+          if (mode === "offline") {
+            logs = [
+              { time: "11:30:04", level: "info", text: "run leased · runtime=预览机" },
+              { time: "11:31:10", level: "warn", text: "heartbeat missed · lease expired" },
+              { time: "11:31:12", level: "info", text: "turn parked · waiting for runtime_offline" },
+            ];
+          }
+          logList.innerHTML = "";
+          logEmpty.hidden = mode !== "empty";
+          if (mode === "empty") return;
+          logs.forEach(function (line) {
+            var row = document.createElement("div");
+            row.className = "log-line";
+            var time = document.createElement("span");
+            time.className = "log-time";
+            time.textContent = line.time;
+            var level = document.createElement("span");
+            level.className = "log-level " + (line.level === "ok" ? "ok" : line.level === "warn" ? "warn" : line.level === "err" ? "err" : "");
+            level.textContent = line.level;
+            var text = document.createElement("span");
+            text.className = "log-text";
+            text.textContent = line.text;
+            row.appendChild(time);
+            row.appendChild(level);
+            row.appendChild(text);
+            logList.appendChild(row);
+          });
+          if (mode === "running") {
+            var cursor = document.createElement("div");
+            cursor.className = "log-line";
+            cursor.innerHTML = '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待事件…</span>';
+            logList.appendChild(cursor);
+          }
+        }
+
+        function applyRepo(state) {
+          var branch = data.issue.branch;
+          var baseline = data.issue.baseline;
+          var head = data.issue.head;
+          if (state === "no_agent" || state === "repository_busy" || state === "runtime_offline") {
+            head = "—";
+          }
+          setText('[data-field="repo-branch"]', branch);
+          setText('[data-field="repo-baseline"]', baseline);
+          setText('[data-field="repo-head"]', head);
+          setText('[data-field="repo-diff"]', state === "done" ? "+401 / −127 · 15 个文件" : data.issue.diffStat);
+          repoWarning.hidden = true;
+          repoCapabilities.hidden = true;
+          repoCapabilities.innerHTML = "";
+          if (state === "repository_missing") {
+            repoWarning.hidden = false;
+            repoWarning.className = "badge danger";
+            repoWarning.textContent = "daemon 未配置本地路径";
+            repoCapabilities.hidden = false;
+            repoCapabilities.innerHTML = '<span class="badge warning">路径映射：未配置</span><span class="badge">服务端不保存宿主机路径</span>';
+          }
+          if (state === "repository_unsupported") {
+            repoWarning.hidden = false;
+            repoWarning.className = "badge danger";
+            repoWarning.textContent = "worktree 能力未声明";
+            repoCapabilities.hidden = false;
+            repoCapabilities.innerHTML = '<span class="badge leaf">git 已声明</span><span class="badge danger">worktree 未声明</span>';
+          }
+          if (state === "repository_busy") {
+            repoWarning.hidden = false;
+            repoWarning.className = "badge butter";
+            repoWarning.textContent = "直接模式：被 HP-139 占用";
+            repoCapabilities.hidden = false;
+            repoCapabilities.innerHTML = '<span class="badge">execution_mode=direct</span><span class="badge butter">串行执行</span>';
+          }
+          if (state === "runtime_offline") {
+            repoWarning.hidden = false;
+            repoWarning.className = "badge muted";
+            repoWarning.textContent = "运行时离线，保留分支";
+            repoCapabilities.hidden = false;
+            repoCapabilities.innerHTML = '<span class="badge">worktree 已挂载</span><span class="badge muted">等待机器上线</span>';
+          }
+        }
+
+        function renderTurnChips(state) {
+          var chips = document.getElementById("turn-chips");
+          var map = {
+            review: [["12 项通过", "leaf"], ["重试 2 次", ""]],
+            done: [["12 项通过", "leaf"], ["最终交付", "leaf"]],
+            running: [["实时日志", "ember"], ["剩余 18 秒", ""]],
+            agent_failed: [["2 次尝试", "danger"], ["cli_exit 1", "danger"]],
+          };
+          var items = map[state];
+          chips.innerHTML = "";
+          chips.hidden = !items;
+          if (!items) return;
+          items.forEach(function (item) {
+            var badge = document.createElement("span");
+            badge.className = "badge" + (item[1] ? " " + item[1] : "");
+            badge.textContent = item[0];
+            chips.appendChild(badge);
+          });
+        }
+
+        function applyStatus(state, config) {
+          issueStatus.className = "badge " + config.issueStatus.tone;
+          issueStatus.textContent = config.issueStatus.label;
+          turnState.className = "badge " + config.turn.stateTone;
+          turnState.textContent = config.turn.stateBadge;
+          turnTitle.textContent = config.turn.title;
+          turnBrief.textContent = config.turn.brief;
+          holderNote.textContent = config.turn.holderNote;
+          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "review" || state === "permission" ? "2 小时" : "已停 18 分钟";
+          renderTurnChips(state);
+
+          route3.className = "route-item " + (config.route3.state === "running" || config.route3.state === "review" ? "active" : config.route3.state === "waiting" ? "waiting" : config.route3.state);
+          route3.querySelector("[data-route-badge]").className = "badge " + config.route3.tone;
+          route3.querySelector("[data-route-badge]").textContent = config.route3.badge;
+          route3.querySelector("[data-route-note]").textContent = config.route3.note;
+          route4.className = "route-item " + (config.route4.state === "done" ? "done" : "");
+          route4.querySelector("[data-route-badge-4]").className = "badge " + config.route4.tone;
+          route4.querySelector("[data-route-badge-4]").textContent = config.route4.badge;
+          route4.querySelector("[data-route-note-4]").textContent = config.route4.note;
+
+          stopBanner.hidden = !config.showStopBanner;
+          if (config.stop) {
+            stopBanner.className = "banner " + config.stop.tone + " stop-banner";
+            stopTitle.textContent = config.stop.title;
+            stopCopy.textContent = config.stop.copy;
+            stopAction.textContent = config.stop.action;
+          }
+          runningPanel.hidden = !config.showRunning;
+          handoff.hidden = !config.showHandoff;
+          finalBanner.hidden = !config.showFinal;
+          if (config.handoffOverride) {
+            document.querySelector('[data-field="handoff-label"]').textContent = config.handoffOverride.label;
+            document.querySelector('[data-field="handoff-summary"]').textContent = config.handoffOverride.summary;
+            document.querySelector('[data-field="handoff-next"]').textContent = config.handoffOverride.nextBrief;
+          } else {
+            document.querySelector('[data-field="handoff-label"]').textContent = "拿铁的交付";
+            document.querySelector('[data-field="handoff-summary"]').textContent = data.issue.handoff.summary;
+            document.querySelector('[data-field="handoff-next"]').textContent = data.issue.handoff.nextBrief;
+          }
+          renderActions(config.actions, config.actions.mode);
+          renderRun(config.run);
+          renderArtifacts(config.artifacts);
+          renderLogs(config.logMode);
+          applyRepo(state);
+          permissionBanner.hidden = state !== "permission";
+        }
+
+        function showView(view) {
+          document.querySelectorAll("[data-view]").forEach(function (node) {
+            node.hidden = node.getAttribute("data-view") !== view;
+          });
+        }
+
+        function syncURL(state) {
+          var url = new URL(location.href);
+          url.searchParams.set("state", state);
+          history.replaceState(null, "", url);
+        }
+
+        function setState(state) {
+          body.dataset.state = state;
+          document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+            chip.setAttribute("aria-pressed", String(chip.getAttribute("data-demo-state") === state));
+          });
+          syncURL(state);
+          if (state === "empty") {
+            document.querySelector("[data-breadcrumb-issue]").textContent = "HP-143";
+            showView("empty");
+            return;
+          }
+          document.querySelector("[data-breadcrumb-issue]").textContent = "HP-142";
+          if (state === "loading") {
+            showView("loading");
+            return;
+          }
+          if (state === "error") {
+            showView("error");
+            return;
+          }
+          var config = data.states[state];
+          if (state === "permission") {
+            config = JSON.parse(JSON.stringify(data.states.review));
+            config.issueStatus = { label: "待审核 · 只读", tone: "muted" };
+            config.actions = {
+              mode: "permission",
+              primary: "仅管理者可批准",
+              secondary: [],
+              hint: "观察者可以评论，但不能审批",
+            };
+          }
+          showView("normal");
+          applyStatus(state, config);
+        }
+
+        document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            setState(chip.getAttribute("data-demo-state"));
+          });
+        });
+        setState(stateName);
+
+        var demoBar = document.querySelector(".demo-bar");
+        var demoToggle = document.querySelector("[data-demo-toggle]");
+        demoToggle.addEventListener("click", function () {
+          var open = demoBar.classList.toggle("open");
+          demoToggle.setAttribute("aria-expanded", String(open));
+        });
+        document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            if (window.matchMedia("(max-width: 600px)").matches) {
+              demoBar.classList.remove("open");
+              demoToggle.setAttribute("aria-expanded", "false");
+            }
+          });
+        });
+
+        var hide = document.querySelector("[data-demo-hide]");
+        hide.addEventListener("click", function () {
+          body.classList.add("demo-hidden");
+        });
+
+        var drawerToggle = document.querySelector("[data-drawer-toggle]");
+        function closeDrawer() {
+          body.classList.remove("drawer-open");
+          drawerToggle.setAttribute("aria-expanded", "false");
+        }
+        drawerToggle.addEventListener("click", function () {
+          var open = body.classList.toggle("drawer-open");
+          drawerToggle.setAttribute("aria-expanded", String(open));
+        });
+        document.querySelectorAll("[data-close-drawer]").forEach(function (node) {
+          node.addEventListener("click", closeDrawer);
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeDrawer();
+        });
+
+        document.querySelectorAll("[data-tab]").forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            var target = tab.getAttribute("data-tab");
+            document.querySelectorAll("[data-tab]").forEach(function (node) {
+              node.setAttribute("aria-selected", String(node === tab));
+            });
+            document.querySelectorAll("[data-panel]").forEach(function (panel) {
+              panel.hidden = panel.getAttribute("data-panel") !== target;
+            });
+          });
+        });
+        document.querySelectorAll("[data-goto-tab]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = button.getAttribute("data-goto-tab");
+            var tab = document.querySelector('[data-tab="' + target + '"]');
+            if (tab) tab.click();
+            var tabsCard = document.querySelector(".tabs-card");
+            if (tabsCard) tabsCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        });
+
+        document.querySelectorAll("[data-copy-branch]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var branch = data.issue.branch;
+            if (navigator.clipboard) navigator.clipboard.writeText("git fetch origin && git checkout " + branch);
+            button.textContent = "已复制";
+            window.setTimeout(function () { button.textContent = "复制"; }, 1600);
+          });
+        });
+
+        document.getElementById("action-primary").addEventListener("click", function () {
+          var label = actionPrimary.textContent;
+          if (label.indexOf("复制") >= 0) {
+            var branch = data.issue.branch;
+            if (navigator.clipboard) navigator.clipboard.writeText("git fetch origin && git checkout " + branch);
+            actionPrimary.textContent = "已复制分支命令";
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

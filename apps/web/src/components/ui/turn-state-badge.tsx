@@ -3,31 +3,31 @@ import type { TurnState } from "@/lib/api/types";
 const styles: Record<TurnState, { label: string; className: string }> = {
   pending: {
     label: "排队中",
-    className: "border border-line bg-paper text-ink-muted",
+    className: "bg-paper-deep text-ink-muted",
   },
   ready: {
-    label: "待处理",
-    className: "bg-ember text-paper-raised",
+    label: "轮到我",
+    className: "bg-teal-soft text-ember-strong",
   },
   running: {
     label: "执行中",
-    className: "bg-butter text-ink",
+    className: "bg-ember text-white",
   },
   review: {
     label: "待审核",
-    className: "bg-leaf text-paper-raised",
+    className: "bg-warning-soft text-[#865814]",
   },
   waiting: {
     label: "等待中",
-    className: "border border-danger bg-paper text-danger",
+    className: "bg-danger-soft text-danger",
   },
   done: {
     label: "已完成",
-    className: "border border-leaf/50 bg-leaf/10 text-leaf",
+    className: "bg-success-soft text-leaf",
   },
   skipped: {
     label: "已跳过",
-    className: "border border-line bg-paper text-ink-muted",
+    className: "bg-paper-deep text-ink-muted",
   },
 };
 
@@ -35,7 +35,7 @@ export function TurnStateBadge({ state }: { state: TurnState }) {
   const style = styles[state] ?? styles.pending;
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${style.className}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[13px] font-medium leading-[1.35] ${style.className}`}
     >
       {style.label}
     </span>
@@ -55,4 +55,60 @@ const waitingLabels: Record<string, string> = {
 export function waitingLabel(reason: string | null | undefined): string {
   if (!reason) return "等待中";
   return waitingLabels[reason] ?? reason;
+}
+
+export function waitingDetail(
+  reason: string | null | undefined,
+  slug: string,
+): { title: string; copy: string; href?: string; linkLabel?: string } {
+  switch (reason) {
+    case "no_agent":
+      return {
+        title: "为什么停住：没有可用智能体",
+        copy: "这一棒的持有者已不可用，系统不会猜一个执行者。改派给其他成员或智能体后，路线会从这一棒继续。",
+      };
+    case "agent_disabled":
+      return {
+        title: "为什么停住：智能体已停用",
+        copy: "停用的智能体不能再接新活。启用它，或把这一棒改派给其他人。",
+        href: `/w/${slug}/agents`,
+        linkLabel: "管理智能体",
+      };
+    case "agent_deleted":
+      return {
+        title: "为什么停住：智能体已删除",
+        copy: "原承接人已经不存在，历史保留，但这一棒必须改派给新的负责人。",
+        href: `/w/${slug}/agents`,
+        linkLabel: "管理智能体",
+      };
+    case "agent_failed":
+      return {
+        title: "为什么停住：智能体运行失败",
+        copy: "连续失败已用尽重试次数。运行日志和产物已保留，可以改派或重新发起这一棒。",
+      };
+    case "no_holder":
+      return {
+        title: "为什么停住：承接人已离开",
+        copy: "这一棒的成员已经不在工作区。指派新的承接人后可以继续。",
+      };
+    case "runtime_offline":
+      return {
+        title: "为什么停住：运行时离线",
+        copy: "绑定的机器暂时没有心跳。系统会保留这一棒，机器恢复后自动继续，也可以现在改派到在线机器。",
+        href: `/w/${slug}/runtimes`,
+        linkLabel: "查看运行时",
+      };
+    case "no_runtime":
+      return {
+        title: "为什么停住：没有可用运行时",
+        copy: "这个智能体还没有绑定在线的运行时。接入机器或改派后，路线会继续。",
+        href: `/w/${slug}/runtimes`,
+        linkLabel: "接入运行时",
+      };
+    default:
+      return {
+        title: "为什么停住",
+        copy: "这一棒在等待负责人。补齐承接人后，路线会从原地继续。",
+      };
+  }
 }

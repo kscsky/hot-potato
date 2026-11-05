@@ -1,6 +1,6 @@
 # 22 — 多 API 实例
 
-> 状态：已完成（2026-11-05）；nginx 浏览器验收待部署环境
+> 状态：已完成（2026-11-05）；本地双实例 + nginx 浏览器 SSE 已验收
 > 前置：13 的部署与指标、17 的用户级 SSE、20 的 Autopilot/集成  
 > 目标：两个及以上 API 实例共享同一数据库时，事件、限流、维护任务和调度保持一致，不产生重复交接。
 
@@ -150,7 +150,11 @@ Autopilot 继续用 `SKIP LOCKED`；集成扇出继续用数据库游标，两�
 - [x] 取消/超时/daemon 重试在双实例下仍只产生一个 handoff。
 - [x] 单实例 `memory` 模式行为与当前完全一致。
 - [x] `deploy/nginx.conf` 通过 `nginx -t`，覆盖 Issue 与用户 SSE、26m 上传和动态 upstream 解析。
-- [ ] nginx 双实例 + 真实浏览器 SSE 验收（需部署环境，未在本轮执行；需先生成正式证书并设置 `HP_API_REPLICAS=2`）。
+- [x] nginx 双实例 + 真实浏览器 SSE 验收（2026-11-05）：
+  - 两个 API 进程 `nginx-a` / `nginx-b` 共享开发库，`HP_REALTIME_BACKEND=postgres`、`HP_RATE_LIMIT_BACKEND=postgres`；
+  - nginx 1.27-alpine 在 18088 上轮询两个 upstream，SSE 路径关闭 buffering；
+  - Chromium 通过 nginx 建立 Issue `EventSource`，先收到 snapshot；再分别向两台 API 直接写评论，浏览器在同一个连接上收到两条 `comment.created`，证明跨实例 outbox 扇出生效；
+  - 页面无 console/page error。TLS 证书与多宿主部署仍需在生产环境完成。
 
 ## 明确不复用
 

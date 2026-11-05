@@ -1,9 +1,9 @@
 export const AGENT_COLORS = {
-  potato: "#8A5A2B",
-  ember: "#D94B2B",
-  butter: "#F0B843",
-  leaf: "#4A6A45",
-  ink: "#24170F",
+  potato: "#0d7480",
+  ember: "#b64843",
+  butter: "#e8aa45",
+  leaf: "#28765d",
+  ink: "#172b33",
 } as const;
 
 export type AgentColorName = keyof typeof AGENT_COLORS;
@@ -26,5 +26,5 @@ export function agentColor(name: string | null | undefined): string {
 }
 
 export function foregroundFor(colorName: string | null | undefined): string {
-  return colorName === "butter" ? "#24170F" : "#FFF8EA";
+  return colorName === "butter" ? "#173b42" : "#f2f8f7";
 }

@@ -72,11 +72,9 @@ export function IssueLinks({ slug, issueId }: IssueLinksProps) {
   const items = links.data?.links ?? [];
 
   return (
-    <section className="mt-3 rounded-lg border border-line bg-paper-raised p-4">
+    <section className="mt-4 rounded-[18px] bg-paper-raised p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-          GitHub 链接
-        </p>
+        <h2 className="text-base font-semibold">GitHub 链接</h2>
         <button
           type="button"
           className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"

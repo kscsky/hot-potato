@@ -86,12 +86,10 @@ export function KnowledgePanel({
   const cited = items.filter((item) => item.cited).length;
 
   return (
-    <section className="mt-5 rounded-lg border border-line bg-paper-raised p-4">
+    <section className="mt-5 rounded-[18px] bg-paper-raised p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-            团队记忆
-          </p>
+          <h2 className="text-base font-semibold">团队记忆</h2>
           <p className="mt-1 text-sm">
             {detail.issue.knowledge_disabled
               ? "这个任务已关闭记忆注入。"

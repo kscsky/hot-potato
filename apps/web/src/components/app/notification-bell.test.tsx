@@ -66,7 +66,6 @@ describe("NotificationBell", () => {
     expect(
       screen.getByRole("button", { name: "通知，3 条未读" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
   });
 
   it("lists recent notifications and marks all as read", async () => {
@@ -80,7 +79,7 @@ describe("NotificationBell", () => {
     expect(screen.getByText(/新评论 · 发布最终稿/)).toBeInTheDocument();
     expect(screen.getByText(/Ada/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "全部已读" }));
+    await user.click(screen.getByRole("button", { name: "全部标为已读" }));
 
     await waitFor(() => {
       expect(apiFetchMock).toHaveBeenCalledWith(
@@ -119,6 +118,8 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "通知" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "通知" }));
     expect(screen.getByText("暂时没有通知。")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "全部已读" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "全部标为已读" }),
+    ).toBeDisabled();
   });
 });

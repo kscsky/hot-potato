@@ -21,7 +21,7 @@ test("landing page explains the loop and the demo advances", async ({
 
   const approve = page.getByRole("button", { name: "审核土豆泥的交接" });
   await approve.click();
-  await expect(page.getByText("待处理")).toBeVisible();
+  await expect(page.getByText("轮到我")).toBeVisible();
 
   await page.getByRole("button", { name: "看一个停住的回合" }).click();
   await expect(page.getByText(/没有绑定智能体/).first()).toBeVisible();

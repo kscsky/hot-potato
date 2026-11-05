@@ -5,34 +5,84 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { useMe } from "@/lib/auth/use-me";
-import { PotatoMark } from "@/components/brand/potato-mark";
+import { RelayMark } from "@/components/brand/relay-mark";
 import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
 import { NotificationBell } from "@/components/app/notification-bell";
-import { useNotifications, useUserEvents } from "@/lib/hooks/collaboration";
+import { WorkspaceSearch } from "@/components/app/workspace-search";
+import { useInbox, useUserEvents } from "@/lib/hooks/collaboration";
+import {
+  useAgents,
+  useDashboardIssues,
+  useMembers,
+  useRuntimes,
+} from "@/lib/hooks/workspace-data";
+import {
+  useAutopilots,
+  useIntegrations,
+  useKnowledge,
+  usePlaybooks,
+  useRepositories,
+  useSkills,
+  useSquads,
+} from "@/lib/hooks/platform";
+import { roleLabel } from "@/lib/issues";
 
-type NavItem = { href: string; label: string; exact?: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  exact?: boolean;
+};
 
-function navItems(slug: string): NavItem[] {
+type NavGroup = {
+  title: string;
+  items: NavItem[];
+};
+
+function navGroups(slug: string): NavGroup[] {
   return [
-    { href: `/w/${slug}`, label: "总览", exact: true },
-    { href: `/w/${slug}/inbox`, label: "我的回合" },
-    { href: `/w/${slug}/issues`, label: "任务" },
-    { href: `/w/${slug}/squads`, label: "小队" },
-    { href: `/w/${slug}/playbooks`, label: "路线模板" },
-    { href: `/w/${slug}/knowledge`, label: "团队记忆" },
-    { href: `/w/${slug}/skills`, label: "技能" },
-    { href: `/w/${slug}/autopilots`, label: "自动派发" },
-    { href: `/w/${slug}/integrations`, label: "出站通知" },
-    { href: `/w/${slug}/agents`, label: "智能体" },
-    { href: `/w/${slug}/repositories`, label: "仓库" },
-    { href: `/w/${slug}/runtimes`, label: "运行时" },
-    { href: `/w/${slug}/members`, label: "成员" },
-    { href: `/w/${slug}/settings`, label: "设置" },
+    {
+      title: "工作台",
+      items: [
+        { href: `/w/${slug}`, label: "总览", exact: true },
+        { href: `/w/${slug}/inbox`, label: "我的回合" },
+        { href: `/w/${slug}/issues`, label: "任务" },
+      ],
+    },
+    {
+      title: "团队",
+      items: [
+        { href: `/w/${slug}/squads`, label: "小队" },
+        { href: `/w/${slug}/playbooks`, label: "路线模板" },
+        { href: `/w/${slug}/agents`, label: "智能体" },
+        { href: `/w/${slug}/members`, label: "成员" },
+      ],
+    },
+    {
+      title: "能力",
+      items: [
+        { href: `/w/${slug}/knowledge`, label: "团队记忆" },
+        { href: `/w/${slug}/skills`, label: "技能" },
+        { href: `/w/${slug}/autopilots`, label: "自动派发" },
+        { href: `/w/${slug}/repositories`, label: "仓库" },
+        { href: `/w/${slug}/runtimes`, label: "运行时" },
+        { href: `/w/${slug}/integrations`, label: "出站通知" },
+      ],
+    },
+    {
+      title: "设置",
+      items: [{ href: `/w/${slug}/settings`, label: "工作区设置" }],
+    },
   ];
 }
 
 function isActive(pathname: string, item: NavItem) {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href);
+}
+
+function ProductFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="product-theme min-h-dvh bg-paper text-ink">{children}</div>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -41,9 +91,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const slug = params.workspace;
   const [signingOut, setSigningOut] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   useUserEvents(slug);
-  const notifications = useNotifications(slug);
-  const unread = notifications.data?.unread ?? 0;
+  const inbox = useInbox(slug);
+  const issues = useDashboardIssues(slug);
+  const members = useMembers(slug);
+  const squads = useSquads(slug);
+  const playbooks = usePlaybooks(slug);
+  const agents = useAgents(slug);
+  const knowledge = useKnowledge(slug, "");
+  const skills = useSkills(slug);
+  const autopilots = useAutopilots(slug);
+  const integrations = useIntegrations(slug);
+  const repositories = useRepositories(slug);
+  const runtimes = useRuntimes(slug);
+
+  const inboxCount = Object.values(inbox.data?.counts ?? {}).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
 
   useEffect(() => {
     if (me.error instanceof ApiError && me.error.status === 401) {
@@ -51,16 +118,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [me.error, pathname]);
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = drawerOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [drawerOpen]);
+
   if (me.isPending) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="flex items-center gap-3 text-ink-muted">
-          <PotatoMark className="h-8 w-8 animate-pulse" />
-          <span className="font-mono text-xs uppercase tracking-[0.16em]">
-            正在接取…
-          </span>
+      <ProductFrame>
+        <div className="flex min-h-dvh items-center justify-center">
+          <div className="flex items-center gap-3 text-ink-muted">
+            <RelayMark className="h-8 w-8 hp-pulse" />
+            <span className="text-[13px] font-medium tracking-[0.08em]">
+              正在接取…
+            </span>
+          </div>
         </div>
-      </div>
+      </ProductFrame>
     );
   }
 
@@ -69,19 +153,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     !(me.error instanceof ApiError && me.error.status === 401)
   ) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="font-display text-2xl font-semibold">
-          这颗土豆暂时够不着。
-        </h1>
-        <p className="text-ink-muted">无法加载登录状态，请检查 API 后重试。</p>
-        <button
-          type="button"
-          className="rounded-md border border-line bg-paper-raised px-4 py-2 font-medium hover:border-potato"
-          onClick={() => me.refetch()}
-        >
-          重试
-        </button>
-      </div>
+      <ProductFrame>
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+          <h1 className="font-display text-2xl font-semibold">
+            这颗土豆暂时够不着。
+          </h1>
+          <p className="text-ink-muted">
+            无法加载登录状态，请检查 API 后重试。
+          </p>
+          <button
+            type="button"
+            className="rounded-[10px] bg-ember px-4 py-2.5 text-sm font-semibold text-white hover:bg-ember-strong"
+            onClick={() => me.refetch()}
+          >
+            重试
+          </button>
+        </div>
+      </ProductFrame>
     );
   }
 
@@ -95,20 +183,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!membership) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="font-display text-2xl font-semibold">这块地不归你。</h1>
-        <p className="text-ink-muted">工作区不存在，或者你还不是它的成员。</p>
-        <Link
-          href="/w/new"
-          className="rounded-md bg-ember px-4 py-2 font-medium text-paper-raised hover:bg-ember-strong"
-        >
-          创建工作区
-        </Link>
-      </div>
+      <ProductFrame>
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+          <h1 className="font-display text-2xl font-semibold">
+            这块地不归你。
+          </h1>
+          <p className="text-ink-muted">工作区不存在，或者你还不是它的成员。</p>
+          <Link
+            href="/w/new"
+            className="rounded-[10px] bg-ember px-4 py-2.5 text-sm font-semibold text-white hover:bg-ember-strong"
+          >
+            创建工作区
+          </Link>
+        </div>
+      </ProductFrame>
     );
   }
 
-  const items = navItems(slug);
+  const groups = navGroups(slug);
+  const flatItems = groups.flatMap((group) => group.items);
+  const activeItem =
+    flatItems.find((item) => isActive(pathname, item)) ?? flatItems[0];
+  const isIssueDetail = /\/issues\/[^/]+$/.test(pathname);
+
+  const counts: Record<string, number | undefined> = {
+    inbox: inboxCount,
+    issues: issues.data?.issues.length,
+    squads: squads.data?.squads.length,
+    playbooks: playbooks.data?.playbooks.length,
+    agents: agents.data?.agents.length,
+    members: members.data?.members.length,
+    knowledge: knowledge.data?.entries.length,
+    skills: skills.data?.skills.length,
+    autopilots: autopilots.data?.autopilots.length,
+    integrations: integrations.data?.endpoints.length,
+    repositories: repositories.data?.repositories.length,
+  };
+
+  const runtimeList = runtimes.data?.runtimes ?? [];
+  const offlineRuntimes = runtimeList.filter(
+    (runtime) => !runtime.online,
+  ).length;
+  const onlineRuntimes = runtimeList.length - offlineRuntimes;
+
+  function countFor(item: NavItem) {
+    if (item.href.endsWith("/inbox")) return counts.inbox;
+    if (item.href.endsWith("/issues")) return counts.issues;
+    if (item.href.endsWith("/squads")) return counts.squads;
+    if (item.href.endsWith("/playbooks")) return counts.playbooks;
+    if (item.href.endsWith("/agents")) return counts.agents;
+    if (item.href.endsWith("/members")) return counts.members;
+    if (item.href.endsWith("/knowledge")) return counts.knowledge;
+    if (item.href.endsWith("/skills")) return counts.skills;
+    if (item.href.endsWith("/autopilots")) return counts.autopilots;
+    if (item.href.endsWith("/integrations")) return counts.integrations;
+    if (item.href.endsWith("/repositories")) return counts.repositories;
+    return undefined;
+  }
 
   async function signOut() {
     setSigningOut(true);
@@ -121,170 +252,238 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <ProductFrame>
       <a
         href="#workspace-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-[10px] focus:bg-slate focus:px-4 focus:py-2 focus:text-white"
       >
         跳到正文
       </a>
 
-      <aside className="hidden border-r border-line bg-paper-raised lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <Link
-            href="/"
-            aria-label="Hot Potato 首页"
-            className="inline-flex items-center gap-2.5"
-          >
-            <PotatoMark className="h-8 w-8" />
-            <span className="font-display text-xl font-semibold tracking-tight">
-              Hot Potato
-            </span>
-          </Link>
-          <NotificationBell slug={slug} />
-        </div>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        {drawerOpen ? (
+          <button
+            type="button"
+            aria-label="关闭导航"
+            className="fixed inset-0 z-30 bg-slate/50 lg:hidden"
+            onClick={() => setDrawerOpen(false)}
+          />
+        ) : null}
 
-        <div className="border-b border-line px-5 py-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-            工作区
-          </p>
-          <p className="mt-1 font-display text-lg font-semibold leading-tight">
-            {membership.workspace_name}
-          </p>
-          <p className="font-mono text-[11px] text-ink-muted">/w/{slug}</p>
-        </div>
-
-        <nav
-          aria-label="工作区"
-          className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
+        <aside
+          aria-label="工作区导航"
+          className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-[min(86vw,290px)] flex-col bg-slate text-[#eef5f5] shadow-[0_24px_64px_rgba(15,33,40,0.24)] transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:w-auto lg:translate-x-0 lg:shadow-none ${
+            drawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
         >
-          <ul className="space-y-1">
-            {items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive(pathname, item) ? "page" : undefined}
-                  className={
-                    isActive(pathname, item)
-                      ? "flex items-center justify-between rounded-md bg-paper px-3 py-2 font-medium text-ink"
-                      : "flex items-center justify-between rounded-md px-3 py-2 text-ink-muted hover:bg-paper hover:text-ink"
-                  }
-                >
-                  {item.label}
-                  {item.href.endsWith("/inbox") && unread > 0 ? (
-                    <span className="min-w-5 rounded-full bg-ember px-1 text-center font-mono text-[10px] leading-5 text-paper-raised">
-                      {unread > 99 ? "99+" : unread}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="border-t border-line px-5 py-4">
-          <p className="text-sm font-medium">{me.data.user.display_name}</p>
-          <p className="truncate text-xs text-ink-muted">
-            {me.data.user.email}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-4">
+          <div className="flex min-h-[76px] items-center justify-between gap-2 px-5 py-[18px]">
             <Link
-              href="/account"
-              className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+              href={`/w/${slug}`}
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Hot Potato 工作区首页"
+              className="inline-flex min-w-0 items-center gap-[11px]"
             >
-              账号设置
-            </Link>
-            <button
-              type="button"
-              onClick={signOut}
-              disabled={signingOut}
-              className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
-            >
-              {signingOut ? "正在退出…" : "退出登录"}
-            </button>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
-            <Link href="/status" className="hover:text-ink">
-              状态
-            </Link>
-            <Link href="/privacy" className="hover:text-ink">
-              隐私
-            </Link>
-            <Link href="/terms" className="hover:text-ink">
-              条款
-            </Link>
-            <Link href="/support" className="hover:text-ink">
-              支持
-            </Link>
-          </div>
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-col">
-        <header className="border-b border-line bg-paper-raised lg:hidden">
-          <div className="flex items-center justify-between px-5 py-4">
-            <Link
-              href="/"
-              className="flex items-center gap-2"
-              aria-label="Hot Potato 首页"
-            >
-              <PotatoMark className="h-7 w-7" />
-              <span className="font-display text-lg font-semibold">
-                {membership.workspace_name}
+              <RelayMark className="h-9 w-9 shrink-0" />
+              <span className="font-display text-xl font-semibold tracking-[-0.035em] text-white">
+                Hot Potato
               </span>
             </Link>
-            <div className="flex items-center gap-3">
-              <NotificationBell slug={slug} />
+            <span className="hidden lg:block">
+              <NotificationBell slug={slug} tone="dark" />
+            </span>
+          </div>
+
+          <div className="mx-3 mb-3.5 rounded-[12px] bg-slate-raised px-4 py-[15px]">
+            <p className="text-[15px] font-semibold leading-[1.35]">
+              {membership.workspace_name}
+            </p>
+            <p className="mt-0.5 break-words text-[13px] text-slate-muted">
+              /w/{slug} ·{" "}
+              {members.data?.members.length
+                ? `${members.data.members.length} 位成员`
+                : "工作区"}
+            </p>
+          </div>
+
+          <nav
+            aria-label="工作区"
+            className="min-h-0 flex-1 overflow-y-auto px-3 pb-5 pt-1"
+          >
+            {groups.map((group) => (
+              <div key={group.title} className="mt-4 first:mt-0">
+                <p className="px-3 pb-1.5 text-[13px] font-medium text-[#91a7ae]">
+                  {group.title}
+                </p>
+                <ul>
+                  {group.items.map((item) => {
+                    const active = isActive(pathname, item);
+                    const count = countFor(item);
+                    const runtimeStatus =
+                      item.href.endsWith("/runtimes") && runtimeList.length > 0;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setDrawerOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={
+                            active
+                              ? "relative flex min-h-9 items-center gap-2 rounded-[8px] bg-[#d9ebe8] px-3 py-[7px] text-sm font-semibold text-[#123f45] transition-colors"
+                              : "relative flex min-h-9 items-center gap-2 rounded-[8px] px-3 py-[7px] text-sm font-medium text-[#c1cfd3] transition-colors hover:translate-x-0.5 hover:bg-[#203740] hover:text-white"
+                          }
+                        >
+                          {active ? (
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-ember"
+                            />
+                          ) : null}
+                          <span className="min-w-0 flex-1">{item.label}</span>
+                          {runtimeStatus ? (
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[#a9babf]">
+                              <span
+                                className={`h-[7px] w-[7px] rounded-full ${
+                                  offlineRuntimes > 0
+                                    ? "bg-[#e47a71]"
+                                    : "bg-[#55ad88]"
+                                }`}
+                              />
+                              {offlineRuntimes > 0
+                                ? `${offlineRuntimes} 离线`
+                                : `${onlineRuntimes}/${runtimeList.length} 在线`}
+                            </span>
+                          ) : count && count > 0 ? (
+                            <span
+                              className={`min-w-[22px] rounded-full px-1.5 text-center text-[13px] leading-5 ${
+                                item.href.endsWith("/inbox")
+                                  ? "bg-[#b8e0d9] text-[#153d43]"
+                                  : "bg-[#314850] text-[#dce7e9]"
+                              }`}
+                            >
+                              {count > 99 ? "99+" : count}
+                            </span>
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          <div className="bg-[#13262d] px-5 pb-[18px] pt-4">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d4e3e5] text-[13px] font-semibold text-[#26444d]">
+                {me.data.user.display_name.slice(0, 1)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">
+                  {me.data.user.display_name}
+                </p>
+                <p className="truncate text-[13px] text-slate-muted">
+                  {me.data.user.email}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1">
               <Link
                 href="/account"
-                className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                className="text-[13px] text-[#9fb1b7] hover:text-white"
               >
-                账号
+                账号设置
               </Link>
               <button
                 type="button"
                 onClick={signOut}
                 disabled={signingOut}
-                className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+                className="text-[13px] text-[#9fb1b7] hover:text-white disabled:opacity-60"
               >
-                退出登录
+                {signingOut ? "正在退出…" : "退出登录"}
               </button>
             </div>
+            <div className="mt-2 flex flex-wrap gap-3 text-[12px] text-[#7e949a]">
+              <Link href="/status" className="hover:text-white">
+                状态
+              </Link>
+              <Link href="/privacy" className="hover:text-white">
+                隐私
+              </Link>
+              <Link href="/terms" className="hover:text-white">
+                条款
+              </Link>
+              <Link href="/support" className="hover:text-white">
+                支持
+              </Link>
+            </div>
           </div>
-          <nav aria-label="工作区" className="overflow-x-auto px-3 pb-2">
-            <ul className="flex gap-1">
-              {items.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={isActive(pathname, item) ? "page" : undefined}
-                    className={
-                      isActive(pathname, item)
-                        ? "flex items-center gap-1.5 whitespace-nowrap rounded-md bg-paper px-2 py-2 text-sm font-medium"
-                        : "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-sm text-ink-muted hover:bg-paper"
-                    }
-                  >
-                    {item.label}
-                    {item.href.endsWith("/inbox") && unread > 0 ? (
-                      <span className="min-w-4 rounded-full bg-ember px-1 text-center font-mono text-[9px] leading-4 text-paper-raised">
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </header>
+        </aside>
 
-        <main
-          id="workspace-main"
-          className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8"
-        >
-          <EmailVerificationBanner user={me.data.user} />
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-col">
+          <header className="sticky top-0 z-20 flex min-h-[68px] items-center gap-3 bg-paper-raised px-8 py-3 max-lg:min-h-[62px] max-lg:px-5 max-sm:px-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="打开导航"
+                aria-expanded={drawerOpen}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-ink-muted hover:bg-paper-deep hover:text-ink lg:hidden"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              <nav
+                aria-label="面包屑"
+                className="flex min-w-0 items-center gap-2 text-[13px] text-ink-muted"
+              >
+                <Link href={`/w/${slug}`} className="hover:text-ember-strong">
+                  {membership.workspace_name}
+                </Link>
+                <span aria-hidden="true" className="text-[#9aabb1]">
+                  /
+                </span>
+                <span className="truncate font-semibold text-ink">
+                  {isIssueDetail ? "任务详情" : activeItem.label}
+                </span>
+              </nav>
+            </div>
+            <div className="flex items-center gap-2.5 max-sm:gap-1">
+              <WorkspaceSearch
+                slug={slug}
+                issues={issues.data?.issues ?? []}
+                members={members.data?.members ?? []}
+                knowledge={knowledge.data?.entries ?? []}
+              />
+              <span className="lg:hidden">
+                <NotificationBell slug={slug} />
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-deep px-2.5 py-1 text-[13px] font-medium text-[#52636a] max-sm:hidden">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#d4e3e5] text-[12px] font-semibold text-[#26444d]">
+                  {me.data.user.display_name.slice(0, 1)}
+                </span>
+                {me.data.user.display_name} · {roleLabel(membership.role)}
+              </span>
+            </div>
+          </header>
+
+          <main
+            id="workspace-main"
+            className="mx-auto w-full max-w-[1520px] px-8 pb-[110px] pt-9 max-lg:px-6 max-sm:px-3.5"
+          >
+            <EmailVerificationBanner user={me.data.user} />
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </ProductFrame>
   );
 }

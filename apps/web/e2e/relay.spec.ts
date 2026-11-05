@@ -5,9 +5,8 @@ test("agent to human to agent relay completes and survives a refresh", async ({
   page,
 }) => {
   await loginDemo(page);
-  await expect(page.getByRole("heading", { name: "轮到你" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "进行中" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "停住了" })).toBeVisible();
+  await expect(page.getByText("需要你处理的回合")).toBeVisible();
+  await expect(page.getByText("在线机器")).toBeVisible();
 
   const title = uniqueTitle("E2E 接力");
   await createIssue(page, title);

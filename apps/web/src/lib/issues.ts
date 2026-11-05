@@ -29,6 +29,28 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
+export function relativeTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const diff = Date.now() - date.getTime();
+  if (diff < 60_000) return "刚刚";
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`;
+  return `${Math.floor(diff / 86_400_000)} 天前`;
+}
+
+export function waitedFor(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const diff = Date.now() - date.getTime();
+  if (diff < 60_000) return "刚刚";
+  if (diff < 3_600_000) return `已等 ${Math.floor(diff / 60_000)} 分钟`;
+  if (diff < 86_400_000) return `已等 ${Math.floor(diff / 3_600_000)} 小时`;
+  return `已等 ${Math.floor(diff / 86_400_000)} 天`;
+}
+
 export function roleLabel(role: string | null | undefined): string {
   if (role === "owner") return "所有者";
   if (role === "admin") return "管理员";
