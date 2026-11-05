@@ -7,7 +7,7 @@ import (
 	"hotpotato/api/internal/ratelimit"
 )
 
-func (s *Server) limiterFor(r *http.Request) *ratelimit.Limiter {
+func (s *Server) limiterFor(r *http.Request) ratelimit.Limiter {
 	if r.Method != http.MethodPost {
 		return nil
 	}
@@ -33,7 +33,12 @@ func (s *Server) withRateLimits(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if !limiter.Allow(clientIP(r) + "|" + r.URL.Path) {
+		allowed, err := limiter.Allow(r.Context(), clientIP(r)+"|"+r.URL.Path)
+		if err != nil {
+			s.logger.Warn("rate limiter failed open", "error", err)
+			allowed = true
+		}
+		if !allowed {
 			w.Header().Set("Retry-After", "60")
 			s.writeServiceError(w, r, apperr.New(
 				http.StatusTooManyRequests,

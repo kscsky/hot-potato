@@ -17,6 +17,7 @@ services/api/             Go API
   internal/realtime/      进程内事件中心和 outbox 发布器
   internal/runner/        Runner 接口、Postgres 队列 worker、MockRunner
   internal/ratelimit/     公共写路径的固定窗口限流
+  internal/storage/       local 对象存储（S3 预留）
   internal/mailer/        SMTP、开发日志与 no-op 发送器
   internal/redact/        API 侧日志脱敏规则
   internal/observability/ Prometheus 指标、Sentinel 兼容错误上报、状态刷新
@@ -26,6 +27,8 @@ services/daemon/           独立 daemon（不链接进 API 二进制）
   internal/client/         daemon → API 的 Bearer 协议
   internal/adapter/        Adapter 接口、Claude Code 与 Fake 实现
   internal/process/        进程组清理和 env allowlist
+  internal/repository/     repo-map、worktree/direct 执行、diff 与提交
+  internal/sandbox/        容器沙箱启动、清理与残留回收
   internal/workdir/        每次运行独立目录
 packages/contracts/       openapi.yaml（唯一 HTTP 契约来源）
 ```
@@ -45,6 +48,9 @@ workspaces ──< issues ──< turns ──< handoffs
 issues ──< activities
 issues ──< issue_comments
 issues ──< outbox_events
+issues ──< issue_attachments
+issues ──< run_artifacts >── runs
+workspaces ──< repositories ──< issues
 users ──< notifications
 turns ──< runs >── agents
 users ──< idempotency_keys
@@ -97,7 +103,7 @@ ready|waiting|review ──skip──> skipped
 - `GET /api/workspaces/{ws}/issues/{id}/events` 订阅 `issue:<id>`，继续承载 issue、turn、run 与评论事件。
 - `GET /api/me/events` 订阅 `user:<id>`，承载 `notification.created` 与 `inbox.updated`，按用户 outbox ID 重放。
 
-发布器和 hub 都是单进程的。多节点部署需要 Postgres `LISTEN/NOTIFY` 或消息 broker。
+Hub 本身仍是进程内的；`HP_REALTIME_BACKEND=postgres` 时每个 API 实例各自维护 outbox 游标，把新事件发布到本地 Hub，不依赖 `dispatched_at`。`Last-Event-ID` 回放仍以数据库为准，所以实例重启或 SSE 断线不会丢事件。
 
 ## 协作层
 
@@ -138,13 +144,40 @@ daemon 使用 Bearer token 走独立的 `/api/daemon/*` 路由组，不读取浏
 
 - `heartbeat` 更新在线状态，并把该运行时下等待 `runtime_offline` 的回合自动恢复为 running。
 - `runs/claim` 长轮询，用 `FOR UPDATE SKIP LOCKED` 领取属于本运行时、当前由绑定 Agent 持有的 queued run；领取时生成 `lease_id` 与 30 秒租约。
-- `runs/{id}/heartbeat` 续租，并返回 `cancel_requested`。
+- `runs/{id}/heartbeat` 续租，返回 `cancel_requested`，并上报 `sandbox_kind` / `sandbox_ref`。
 - `runs/{id}/events` 按 `(run_id, seq)` 幂等批量写入日志；服务端限制单条 8000 字符、单批 100 条。
 - `complete` / `fail` 校验租约，重复调用幂等；完成时在同一事务写 handoff、turn=review、activity 和 outbox。
 - API 维护任务每 5 秒扫描过期租约和失联运行时：在线机器的过期租约进入重试，第二次失败后等待 `agent_failed`；离线运行时的回合转 `runtime_offline`，daemon 重新心跳后自动恢复。
 - 用户取消只写 `cancel_requested_at`；daemon 在下一次心跳看到后终止进程并上报 `cancelled`。
 
 每次 claim 返回 issue/turn/agent 上下文与上一棒已接受的 handoff；daemon 在独立工作目录写入 `ISSUE.md`、`HANDOFF.json`，再调用 Adapter。Claude Code 适配器用 `exec.Command`（不拼 shell），只传递 OS 基础变量与 CLI 自己的模型凭证，危险自动批准参数必须显式确认。执行日志通过 `run_events` 查询接口分页拉取，SSE 只发送 `run.updated` / `run.events` 通知，不承载大段输出。
+
+## 仓库与产物
+
+- 服务端只存逻辑仓库（名称、provider、远端地址、默认分支、执行模式），不存宿主机路径。daemon 用 `--repo-map` 按仓库 ID 解析本地路径，缺失即 `repository_missing`，不猜路径。
+- Issue 绑定仓库后生成确定性分支 `hotpotato/<issue-short>`；同一 Issue 的后续运行继续该分支，基线记录在 Issue 与 Run 上。
+- worktree 模式每次运行创建独立 `git worktree`，结束后 `git add -A` 提交并产出 `baseline..head` diff；第二个运行从分支最新提交继续。直接模式原地执行，用进程内 repo 锁串行，同一仓库的其余回合进入 `waiting(repository_busy)`，首个运行结束后自动激活下一棒。
+- 提交失败时保留 worktree 并在错误信息中带上路径，不丢改动。直接模式不自动提交，diff 通过临时 index 快照生成，包含未跟踪文件，且不污染用户真实 index。
+- 服务端按运行时声明的 `git`/`worktree` 能力在 claim 时门禁；旧 daemon 不声明能力时仓库运行直接进入 `waiting(repository_unsupported)`，不静默降级。
+- `run_artifacts` 保存 diff/file，`issue_attachments` 保存人工附件（可绑定评论）。上传经过 lease/成员校验、大小限制（25 MiB，diff 5 MiB）和文本脱敏；服务端计算 SHA-256。
+- 下载按 workspace membership 校验后流式返回，不向前端暴露 storage key 或签名 URL。local 对象存储按 `workspace/<id>/<kind>/<random>-<name>` 落盘；每小时任务清理数据库中不再引用的孤儿文件。S3 backend 在本版本显式拒绝，避免静默降级。
+
+## 容器沙箱
+
+- daemon 默认 `--sandbox=none`，行为与之前一致；`--sandbox=container` 时启动阶段校验 runtime、镜像和参数，任一缺失直接退出，不在运行中回退。
+- Adapter 不感知容器：daemon 通过 `CommandFactory` 把宿主机 docker/podman 客户端命令注入 Claude 适配器，argv 仍由适配器构建。
+- 每个 run 一个 `--rm` 容器，名称 `hp-run-<run_id>`，标签记录 run/workspace/instance；只挂载本次工作目录到 `/workspace`，根文件系统只读，`/tmp` 为受限 tmpfs，非 root、丢弃 capabilities、限制 pids/memory/cpus。
+- 环境只用 `-e <KEY>` 传入 `ANTHROPIC_*`、`OPENAI_*`、`CLAUDE_CODE_*`，不传 `HP_*`、数据库 URL 或 session secret；容器内看不到宿主 home。
+- 取消/超时/异常结束后，daemon 对容器执行 stop → kill → rm；启动时按 instance 标签清理上次进程的残留容器。
+- run 记录 `sandbox_kind` 与 `sandbox_ref`，运行面板显示“容器沙箱 · 镜像”。
+
+## 多实例边界
+
+- `HP_REALTIME_BACKEND=postgres`：每个实例启动时取 `MAX(outbox.id)`，每 250ms 查询新事件并发布到本地 Hub；不写 `dispatched_at`，Outbox 按时间保留。
+- `HP_RATE_LIMIT_BACKEND=postgres`：`rate_limits` 固定窗口表，`INSERT ... ON CONFLICT DO UPDATE` 原子累加，跨实例共享；默认仍是进程内 memory。
+- 维护任务和 Outbox 清理用 `pg_try_advisory_lock` 单写；拿不到锁跳过本 tick。Autopilot 继续依赖 `FOR UPDATE SKIP LOCKED`，集成扇出依赖数据库游标。
+- `HP_INSTANCE_ID` 默认 `hostname-pid`，进入日志、`/statusz` 和 `hotpotato_build_info{release,instance}`。
+- 不引入 Redis；单实例部署保持 memory backend，行为不变。
 
 ## 执行器边界
 
@@ -172,12 +205,13 @@ type Runner interface {
 - `HP_DEMO_MODE` 阻止注册、工作区创建、邀请、删除账号和运行时写入；演示账号必须使用非默认密码。
 - workspace 路由按 slug 或 UUID 解析 `{ws}`，并要求 membership。成员关系本身就是资源存在性的证明。
 
-固定窗口限流覆盖登录/注册/验证/重置/重发验证（20 次/分钟/IP）以及工作区、智能体、Issue 创建、接受邀请、注销账号（60 次/分钟/IP）。这是刻意的单进程实现。
+固定窗口限流覆盖登录/注册/验证/重置/重发验证（20 次/分钟/IP）以及工作区、智能体、Issue 创建、接受邀请、注销账号（60 次/分钟/IP）。默认使用进程内 memory backend；多实例部署切换到 Postgres 固定窗口 backend。
 
 ## 可观测性与部署
 
 - `internal/observability` 维护独立 Prometheus registry；`HP_METRICS_ADDR` 提供 `/metrics`，不经过 nginx。
-- `/statusz` 返回 release、数据库状态、队列和运行时数量；数据库不可用返回 503，不泄露连接串。
+- `/statusz` 返回 instance、release、数据库状态、队列和运行时数量；数据库不可用返回 503，不泄露连接串。
+- `hotpotato_build_info` 带 release 与 instance 标签，便于确认负载均衡后的实例数。
 - 5xx 在请求日志中间件统一上报到 Sentry 兼容 DSN，只带 request_id、路由模板和状态码。
 - 生产配置强制 `HP_AUTO_MIGRATE=false`、HTTPS origin、非占位 secret、非默认数据库密码、SMTP 和 `HP_SUPPORT_EMAIL`。
 - 迁移是独立 `cmd/migrate`；`compose.prod.yml` 让迁移成功后才启动 API。
@@ -194,9 +228,11 @@ type Runner interface {
 
 ## 刻意的限制
 
-- 没有容器沙箱；公开演示只能开放受控工作区。
-- Mock 仍是默认演示；真实执行需要单独运行 daemon，且当前只有最小进程隔离。
-- SSE、限流、worker 和 daemon 租约都只支持单 API 进程。
+- 容器沙箱是显式开关，需要宿主安装 Docker/Podman 并准备带 Agent CLI 的镜像；默认仍在宿主执行。
+- Mock 仍是默认演示；真实执行需要单独运行 daemon。
+- SSE Hub 是进程内的，多实例需要 `HP_REALTIME_BACKEND=postgres`；限流同理切换 Postgres backend。
 - 配额使用固定默认值，没有管理页面；费用限制未强制执行。
 - 运行日志按保留期清理，已完成 run 的空壳记录保留用于审计。
 - 账号删除会转交有其他人的工作区所有权；没有软删除或恢复窗口。
+- 仓库只支持 daemon 本地已有仓库；不做远端 clone、Git 凭据或 GitHub OAuth。worktree 从提交开始，不重放宿主机未提交改动。
+- 对象存储只实现 local；S3 配置会被拒绝而不是静默使用本地盘。

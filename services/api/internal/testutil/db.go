@@ -110,8 +110,9 @@ func truncate(t *testing.T, db *store.Store) {
 			issue_links, autopilots, skills, agent_skills,
 			knowledge_chunks, knowledge_entries, run_citations,
 			playbooks, playbook_steps, squad_members, squads,
-			notifications, issue_comments,
+			notifications, issue_comments, issue_attachments, run_artifacts,
 			idempotency_keys, outbox_events, activities, handoffs, runs, turns, issues,
+			repositories, rate_limits,
 			agents, memberships, workspaces, sessions, users
 		RESTART IDENTITY CASCADE
 	`); err != nil {

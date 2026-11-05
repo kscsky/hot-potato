@@ -7,10 +7,11 @@ import (
 
 	"hotpotato/api/internal/domain"
 	"hotpotato/api/internal/relay"
+	"hotpotato/api/internal/store"
 )
 
 func (e *Execution) RunMaintenance(ctx context.Context, logger *slog.Logger) {
-	e.runMaintenanceTick(ctx, logger)
+	e.RunMaintenanceOnce(ctx, logger)
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -18,9 +19,25 @@ func (e *Execution) RunMaintenance(ctx context.Context, logger *slog.Logger) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			e.runMaintenanceTick(ctx, logger)
+			e.RunMaintenanceOnce(ctx, logger)
 		}
 	}
+}
+
+// RunMaintenanceOnce executes a maintenance tick only when this instance wins
+// the Postgres advisory lock. Multiple API instances can run it safely.
+func (e *Execution) RunMaintenanceOnce(ctx context.Context, logger *slog.Logger) bool {
+	release, acquired, err := e.Store.TryAdvisoryLock(ctx, store.MaintenanceLockKey)
+	if err != nil {
+		logger.Warn("maintenance lock failed", "error", err)
+		return false
+	}
+	if !acquired {
+		return false
+	}
+	defer release()
+	e.runMaintenanceTick(ctx, logger)
+	return true
 }
 
 func (e *Execution) runMaintenanceTick(ctx context.Context, logger *slog.Logger) {

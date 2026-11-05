@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"hotpotato/api/internal/service"
 )
 
 type autopilotTestDTO struct {
@@ -38,6 +40,50 @@ func forceAutopilotDue(t *testing.T, env *testEnv, autopilotID string) {
 		WHERE id = $1::uuid
 	`, autopilotID); err != nil {
 		t.Fatalf("force due: %v", err)
+	}
+}
+
+func TestAutopilotDispatchesOnceWithTwoInstances(t *testing.T) {
+	env := newTestEnv(t)
+	owner := env.client()
+	me := owner.register("autopilot-multi@example.com")
+	workspace := owner.createWorkspace("Autopilot Multi", "autopilot-multi")
+
+	var playbook testPlaybook
+	owner.do("POST", "/api/workspaces/"+workspace.ID+"/playbooks", map[string]any{
+		"name": "并发模板",
+		"steps": []map[string]any{
+			{"title": "执行", "assignee_kind": "user", "assignee_id": me.User.ID},
+		},
+	}, owner.csrf, nil, http.StatusCreated, &playbook)
+	var autopilot autopilotTestDTO
+	owner.do("POST", "/api/workspaces/"+workspace.ID+"/autopilots", map[string]any{
+		"name": "并发派发", "cron": "*/5 * * * *", "timezone": "UTC",
+		"playbook_id": playbook.ID, "enabled": true,
+	}, owner.csrf, nil, http.StatusCreated, &autopilot)
+	forceAutopilotDue(t, env, autopilot.ID)
+
+	second := service.NewAutopilots(
+		env.store,
+		service.NewPlaybooks(env.store, service.NewIssues(env.store, true)),
+	)
+	before := countIssues(t, env, workspace.ID)
+	results := make(chan int, 2)
+	for _, instance := range []*service.Autopilots{env.autopilots, second} {
+		go func(instance *service.Autopilots) {
+			count, _ := instance.RunDue(context.Background(), time.Now())
+			results <- count
+		}(instance)
+	}
+	total := 0
+	for i := 0; i < 2; i++ {
+		total += <-results
+	}
+	if total != 1 {
+		t.Fatalf("dispatched = %d, want 1", total)
+	}
+	if after := countIssues(t, env, workspace.ID); after != before+1 {
+		t.Fatalf("issues = %d, want %d", after, before+1)
 	}
 }
 

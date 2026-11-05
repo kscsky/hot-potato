@@ -15,6 +15,9 @@ type Publisher struct {
 	Interval        time.Duration
 	Retention       time.Duration
 	CleanupInterval time.Duration
+	Backend         string
+	InstanceID      string
+	cursor          int64
 }
 
 func NewPublisher(st *store.Store, hub *Hub, logger *slog.Logger) *Publisher {
@@ -29,6 +32,13 @@ func NewPublisher(st *store.Store, hub *Hub, logger *slog.Logger) *Publisher {
 }
 
 func (p *Publisher) Run(ctx context.Context) {
+	if p.Backend == "postgres" {
+		cursor, err := p.Store.LatestOutboxEventID(ctx)
+		if err != nil {
+			p.Logger.Error("outbox cursor init failed", "error", err)
+		}
+		p.cursor = cursor
+	}
 	p.publishBatch(ctx)
 
 	publishTicker := time.NewTicker(p.Interval)
@@ -43,17 +53,38 @@ func (p *Publisher) Run(ctx context.Context) {
 		case <-publishTicker.C:
 			p.publishBatch(ctx)
 		case <-cleanupTicker.C:
-			if err := p.Store.CleanupOutbox(context.WithoutCancel(ctx), p.Retention); err != nil {
-				p.Logger.Warn("outbox cleanup failed", "error", err)
-			}
-			if err := p.Store.CleanupIdempotency(context.WithoutCancel(ctx)); err != nil {
-				p.Logger.Warn("idempotency cleanup failed", "error", err)
-			}
+			p.cleanup(ctx)
 		}
 	}
 }
 
+func (p *Publisher) cleanup(ctx context.Context) {
+	release, acquired, err := p.Store.TryAdvisoryLock(ctx, store.OutboxCleanupLockKey)
+	if err != nil {
+		p.Logger.Warn("cleanup lock failed", "error", err)
+		return
+	}
+	if !acquired {
+		return
+	}
+	defer release()
+	cleanupCtx := context.WithoutCancel(ctx)
+	if err := p.Store.CleanupOutbox(cleanupCtx, p.Retention); err != nil {
+		p.Logger.Warn("outbox cleanup failed", "error", err)
+	}
+	if err := p.Store.CleanupIdempotency(cleanupCtx); err != nil {
+		p.Logger.Warn("idempotency cleanup failed", "error", err)
+	}
+	if err := p.Store.CleanupRateLimits(cleanupCtx, time.Now().Add(-24*time.Hour)); err != nil {
+		p.Logger.Warn("rate limit cleanup failed", "error", err)
+	}
+}
+
 func (p *Publisher) publishBatch(ctx context.Context) {
+	if p.Backend == "postgres" {
+		p.publishGlobal(ctx)
+		return
+	}
 	for ctx.Err() == nil {
 		events, err := p.Store.UnpublishedEvents(ctx, 100)
 		if err != nil {
@@ -84,6 +115,36 @@ func (p *Publisher) publishBatch(ctx context.Context) {
 				p.Logger.Error("outbox dispatch marker failed", "error", err)
 			}
 			return
+		}
+		if len(events) < 100 {
+			return
+		}
+	}
+}
+
+func (p *Publisher) publishGlobal(ctx context.Context) {
+	for ctx.Err() == nil {
+		events, err := p.Store.EventsAfterGlobalID(ctx, p.cursor, 100)
+		if err != nil {
+			if ctx.Err() == nil {
+				p.Logger.Error("outbox global read failed", "error", err)
+			}
+			return
+		}
+		if len(events) == 0 {
+			return
+		}
+		for _, event := range events {
+			p.Hub.Publish(Event{
+				ID:          event.ID,
+				WorkspaceID: event.WorkspaceID,
+				IssueID:     event.IssueID,
+				UserID:      event.UserID,
+				Type:        event.Type,
+				Payload:     event.Payload,
+				CreatedAt:   event.CreatedAt,
+			})
+			p.cursor = event.ID
 		}
 		if len(events) < 100 {
 			return

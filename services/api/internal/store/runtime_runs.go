@@ -18,13 +18,19 @@ var (
 
 type DaemonRunContext struct {
 	RunContext
-	IssueTitle        string
-	IssueDescription  string
-	TurnPosition      int
-	AgentInstructions string
-	RuntimeName       string
-	LeaseID           string
-	LeaseExpiresAt    time.Time
+	IssueTitle           string
+	IssueDescription     string
+	TurnPosition         int
+	AgentInstructions    string
+	RuntimeName          string
+	LeaseID              string
+	LeaseExpiresAt       time.Time
+	RepositoryID         *string
+	RepositoryName       string
+	RepositoryMode       string
+	RepositoryBaseBranch string
+	RepositoryBranch     string
+	RepositoryBaseline   string
 }
 
 func (s *Store) ClaimDaemonRun(
@@ -42,12 +48,16 @@ func (s *Store) ClaimDaemonRun(
 		           SELECT 1 FROM turns later
 		           WHERE later.issue_id = t.issue_id AND later.position > t.position
 		       ),
-		       i.title, i.description, t.position, a.instructions
+		       i.title, i.description, t.position, a.instructions,
+		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.execution_mode, ''),
+		       COALESCE(repo.default_branch, ''), COALESCE(i.repository_branch, ''),
+		       COALESCE(i.repository_baseline, '')
 		FROM runs r
 		JOIN agents a ON a.id = r.agent_id
 		JOIN turns t ON t.id = r.turn_id
 		JOIN issues i ON i.id = r.issue_id
 		JOIN runtimes rt ON rt.id = r.runtime_id
+		LEFT JOIN repositories repo ON repo.id = i.repository_id
 		WHERE r.status = 'queued'
 		  AND r.runtime_id = $1::uuid
 		  AND r.available_at <= now()
@@ -68,7 +78,8 @@ func (s *Store) ClaimDaemonRun(
 		&rc.AgentID, &rc.RuntimeID, &rc.RuntimeName, &rc.AgentName,
 		&rc.TurnTitle, &rc.TurnBrief, &rc.Attempt, &rc.MaxAttempts, &rc.KnowledgeNote,
 		&rc.SkillsNote, &rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
-		&rc.AgentInstructions,
+		&rc.AgentInstructions, &rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
+		&rc.RepositoryBaseBranch, &rc.RepositoryBranch, &rc.RepositoryBaseline,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -102,17 +113,30 @@ const runColumns = `
 	r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text, r.agent_id::text,
 	r.runtime_id::text, COALESCE(rt.name, ''), r.status, r.attempt, r.max_attempts,
 	r.output, r.error_code, r.error_message, r.available_at, r.claimed_at, r.heartbeat_at,
-	r.started_at, r.finished_at, r.cancel_requested_at, r.lease_id::text, r.lease_expires_at, r.created_at
+	r.started_at, r.finished_at, r.cancel_requested_at, r.lease_id::text, r.lease_expires_at,
+	r.sandbox_kind, r.sandbox_ref,
+	COALESCE(r.repository_id::text, ''), r.repository_branch,
+	r.repository_baseline, r.repository_head, r.created_at
 `
 
 func scanRun(row interface{ Scan(dest ...any) error }, run *domain.Run) error {
-	return row.Scan(
+	var repositoryID string
+	err := row.Scan(
 		&run.ID, &run.WorkspaceID, &run.IssueID, &run.TurnID, &run.AgentID,
 		&run.RuntimeID, &run.RuntimeName, &run.Status, &run.Attempt, &run.MaxAttempts,
 		&run.Output, &run.ErrorCode, &run.ErrorMessage, &run.AvailableAt, &run.ClaimedAt,
 		&run.HeartbeatAt, &run.StartedAt, &run.FinishedAt, &run.CancelRequestedAt,
-		&run.LeaseID, &run.LeaseExpiresAt, &run.CreatedAt,
+		&run.LeaseID, &run.LeaseExpiresAt, &run.SandboxKind, &run.SandboxRef,
+		&repositoryID, &run.RepositoryBranch, &run.RepositoryBaseline,
+		&run.RepositoryHead, &run.CreatedAt,
 	)
+	if err != nil {
+		return err
+	}
+	if repositoryID != "" {
+		run.RepositoryID = &repositoryID
+	}
+	return nil
 }
 
 func (s *Store) RunByID(ctx context.Context, db DB, workspaceID, runID string) (domain.Run, error) {
@@ -387,6 +411,35 @@ func (s *Store) LatestAcceptedHandoffBeforePosition(
 		return nil, err
 	}
 	return &handoff, nil
+}
+
+func (s *Store) SetRunRepositoryMetadata(
+	ctx context.Context, db DB, runID, branch, baseline, head string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runs
+		SET repository_branch = $2, repository_baseline = $3, repository_head = $4
+		WHERE id = $1::uuid
+	`, runID, branch, baseline, head)
+	return err
+}
+
+func (s *Store) SetIssueRepositoryBaselineIfEmpty(
+	ctx context.Context, db DB, issueID, baseline string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE issues SET repository_baseline = $2
+		WHERE id = $1::uuid AND repository_id IS NOT NULL
+		  AND (repository_baseline IS NULL OR repository_baseline = '')
+	`, issueID, baseline)
+	return err
+}
+
+func (s *Store) SetRunSandbox(ctx context.Context, db DB, runID, kind, ref string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runs SET sandbox_kind = $2, sandbox_ref = $3 WHERE id = $1::uuid
+	`, runID, kind, ref)
+	return err
 }
 
 func (s *Store) ExpiredLeaseRuns(ctx context.Context) ([]domain.Run, error) {

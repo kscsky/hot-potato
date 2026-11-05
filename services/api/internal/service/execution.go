@@ -27,7 +27,7 @@ type Execution struct {
 	EventMaxBytes      int64
 	EventRetentionDays int
 	lastCleanup        time.Time
-	commentLimiter     *ratelimit.Limiter
+	CommentLimiter     ratelimit.Limiter
 }
 
 func NewExecution(st *store.Store) *Execution {
@@ -35,7 +35,7 @@ func NewExecution(st *store.Store) *Execution {
 		Store:          st,
 		Notifier:       NewNotifications(st),
 		Injections:     NewInjections(st),
-		commentLimiter: ratelimit.New(10, time.Minute),
+		CommentLimiter: ratelimit.New(10, time.Minute),
 	}
 }
 

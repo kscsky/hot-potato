@@ -38,9 +38,10 @@ type CreateTurnInput struct {
 }
 
 type CreateIssueInput struct {
-	Title       string
-	Description string
-	Turns       []CreateTurnInput
+	Title        string
+	Description  string
+	RepositoryID string
+	Turns        []CreateTurnInput
 }
 
 type PassInput struct {
@@ -161,11 +162,32 @@ func (s *Issues) CreateWithSource(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if input.RepositoryID = strings.TrimSpace(input.RepositoryID); input.RepositoryID != "" {
+		if _, err := s.Store.RepositoryByID(ctx, tx, workspaceID, input.RepositoryID); err != nil {
+			if store.IsNotFound(err) {
+				return "", apperr.Validation(map[string]string{
+					"repository_id": "请选择当前工作区的仓库。",
+				})
+			}
+			return "", apperr.Internal()
+		}
+		source.RepositoryID = &input.RepositoryID
+	}
 	issue, err := s.Store.CreateIssue(
 		ctx, tx, workspaceID, title, description, actor.UserID, source,
 	)
 	if err != nil {
 		return "", apperr.Cause(err)
+	}
+	if source.RepositoryID != nil {
+		branch := repositoryBranch(issue.ID)
+		if err := s.Store.SetIssueRepository(
+			ctx, tx, workspaceID, issue.ID, source.RepositoryID, branch, "",
+		); err != nil {
+			return "", apperr.Cause(err)
+		}
+		issue.RepositoryID = source.RepositoryID
+		issue.RepositoryBranch = branch
 	}
 
 	turns := make([]domain.Turn, 0, len(input.Turns))
@@ -273,6 +295,38 @@ func (s *Issues) Get(ctx context.Context, workspaceID, issueID string) (IssueDet
 		detail.Turns = append(detail.Turns, view)
 	}
 	return detail, nil
+}
+
+func (s *Issues) SetRepository(
+	ctx context.Context, workspaceID, issueID, repositoryID string,
+) error {
+	repositoryID = strings.TrimSpace(repositoryID)
+	var repoPtr *string
+	branch := ""
+	if repositoryID != "" {
+		if _, err := s.Store.RepositoryByID(ctx, s.Store.Pool, workspaceID, repositoryID); err != nil {
+			if store.IsNotFound(err) {
+				return apperr.Validation(map[string]string{
+					"repository_id": "请选择当前工作区的仓库。",
+				})
+			}
+			return apperr.Internal()
+		}
+		repoPtr = &repositoryID
+		branch = repositoryBranch(issueID)
+	}
+	if _, err := s.Store.IssueByID(ctx, s.Store.Pool, workspaceID, issueID); err != nil {
+		if store.IsNotFound(err) {
+			return apperr.NotFound("issue_not_found", "找不到任务")
+		}
+		return apperr.Internal()
+	}
+	if err := s.Store.SetIssueRepository(
+		ctx, s.Store.Pool, workspaceID, issueID, repoPtr, branch, "",
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
 }
 
 func (s *Issues) SetKnowledgeDisabled(

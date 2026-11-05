@@ -1224,6 +1224,146 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/repositories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Workspace repository registry */
+    get: operations["listRepositories"];
+    put?: never;
+    /** Register a logical repository */
+    post: operations["createRepository"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/repositories/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one repository */
+    get: operations["getRepository"];
+    put?: never;
+    post?: never;
+    /** Archive a repository (branches and artifacts are kept) */
+    delete: operations["archiveRepository"];
+    options?: never;
+    head?: never;
+    /** Update a repository */
+    patch: operations["updateRepository"];
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/repositories/{id}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Daemon capability status for a repository */
+    get: operations["repositoryStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/artifacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Run artifacts for an issue */
+    get: operations["listIssueArtifacts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/artifacts/{artifactID}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Stream an artifact (workspace members only) */
+    get: operations["downloadArtifact"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/attachments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Human attachments for an issue */
+    get: operations["listIssueAttachments"];
+    put?: never;
+    /** Upload an attachment, optionally bound to a comment */
+    post: operations["uploadAttachment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/attachments/{attachmentID}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Stream an attachment (workspace members only) */
+    get: operations["downloadAttachment"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/runs/{runID}/artifacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Upload a run artifact (requires a valid lease) */
+    post: operations["daemonUploadArtifact"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1297,6 +1437,7 @@ export interface components {
     Statusz: {
       /** @enum {string} */
       status: "ok" | "unavailable";
+      instance: string;
       release: string;
       /** @enum {string} */
       database: "ok" | "unavailable";
@@ -1580,6 +1721,8 @@ export interface components {
     CreateIssueRequest: {
       title: string;
       description?: string;
+      /** @description Optional workspace repository; binds a hotpotato/<issue> branch */
+      repository_id?: string;
       turns: components["schemas"]["CreateTurnRequest"][];
     };
     PassRequest: {
@@ -1671,6 +1814,8 @@ export interface components {
       id: string;
       squad_id: string | null;
       squad_name: string;
+      repository_id?: components["schemas"]["NullableString"];
+      repository_name?: string;
       name: string;
       description: string;
       knowledge_disabled: boolean;
@@ -1699,6 +1844,7 @@ export interface components {
       name: string;
       description?: string;
       squad_id?: string | null;
+      repository_id?: string | null;
       knowledge_disabled?: boolean;
       steps: components["schemas"]["PlaybookStepRequest"][];
     };
@@ -1876,6 +2022,9 @@ export interface components {
       knowledge_disabled?: boolean;
       /** Format: date-time */
       knowledge_injected_at?: string | null;
+      repository_id?: components["schemas"]["NullableString"];
+      repository_branch?: string;
+      repository_baseline?: string;
       /** Format: date-time */
       created_at: string;
       /** Format: date-time */
@@ -1928,6 +2077,96 @@ export interface components {
       issues: components["schemas"]["IssueSummary"][];
       next_cursor: components["schemas"]["NullableString"];
     };
+    Repository: {
+      id: string;
+      name: string;
+      /** @enum {string} */
+      provider: "local" | "git";
+      remote_url: string;
+      default_branch: string;
+      /** @enum {string} */
+      execution_mode: "direct" | "worktree";
+      /** Format: date-time */
+      created_at: string;
+      archived_at: components["schemas"]["NullableTime"];
+    };
+    RepositoriesResponse: {
+      repositories: components["schemas"]["Repository"][];
+    };
+    RepositoryEnvelope: {
+      data: components["schemas"]["Repository"];
+      error: null;
+    };
+    RepositoryRequest: {
+      name: string;
+      /** @enum {string} */
+      provider: "local" | "git";
+      remote_url?: string;
+      default_branch?: string;
+      /** @enum {string} */
+      execution_mode?: "direct" | "worktree";
+    };
+    RepositoryRuntime: {
+      id: string;
+      name: string;
+      online: boolean;
+      worktree: boolean;
+      git: boolean;
+    };
+    RepositoryStatus: {
+      repository: components["schemas"]["Repository"];
+      runtimes: components["schemas"]["RepositoryRuntime"][];
+    };
+    Artifact: {
+      id: string;
+      run_id: string;
+      issue_id: string;
+      /** @enum {string} */
+      kind: "diff" | "file";
+      name: string;
+      mime_type: string;
+      /** Format: int64 */
+      size_bytes: number;
+      sha256: string;
+      external_url: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    ArtifactsResponse: {
+      artifacts: components["schemas"]["Artifact"][];
+    };
+    Attachment: {
+      id: string;
+      issue_id: string;
+      comment_id: components["schemas"]["NullableString"];
+      name: string;
+      mime_type: string;
+      /** Format: int64 */
+      size_bytes: number;
+      sha256: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    AttachmentsResponse: {
+      attachments: components["schemas"]["Attachment"][];
+    };
+    AttachmentEnvelope: {
+      data: components["schemas"]["Attachment"];
+      error: null;
+    };
+    AttachmentUploadRequest: {
+      /** Format: binary */
+      file: string;
+      comment_id?: string;
+    };
+    DaemonArtifactUploadRequest: {
+      /** Format: binary */
+      file: string;
+      lease_id: string;
+      /** @enum {string} */
+      kind: "diff" | "file";
+      name?: string;
+    };
     Runtime: {
       id: string;
       name: string;
@@ -1968,6 +2207,13 @@ export interface components {
       started_at?: components["schemas"]["NullableTime"];
       finished_at?: components["schemas"]["NullableTime"];
       cancel_requested_at?: components["schemas"]["NullableTime"];
+      /** @enum {string} */
+      sandbox_kind: "none" | "container";
+      sandbox_ref: string;
+      repository_id?: components["schemas"]["NullableString"];
+      repository_branch?: string;
+      repository_baseline?: string;
+      repository_head?: string;
       /** Format: date-time */
       created_at: string;
     };
@@ -2026,6 +2272,15 @@ export interface components {
         [key: string]: unknown;
       };
       previous_handoff?: components["schemas"]["DaemonPreviousHandoff"] | null;
+      repository?: {
+        id: string;
+        name: string;
+        /** @enum {string} */
+        mode: "direct" | "worktree";
+        base_branch: string;
+        branch: string;
+        baseline: string;
+      } | null;
     };
     DaemonLeaseRequest: {
       lease_id: string;
@@ -2058,6 +2313,9 @@ export interface components {
         summary: string;
         next_brief?: string;
         open_questions?: string[];
+        repository_branch?: string;
+        repository_baseline?: string;
+        repository_head?: string;
       };
     };
     DaemonFailRequest: {
@@ -2066,6 +2324,9 @@ export interface components {
       error_message: string;
       /** @enum {string} */
       outcome?: "failed" | "cancelled";
+      repository_branch?: string;
+      repository_baseline?: string;
+      repository_head?: string;
     };
     DaemonStatusResponse: {
       status: string;
@@ -5199,6 +5460,373 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listRepositories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Repositories */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RepositoriesResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createRepository: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RepositoryRequest"];
+      };
+    };
+    responses: {
+      /** @description Repository created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RepositoryEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getRepository: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Repository */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RepositoryEnvelope"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  archiveRepository: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Repository archived */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OkResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateRepository: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RepositoryRequest"];
+      };
+    };
+    responses: {
+      /** @description Repository updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RepositoryEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  repositoryStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Repository runtime capabilities (no host paths) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RepositoryStatus"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listIssueArtifacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Artifacts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ArtifactsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadArtifact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        artifactID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Artifact bytes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listIssueAttachments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Attachments */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttachmentsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  uploadAttachment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["AttachmentUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description Attachment created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttachmentEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadAttachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        attachmentID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Attachment bytes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  daemonUploadArtifact: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["DaemonArtifactUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description Artifact created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Artifact"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
     };
   };
 }

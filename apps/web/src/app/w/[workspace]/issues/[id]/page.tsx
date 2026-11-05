@@ -8,10 +8,12 @@ import { useMe } from "@/lib/auth/use-me";
 import { useIssue } from "@/lib/hooks/workspace-data";
 import { issueStatusLabel } from "@/lib/issues";
 import { useIssueEvents } from "@/lib/hooks/use-issue-events";
+import { ArtifactsPanel } from "@/components/issues/artifacts-panel";
 import { CurrentTurnPanel } from "@/components/issues/current-turn-panel";
 import { ContextTabs } from "@/components/issues/context-tabs";
 import { IssueLinks } from "@/components/issues/issue-links";
 import { KnowledgePanel } from "@/components/issues/knowledge-panel";
+import { RepositoryPanel } from "@/components/issues/repository-panel";
 import { RouteRail } from "@/components/issues/route-rail";
 
 const statusStyles: Record<string, string> = {
@@ -176,6 +178,12 @@ export default function IssueDetailPage() {
         ) : null}
       </header>
 
+      <RepositoryPanel
+        slug={slug}
+        detail={detail}
+        canManage={membership.role === "owner" || membership.role === "admin"}
+        onRefresh={() => void issue.refetch()}
+      />
       <KnowledgePanel
         slug={slug}
         detail={detail}
@@ -203,6 +211,8 @@ export default function IssueDetailPage() {
           role={membership.role}
         />
       </div>
+
+      <ArtifactsPanel slug={slug} issueId={detail.issue.id} />
     </div>
   );
 }

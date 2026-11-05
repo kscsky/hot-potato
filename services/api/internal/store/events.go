@@ -43,6 +43,39 @@ func (s *Store) UnpublishedEvents(ctx context.Context, limit int) ([]OutboxEvent
 	return events, rows.Err()
 }
 
+func (s *Store) LatestOutboxEventID(ctx context.Context) (int64, error) {
+	var id int64
+	err := s.Pool.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM outbox_events`).Scan(&id)
+	return id, err
+}
+
+func (s *Store) EventsAfterGlobalID(ctx context.Context, afterID int64, limit int) ([]OutboxEvent, error) {
+	rows, err := s.Pool.Query(ctx, `
+		SELECT id, workspace_id::text, issue_id::text, COALESCE(user_id::text, ''), type, payload, created_at, dispatched_at
+		FROM outbox_events
+		WHERE id > $1
+		ORDER BY id ASC
+		LIMIT $2
+	`, afterID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	events := []OutboxEvent{}
+	for rows.Next() {
+		var event OutboxEvent
+		if err := rows.Scan(
+			&event.ID, &event.WorkspaceID, &event.IssueID, &event.UserID, &event.Type,
+			&event.Payload, &event.CreatedAt, &event.DispatchedAt,
+		); err != nil {
+			return nil, err
+		}
+		events = append(events, event)
+	}
+	return events, rows.Err()
+}
+
 func (s *Store) MarkEventsDispatched(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
 		return nil

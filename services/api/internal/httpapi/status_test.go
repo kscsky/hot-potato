@@ -32,8 +32,8 @@ func TestStatuszReportsOK(t *testing.T) {
 	if status.Status != "ok" || status.Database != "ok" {
 		t.Fatalf("status = %+v", status)
 	}
-	if status.Release != "test-release" {
-		t.Fatalf("release = %q", status.Release)
+	if status.Release != "test-release" || status.Instance != "test-instance" {
+		t.Fatalf("release=%q instance=%q", status.Release, status.Instance)
 	}
 	if status.StartedAt.IsZero() {
 		t.Fatal("started_at is zero")

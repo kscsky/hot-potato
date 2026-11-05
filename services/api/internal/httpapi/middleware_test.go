@@ -24,7 +24,7 @@ func (c *captureReporter) Capture(_ context.Context, err error, fields map[strin
 }
 
 func TestLoggingRecords5xxAndReportsOnce(t *testing.T) {
-	metrics := observability.NewMetrics("test")
+	metrics := observability.NewMetrics("test", "test-instance")
 	reporter := &captureReporter{}
 	handler := withLogging(
 		slog.New(slog.NewTextHandler(io.Discard, nil)),

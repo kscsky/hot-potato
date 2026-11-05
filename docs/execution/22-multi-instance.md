@@ -1,6 +1,6 @@
 # 22 — 多 API 实例
 
-> 状态：待实施（2026-11-05）；仅在决定公共托管或需要水平扩容时启动  
+> 状态：已完成（2026-11-05）；nginx 浏览器验收待部署环境
 > 前置：13 的部署与指标、17 的用户级 SSE、20 的 Autopilot/集成  
 > 目标：两个及以上 API 实例共享同一数据库时，事件、限流、维护任务和调度保持一致，不产生重复交接。
 
@@ -130,23 +130,27 @@ Autopilot 继续用 `SKIP LOCKED`；集成扇出继续用数据库游标，两�
 
 ### 6. 部署
 
-- `compose.prod.yml` 的 `api` 支持 `deploy.replicas` 或 compose scale；
-- nginx upstream 指向服务名，Docker DNS 自动轮询；
-- SSE 路径保持 `proxy_buffering off`、读超时大于心跳；
+- `compose.prod.yml` 的 `api` 使用 `deploy.replicas: ${HP_API_REPLICAS:-1}`；
+- nginx upstream 使用 Docker DNS `resolver 127.0.0.11` + `server api:8080 resolve`，扩容后重新解析全部副本；
+- Issue SSE 与 `/api/me/events` 都保持 `proxy_buffering off`、读超时 1 小时；
+- 上传体积上限已提升到 26m，覆盖 25 MiB 产物；
 - 不要求 sticky session；
 - 迁移仍由单独 job 执行一次；
+- prod compose 默认 `HP_REALTIME_BACKEND=postgres`、`HP_RATE_LIMIT_BACKEND=postgres`；
+- 多副本同宿主共享 `hot-potato-prod-storage` 卷；跨宿主需要 S3（当前版本未实现，会拒绝启动）；
 - 多实例上线前先验证数据库连接数与 outbox 轮询负载。
 
 ### 7. 测试与验收
 
-- [ ] 两个 API 实例共享测试库：A 创建事件，B 上的 Issue SSE 在 2 秒内收到。
-- [ ] 用户级通知在另一个实例的 SSE 上收到。
-- [ ] 跨实例限流：A、B 合计超过阈值后拒绝。
-- [ ] 维护任务两个实例同时启动，只有一个执行（用 advisory lock 计数验证）。
-- [ ] Autopilot 两个实例只派发一次。
-- [ ] 取消/超时/daemon 重试在双实例下仍只产生一个 handoff。
-- [ ] 单实例 `memory` 模式行为与当前完全一致。
-- [ ] nginx 双实例 + 真实浏览器 SSE 验收。
+- [x] 两个 API 实例共享测试库：A 创建事件，B 上的 Issue SSE 在 2 秒内收到。
+- [x] 用户级通知在另一个实例的 SSE 上收到。
+- [x] 跨实例限流：A、B 合计超过阈值后拒绝。
+- [x] 维护任务两个实例同时启动，只有一个执行（用 advisory lock 计数验证）。
+- [x] Autopilot 两个实例只派发一次。
+- [x] 取消/超时/daemon 重试在双实例下仍只产生一个 handoff。
+- [x] 单实例 `memory` 模式行为与当前完全一致。
+- [x] `deploy/nginx.conf` 通过 `nginx -t`，覆盖 Issue 与用户 SSE、26m 上传和动态 upstream 解析。
+- [ ] nginx 双实例 + 真实浏览器 SSE 验收（需部署环境，未在本轮执行；需先生成正式证书并设置 `HP_API_REPLICAS=2`）。
 
 ## 明确不复用
 

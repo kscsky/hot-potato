@@ -1,0 +1,180 @@
+package store
+
+import (
+	"context"
+
+	"hotpotato/api/internal/domain"
+)
+
+const repositoryColumns = `
+	r.id::text, r.workspace_id::text, r.name, r.provider, r.remote_url,
+	r.default_branch, r.execution_mode, COALESCE(r.created_by::text, ''),
+	r.created_at, r.archived_at
+`
+
+func scanRepository(row interface{ Scan(...any) error }) (domain.Repository, error) {
+	var repository domain.Repository
+	var createdBy string
+	err := row.Scan(
+		&repository.ID, &repository.WorkspaceID, &repository.Name, &repository.Provider,
+		&repository.RemoteURL, &repository.DefaultBranch, &repository.ExecutionMode,
+		&createdBy, &repository.CreatedAt, &repository.ArchivedAt,
+	)
+	if err != nil {
+		return domain.Repository{}, err
+	}
+	if createdBy != "" {
+		repository.CreatedBy = &createdBy
+	}
+	return repository, nil
+}
+
+func (s *Store) CreateRepository(
+	ctx context.Context, db DB,
+	workspaceID, name, provider, remoteURL, defaultBranch, executionMode string,
+	createdBy string,
+) (domain.Repository, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		INSERT INTO repositories (
+			workspace_id, name, provider, remote_url, default_branch, execution_mode, created_by
+		)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::uuid)
+		RETURNING id::text
+	`, workspaceID, name, provider, remoteURL, defaultBranch, executionMode, createdBy).Scan(&id)
+	if err != nil {
+		return domain.Repository{}, err
+	}
+	return s.RepositoryByID(ctx, db, workspaceID, id)
+}
+
+func (s *Store) ListRepositories(ctx context.Context, db DB, workspaceID string) ([]domain.Repository, error) {
+	rows, err := db.Query(ctx, `
+		SELECT `+repositoryColumns+`
+		FROM repositories r
+		WHERE r.workspace_id = $1::uuid AND r.archived_at IS NULL
+		ORDER BY r.name ASC
+	`, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	repositories := []domain.Repository{}
+	for rows.Next() {
+		repository, err := scanRepository(rows)
+		if err != nil {
+			return nil, err
+		}
+		repositories = append(repositories, repository)
+	}
+	return repositories, rows.Err()
+}
+
+func (s *Store) RepositoryByID(ctx context.Context, db DB, workspaceID, repositoryID string) (domain.Repository, error) {
+	return scanRepository(db.QueryRow(ctx, `
+		SELECT `+repositoryColumns+`
+		FROM repositories r
+		WHERE r.id = $1::uuid AND r.workspace_id = $2::uuid AND r.archived_at IS NULL
+	`, repositoryID, workspaceID))
+}
+
+func (s *Store) UpdateRepository(
+	ctx context.Context, db DB,
+	workspaceID, repositoryID, name, provider, remoteURL, defaultBranch, executionMode string,
+) (domain.Repository, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		UPDATE repositories
+		SET name = $3, provider = $4, remote_url = $5, default_branch = $6,
+		    execution_mode = $7
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
+		RETURNING id::text
+	`, repositoryID, workspaceID, name, provider, remoteURL, defaultBranch, executionMode).Scan(&id)
+	if err != nil {
+		return domain.Repository{}, err
+	}
+	return s.RepositoryByID(ctx, db, workspaceID, id)
+}
+
+func (s *Store) ArchiveRepository(ctx context.Context, db DB, workspaceID, repositoryID string) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE repositories SET archived_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
+	`, repositoryID, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+func (s *Store) SetIssueRepository(
+	ctx context.Context, db DB,
+	workspaceID, issueID string, repositoryID *string, branch, baseline string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE issues
+		SET repository_id = $3::uuid, repository_branch = $4, repository_baseline = $5,
+		    updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+	`, issueID, workspaceID, repositoryID, nullString(branch), nullString(baseline))
+	return err
+}
+
+func nullString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func (s *Store) RepositoryIDForIssue(
+	ctx context.Context, db DB, issueID string,
+) (string, error) {
+	var repositoryID string
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE(repository_id::text, '') FROM issues WHERE id = $1::uuid
+	`, issueID).Scan(&repositoryID)
+	return repositoryID, err
+}
+
+type BusyTurn struct {
+	TurnID      string
+	IssueID     string
+	WorkspaceID string
+	IssueTitle  string
+	AgentID     string
+	Position    int
+}
+
+func (s *Store) NextRepositoryBusyTurn(
+	ctx context.Context, db DB, repositoryID string,
+) (*BusyTurn, error) {
+	var turn BusyTurn
+	err := db.QueryRow(ctx, `
+		SELECT t.id::text, t.issue_id::text, i.workspace_id::text, i.title,
+		       t.holder_id::text, t.position
+		FROM turns t
+		JOIN issues i ON i.id = t.issue_id
+		WHERE i.repository_id = $1::uuid
+		  AND t.state = 'waiting' AND t.waiting_reason = 'repository_busy'
+		  AND NOT EXISTS (
+		      SELECT 1 FROM runs r
+		      JOIN issues busy_issue ON busy_issue.id = r.issue_id
+		      WHERE busy_issue.repository_id = $1::uuid
+		        AND r.status IN ('queued', 'running')
+		  )
+		ORDER BY t.created_at ASC
+		LIMIT 1
+		FOR UPDATE OF t
+	`, repositoryID).Scan(
+		&turn.TurnID, &turn.IssueID, &turn.WorkspaceID, &turn.IssueTitle,
+		&turn.AgentID, &turn.Position,
+	)
+	if err != nil {
+		if IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &turn, nil
+}

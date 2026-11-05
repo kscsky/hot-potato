@@ -1,18 +1,21 @@
 package ratelimit
 
 import (
+	"context"
 	"sync"
 	"time"
 )
+
+type Limiter interface {
+	Allow(ctx context.Context, key string) (bool, error)
+}
 
 type entry struct {
 	count int
 	reset time.Time
 }
 
-// Limiter is a small fixed-window counter. Phase one runs a single API
-// process, so an in-memory limiter is sufficient and intentionally simple.
-type Limiter struct {
+type Memory struct {
 	mu          sync.Mutex
 	limit       int
 	window      time.Duration
@@ -20,8 +23,8 @@ type Limiter struct {
 	lastCleanup time.Time
 }
 
-func New(limit int, window time.Duration) *Limiter {
-	return &Limiter{
+func New(limit int, window time.Duration) *Memory {
+	return &Memory{
 		limit:       limit,
 		window:      window,
 		entries:     map[string]*entry{},
@@ -29,7 +32,7 @@ func New(limit int, window time.Duration) *Limiter {
 	}
 }
 
-func (l *Limiter) Allow(key string) bool {
+func (l *Memory) Allow(_ context.Context, key string) (bool, error) {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -39,16 +42,16 @@ func (l *Limiter) Allow(key string) bool {
 	current, ok := l.entries[key]
 	if !ok || now.After(current.reset) {
 		l.entries[key] = &entry{count: 1, reset: now.Add(l.window)}
-		return true
+		return true, nil
 	}
 	if current.count >= l.limit {
-		return false
+		return false, nil
 	}
 	current.count++
-	return true
+	return true, nil
 }
 
-func (l *Limiter) cleanup(now time.Time) {
+func (l *Memory) cleanup(now time.Time) {
 	if now.Sub(l.lastCleanup) < l.window {
 		return
 	}

@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
+
+	"hotpotato/daemon/internal/sandbox"
 )
 
 type Config struct {
@@ -20,6 +23,19 @@ type Config struct {
 	Adapter            string
 	AllowDangerousArgs bool
 	RunTimeout         time.Duration
+	InstanceID         string
+	SandboxMode        string
+	SandboxRuntime     string
+	SandboxImage       string
+	SandboxNetwork     string
+	SandboxMemory      string
+	SandboxCPUs        string
+	SandboxPIDs        string
+	SandboxTimeout     time.Duration
+	RepoMap            string
+	RepoCacheDir       string
+	WorktreeRoot       string
+	ExecutionMode      string
 }
 
 type fileConfig struct {
@@ -30,6 +46,19 @@ type fileConfig struct {
 	CLIArgs            []string `json:"cli_args"`
 	Adapter            string   `json:"adapter"`
 	AllowDangerousArgs bool     `json:"allow_dangerous_args"`
+	InstanceID         string   `json:"instance_id"`
+	SandboxMode        string   `json:"sandbox"`
+	SandboxRuntime     string   `json:"sandbox_runtime"`
+	SandboxImage       string   `json:"sandbox_image"`
+	SandboxNetwork     string   `json:"sandbox_network"`
+	SandboxMemory      string   `json:"sandbox_memory"`
+	SandboxCPUs        string   `json:"sandbox_cpus"`
+	SandboxPIDs        string   `json:"sandbox_pids"`
+	SandboxTimeout     string   `json:"sandbox_timeout"`
+	RepoMap            string   `json:"repo_map"`
+	RepoCacheDir       string   `json:"repo_cache_dir"`
+	WorktreeRoot       string   `json:"worktree_root"`
+	ExecutionMode      string   `json:"execution_mode"`
 }
 
 func Load(args []string) (Config, error) {
@@ -50,6 +79,19 @@ func Load(args []string) (Config, error) {
 	adapterName := fs.String("adapter", "", "适配器：claude 或 fake")
 	allowDangerous := fs.Bool("allow-dangerous-args", false, "允许包含危险自动批准参数的 CLI 配置")
 	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 30m")
+	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
+	sandboxRuntime := fs.String("sandbox-runtime", "", "容器运行时：docker 或 podman")
+	sandboxImage := fs.String("sandbox-image", "", "沙箱镜像（镜像内必须已安装 CLI）")
+	sandboxNetwork := fs.String("sandbox-network", "", "容器网络：bridge 或 none")
+	sandboxMemory := fs.String("sandbox-memory", "", "容器内存上限，例如 2g")
+	sandboxCPUs := fs.String("sandbox-cpus", "", "容器 CPU 上限，例如 2")
+	sandboxPIDs := fs.String("sandbox-pids", "", "容器进程数上限")
+	sandboxTimeout := fs.Duration("sandbox-timeout", 0, "沙箱单次运行超时")
+	instanceID := fs.String("instance-id", "", "daemon 实例标识")
+	repoMap := fs.String("repo-map", "", "仓库路径映射：JSON 字符串或 JSON 文件")
+	repoCacheDir := fs.String("repo-cache-dir", "", "远端仓库缓存目录（可选）")
+	worktreeRoot := fs.String("worktree-root", "", "worktree 根目录")
+	executionMode := fs.String("execution-mode", "", "仓库执行模式：worktree 或 direct")
 	version := fs.Bool("version", false, "打印版本并退出")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -59,12 +101,26 @@ func Load(args []string) (Config, error) {
 		os.Exit(0)
 	}
 
+	hostname, _ := os.Hostname()
+	if strings.TrimSpace(hostname) == "" {
+		hostname = "daemon"
+	}
 	cfg := Config{
-		WorkRoot:   defaultWorkRoot,
-		CLIPath:    "claude",
-		CLIArgs:    []string{"-p"},
-		Adapter:    "claude",
-		RunTimeout: 30 * time.Minute,
+		WorkRoot:       defaultWorkRoot,
+		CLIPath:        "claude",
+		CLIArgs:        []string{"-p"},
+		Adapter:        "claude",
+		RunTimeout:     30 * time.Minute,
+		InstanceID:     hostname + "-" + strconv.Itoa(os.Getpid()),
+		SandboxMode:    "none",
+		SandboxRuntime: "docker",
+		SandboxNetwork: "bridge",
+		SandboxMemory:  "2g",
+		SandboxCPUs:    "2",
+		SandboxPIDs:    "512",
+		SandboxTimeout: 30 * time.Minute,
+		WorktreeRoot:   filepath.Join(os.TempDir(), "hotpotato-worktrees"),
+		ExecutionMode:  "worktree",
 	}
 
 	if data, err := os.ReadFile(*configPath); err == nil {
@@ -99,6 +155,49 @@ func Load(args []string) (Config, error) {
 	if v := strings.TrimSpace(os.Getenv("HP_AGENT_ADAPTER")); v != "" {
 		cfg.Adapter = v
 	}
+	if v := strings.TrimSpace(os.Getenv("HP_INSTANCE_ID")); v != "" {
+		cfg.InstanceID = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_AGENT_SANDBOX")); v != "" {
+		cfg.SandboxMode = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_RUNTIME")); v != "" {
+		cfg.SandboxRuntime = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_IMAGE")); v != "" {
+		cfg.SandboxImage = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_NETWORK")); v != "" {
+		cfg.SandboxNetwork = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_MEMORY")); v != "" {
+		cfg.SandboxMemory = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_CPUS")); v != "" {
+		cfg.SandboxCPUs = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_PIDS")); v != "" {
+		cfg.SandboxPIDs = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_TIMEOUT")); v != "" {
+		parsed, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("HP_SANDBOX_TIMEOUT 无效: %w", err)
+		}
+		cfg.SandboxTimeout = parsed
+	}
+	if v := os.Getenv("HP_REPO_MAP"); strings.TrimSpace(v) != "" {
+		cfg.RepoMap = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_REPO_CACHE_DIR")); v != "" {
+		cfg.RepoCacheDir = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_WORKTREE_ROOT")); v != "" {
+		cfg.WorktreeRoot = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_EXECUTION_MODE")); v != "" {
+		cfg.ExecutionMode = v
+	}
 
 	if *server != "" {
 		cfg.ServerURL = *server
@@ -128,6 +227,45 @@ func Load(args []string) (Config, error) {
 	if *runTimeout > 0 {
 		cfg.RunTimeout = *runTimeout
 	}
+	if *instanceID != "" {
+		cfg.InstanceID = *instanceID
+	}
+	if *sandboxMode != "" {
+		cfg.SandboxMode = *sandboxMode
+	}
+	if *sandboxRuntime != "" {
+		cfg.SandboxRuntime = *sandboxRuntime
+	}
+	if *sandboxImage != "" {
+		cfg.SandboxImage = *sandboxImage
+	}
+	if *sandboxNetwork != "" {
+		cfg.SandboxNetwork = *sandboxNetwork
+	}
+	if *sandboxMemory != "" {
+		cfg.SandboxMemory = *sandboxMemory
+	}
+	if *sandboxCPUs != "" {
+		cfg.SandboxCPUs = *sandboxCPUs
+	}
+	if *sandboxPIDs != "" {
+		cfg.SandboxPIDs = *sandboxPIDs
+	}
+	if *sandboxTimeout > 0 {
+		cfg.SandboxTimeout = *sandboxTimeout
+	}
+	if *repoMap != "" {
+		cfg.RepoMap = *repoMap
+	}
+	if *repoCacheDir != "" {
+		cfg.RepoCacheDir = *repoCacheDir
+	}
+	if *worktreeRoot != "" {
+		cfg.WorktreeRoot = *worktreeRoot
+	}
+	if *executionMode != "" {
+		cfg.ExecutionMode = *executionMode
+	}
 
 	cfg.ServerURL = strings.TrimRight(strings.TrimSpace(cfg.ServerURL), "/")
 	if cfg.ServerURL == "" {
@@ -144,7 +282,41 @@ func Load(args []string) (Config, error) {
 	if cfg.Adapter == "claude" && hasDangerousArgs(cfg.CLIArgs) && !cfg.AllowDangerousArgs {
 		return Config{}, errors.New("CLI 参数包含自动批准权限选项；确认风险后使用 --allow-dangerous-args")
 	}
+	if cfg.SandboxMode != "none" && cfg.SandboxMode != "container" {
+		return Config{}, errors.New("--sandbox 只能是 none 或 container")
+	}
+	if cfg.SandboxRuntime != "docker" && cfg.SandboxRuntime != "podman" {
+		return Config{}, errors.New("--sandbox-runtime 只能是 docker 或 podman")
+	}
+	if cfg.SandboxMode == "container" && strings.TrimSpace(cfg.SandboxImage) == "" {
+		return Config{}, errors.New("sandbox=container 时必须配置 --sandbox-image")
+	}
+	if cfg.SandboxMode == "container" && cfg.Adapter != "claude" {
+		return Config{}, errors.New("sandbox=container 只支持 claude 适配器")
+	}
+	if cfg.SandboxNetwork != "bridge" && cfg.SandboxNetwork != "none" {
+		return Config{}, errors.New("--sandbox-network 只能是 bridge 或 none")
+	}
+	if cfg.SandboxTimeout <= 0 {
+		return Config{}, errors.New("--sandbox-timeout 必须为正数")
+	}
+	if cfg.ExecutionMode != "worktree" && cfg.ExecutionMode != "direct" {
+		return Config{}, errors.New("--execution-mode 只能是 worktree 或 direct")
+	}
 	return cfg, nil
+}
+
+func (c Config) SandboxSettings() sandbox.Settings {
+	return sandbox.Settings{
+		Runtime:      c.SandboxRuntime,
+		Image:        c.SandboxImage,
+		Network:      c.SandboxNetwork,
+		Memory:       c.SandboxMemory,
+		CPUs:         c.SandboxCPUs,
+		PIDs:         c.SandboxPIDs,
+		ContainerCLI: c.CLIPath,
+		InstanceID:   c.InstanceID,
+	}
 }
 
 func applyFile(cfg *Config, file fileConfig) {
@@ -168,6 +340,47 @@ func applyFile(cfg *Config, file fileConfig) {
 	}
 	if file.AllowDangerousArgs {
 		cfg.AllowDangerousArgs = true
+	}
+	if file.InstanceID != "" {
+		cfg.InstanceID = file.InstanceID
+	}
+	if file.SandboxMode != "" {
+		cfg.SandboxMode = file.SandboxMode
+	}
+	if file.SandboxRuntime != "" {
+		cfg.SandboxRuntime = file.SandboxRuntime
+	}
+	if file.SandboxImage != "" {
+		cfg.SandboxImage = file.SandboxImage
+	}
+	if file.SandboxNetwork != "" {
+		cfg.SandboxNetwork = file.SandboxNetwork
+	}
+	if file.SandboxMemory != "" {
+		cfg.SandboxMemory = file.SandboxMemory
+	}
+	if file.SandboxCPUs != "" {
+		cfg.SandboxCPUs = file.SandboxCPUs
+	}
+	if file.SandboxPIDs != "" {
+		cfg.SandboxPIDs = file.SandboxPIDs
+	}
+	if file.SandboxTimeout != "" {
+		if parsed, err := time.ParseDuration(file.SandboxTimeout); err == nil {
+			cfg.SandboxTimeout = parsed
+		}
+	}
+	if file.RepoMap != "" {
+		cfg.RepoMap = file.RepoMap
+	}
+	if file.RepoCacheDir != "" {
+		cfg.RepoCacheDir = file.RepoCacheDir
+	}
+	if file.WorktreeRoot != "" {
+		cfg.WorktreeRoot = file.WorktreeRoot
+	}
+	if file.ExecutionMode != "" {
+		cfg.ExecutionMode = file.ExecutionMode
 	}
 }
 

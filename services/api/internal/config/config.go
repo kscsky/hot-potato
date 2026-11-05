@@ -34,6 +34,11 @@ type Config struct {
 	MockRunner            bool
 	MockRunnerSeed        *int64
 	LogLevel              slog.Level
+	InstanceID            string
+	RealtimeBackend       string
+	RateLimitBackend      string
+	StorageBackend        string
+	StorageDir            string
 }
 
 func Load() (Config, error) {
@@ -58,6 +63,11 @@ func Load() (Config, error) {
 		AutoMigrate:           boolEnv("HP_AUTO_MIGRATE", true),
 		MockRunner:            boolEnv("HP_MOCK_RUNNER", false),
 		LogLevel:              parseLevel(envOr("HP_LOG_LEVEL", "info")),
+		InstanceID:            instanceID(),
+		RealtimeBackend:       strings.ToLower(strings.TrimSpace(envOr("HP_REALTIME_BACKEND", "memory"))),
+		RateLimitBackend:      strings.ToLower(strings.TrimSpace(envOr("HP_RATE_LIMIT_BACKEND", "memory"))),
+		StorageBackend:        strings.ToLower(strings.TrimSpace(envOr("HP_STORAGE", "local"))),
+		StorageDir:            strings.TrimSpace(envOr("HP_STORAGE_DIR", "data/storage")),
 	}
 
 	switch cfg.Env {
@@ -86,6 +96,18 @@ func Load() (Config, error) {
 	}
 	if cfg.RunEventRetentionDays <= 0 {
 		return Config{}, errors.New("HP_RUN_EVENT_RETENTION_DAYS must be positive")
+	}
+	if cfg.RealtimeBackend != "memory" && cfg.RealtimeBackend != "postgres" {
+		return Config{}, errors.New("HP_REALTIME_BACKEND must be memory or postgres")
+	}
+	if cfg.RateLimitBackend != "memory" && cfg.RateLimitBackend != "postgres" {
+		return Config{}, errors.New("HP_RATE_LIMIT_BACKEND must be memory or postgres")
+	}
+	if cfg.StorageBackend != "local" && cfg.StorageBackend != "s3" {
+		return Config{}, errors.New("HP_STORAGE must be local or s3")
+	}
+	if cfg.StorageBackend == "local" && cfg.StorageDir == "" {
+		return Config{}, errors.New("HP_STORAGE_DIR is required for local storage")
 	}
 	cfg.PublicURL = strings.TrimSpace(envOr("HP_PUBLIC_URL", cfg.WebOrigin))
 
@@ -230,4 +252,15 @@ func parseLevel(raw string) slog.Level {
 	default:
 		return slog.LevelInfo
 	}
+}
+
+func instanceID() string {
+	if value := strings.TrimSpace(os.Getenv("HP_INSTANCE_ID")); value != "" {
+		return value
+	}
+	host, _ := os.Hostname()
+	if strings.TrimSpace(host) == "" {
+		host = "api"
+	}
+	return host + "-" + strconv.Itoa(os.Getpid())
 }

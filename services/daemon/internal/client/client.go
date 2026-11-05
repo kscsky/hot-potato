@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"strings"
 	"time"
 )
@@ -23,9 +25,12 @@ func (e *APIError) Error() string {
 }
 
 type Client struct {
-	baseURL string
-	token   string
-	http    *http.Client
+	baseURL      string
+	token        string
+	http         *http.Client
+	SandboxKind  string
+	SandboxRef   string
+	Capabilities map[string]bool
 }
 
 func New(baseURL, token string) *Client {
@@ -104,7 +109,11 @@ type HeartbeatResponse struct {
 
 func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatResponse, error) {
 	var out HeartbeatResponse
-	err := c.do(ctx, http.MethodPost, "/api/daemon/heartbeat", map[string]string{"version": version}, &out)
+	body := map[string]any{"version": version}
+	if len(c.Capabilities) > 0 {
+		body["capabilities"] = c.Capabilities
+	}
+	err := c.do(ctx, http.MethodPost, "/api/daemon/heartbeat", body, &out)
 	return out, err
 }
 
@@ -114,13 +123,24 @@ type PreviousHandoff struct {
 	OpenQuestions []string `json:"open_questions"`
 }
 
+type ClaimRepository struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Mode       string `json:"mode"`
+	BaseBranch string `json:"base_branch"`
+	Branch     string `json:"branch"`
+	Baseline   string `json:"baseline"`
+}
+
 type Claim struct {
-	RunID          string    `json:"run_id"`
-	LeaseID        string    `json:"lease_id"`
-	LeaseExpiresAt time.Time `json:"lease_expires_at"`
-	Attempt        int       `json:"attempt"`
-	MaxAttempts    int       `json:"max_attempts"`
-	HasNext        bool      `json:"has_next"`
+	RunID          string           `json:"run_id"`
+	WorkspaceID    string           `json:"workspace_id"`
+	Repository     *ClaimRepository `json:"repository"`
+	LeaseID        string           `json:"lease_id"`
+	LeaseExpiresAt time.Time        `json:"lease_expires_at"`
+	Attempt        int              `json:"attempt"`
+	MaxAttempts    int              `json:"max_attempts"`
+	HasNext        bool             `json:"has_next"`
 	Issue          struct {
 		ID          string `json:"id"`
 		Title       string `json:"title"`
@@ -169,8 +189,12 @@ type RunHeartbeatResponse struct {
 
 func (c *Client) RunHeartbeat(ctx context.Context, runID, leaseID string) (RunHeartbeatResponse, error) {
 	var out RunHeartbeatResponse
-	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/heartbeat",
-		map[string]string{"lease_id": leaseID}, &out)
+	body := map[string]string{"lease_id": leaseID}
+	if c.SandboxKind != "" {
+		body["sandbox_kind"] = c.SandboxKind
+		body["sandbox_ref"] = c.SandboxRef
+	}
+	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/heartbeat", body, &out)
 	return out, err
 }
 
@@ -191,11 +215,20 @@ func (c *Client) Events(ctx context.Context, runID, leaseID string, events []Eve
 }
 
 type Result struct {
-	Delivered     string   `json:"delivered"`
-	Summary       string   `json:"summary"`
-	NextBrief     string   `json:"next_brief"`
-	OpenQuestions []string `json:"open_questions"`
-	Citations     []string `json:"citations"`
+	Delivered          string   `json:"delivered"`
+	Summary            string   `json:"summary"`
+	NextBrief          string   `json:"next_brief"`
+	OpenQuestions      []string `json:"open_questions"`
+	Citations          []string `json:"citations"`
+	RepositoryBranch   string   `json:"repository_branch"`
+	RepositoryBaseline string   `json:"repository_baseline"`
+	RepositoryHead     string   `json:"repository_head"`
+}
+
+type RepositoryMetadata struct {
+	Branch   string `json:"repository_branch"`
+	Baseline string `json:"repository_baseline"`
+	Head     string `json:"repository_head"`
 }
 
 func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Result) error {
@@ -204,13 +237,84 @@ func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Res
 }
 
 func (c *Client) Fail(ctx context.Context, runID, leaseID, code, message, outcome string) error {
-	body := map[string]string{
+	return c.FailWithRepository(ctx, runID, leaseID, code, message, outcome, nil)
+}
+
+func (c *Client) FailWithRepository(
+	ctx context.Context, runID, leaseID, code, message, outcome string,
+	repository *RepositoryMetadata,
+) error {
+	body := map[string]any{
 		"lease_id": leaseID, "error_code": code, "error_message": message,
 	}
 	if outcome != "" {
 		body["outcome"] = outcome
 	}
+	if repository != nil {
+		body["repository_branch"] = repository.Branch
+		body["repository_baseline"] = repository.Baseline
+		body["repository_head"] = repository.Head
+	}
 	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/fail", body, nil)
+}
+
+func (c *Client) UploadArtifact(
+	ctx context.Context, runID, leaseID, kind, name, mimeType string, data []byte,
+) error {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	if err := writer.WriteField("lease_id", leaseID); err != nil {
+		return err
+	}
+	if err := writer.WriteField("kind", kind); err != nil {
+		return err
+	}
+	if err := writer.WriteField("name", name); err != nil {
+		return err
+	}
+	header := make(textproto.MIMEHeader)
+	header.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename="%s"`, name))
+	header.Set("Content-Type", mimeType)
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return err
+	}
+	if _, err := part.Write(data); err != nil {
+		return err
+	}
+	if err := writer.Close(); err != nil {
+		return err
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodPost, c.baseURL+"/api/daemon/runs/"+runID+"/artifacts", &body,
+	)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	res, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))
+	if err != nil {
+		return err
+	}
+	var env envelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return fmt.Errorf("服务端返回了非 JSON 响应 (%d)", res.StatusCode)
+	}
+	if env.Error != nil {
+		return &APIError{Status: res.StatusCode, Code: env.Error.Code, Message: env.Error.Message}
+	}
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return fmt.Errorf("服务端状态码 %d", res.StatusCode)
+	}
+	return nil
 }
 
 func truncate(value string, limit int) string {

@@ -33,21 +33,27 @@ type createRuntimeResponse struct {
 }
 
 type runDTO struct {
-	ID                string     `json:"id"`
-	IssueID           string     `json:"issue_id"`
-	TurnID            string     `json:"turn_id"`
-	AgentID           string     `json:"agent_id"`
-	RuntimeID         *string    `json:"runtime_id"`
-	RuntimeName       string     `json:"runtime_name"`
-	Status            string     `json:"status"`
-	Attempt           int        `json:"attempt"`
-	MaxAttempts       int        `json:"max_attempts"`
-	ErrorCode         *string    `json:"error_code"`
-	ErrorMessage      *string    `json:"error_message"`
-	StartedAt         *time.Time `json:"started_at"`
-	FinishedAt        *time.Time `json:"finished_at"`
-	CancelRequestedAt *time.Time `json:"cancel_requested_at"`
-	CreatedAt         time.Time  `json:"created_at"`
+	ID                 string     `json:"id"`
+	IssueID            string     `json:"issue_id"`
+	TurnID             string     `json:"turn_id"`
+	AgentID            string     `json:"agent_id"`
+	RuntimeID          *string    `json:"runtime_id"`
+	RuntimeName        string     `json:"runtime_name"`
+	Status             string     `json:"status"`
+	Attempt            int        `json:"attempt"`
+	MaxAttempts        int        `json:"max_attempts"`
+	ErrorCode          *string    `json:"error_code"`
+	ErrorMessage       *string    `json:"error_message"`
+	StartedAt          *time.Time `json:"started_at"`
+	FinishedAt         *time.Time `json:"finished_at"`
+	CancelRequestedAt  *time.Time `json:"cancel_requested_at"`
+	SandboxKind        string     `json:"sandbox_kind"`
+	SandboxRef         string     `json:"sandbox_ref"`
+	RepositoryID       *string    `json:"repository_id"`
+	RepositoryBranch   string     `json:"repository_branch"`
+	RepositoryBaseline string     `json:"repository_baseline"`
+	RepositoryHead     string     `json:"repository_head"`
+	CreatedAt          time.Time  `json:"created_at"`
 }
 
 type runsResponse struct {
@@ -89,7 +95,10 @@ func toRunDTO(run domain.Run) runDTO {
 		Status: run.Status, Attempt: run.Attempt, MaxAttempts: run.MaxAttempts,
 		ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
 		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
-		CancelRequestedAt: run.CancelRequestedAt, CreatedAt: run.CreatedAt,
+		CancelRequestedAt: run.CancelRequestedAt, SandboxKind: run.SandboxKind,
+		SandboxRef: run.SandboxRef, RepositoryID: run.RepositoryID,
+		RepositoryBranch: run.RepositoryBranch, RepositoryBaseline: run.RepositoryBaseline,
+		RepositoryHead: run.RepositoryHead, CreatedAt: run.CreatedAt,
 	}
 }
 

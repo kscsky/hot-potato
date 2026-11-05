@@ -36,7 +36,7 @@ type Metrics struct {
 	lastFailed    int
 }
 
-func NewMetrics(release string) *Metrics {
+func NewMetrics(release, instance string) *Metrics {
 	registry := prometheus.NewRegistry()
 	metrics := &Metrics{
 		registry: registry,
@@ -88,7 +88,7 @@ func NewMetrics(release string) *Metrics {
 		BuildInfo: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "hotpotato_build_info",
 			Help: "Build and release information.",
-		}, []string{"release"}),
+		}, []string{"release", "instance"}),
 	}
 	registry.MustRegister(
 		metrics.HTTPRequests, metrics.HTTPDuration, metrics.HTTP5xx,
@@ -96,7 +96,7 @@ func NewMetrics(release string) *Metrics {
 		metrics.RunsStarted, metrics.RunsSucceeded, metrics.RunsFailed,
 		metrics.RuntimesOnline, metrics.RuntimesTotal, metrics.BuildInfo,
 	)
-	metrics.BuildInfo.WithLabelValues(release).Set(1)
+	metrics.BuildInfo.WithLabelValues(release, instance).Set(1)
 	return metrics
 }
 

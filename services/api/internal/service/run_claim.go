@@ -11,7 +11,10 @@ import (
 	"hotpotato/api/internal/store"
 )
 
-func (e *Execution) Heartbeat(ctx context.Context, runtime domain.Runtime, version string) (int, error) {
+func (e *Execution) Heartbeat(
+	ctx context.Context, runtime domain.Runtime, version string,
+	capabilities map[string]bool,
+) (int, error) {
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
 		return 0, apperr.Cause(err)
@@ -28,7 +31,7 @@ func (e *Execution) Heartbeat(ctx context.Context, runtime domain.Runtime, versi
 	if current.RevokedAt != nil {
 		return 0, invalidRuntimeToken()
 	}
-	if err := e.Store.SetRuntimeOnline(ctx, tx, runtime.ID, version, time.Now()); err != nil {
+	if err := e.Store.SetRuntimeOnline(ctx, tx, runtime.ID, version, time.Now(), capabilities); err != nil {
 		return 0, apperr.Cause(err)
 	}
 
@@ -115,6 +118,17 @@ func (e *Execution) Claim(
 	if runCtx == nil {
 		return nil, nil, nil
 	}
+	if code, message := repositoryCapabilityFailure(runtime, runCtx); code != "" {
+		if err := tx.Commit(ctx); err != nil {
+			return nil, nil, apperr.Cause(err)
+		}
+		if err := e.Fail(ctx, runtime, runCtx.RunID, runCtx.LeaseID, FailInput{
+			Code: code, Message: message, Outcome: "failed",
+		}); err != nil {
+			return nil, nil, err
+		}
+		return nil, nil, nil
+	}
 	previous, err := e.Store.LatestAcceptedHandoffBeforePosition(
 		ctx, tx, runCtx.IssueID, runCtx.TurnPosition,
 	)
@@ -149,10 +163,28 @@ func (e *Execution) Claim(
 	return runCtx, previous, nil
 }
 
+// repositoryCapabilityFailure refuses a repository run on a daemon that has
+// not declared the required git/worktree capability. Old daemons send no
+// capabilities at all and must not silently fall back to host execution.
+func repositoryCapabilityFailure(
+	runtime domain.Runtime, runCtx *store.DaemonRunContext,
+) (string, string) {
+	if runCtx.RepositoryID == nil {
+		return "", ""
+	}
+	if !runtime.Capabilities["git"] {
+		return "repository_unsupported", "daemon 未声明 git 能力。"
+	}
+	if runCtx.RepositoryMode == "worktree" && !runtime.Capabilities["worktree"] {
+		return "repository_unsupported", "daemon 未声明 worktree 能力。"
+	}
+	return "", ""
+}
+
 func (e *Execution) RunHeartbeat(
 	ctx context.Context,
 	runtime domain.Runtime,
-	runID, leaseID string,
+	runID, leaseID, sandboxKind, sandboxRef string,
 ) (bool, time.Time, error) {
 	cancelRequested, expiresAt, err := e.Store.ExtendRunLease(
 		ctx, e.Store.Pool, runtime.ID, runID, leaseID, LeaseDuration,
@@ -162,6 +194,16 @@ func (e *Execution) RunHeartbeat(
 			return false, time.Time{}, staleLease()
 		}
 		return false, time.Time{}, apperr.Cause(err)
+	}
+	if sandboxKind != "" {
+		if sandboxKind != "none" && sandboxKind != "container" {
+			return false, time.Time{}, apperr.Validation(map[string]string{
+				"sandbox_kind": "sandbox_kind 只能是 none 或 container。",
+			})
+		}
+		if err := e.Store.SetRunSandbox(ctx, e.Store.Pool, runID, sandboxKind, sandboxRef); err != nil {
+			return false, time.Time{}, apperr.Cause(err)
+		}
 	}
 	return cancelRequested, expiresAt, nil
 }

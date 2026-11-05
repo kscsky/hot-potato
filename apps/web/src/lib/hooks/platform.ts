@@ -9,6 +9,10 @@ import type {
   IssueLinksResponse,
   KnowledgeResponse,
   PlaybooksResponse,
+  RepositoriesResponse,
+  RepositoryStatus,
+  ArtifactsResponse,
+  AttachmentsResponse,
   SkillsResponse,
   SquadsResponse,
 } from "@/lib/api/types";
@@ -106,5 +110,53 @@ export function useRunCitations(
       ),
     enabled: Boolean(runId),
     staleTime: 30_000,
+  });
+}
+
+export function useRepositories(slug: string) {
+  return useQuery({
+    queryKey: ["repositories", slug],
+    queryFn: () =>
+      apiFetch<RepositoriesResponse>(workspacePath(slug, "/repositories")),
+  });
+}
+
+export function useRepositoryStatus(slug: string, repositoryId: string) {
+  return useQuery({
+    queryKey: ["repository-status", slug, repositoryId],
+    queryFn: () =>
+      apiFetch<RepositoryStatus>(
+        workspacePath(
+          slug,
+          `/repositories/${encodeURIComponent(repositoryId)}/status`,
+        ),
+      ),
+    enabled: Boolean(repositoryId),
+    refetchInterval: 10_000,
+  });
+}
+
+export function useIssueArtifacts(slug: string, issueId: string) {
+  return useQuery({
+    queryKey: ["artifacts", slug, issueId],
+    queryFn: () =>
+      apiFetch<ArtifactsResponse>(
+        workspacePath(slug, `/issues/${encodeURIComponent(issueId)}/artifacts`),
+      ),
+    staleTime: 10_000,
+  });
+}
+
+export function useIssueAttachments(slug: string, issueId: string) {
+  return useQuery({
+    queryKey: ["attachments", slug, issueId],
+    queryFn: () =>
+      apiFetch<AttachmentsResponse>(
+        workspacePath(
+          slug,
+          `/issues/${encodeURIComponent(issueId)}/attachments`,
+        ),
+      ),
+    staleTime: 10_000,
   });
 }

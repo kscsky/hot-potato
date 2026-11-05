@@ -24,6 +24,11 @@ x-api-environment: &api-environment
   HP_DEMO_MODE: ${HP_DEMO_MODE:-false}
   HP_DEMO_PASSWORD: ${HP_DEMO_PASSWORD:-}
   HP_ALLOW_DEMO_SEED: ${HP_ALLOW_DEMO_SEED:-0}
+  HP_STORAGE: ${HP_STORAGE:-local}
+  HP_STORAGE_DIR: ${HP_STORAGE_DIR:-/var/lib/hotpotato/storage}
+  HP_REALTIME_BACKEND: ${HP_REALTIME_BACKEND:-postgres}
+  HP_RATE_LIMIT_BACKEND: ${HP_RATE_LIMIT_BACKEND:-postgres}
+  HP_INSTANCE_ID: ${HP_INSTANCE_ID:-}
 
 services:
   db:
@@ -68,6 +73,10 @@ services:
     expose:
       - "8080"
       - "9090"
+    deploy:
+      replicas: ${HP_API_REPLICAS:-1}
+    volumes:
+      - hot-potato-prod-storage:/var/lib/hotpotato/storage
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/readyz >/dev/null"]
       interval: 5s
@@ -124,3 +133,4 @@ services:
 
 volumes:
   hot-potato-prod-db:
+  hot-potato-prod-storage:

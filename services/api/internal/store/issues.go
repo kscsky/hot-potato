@@ -15,6 +15,8 @@ const issueColumns = `
 	COALESCE(i.playbook_id::text, ''), COALESCE(i.playbook_version, 0),
 	COALESCE((SELECT s.name FROM squads s WHERE s.id = i.squad_id), ''),
 	COALESCE((SELECT p.name FROM playbooks p WHERE p.id = i.playbook_id), ''),
+	COALESCE(i.repository_id::text, ''), COALESCE(i.repository_branch, ''),
+	COALESCE(i.repository_baseline, ''),
 	i.knowledge_disabled, i.knowledge_injected_at,
 	i.created_at, i.updated_at
 `
@@ -32,11 +34,12 @@ const turnReturningColumns = `
 `
 
 func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) error {
-	var squadID, playbookID string
+	var squadID, playbookID, repositoryID string
 	err := row.Scan(
 		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
 		&issue.CreatedBy, &squadID, &playbookID, &issue.PlaybookVersion,
-		&issue.SquadName, &issue.PlaybookName, &issue.KnowledgeDisabled,
+		&issue.SquadName, &issue.PlaybookName, &repositoryID,
+		&issue.RepositoryBranch, &issue.RepositoryBaseline, &issue.KnowledgeDisabled,
 		&issue.KnowledgeInjectedAt, &issue.CreatedAt, &issue.UpdatedAt,
 	)
 	if err != nil {
@@ -47,6 +50,9 @@ func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) er
 	}
 	if playbookID != "" {
 		issue.PlaybookID = &playbookID
+	}
+	if repositoryID != "" {
+		issue.RepositoryID = &repositoryID
 	}
 	return nil
 }
@@ -61,9 +67,12 @@ func scanTurn(row interface{ Scan(dest ...any) error }, turn *domain.Turn) error
 }
 
 type IssueSource struct {
-	SquadID         *string
-	PlaybookID      *string
-	PlaybookVersion int
+	SquadID            *string
+	PlaybookID         *string
+	PlaybookVersion    int
+	RepositoryID       *string
+	RepositoryBranch   string
+	RepositoryBaseline string
 }
 
 func (s *Store) CreateIssue(
@@ -75,12 +84,16 @@ func (s *Store) CreateIssue(
 	err := db.QueryRow(ctx, `
 		INSERT INTO issues (
 			workspace_id, title, description, status, created_by,
-			squad_id, playbook_id, playbook_version
+			squad_id, playbook_id, playbook_version, repository_id,
+			repository_branch, repository_baseline
 		)
-		VALUES ($1::uuid, $2, $3, 'active', $4::uuid, $5::uuid, $6::uuid, $7)
+		VALUES ($1::uuid, $2, $3, 'active', $4::uuid, $5::uuid, $6::uuid, $7,
+		        $8::uuid, $9, $10)
 		RETURNING id::text
 	`, workspaceID, title, description, createdBy,
 		source.SquadID, source.PlaybookID, nullIfZero(source.PlaybookVersion),
+		source.RepositoryID, nullString(source.RepositoryBranch),
+		nullString(source.RepositoryBaseline),
 	).Scan(&issueID)
 	if err != nil {
 		return domain.Issue{}, err

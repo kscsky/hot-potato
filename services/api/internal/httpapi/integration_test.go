@@ -22,6 +22,7 @@ import (
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/runner"
 	"hotpotato/api/internal/service"
+	"hotpotato/api/internal/storage"
 	"hotpotato/api/internal/store"
 	"hotpotato/api/internal/testutil"
 )
@@ -46,6 +47,7 @@ type testEnv struct {
 	execution    *service.Execution
 	autopilots   *service.Autopilots
 	integrations *service.Integrations
+	artifacts    *service.Artifacts
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -61,6 +63,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		WebOrigin:     "http://localhost:3000",
 		SessionSecret: []byte(strings.Repeat("s", 32)),
 		Release:       "test-release",
+		InstanceID:    "test-instance",
 	}
 	if mutate != nil {
 		mutate(&cfg)
@@ -78,6 +81,11 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	accounts.Email = emailer
 	invitations := service.NewInvitations(db)
 	invitations.Email = emailer
+	objectStorage, err := storage.New("local", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifacts := service.NewArtifacts(db, objectStorage)
 	issues := service.NewIssues(db, true)
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
@@ -99,6 +107,8 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		IssueLinks:   service.NewIssueLinks(db),
 		Knowledge:    service.NewKnowledge(db),
 		Skills:       service.NewSkills(db),
+		Repositories: service.NewRepositories(db),
+		Artifacts:    artifacts,
 	}
 	execution := service.NewExecution(db)
 	deps.Runtimes = service.NewRuntimes(db)
@@ -114,7 +124,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	go publisher.Run(publisherCtx)
 	t.Cleanup(cancelPublisher)
 
-	return &testEnv{t: t, base: server.URL, store: db, execution: execution, autopilots: autopilots, integrations: integrations}
+	return &testEnv{t: t, base: server.URL, store: db, execution: execution, autopilots: autopilots, integrations: integrations, artifacts: artifacts}
 }
 
 func (e *testEnv) startWorker(r runner.Runner) {

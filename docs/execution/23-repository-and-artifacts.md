@@ -1,6 +1,6 @@
 # 23 — 仓库与产物层：worktree、diff、附件
 
-> 状态：待实施（2026-11-05）  
+> 状态：已完成（2026-11-05）
 > 前置：[21-container-sandbox.md](./21-container-sandbox.md)（产物需要可隔离的工作目录）  
 > 目标：让 Agent 的产出真正留在 Issue 上——代码分支、diff、文件产物和人工附件，而不是只交一段 JSON。
 
@@ -67,7 +67,7 @@ Issue ── repository_id
 
 ### 2. 数据模型
 
-迁移 `0014_repositories_and_artifacts.sql`：
+迁移 `0015_repositories_and_artifacts.sql`（21/22 已占用 0013/0014）：
 
 ```sql
 CREATE TABLE repositories (
@@ -95,7 +95,7 @@ CREATE TABLE run_artifacts (
     run_id       uuid NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
     issue_id     uuid NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
     workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    kind         text NOT NULL CHECK (kind IN ('diff', 'file', 'link')),
+    kind         text NOT NULL CHECK (kind IN ('diff', 'file')),
     name         text NOT NULL,
     mime_type    text NOT NULL DEFAULT 'application/octet-stream',
     size_bytes   bigint NOT NULL DEFAULT 0 CHECK (size_bytes >= 0),
@@ -225,16 +225,24 @@ worktree 模式：
 
 ### 8. 测试与验收
 
-- [ ] worktree 模式：两个并发 run 各自独立目录，互不覆盖。
-- [ ] 同一 Issue 的第二个 run 继续同一分支，diff 从 baseline 起算。
-- [ ] 直接模式：第二个 run 进入 `waiting(repository_busy)`，第一个结束后继续。
-- [ ] daemon 未配置仓库路径 → `repository_missing`，不执行。
-- [ ] daemon 未声明 worktree → `repository_unsupported`，不静默降级。
-- [ ] 提交失败时保留 worktree 并报告，不丢改动。
-- [ ] diff 作为产物上传，Issue 详情可查看；超限被拒绝。
-- [ ] 附件上传/下载有 workspace 权限校验，storage key 不泄露。
-- [ ] 删除 Issue 后对象存储清理任务可验证。
-- [ ] 容器沙箱开启时只挂载 worktree，仓库根目录不可见。
+- [x] worktree 模式：两个并发 run 各自独立目录，互不覆盖（`manager_test.go`）。
+- [x] 同一 Issue 的第二个 run 继续同一分支，diff 从 baseline 起算（`manager_test.go`）。
+- [x] 直接模式：第二个 run 进入 `waiting(repository_busy)`，第一个结束后继续（`TestDirectRepositoryBusyQueuesNextRun`）。
+- [x] daemon 未配置仓库路径 → `repository_missing`，不执行（`TestPrepareFailures` + run 失败映射）。
+- [x] daemon 未声明 worktree → `repository_unsupported`，不静默降级（`TestRepositoryCapabilityGate`）。
+- [x] 提交失败时保留 worktree 并报告，不丢改动（`TestCommitFailurePreservesWorktree`）。
+- [x] diff 作为产物上传，Issue 详情可查看；超限被拒绝（`TestRunArtifactsAttachmentsAndCapabilities`）。
+- [x] 附件上传/下载有 workspace 权限校验，storage key 不泄露（同上）。
+- [x] 删除 Issue 后对象存储清理任务可验证（`storage_test.go` + 每小时孤儿清理）。
+- [x] 容器沙箱开启时只挂载 worktree，仓库根目录不可见（21 的 sandbox 命令测试）。
+
+## 实施记录
+
+- 服务端能力门禁放在 claim：运行时未声明 `git`（或 worktree 仓库缺少 `worktree`）时，运行立即失败并把回合置为 `repository_unsupported`，避免旧 daemon 静默宿主执行。
+- 直接模式的 diff 使用临时 `GIT_INDEX_FILE` 快照，能包含未跟踪文件，同时不改动用户真实 index；直接模式不自动 commit。
+- 仓库状态接口只返回运行时能力，不返回本地路径映射，因为路径只存在于 daemon。
+- 对象存储首版只实现 local；`HP_STORAGE=s3` 会启动失败，避免把对象写到宿主机却声称用了 S3。
+- 已知边界：同一 Issue 的两个并发运行不能同时 checkout 同一分支；当前回合状态机本身保证同一 Issue 只有一个活动运行。
 
 ## 明确不复用
 

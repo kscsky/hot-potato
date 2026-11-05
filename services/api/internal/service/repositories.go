@@ -1,0 +1,181 @@
+package service
+
+import (
+	"context"
+	"net/url"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"hotpotato/api/internal/apperr"
+	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/store"
+)
+
+type Repositories struct {
+	Store *store.Store
+}
+
+func NewRepositories(st *store.Store) *Repositories {
+	return &Repositories{Store: st}
+}
+
+type RepositoryInput struct {
+	Name          string
+	Provider      string
+	RemoteURL     string
+	DefaultBranch string
+	ExecutionMode string
+}
+
+type RepositoryStatus struct {
+	Repository domain.Repository   `json:"repository"`
+	Runtimes   []RepositoryRuntime `json:"runtimes"`
+}
+
+type RepositoryRuntime struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Online   bool   `json:"online"`
+	Worktree bool   `json:"worktree"`
+	Git      bool   `json:"git"`
+}
+
+func (r *Repositories) List(ctx context.Context, workspaceID string) ([]domain.Repository, error) {
+	repositories, err := r.Store.ListRepositories(ctx, r.Store.Pool, workspaceID)
+	if err != nil {
+		return nil, apperr.Cause(err)
+	}
+	return repositories, nil
+}
+
+func (r *Repositories) Get(ctx context.Context, workspaceID, repositoryID string) (domain.Repository, error) {
+	repository, err := r.Store.RepositoryByID(ctx, r.Store.Pool, workspaceID, repositoryID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.Repository{}, apperr.NotFound("repository_not_found", "找不到仓库")
+		}
+		return domain.Repository{}, apperr.Internal()
+	}
+	return repository, nil
+}
+
+func (r *Repositories) Create(
+	ctx context.Context, workspaceID, actorID string, input RepositoryInput,
+) (domain.Repository, error) {
+	name, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
+	if len(fields) > 0 {
+		return domain.Repository{}, apperr.Validation(fields)
+	}
+	repository, err := r.Store.CreateRepository(
+		ctx, r.Store.Pool, workspaceID, name, provider, remoteURL, branch, mode, actorID,
+	)
+	if err != nil {
+		if store.IsUniqueViolation(err) {
+			return domain.Repository{}, apperr.Conflict("repository_exists", "同名仓库已经存在。")
+		}
+		return domain.Repository{}, apperr.Cause(err)
+	}
+	return repository, nil
+}
+
+func (r *Repositories) Update(
+	ctx context.Context, workspaceID, repositoryID string, input RepositoryInput,
+) (domain.Repository, error) {
+	if _, err := r.Get(ctx, workspaceID, repositoryID); err != nil {
+		return domain.Repository{}, err
+	}
+	name, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
+	if len(fields) > 0 {
+		return domain.Repository{}, apperr.Validation(fields)
+	}
+	repository, err := r.Store.UpdateRepository(
+		ctx, r.Store.Pool, workspaceID, repositoryID, name, provider, remoteURL, branch, mode,
+	)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.Repository{}, apperr.NotFound("repository_not_found", "找不到仓库")
+		}
+		if store.IsUniqueViolation(err) {
+			return domain.Repository{}, apperr.Conflict("repository_exists", "同名仓库已经存在。")
+		}
+		return domain.Repository{}, apperr.Cause(err)
+	}
+	return repository, nil
+}
+
+func (r *Repositories) Archive(ctx context.Context, workspaceID, repositoryID string) error {
+	archived, err := r.Store.ArchiveRepository(ctx, r.Store.Pool, workspaceID, repositoryID)
+	if err != nil {
+		return apperr.Internal()
+	}
+	if !archived {
+		return apperr.NotFound("repository_not_found", "找不到仓库")
+	}
+	return nil
+}
+
+func (r *Repositories) Status(ctx context.Context, workspaceID, repositoryID string) (RepositoryStatus, error) {
+	repository, err := r.Get(ctx, workspaceID, repositoryID)
+	if err != nil {
+		return RepositoryStatus{}, err
+	}
+	runtimes, err := r.Store.ListRuntimes(ctx, r.Store.Pool, workspaceID)
+	if err != nil {
+		return RepositoryStatus{}, apperr.Cause(err)
+	}
+	status := RepositoryStatus{Repository: repository, Runtimes: []RepositoryRuntime{}}
+	for _, runtime := range runtimes {
+		if runtime.RevokedAt != nil {
+			continue
+		}
+		status.Runtimes = append(status.Runtimes, RepositoryRuntime{
+			ID: runtime.ID, Name: runtime.Name,
+			Online:   runtime.IsOnline(time.Now()),
+			Worktree: runtime.Capabilities["worktree"],
+			Git:      runtime.Capabilities["git"],
+		})
+	}
+	return status, nil
+}
+
+func normalizeRepository(input RepositoryInput) (string, string, string, string, string, map[string]string) {
+	fields := map[string]string{}
+	name := strings.TrimSpace(input.Name)
+	provider := strings.TrimSpace(input.Provider)
+	remoteURL := strings.TrimSpace(input.RemoteURL)
+	branch := strings.TrimSpace(input.DefaultBranch)
+	mode := strings.TrimSpace(input.ExecutionMode)
+	if name == "" {
+		fields["name"] = "请填写仓库名称。"
+	} else if utf8.RuneCountInString(name) > 80 {
+		fields["name"] = "仓库名称最多 80 个字符。"
+	}
+	if provider != "local" && provider != "git" {
+		fields["provider"] = "provider 只能是 local 或 git。"
+	}
+	if remoteURL != "" {
+		parsed, err := url.Parse(remoteURL)
+		if err != nil || parsed.Host == "" {
+			fields["remote_url"] = "远端地址无效。"
+		}
+	}
+	if branch == "" {
+		branch = "main"
+	}
+	if mode == "" {
+		mode = "worktree"
+	}
+	if mode != "direct" && mode != "worktree" {
+		fields["execution_mode"] = "execution_mode 只能是 direct 或 worktree。"
+	}
+	return name, provider, remoteURL, branch, mode, fields
+}
+
+func repositoryBranch(issueID string) string {
+	clean := strings.ReplaceAll(issueID, "-", "")
+	if len(clean) > 12 {
+		clean = clean[:12]
+	}
+	return "hotpotato/" + clean
+}

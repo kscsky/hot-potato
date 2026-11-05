@@ -12,6 +12,8 @@ import (
 	"hotpotato/daemon/internal/client"
 	"hotpotato/daemon/internal/config"
 	"hotpotato/daemon/internal/redact"
+	"hotpotato/daemon/internal/repository"
+	"hotpotato/daemon/internal/sandbox"
 	"hotpotato/daemon/internal/workdir"
 )
 
@@ -23,6 +25,7 @@ type Loop struct {
 	Config     config.Config
 	Logger     *slog.Logger
 	Redactor   *redact.Redactor
+	Repos      *repository.Manager
 	authFailed atomic.Bool
 }
 
@@ -113,6 +116,7 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	invocation := adapter.Invocation{
 		RunID:             claim.RunID,
+		WorkspaceID:       claim.WorkspaceID,
 		IssueTitle:        claim.Issue.Title,
 		IssueDescription:  claim.Issue.Description,
 		TurnTitle:         claim.Turn.Title,
@@ -129,11 +133,47 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		invocation.PreviousNextBrief = claim.PreviousHandoff.NextBrief
 		invocation.PreviousQuestions = claim.PreviousHandoff.OpenQuestions
 	}
-	dir, err := workdir.Prepare(l.Config.WorkRoot, invocation)
-	if err != nil {
-		l.Logger.Error("创建运行目录失败", "run_id", claim.RunID, "error", err)
-		l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed")
-		return
+	var repoWorkspace *repository.Workspace
+	var dir string
+	if claim.Repository != nil {
+		if l.Repos == nil {
+			l.reportFail(context.Background(), claim, "repository_unsupported",
+				"daemon 未配置仓库能力。", "failed")
+			return
+		}
+		workspace, repoErr := l.Repos.Prepare(
+			context.WithoutCancel(parent),
+			repository.Claim{
+				ID: claim.Repository.ID, Name: claim.Repository.Name,
+				Mode: claim.Repository.Mode, BaseBranch: claim.Repository.BaseBranch,
+				Branch: claim.Repository.Branch, Baseline: claim.Repository.Baseline,
+			},
+			claim.RunID, claim.Issue.ID,
+		)
+		if repoErr != nil {
+			code := repositoryFailureCode(repoErr)
+			l.Logger.Warn("仓库准备失败", "run_id", claim.RunID, "code", code, "error", repoErr)
+			l.reportFail(context.Background(), claim, code, repositoryFailureMessage(code), "failed")
+			return
+		}
+		repoWorkspace = workspace
+		dir = workspace.Path
+		if workspace.Mode() == "worktree" {
+			if err := workdir.WriteMetadata(dir, invocation); err != nil {
+				workspace.Cleanup(context.WithoutCancel(parent))
+				l.Logger.Error("写入运行上下文失败", "run_id", claim.RunID, "error", err)
+				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed")
+				return
+			}
+		}
+	} else {
+		var err error
+		dir, err = workdir.Prepare(l.Config.WorkRoot, invocation)
+		if err != nil {
+			l.Logger.Error("创建运行目录失败", "run_id", claim.RunID, "error", err)
+			l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed")
+			return
+		}
 	}
 	invocation.WorkDir = dir
 
@@ -200,9 +240,48 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	if err := workdir.RemoveSkills(dir); err != nil {
 		l.Logger.Warn("清理技能文件失败", "run_id", claim.RunID, "error", err)
 	}
+	if l.Config.SandboxMode == sandbox.ModeContainer {
+		launcher := sandbox.New(l.Config.SandboxSettings())
+		if err := launcher.Cleanup(context.WithoutCancel(parent), claim.RunID); err != nil {
+			l.Logger.Warn("清理沙箱容器失败", "run_id", claim.RunID, "error", err)
+		}
+	}
 
-	finishCtx, cancelFinish := context.WithTimeout(context.Background(), 20*time.Second)
+	finishCtx, cancelFinish := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelFinish()
+
+	var repoMetadata *repository.Metadata
+	var repoClientMetadata *client.RepositoryMetadata
+	if repoWorkspace != nil {
+		metadata, finalizeErr := repoWorkspace.Finalize(context.WithoutCancel(parent), claim.RunID)
+		if finalizeErr != nil {
+			if repoWorkspace.Mode() == "worktree" {
+				l.Logger.Error("仓库收尾失败，worktree 已保留",
+					"run_id", claim.RunID, "path", repoWorkspace.Path, "error", finalizeErr)
+			} else {
+				repoWorkspace.Cleanup(context.WithoutCancel(parent))
+				l.Logger.Error("仓库收尾失败", "run_id", claim.RunID, "error", finalizeErr)
+			}
+			l.reportFail(finishCtx, claim, "repository_commit_failed", finalizeErr.Error(), "failed")
+			return
+		}
+		repoMetadata = &metadata
+		repoClientMetadata = &client.RepositoryMetadata{
+			Branch: metadata.Branch, Baseline: metadata.Baseline, Head: metadata.Head,
+		}
+		if len(metadata.Diff) > 0 {
+			if err := l.Client.UploadArtifact(
+				finishCtx, claim.RunID, claim.LeaseID, "diff", "issue.diff",
+				"text/x-diff", metadata.Diff,
+			); err != nil {
+				repoWorkspace.Cleanup(context.WithoutCancel(parent))
+				l.Logger.Error("上传 diff 产物失败", "run_id", claim.RunID, "error", err)
+				l.reportFail(finishCtx, claim, "artifact_upload_failed", err.Error(), "failed", repoClientMetadata)
+				return
+			}
+		}
+		repoWorkspace.Cleanup(context.WithoutCancel(parent))
+	}
 
 	// A cancel can arrive after the last periodic heartbeat. Check once more
 	// before accepting the result so an in-flight run cannot complete anyway.
@@ -218,7 +297,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	switch {
 	case cancelled.Load():
 		l.Logger.Info("运行被用户取消", "run_id", claim.RunID)
-		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled")
+		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled", repoClientMetadata)
 	case runErr != nil:
 		code, message, outcome := l.classifyRunError(runErr)
 		if parent.Err() != nil {
@@ -228,13 +307,18 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		} else {
 			l.Logger.Warn("运行失败", "run_id", claim.RunID, "code", code, "error", message)
 		}
-		l.reportFail(finishCtx, claim, code, message, outcome)
+		l.reportFail(finishCtx, claim, code, message, outcome, repoClientMetadata)
 	default:
 		result.Delivered = l.Redactor.Redact(result.Delivered)
 		result.Summary = l.Redactor.Redact(result.Summary)
 		result.NextBrief = l.Redactor.Redact(result.NextBrief)
 		for index := range result.OpenQuestions {
 			result.OpenQuestions[index] = l.Redactor.Redact(result.OpenQuestions[index])
+		}
+		if repoMetadata != nil {
+			result.RepositoryBranch = repoMetadata.Branch
+			result.RepositoryBaseline = repoMetadata.Baseline
+			result.RepositoryHead = repoMetadata.Head
 		}
 		if err := l.completeWithRetry(finishCtx, claim, result); err != nil {
 			var apiErr *client.APIError
@@ -278,10 +362,43 @@ func (l *Loop) classifyRunError(err error) (code, message, outcome string) {
 	}
 }
 
-func (l *Loop) reportFail(ctx context.Context, claim *client.Claim, code, message, outcome string) {
+func repositoryFailureCode(err error) string {
+	switch {
+	case errors.Is(err, repository.ErrMissing):
+		return "repository_missing"
+	case errors.Is(err, repository.ErrBusy):
+		return "repository_busy"
+	case errors.Is(err, repository.ErrUnsupported):
+		return "repository_unsupported"
+	default:
+		return "repository_error"
+	}
+}
+
+func repositoryFailureMessage(code string) string {
+	switch code {
+	case "repository_missing":
+		return "daemon 本地没有配置这个仓库的路径。"
+	case "repository_busy":
+		return "同一仓库正在执行另一个运行。"
+	case "repository_unsupported":
+		return "daemon 未声明所需的 worktree 能力。"
+	default:
+		return "仓库初始化失败。"
+	}
+}
+
+func (l *Loop) reportFail(
+	ctx context.Context, claim *client.Claim, code, message, outcome string,
+	repositoryMetadata ...*client.RepositoryMetadata,
+) {
+	var repo *client.RepositoryMetadata
+	if len(repositoryMetadata) > 0 {
+		repo = repositoryMetadata[0]
+	}
 	var lastErr error
 	for attempt := 0; attempt < 5; attempt++ {
-		if err := l.Client.Fail(ctx, claim.RunID, claim.LeaseID, code, message, outcome); err == nil {
+		if err := l.Client.FailWithRepository(ctx, claim.RunID, claim.LeaseID, code, message, outcome, repo); err == nil {
 			return
 		} else {
 			lastErr = err
@@ -303,7 +420,10 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 		err := l.Client.Complete(ctx, claim.RunID, claim.LeaseID, client.Result{
 			Delivered: result.Delivered, Summary: result.Summary,
 			NextBrief: result.NextBrief, OpenQuestions: result.OpenQuestions,
-			Citations: result.Citations,
+			Citations:          result.Citations,
+			RepositoryBranch:   result.RepositoryBranch,
+			RepositoryBaseline: result.RepositoryBaseline,
+			RepositoryHead:     result.RepositoryHead,
 		})
 		if err == nil {
 			return nil

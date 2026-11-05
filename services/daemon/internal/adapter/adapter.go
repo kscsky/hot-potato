@@ -4,6 +4,7 @@ import "context"
 
 type Invocation struct {
 	RunID             string
+	WorkspaceID       string
 	IssueTitle        string
 	IssueDescription  string
 	TurnTitle         string
@@ -21,11 +22,14 @@ type Invocation struct {
 }
 
 type Result struct {
-	Delivered     string   `json:"delivered"`
-	Summary       string   `json:"summary"`
-	NextBrief     string   `json:"next_brief"`
-	OpenQuestions []string `json:"open_questions"`
-	Citations     []string `json:"citations"`
+	Delivered          string   `json:"delivered"`
+	Summary            string   `json:"summary"`
+	NextBrief          string   `json:"next_brief"`
+	OpenQuestions      []string `json:"open_questions"`
+	Citations          []string `json:"citations"`
+	RepositoryBranch   string   `json:"-"`
+	RepositoryBaseline string   `json:"-"`
+	RepositoryHead     string   `json:"-"`
 }
 
 type Event struct {

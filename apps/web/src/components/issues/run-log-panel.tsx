@@ -86,6 +86,9 @@ export function RunLogPanel({
             <span className="text-ink-muted">
               {" "}
               · 第 {run.attempt} / {run.max_attempts} 次 · {status}
+              {run.sandbox_kind === "container"
+                ? ` · 容器沙箱 · ${run.sandbox_ref}`
+                : ""}
               {run.started_at
                 ? ` · 开始于 ${formatDateTime(run.started_at)}`
                 : ""}

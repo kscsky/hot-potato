@@ -34,6 +34,8 @@ type Dependencies struct {
 	Knowledge     *service.Knowledge
 	Skills        *service.Skills
 	Autopilots    *service.Autopilots
+	Repositories  *service.Repositories
+	Artifacts     *service.Artifacts
 	Integrations  *service.Integrations
 	IssueLinks    *service.IssueLinks
 	Runtimes      *service.Runtimes
@@ -43,6 +45,8 @@ type Dependencies struct {
 	Notifications *service.Notifications
 	Metrics       *observability.Metrics
 	Reporter      observability.Reporter
+	AuthLimiter   ratelimit.Limiter
+	WriteLimiter  ratelimit.Limiter
 }
 
 type Server struct {
@@ -62,6 +66,8 @@ type Server struct {
 	knowledge     *service.Knowledge
 	skills        *service.Skills
 	autopilots    *service.Autopilots
+	repositories  *service.Repositories
+	artifacts     *service.Artifacts
 	integrations  *service.Integrations
 	issueLinks    *service.IssueLinks
 	runtimes      *service.Runtimes
@@ -72,8 +78,8 @@ type Server struct {
 	metrics       *observability.Metrics
 	reporter      observability.Reporter
 	startedAt     time.Time
-	authLimiter   *ratelimit.Limiter
-	writeLimiter  *ratelimit.Limiter
+	authLimiter   ratelimit.Limiter
+	writeLimiter  ratelimit.Limiter
 }
 
 func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
@@ -94,6 +100,8 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		knowledge:     deps.Knowledge,
 		skills:        deps.Skills,
 		autopilots:    deps.Autopilots,
+		repositories:  deps.Repositories,
+		artifacts:     deps.Artifacts,
 		integrations:  deps.Integrations,
 		issueLinks:    deps.IssueLinks,
 		runtimes:      deps.Runtimes,
@@ -104,9 +112,16 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		metrics:       deps.Metrics,
 		reporter:      deps.Reporter,
 		startedAt:     time.Now().UTC(),
-		authLimiter:   ratelimit.New(20, time.Minute),
-		writeLimiter:  ratelimit.New(60, time.Minute),
+		authLimiter:   firstLimiter(deps.AuthLimiter, 20),
+		writeLimiter:  firstLimiter(deps.WriteLimiter, 60),
 	}
+}
+
+func firstLimiter(configured ratelimit.Limiter, limit int) ratelimit.Limiter {
+	if configured != nil {
+		return configured
+	}
+	return ratelimit.New(limit, time.Minute)
 }
 
 func (s *Server) Handler() http.Handler {
@@ -212,6 +227,35 @@ func (s *Server) Handler() http.Handler {
 		if s.inbox != nil {
 			mux.Handle("GET /api/workspaces/{ws}/inbox", issueRoute(s.handleInbox))
 		}
+	}
+
+	if s.repositories != nil {
+		repositoryRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/repositories", repositoryRoute(s.handleListRepositories))
+		mux.Handle("POST /api/workspaces/{ws}/repositories",
+			s.notInDemo(s.requireVerified(repositoryRoute(s.handleCreateRepository))))
+		mux.Handle("GET /api/workspaces/{ws}/repositories/{id}", repositoryRoute(s.handleGetRepository))
+		mux.Handle("PATCH /api/workspaces/{ws}/repositories/{id}", repositoryRoute(s.handleUpdateRepository))
+		mux.Handle("DELETE /api/workspaces/{ws}/repositories/{id}",
+			repositoryRoute(s.handleArchiveRepository))
+		mux.Handle("GET /api/workspaces/{ws}/repositories/{id}/status",
+			repositoryRoute(s.handleRepositoryStatus))
+	}
+
+	if s.artifacts != nil {
+		artifactRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/artifacts", artifactRoute(s.handleListArtifacts))
+		mux.Handle("GET /api/workspaces/{ws}/artifacts/{artifactID}/download",
+			artifactRoute(s.handleDownloadArtifact))
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/attachments", artifactRoute(s.handleListAttachments))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/attachments",
+			artifactRoute(s.handleUploadAttachment))
+		mux.Handle("GET /api/workspaces/{ws}/attachments/{attachmentID}/download",
+			artifactRoute(s.handleDownloadAttachment))
 	}
 
 	if s.squads != nil {
@@ -343,6 +387,9 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/daemon/runs/{runID}/complete", daemon(s.handleDaemonComplete))
 		mux.Handle("POST /api/daemon/runs/{runID}/fail", daemon(s.handleDaemonFail))
 		mux.Handle("POST /api/daemon/runs/{runID}/comments", daemon(s.handleDaemonComment))
+		if s.artifacts != nil {
+			mux.Handle("POST /api/daemon/runs/{runID}/artifacts", daemon(s.handleDaemonArtifact))
+		}
 	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

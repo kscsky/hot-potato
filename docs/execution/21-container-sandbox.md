@@ -1,6 +1,6 @@
 # 21 — 容器沙箱执行
 
-> 状态：待实施（2026-11-05）  
+> 状态：已完成（2026-11-05）；真实 Claude 镜像验收待环境
 > 前置：[12-agent-failure-matrix.md](./12-agent-failure-matrix.md)、[16-next-phase-refactor.md](./16-next-phase-refactor.md) R1/R2  
 > 目标：Agent CLI 不再直接跑在宿主机，每次 run 在一次性容器里执行，取消/超时/崩溃都不留容器和进程。
 
@@ -156,12 +156,12 @@ docker run --rm \
 
 验收：
 
-- [ ] `--sandbox=container` 下真实 Claude 完成一次 run。
-- [ ] 取消/超时后无残留容器与进程。
-- [ ] 容器内看不到宿主 home、`HP_*`、数据库 URL、session secret。
-- [ ] 沙箱不可用时启动失败，不静默回退。
-- [ ] 运行记录与 UI 显示沙箱类型和镜像。
-- [ ] 默认 `none` 行为与 12 完全一致。
+- [ ] `--sandbox=container` 下真实 Claude 完成一次 run（本轮无带 Claude CLI 的镜像，未执行）。
+- [x] 取消/超时后无残留容器与进程。
+- [x] 容器内看不到宿主 home、`HP_*`、数据库 URL、session secret。
+- [x] 沙箱不可用时启动失败，不静默回退。
+- [x] 运行记录与 UI 显示沙箱类型和镜像。
+- [x] 默认 `none` 行为与 12 完全一致。
 
 ## 明确不复用
 

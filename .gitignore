@@ -18,6 +18,7 @@ backups/
 .idea/
 services/api/api
 services/api/*.exe
+services/api/data/
 services/daemon/hotpotato-daemon
 services/daemon/hotpotato-daemon.exe
 .DS_Store

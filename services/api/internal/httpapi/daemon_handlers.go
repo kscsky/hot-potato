@@ -11,7 +11,8 @@ import (
 )
 
 type daemonHeartbeatRequest struct {
-	Version string `json:"version"`
+	Version      string          `json:"version"`
+	Capabilities map[string]bool `json:"capabilities"`
 }
 
 type daemonHeartbeatResponse struct {
@@ -27,8 +28,18 @@ type daemonPreviousHandoff struct {
 	OpenQuestions []string `json:"open_questions"`
 }
 
+type daemonRepository struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Mode       string `json:"mode"`
+	BaseBranch string `json:"base_branch"`
+	Branch     string `json:"branch"`
+	Baseline   string `json:"baseline"`
+}
+
 type daemonClaimResponse struct {
 	RunID           string                 `json:"run_id"`
+	WorkspaceID     string                 `json:"workspace_id"`
 	LeaseID         string                 `json:"lease_id"`
 	LeaseExpiresAt  time.Time              `json:"lease_expires_at"`
 	Attempt         int                    `json:"attempt"`
@@ -40,6 +51,7 @@ type daemonClaimResponse struct {
 	Runtime         daemonRuntime          `json:"runtime"`
 	KnowledgeNote   string                 `json:"knowledge_note"`
 	SkillsNote      string                 `json:"skills_note"`
+	Repository      *daemonRepository      `json:"repository"`
 	PreviousHandoff *daemonPreviousHandoff `json:"previous_handoff"`
 }
 
@@ -68,7 +80,9 @@ type daemonRuntime struct {
 }
 
 type daemonRunHeartbeatRequest struct {
-	LeaseID string `json:"lease_id"`
+	LeaseID     string `json:"lease_id"`
+	SandboxKind string `json:"sandbox_kind"`
+	SandboxRef  string `json:"sandbox_ref"`
 }
 
 type daemonRunHeartbeatResponse struct {
@@ -95,19 +109,25 @@ type daemonEventsResponse struct {
 type daemonCompleteRequest struct {
 	LeaseID string `json:"lease_id"`
 	Result  struct {
-		Delivered     string   `json:"delivered"`
-		Summary       string   `json:"summary"`
-		NextBrief     string   `json:"next_brief"`
-		OpenQuestions []string `json:"open_questions"`
-		Citations     []string `json:"citations"`
+		Delivered          string   `json:"delivered"`
+		Summary            string   `json:"summary"`
+		NextBrief          string   `json:"next_brief"`
+		OpenQuestions      []string `json:"open_questions"`
+		Citations          []string `json:"citations"`
+		RepositoryBranch   string   `json:"repository_branch"`
+		RepositoryBaseline string   `json:"repository_baseline"`
+		RepositoryHead     string   `json:"repository_head"`
 	} `json:"result"`
 }
 
 type daemonFailRequest struct {
-	LeaseID      string `json:"lease_id"`
-	ErrorCode    string `json:"error_code"`
-	ErrorMessage string `json:"error_message"`
-	Outcome      string `json:"outcome"`
+	LeaseID            string `json:"lease_id"`
+	ErrorCode          string `json:"error_code"`
+	ErrorMessage       string `json:"error_message"`
+	Outcome            string `json:"outcome"`
+	RepositoryBranch   string `json:"repository_branch"`
+	RepositoryBaseline string `json:"repository_baseline"`
+	RepositoryHead     string `json:"repository_head"`
 }
 
 type daemonStatusResponse struct {
@@ -148,7 +168,7 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
 		return
 	}
-	reactivated, err := s.execution.Heartbeat(r.Context(), runtime, req.Version)
+	reactivated, err := s.execution.Heartbeat(r.Context(), runtime, req.Version, req.Capabilities)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return
@@ -183,7 +203,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		if runCtx != nil {
 			response := daemonClaimResponse{
-				RunID: runCtx.RunID, LeaseID: runCtx.LeaseID,
+				RunID: runCtx.RunID, WorkspaceID: runCtx.WorkspaceID, LeaseID: runCtx.LeaseID,
 				LeaseExpiresAt: runCtx.LeaseExpiresAt,
 				Attempt:        runCtx.Attempt, MaxAttempts: runCtx.MaxAttempts,
 				HasNext: runCtx.HasNext,
@@ -202,6 +222,13 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				Runtime:       daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
 				KnowledgeNote: runCtx.KnowledgeNote,
 				SkillsNote:    runCtx.SkillsNote,
+			}
+			if runCtx.RepositoryID != nil {
+				response.Repository = &daemonRepository{
+					ID: *runCtx.RepositoryID, Name: runCtx.RepositoryName,
+					Mode: runCtx.RepositoryMode, BaseBranch: runCtx.RepositoryBaseBranch,
+					Branch: runCtx.RepositoryBranch, Baseline: runCtx.RepositoryBaseline,
+				}
 			}
 			if previous != nil {
 				response.PreviousHandoff = &daemonPreviousHandoff{
@@ -237,6 +264,7 @@ func (s *Server) handleDaemonRunHeartbeat(w http.ResponseWriter, r *http.Request
 	}
 	cancelRequested, expiresAt, err := s.execution.RunHeartbeat(
 		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
+		req.SandboxKind, req.SandboxRef,
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -291,7 +319,10 @@ func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
 		service.CompleteInput{
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
-			Citations: req.Result.Citations,
+			Citations:          req.Result.Citations,
+			RepositoryBranch:   req.Result.RepositoryBranch,
+			RepositoryBaseline: req.Result.RepositoryBaseline,
+			RepositoryHead:     req.Result.RepositoryHead,
 		},
 	); err != nil {
 		s.writeServiceError(w, r, err)

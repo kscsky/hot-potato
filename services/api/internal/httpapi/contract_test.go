@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
+
+	"hotpotato/api/internal/domain"
 )
 
 const specPath = "../../../../packages/contracts/openapi.yaml"
@@ -117,6 +119,18 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/links"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/links"},
 		{http.MethodDelete, "/api/workspaces/{ws}/issues/{id}/links/{linkID}"},
+		{http.MethodGet, "/api/workspaces/{ws}/repositories"},
+		{http.MethodPost, "/api/workspaces/{ws}/repositories"},
+		{http.MethodGet, "/api/workspaces/{ws}/repositories/{id}"},
+		{http.MethodPatch, "/api/workspaces/{ws}/repositories/{id}"},
+		{http.MethodDelete, "/api/workspaces/{ws}/repositories/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/repositories/{id}/status"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/artifacts"},
+		{http.MethodGet, "/api/workspaces/{ws}/artifacts/{artifactID}/download"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/attachments"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/attachments"},
+		{http.MethodGet, "/api/workspaces/{ws}/attachments/{attachmentID}/download"},
+		{http.MethodPost, "/api/daemon/runs/{runID}/artifacts"},
 		{http.MethodGet, "/api/me/notifications"},
 		{http.MethodPost, "/api/me/notifications/{id}/read"},
 		{http.MethodPost, "/api/me/notifications/read-all"},
@@ -219,10 +233,23 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 			AssigneeKind: "agent", AssigneeID: "a1", AssigneeName: "Mash",
 		}},
 	})
+	validate("Repository", toRepositoryDTO(domain.Repository{
+		ID: "repo1", Name: "hot-potato", Provider: "local",
+		DefaultBranch: "main", ExecutionMode: "worktree", CreatedAt: now,
+	}))
 	validate("Run", runDTO{
 		ID: "r1", IssueID: "i1", TurnID: "t1", AgentID: "a1", RuntimeID: nil,
-		RuntimeName: "", Status: "queued", Attempt: 1, MaxAttempts: 2, CreatedAt: now,
+		RuntimeName: "", Status: "queued", Attempt: 1, MaxAttempts: 2,
+		SandboxKind: "none", SandboxRef: "", CreatedAt: now,
 	})
+	validate("Artifact", toArtifactDTO(domain.Artifact{
+		ID: "art1", RunID: "r1", IssueID: "i1", Kind: "diff", Name: "issue.diff",
+		MimeType: "text/x-diff", SizeBytes: 12, SHA256: "abc", CreatedAt: now,
+	}))
+	validate("Attachment", toAttachmentDTO(domain.Attachment{
+		ID: "att1", IssueID: "i1", Name: "notes.txt", MimeType: "text/plain",
+		SizeBytes: 5, SHA256: "def", CreatedAt: now,
+	}))
 	validate("RunEventsResponse", runEventsResponse{
 		Events: []runEventDTO{{
 			ID: 1, Seq: 1, Kind: "stdout", Content: "日志", Payload: map[string]any{}, CreatedAt: now,

@@ -24,6 +24,7 @@ function navItems(slug: string): NavItem[] {
     { href: `/w/${slug}/autopilots`, label: "自动派发" },
     { href: `/w/${slug}/integrations`, label: "出站通知" },
     { href: `/w/${slug}/agents`, label: "智能体" },
+    { href: `/w/${slug}/repositories`, label: "仓库" },
     { href: `/w/${slug}/runtimes`, label: "运行时" },
     { href: `/w/${slug}/members`, label: "成员" },
     { href: `/w/${slug}/settings`, label: "设置" },

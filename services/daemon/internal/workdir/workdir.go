@@ -29,7 +29,15 @@ func Prepare(root string, inv adapter.Invocation) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
+	if err := WriteMetadata(dir, inv); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
 
+// WriteMetadata writes the per-run context files into an existing directory.
+// Repository worktrees use it and remove these files before committing.
+func WriteMetadata(dir string, inv adapter.Invocation) error {
 	var issue strings.Builder
 	issue.WriteString("# ")
 	issue.WriteString(inv.IssueTitle)
@@ -55,11 +63,11 @@ func Prepare(root string, inv adapter.Invocation) (string, error) {
 		issue.WriteString("\n")
 	}
 	if err := os.WriteFile(filepath.Join(dir, "ISSUE.md"), []byte(issue.String()), 0o600); err != nil {
-		return "", err
+		return err
 	}
 	if strings.TrimSpace(inv.SkillsNote) != "" {
 		if err := os.WriteFile(filepath.Join(dir, "SKILLS.md"), []byte(inv.SkillsNote), 0o400); err != nil {
-			return "", err
+			return err
 		}
 	}
 
@@ -70,10 +78,7 @@ func Prepare(root string, inv adapter.Invocation) (string, error) {
 	}
 	body, err := json.MarshalIndent(handoff, "", "  ")
 	if err != nil {
-		return "", err
+		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "HANDOFF.json"), body, 0o600); err != nil {
-		return "", err
-	}
-	return dir, nil
+	return os.WriteFile(filepath.Join(dir, "HANDOFF.json"), body, 0o600)
 }

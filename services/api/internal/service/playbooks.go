@@ -35,6 +35,7 @@ type PlaybookInput struct {
 	Name              string
 	Description       string
 	SquadID           *string
+	RepositoryID      *string
 	KnowledgeDisabled bool
 	Steps             []PlaybookStepInput
 }
@@ -72,7 +73,7 @@ func (p *Playbooks) Create(
 		return domain.Playbook{}, err
 	}
 	playbook, err := p.Store.CreatePlaybook(
-		ctx, p.Store.Pool, workspaceID, normalized.SquadID,
+		ctx, p.Store.Pool, workspaceID, normalized.SquadID, normalized.RepositoryID,
 		normalized.Name, normalized.Description, normalized.KnowledgeDisabled, createdBy,
 	)
 	if err != nil {
@@ -101,7 +102,7 @@ func (p *Playbooks) Update(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	playbook, err := p.Store.UpdatePlaybook(
-		ctx, tx, workspaceID, playbookID, normalized.SquadID,
+		ctx, tx, workspaceID, playbookID, normalized.SquadID, normalized.RepositoryID,
 		normalized.Name, normalized.Description, normalized.KnowledgeDisabled,
 	)
 	if err != nil {
@@ -150,6 +151,18 @@ func (p *Playbooks) Dispatch(
 			return "", apperr.Internal()
 		}
 	}
+	if playbook.RepositoryID != nil {
+		if _, err := p.Store.RepositoryByID(
+			ctx, p.Store.Pool, workspaceID, *playbook.RepositoryID,
+		); err != nil {
+			if store.IsNotFound(err) {
+				return "", apperr.Validation(map[string]string{
+					"repository_id": "模板绑定的仓库已归档，请先更新模板。",
+				})
+			}
+			return "", apperr.Internal()
+		}
+	}
 
 	turns := make([]CreateTurnInput, 0, len(playbook.Steps))
 	for index, step := range playbook.Steps {
@@ -194,6 +207,7 @@ func (p *Playbooks) Dispatch(
 		SquadID:         squadID,
 		PlaybookID:      &playbook.ID,
 		PlaybookVersion: playbook.Version,
+		RepositoryID:    playbook.RepositoryID,
 	}
 	return p.Issues.CreateWithSource(ctx, workspaceID, actor, CreateIssueInput{
 		Title: input.Title, Description: input.Description, Turns: turns,
@@ -231,6 +245,19 @@ func (p *Playbooks) validate(
 			fields["squad_id"] = "请选择当前工作区的小队。"
 		}
 		squadID = &value
+	}
+
+	var repositoryID *string
+	if input.RepositoryID != nil && strings.TrimSpace(*input.RepositoryID) != "" {
+		value := strings.TrimSpace(*input.RepositoryID)
+		if _, err := p.Store.RepositoryByID(ctx, p.Store.Pool, workspaceID, value); err != nil {
+			if store.IsNotFound(err) {
+				fields["repository_id"] = "请选择当前工作区的仓库。"
+			} else {
+				return PlaybookInput{}, nil, apperr.Internal()
+			}
+		}
+		repositoryID = &value
 	}
 
 	steps := make([]domain.PlaybookStep, 0, len(input.Steps))
@@ -296,7 +323,7 @@ func (p *Playbooks) validate(
 		return PlaybookInput{}, nil, apperr.Validation(fields)
 	}
 	return PlaybookInput{
-		Name: name, Description: description, SquadID: squadID,
+		Name: name, Description: description, SquadID: squadID, RepositoryID: repositoryID,
 		KnowledgeDisabled: input.KnowledgeDisabled,
 	}, steps, nil
 }

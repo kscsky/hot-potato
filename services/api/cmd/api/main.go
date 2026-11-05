@@ -15,9 +15,11 @@ import (
 	"hotpotato/api/internal/httpapi"
 	"hotpotato/api/internal/mailer"
 	"hotpotato/api/internal/observability"
+	"hotpotato/api/internal/ratelimit"
 	"hotpotato/api/internal/realtime"
 	"hotpotato/api/internal/runner"
 	"hotpotato/api/internal/service"
+	"hotpotato/api/internal/storage"
 	"hotpotato/api/internal/store"
 )
 
@@ -36,7 +38,7 @@ func run() error {
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 		Level: cfg.LogLevel,
-	})).With("release", cfg.Release, "env", cfg.Env)
+	})).With("release", cfg.Release, "env", cfg.Env, "instance", cfg.InstanceID)
 	slog.SetDefault(logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -59,14 +61,22 @@ func run() error {
 
 	hub := realtime.NewHub()
 	publisher := realtime.NewPublisher(db, hub, logger)
+	publisher.Backend = cfg.RealtimeBackend
+	publisher.InstanceID = cfg.InstanceID
 	go publisher.Run(ctx)
 
 	execution := service.NewExecution(db)
 	execution.EventMaxBytes = cfg.RunEventMaxBytes
 	execution.EventRetentionDays = cfg.RunEventRetentionDays
+	var authLimiter, writeLimiter ratelimit.Limiter = ratelimit.New(20, time.Minute), ratelimit.New(60, time.Minute)
+	if cfg.RateLimitBackend == "postgres" {
+		authLimiter = ratelimit.NewPostgres(db.Pool, "auth", 20, time.Minute)
+		writeLimiter = ratelimit.NewPostgres(db.Pool, "write", 60, time.Minute)
+		execution.CommentLimiter = ratelimit.NewPostgres(db.Pool, "agent_comment", 10, time.Minute)
+	}
 	go execution.RunMaintenance(ctx, logger)
 
-	metrics := observability.NewMetrics(cfg.Release)
+	metrics := observability.NewMetrics(cfg.Release, cfg.InstanceID)
 	go observability.NewRefresher(db, metrics).Run(ctx, logger)
 	reporter, err := observability.NewReporter(cfg.SentryDSN, cfg.Release, cfg.Env, logger)
 	if err != nil {
@@ -100,6 +110,28 @@ func run() error {
 	invitations := service.NewInvitations(db)
 	invitations.Email = emailer
 
+	objectStorage, err := storage.New(cfg.StorageBackend, cfg.StorageDir)
+	if err != nil {
+		return err
+	}
+	artifacts := service.NewArtifacts(db, objectStorage)
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if removed, err := artifacts.CleanupOrphans(ctx); err != nil {
+					logger.Warn("artifact cleanup failed", "error", err)
+				} else if removed > 0 {
+					logger.Info("artifact cleanup", "removed", removed)
+				}
+			}
+		}
+	}()
+
 	issues := service.NewIssues(db, cfg.MockRunner)
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
@@ -118,6 +150,8 @@ func run() error {
 		Playbooks:     playbooks,
 		Autopilots:    autopilots,
 		Integrations:  integrations,
+		Repositories:  service.NewRepositories(db),
+		Artifacts:     artifacts,
 		IssueLinks:    service.NewIssueLinks(db),
 		Knowledge:     service.NewKnowledge(db),
 		Skills:        service.NewSkills(db),
@@ -128,6 +162,8 @@ func run() error {
 		Notifications: service.NewNotifications(db),
 		Metrics:       metrics,
 		Reporter:      reporter,
+		AuthLimiter:   authLimiter,
+		WriteLimiter:  writeLimiter,
 	}
 
 	server := &http.Server{

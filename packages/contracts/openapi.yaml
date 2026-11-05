@@ -2646,6 +2646,320 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/repositories:
+    get:
+      operationId: listRepositories
+      summary: Workspace repository registry
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Repositories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RepositoriesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRepository
+      summary: Register a logical repository
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryRequest'
+      responses:
+        '201':
+          description: Repository created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/repositories/{id}:
+    get:
+      operationId: getRepository
+      summary: Read one repository
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateRepository
+      summary: Update a repository
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryRequest'
+      responses:
+        '200':
+          description: Repository updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: archiveRepository
+      summary: Archive a repository (branches and artifacts are kept)
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Repository archived
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/repositories/{id}/status:
+    get:
+      operationId: repositoryStatus
+      summary: Daemon capability status for a repository
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Repository runtime capabilities (no host paths)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RepositoryStatus'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/artifacts:
+    get:
+      operationId: listIssueArtifacts
+      summary: Run artifacts for an issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Artifacts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ArtifactsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/artifacts/{artifactID}/download:
+    get:
+      operationId: downloadArtifact
+      summary: Stream an artifact (workspace members only)
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: artifactID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Artifact bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/attachments:
+    get:
+      operationId: listIssueAttachments
+      summary: Human attachments for an issue
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Attachments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttachmentsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: uploadAttachment
+      summary: Upload an attachment, optionally bound to a comment
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+      responses:
+        '201':
+          description: Attachment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachmentEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/attachments/{attachmentID}/download:
+    get:
+      operationId: downloadAttachment
+      summary: Stream an attachment (workspace members only)
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: attachmentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Attachment bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/daemon/runs/{runID}/artifacts:
+    post:
+      operationId: daemonUploadArtifact
+      summary: Upload a run artifact (requires a valid lease)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DaemonArtifactUploadRequest'
+      responses:
+        '201':
+          description: Artifact created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Artifact'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -2836,11 +3150,13 @@ components:
 
     Statusz:
       type: object
-      required: [status, release, database, queue, runtimes, started_at]
+      required: [status, instance, release, database, queue, runtimes, started_at]
       properties:
         status:
           type: string
           enum: [ok, unavailable]
+        instance:
+          type: string
         release:
           type: string
         database:
@@ -3402,6 +3718,9 @@ components:
           type: string
         description:
           type: string
+        repository_id:
+          type: string
+          description: Optional workspace repository; binds a hotpotato/<issue> branch
         turns:
           type: array
           minItems: 1
@@ -3609,6 +3928,10 @@ components:
           type: [string, 'null']
         squad_name:
           type: string
+        repository_id:
+          $ref: '#/components/schemas/NullableString'
+        repository_name:
+          type: string
         name:
           type: string
         description:
@@ -3669,6 +3992,8 @@ components:
         description:
           type: string
         squad_id:
+          type: [string, 'null']
+        repository_id:
           type: [string, 'null']
         knowledge_disabled:
           type: boolean
@@ -4043,6 +4368,12 @@ components:
         knowledge_injected_at:
           type: [string, 'null']
           format: date-time
+        repository_id:
+          $ref: '#/components/schemas/NullableString'
+        repository_branch:
+          type: string
+        repository_baseline:
+          type: string
         created_at:
           type: string
           format: date-time
@@ -4149,6 +4480,184 @@ components:
         next_cursor:
           $ref: '#/components/schemas/NullableString'
 
+    Repository:
+      type: object
+      required: [id, name, provider, remote_url, default_branch, execution_mode, created_at, archived_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+          enum: [local, git]
+        remote_url:
+          type: string
+        default_branch:
+          type: string
+        execution_mode:
+          type: string
+          enum: [direct, worktree]
+        created_at:
+          type: string
+          format: date-time
+        archived_at:
+          $ref: '#/components/schemas/NullableTime'
+    RepositoriesResponse:
+      type: object
+      required: [repositories]
+      properties:
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
+    RepositoryEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Repository'
+        error:
+          type: 'null'
+    RepositoryRequest:
+      type: object
+      required: [name, provider]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        provider:
+          type: string
+          enum: [local, git]
+        remote_url:
+          type: string
+        default_branch:
+          type: string
+        execution_mode:
+          type: string
+          enum: [direct, worktree]
+    RepositoryRuntime:
+      type: object
+      required: [id, name, online, worktree, git]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        online:
+          type: boolean
+        worktree:
+          type: boolean
+        git:
+          type: boolean
+    RepositoryStatus:
+      type: object
+      required: [repository, runtimes]
+      properties:
+        repository:
+          $ref: '#/components/schemas/Repository'
+        runtimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepositoryRuntime'
+
+    Artifact:
+      type: object
+      required: [id, run_id, issue_id, kind, name, mime_type, size_bytes, sha256, external_url, created_at]
+      properties:
+        id:
+          type: string
+        run_id:
+          type: string
+        issue_id:
+          type: string
+        kind:
+          type: string
+          enum: [diff, file]
+        name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+        external_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ArtifactsResponse:
+      type: object
+      required: [artifacts]
+      properties:
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Artifact'
+    Attachment:
+      type: object
+      required: [id, issue_id, comment_id, name, mime_type, size_bytes, sha256, created_at]
+      properties:
+        id:
+          type: string
+        issue_id:
+          type: string
+        comment_id:
+          $ref: '#/components/schemas/NullableString'
+        name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    AttachmentsResponse:
+      type: object
+      required: [attachments]
+      properties:
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+    AttachmentEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          $ref: '#/components/schemas/Attachment'
+        error:
+          type: 'null'
+    AttachmentUploadRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        comment_id:
+          type: string
+    DaemonArtifactUploadRequest:
+      type: object
+      required: [file, lease_id, kind]
+      properties:
+        file:
+          type: string
+          format: binary
+        lease_id:
+          type: string
+        kind:
+          type: string
+          enum: [diff, file]
+        name:
+          type: string
+
     Runtime:
       type: object
       required: [id, name, status, online, version, token_prefix, created_at, agent_count]
@@ -4199,7 +4708,7 @@ components:
           type: string
     Run:
       type: object
-      required: [id, issue_id, turn_id, agent_id, runtime_id, runtime_name, status, attempt, max_attempts, created_at]
+      required: [id, issue_id, turn_id, agent_id, runtime_id, runtime_name, status, attempt, max_attempts, sandbox_kind, sandbox_ref, created_at]
       properties:
         id:
           type: string
@@ -4230,6 +4739,19 @@ components:
           $ref: '#/components/schemas/NullableTime'
         cancel_requested_at:
           $ref: '#/components/schemas/NullableTime'
+        sandbox_kind:
+          type: string
+          enum: [none, container]
+        sandbox_ref:
+          type: string
+        repository_id:
+          $ref: '#/components/schemas/NullableString'
+        repository_branch:
+          type: string
+        repository_baseline:
+          type: string
+        repository_head:
+          type: string
         created_at:
           type: string
           format: date-time
@@ -4333,6 +4855,25 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DaemonPreviousHandoff'
             - type: 'null'
+        repository:
+          oneOf:
+            - type: object
+              required: [id, name, mode, base_branch, branch, baseline]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                mode:
+                  type: string
+                  enum: [direct, worktree]
+                base_branch:
+                  type: string
+                branch:
+                  type: string
+                baseline:
+                  type: string
+            - type: 'null'
     DaemonLeaseRequest:
       type: object
       required: [lease_id]
@@ -4399,6 +4940,12 @@ components:
               type: array
               items:
                 type: string
+            repository_branch:
+              type: string
+            repository_baseline:
+              type: string
+            repository_head:
+              type: string
     DaemonFailRequest:
       type: object
       required: [lease_id, error_code, error_message]
@@ -4412,6 +4959,12 @@ components:
         outcome:
           type: string
           enum: [failed, cancelled]
+        repository_branch:
+          type: string
+        repository_baseline:
+          type: string
+        repository_head:
+          type: string
     DaemonStatusResponse:
       type: object
       required: [status]

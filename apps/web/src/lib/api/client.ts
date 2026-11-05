@@ -52,6 +52,56 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const headers = new Headers({ Accept: "application/json" });
+  const csrf = getCookie("hp_csrf");
+  if (csrf) headers.set("X-CSRF-Token", csrf);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: formData,
+    });
+  } catch {
+    throw new ApiError(0, {
+      code: "network_error",
+      message: "无法连接服务器，请检查网络后重试。",
+    });
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+  if (!isEnvelope(payload)) {
+    throw new ApiError(response.status, {
+      code: "invalid_response",
+      message: "服务器返回了无法识别的响应。",
+    });
+  }
+  if (!response.ok || payload.error) {
+    throw new ApiError(
+      response.status,
+      payload.error ?? { code: "request_failed", message: "上传失败。" },
+    );
+  }
+  if (payload.data === null) {
+    throw new ApiError(response.status, {
+      code: "invalid_response",
+      message: "服务器返回了空响应。",
+    });
+  }
+  return payload.data as T;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestOptions = {},

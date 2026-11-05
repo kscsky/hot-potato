@@ -13,11 +13,14 @@ import (
 )
 
 type CompleteInput struct {
-	Delivered     string
-	Summary       string
-	NextBrief     string
-	OpenQuestions []string
-	Citations     []string
+	Delivered          string
+	Summary            string
+	NextBrief          string
+	OpenQuestions      []string
+	Citations          []string
+	RepositoryBranch   string
+	RepositoryBaseline string
+	RepositoryHead     string
 }
 
 func (e *Execution) Complete(
@@ -94,6 +97,21 @@ func (e *Execution) Complete(
 	if err := e.Store.SetTurnReview(ctx, tx, run.TurnID); err != nil {
 		return apperr.Cause(err)
 	}
+	if input.RepositoryBranch != "" || input.RepositoryHead != "" {
+		if err := e.Store.SetRunRepositoryMetadata(
+			ctx, tx, run.ID, input.RepositoryBranch,
+			input.RepositoryBaseline, input.RepositoryHead,
+		); err != nil {
+			return apperr.Cause(err)
+		}
+		if input.RepositoryBaseline != "" {
+			if err := e.Store.SetIssueRepositoryBaselineIfEmpty(
+				ctx, tx, run.IssueID, input.RepositoryBaseline,
+			); err != nil {
+				return apperr.Cause(err)
+			}
+		}
+	}
 	citationLabels := normalizeCitationLabels(input.Citations)
 	unknownCitations, err := e.Injections.CompleteCitations(ctx, tx, run.ID, citationLabels)
 	if err != nil {
@@ -142,13 +160,20 @@ func (e *Execution) Complete(
 	); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	e.ReleaseRepositoryBusy(ctx, run.IssueID)
+	return nil
 }
 
 type FailInput struct {
-	Code    string
-	Message string
-	Outcome string
+	Code               string
+	Message            string
+	Outcome            string
+	RepositoryBranch   string
+	RepositoryBaseline string
+	RepositoryHead     string
 }
 
 var nonRetryableRunFailures = map[string]bool{
@@ -215,6 +240,21 @@ func (e *Execution) Fail(
 	if err := e.checkLease(run, leaseID); err != nil {
 		return err
 	}
+	if input.RepositoryBranch != "" || input.RepositoryHead != "" {
+		if err := e.Store.SetRunRepositoryMetadata(
+			ctx, tx, runID, input.RepositoryBranch,
+			input.RepositoryBaseline, input.RepositoryHead,
+		); err != nil {
+			return apperr.Cause(err)
+		}
+		if input.RepositoryBaseline != "" {
+			if err := e.Store.SetIssueRepositoryBaselineIfEmpty(
+				ctx, tx, run.IssueID, input.RepositoryBaseline,
+			); err != nil {
+				return apperr.Cause(err)
+			}
+		}
+	}
 	if cancelled {
 		if _, err := e.Store.MarkRunCancelled(ctx, tx, runID, input.Code, input.Message); err != nil {
 			return apperr.Cause(err)
@@ -228,12 +268,19 @@ func (e *Execution) Fail(
 		return apperr.Cause(err)
 	}
 	if turn.State == "running" {
+		waitingReason := string(relay.ReasonAgentFailed)
+		switch input.Code {
+		case "repository_missing", "repository_busy", "repository_unsupported":
+			waitingReason = input.Code
+		}
 		switch {
-		case cancelled, nonRetryableRunFailures[input.Code]:
-			if err := e.Store.SetTurnWaiting(ctx, tx, run.TurnID, string(relay.ReasonAgentFailed)); err != nil {
+		case cancelled, nonRetryableRunFailures[input.Code],
+			input.Code == "repository_missing", input.Code == "repository_busy",
+			input.Code == "repository_unsupported":
+			if err := e.Store.SetTurnWaiting(ctx, tx, run.TurnID, waitingReason); err != nil {
 				return apperr.Cause(err)
 			}
-			e.turnWaitingEvent(ctx, tx, runtime, run, "agent_failed", input.Code)
+			e.turnWaitingEvent(ctx, tx, runtime, run, waitingReason, input.Code)
 			if !cancelled {
 				if err := e.Notifier.NotifyRunFailed(
 					ctx, tx, runtime.WorkspaceID, run.IssueID, turn.Position,
@@ -267,7 +314,53 @@ func (e *Execution) Fail(
 	); err != nil {
 		return apperr.Cause(err)
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	e.ReleaseRepositoryBusy(ctx, run.IssueID)
+	return nil
+}
+
+// ReleaseRepositoryBusy starts the next serialized run after the direct-mode
+// repository lock holder finished.
+func (e *Execution) ReleaseRepositoryBusy(ctx context.Context, issueID string) {
+	repositoryID, err := e.Store.RepositoryIDForIssue(ctx, e.Store.Pool, issueID)
+	if err != nil || repositoryID == "" {
+		return
+	}
+	tx, err := e.Store.Pool.Begin(ctx)
+	if err != nil {
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	busy, err := e.Store.NextRepositoryBusyTurn(ctx, tx, repositoryID)
+	if err != nil || busy == nil {
+		return
+	}
+	execution, err := e.Store.AgentExecution(ctx, tx, busy.WorkspaceID, busy.AgentID)
+	if err != nil {
+		return
+	}
+	if err := e.Store.ActivateTurn(ctx, tx, busy.TurnID, "running", nil, nil); err != nil {
+		return
+	}
+	if err := e.Injections.EnqueueRun(
+		ctx, tx, busy.WorkspaceID, busy.IssueID, busy.TurnID, busy.AgentID,
+		execution.RuntimeID, 1, 2,
+	); err != nil {
+		return
+	}
+	payload := map[string]any{
+		"turn_id": busy.TurnID, "issue_id": busy.IssueID,
+		"reason": "repository_busy", "actor_label": "仓库空闲，自动继续",
+	}
+	_ = e.Store.InsertActivity(
+		ctx, tx, busy.WorkspaceID, busy.IssueID, "system", nil, "turn.started", payload,
+	)
+	_ = e.Store.InsertOutboxEvent(
+		ctx, tx, busy.WorkspaceID, busy.IssueID, "turn.started", payload,
+	)
+	_ = tx.Commit(ctx)
 }
 
 func (e *Execution) ownedRunForUpdate(

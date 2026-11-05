@@ -6,13 +6,19 @@ import (
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/ratelimit"
 	"hotpotato/api/internal/redact"
 )
+
+func allowComment(limiter ratelimit.Limiter, runID string) bool {
+	allowed, err := limiter.Allow(context.Background(), runID)
+	return err == nil && allowed
+}
 
 func (e *Execution) AgentComment(
 	ctx context.Context, runtime domain.Runtime, runID, leaseID, body string,
 ) (domain.Comment, error) {
-	if e.commentLimiter == nil || !e.commentLimiter.Allow(runID) {
+	if e.CommentLimiter == nil || !allowComment(e.CommentLimiter, runID) {
 		return domain.Comment{}, apperr.New(
 			http.StatusTooManyRequests,
 			"rate_limited",

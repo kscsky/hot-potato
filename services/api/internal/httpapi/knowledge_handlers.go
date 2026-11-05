@@ -54,7 +54,8 @@ type citationsResponse struct {
 }
 
 type issuePatchRequest struct {
-	KnowledgeDisabled *bool `json:"knowledge_disabled"`
+	KnowledgeDisabled *bool   `json:"knowledge_disabled"`
+	RepositoryID      *string `json:"repository_id"`
 }
 
 func toKnowledgeEntryDTO(entry domain.KnowledgeEntry) knowledgeEntryDTO {
@@ -229,17 +230,27 @@ func (s *Server) handlePatchIssue(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
 		return
 	}
-	if req.KnowledgeDisabled == nil {
+	if req.KnowledgeDisabled == nil && req.RepositoryID == nil {
 		s.writeServiceError(w, r, apperr.Validation(map[string]string{
-			"knowledge_disabled": "请指定是否带入团队记忆。",
+			"knowledge_disabled": "请指定要修改的字段。",
 		}))
 		return
 	}
-	if err := s.issues.SetKnowledgeDisabled(
-		r.Context(), workspace.ID, r.PathValue("id"), *req.KnowledgeDisabled,
-	); err != nil {
-		s.writeServiceError(w, r, err)
-		return
+	if req.KnowledgeDisabled != nil {
+		if err := s.issues.SetKnowledgeDisabled(
+			r.Context(), workspace.ID, r.PathValue("id"), *req.KnowledgeDisabled,
+		); err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+	}
+	if req.RepositoryID != nil {
+		if err := s.issues.SetRepository(
+			r.Context(), workspace.ID, r.PathValue("id"), *req.RepositoryID,
+		); err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
 	}
 	detail, err := s.issues.Get(r.Context(), workspace.ID, r.PathValue("id"))
 	if err != nil {

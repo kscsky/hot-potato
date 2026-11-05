@@ -105,6 +105,7 @@ type Runtime struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	AgentCount    int
+	Capabilities  map[string]bool
 }
 
 const RuntimeOfflineAfter = 30 * time.Second
@@ -117,28 +118,34 @@ func (r Runtime) IsOnline(now time.Time) bool {
 }
 
 type Run struct {
-	ID                string
-	WorkspaceID       string
-	IssueID           string
-	TurnID            string
-	AgentID           string
-	RuntimeID         *string
-	RuntimeName       string
-	Status            string
-	Attempt           int
-	MaxAttempts       int
-	Output            map[string]any
-	ErrorCode         *string
-	ErrorMessage      *string
-	AvailableAt       *time.Time
-	ClaimedAt         *time.Time
-	HeartbeatAt       *time.Time
-	StartedAt         *time.Time
-	FinishedAt        *time.Time
-	CancelRequestedAt *time.Time
-	LeaseID           *string
-	LeaseExpiresAt    *time.Time
-	CreatedAt         time.Time
+	ID                 string
+	WorkspaceID        string
+	IssueID            string
+	TurnID             string
+	AgentID            string
+	RuntimeID          *string
+	RuntimeName        string
+	RepositoryID       *string
+	RepositoryBranch   string
+	RepositoryBaseline string
+	RepositoryHead     string
+	Status             string
+	Attempt            int
+	MaxAttempts        int
+	Output             map[string]any
+	ErrorCode          *string
+	ErrorMessage       *string
+	AvailableAt        *time.Time
+	ClaimedAt          *time.Time
+	HeartbeatAt        *time.Time
+	StartedAt          *time.Time
+	FinishedAt         *time.Time
+	CancelRequestedAt  *time.Time
+	LeaseID            *string
+	LeaseExpiresAt     *time.Time
+	SandboxKind        string
+	SandboxRef         string
+	CreatedAt          time.Time
 }
 
 type RunEvent struct {
@@ -163,6 +170,9 @@ type Issue struct {
 	PlaybookVersion     int
 	SquadName           string
 	PlaybookName        string
+	RepositoryID        *string
+	RepositoryBranch    string
+	RepositoryBaseline  string
 	KnowledgeDisabled   bool
 	KnowledgeInjectedAt *time.Time
 	CreatedAt           time.Time
@@ -214,6 +224,48 @@ type IssueLink struct {
 	Label     string
 	URL       string
 	CreatedAt time.Time
+}
+
+type Repository struct {
+	ID            string
+	WorkspaceID   string
+	Name          string
+	Provider      string
+	RemoteURL     string
+	DefaultBranch string
+	ExecutionMode string
+	CreatedBy     *string
+	CreatedAt     time.Time
+	ArchivedAt    *time.Time
+}
+
+type Artifact struct {
+	ID          string
+	RunID       string
+	IssueID     string
+	WorkspaceID string
+	Kind        string
+	Name        string
+	MimeType    string
+	SizeBytes   int64
+	SHA256      string
+	StorageKey  string
+	ExternalURL string
+	CreatedAt   time.Time
+}
+
+type Attachment struct {
+	ID          string
+	WorkspaceID string
+	IssueID     string
+	CommentID   *string
+	UploadedBy  string
+	Name        string
+	MimeType    string
+	SizeBytes   int64
+	SHA256      string
+	StorageKey  string
+	CreatedAt   time.Time
 }
 
 type Autopilot struct {
@@ -304,6 +356,8 @@ type Playbook struct {
 	ID                string
 	WorkspaceID       string
 	SquadID           *string
+	RepositoryID      *string
+	RepositoryName    string
 	SquadName         string
 	Name              string
 	Description       string

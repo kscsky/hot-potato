@@ -58,6 +58,8 @@ type playbookDTO struct {
 	ID                string            `json:"id"`
 	SquadID           *string           `json:"squad_id"`
 	SquadName         string            `json:"squad_name"`
+	RepositoryID      *string           `json:"repository_id"`
+	RepositoryName    string            `json:"repository_name"`
 	Name              string            `json:"name"`
 	Description       string            `json:"description"`
 	KnowledgeDisabled bool              `json:"knowledge_disabled"`
@@ -82,6 +84,7 @@ type playbookRequest struct {
 	Name              string                `json:"name"`
 	Description       string                `json:"description"`
 	SquadID           *string               `json:"squad_id"`
+	RepositoryID      *string               `json:"repository_id"`
 	KnowledgeDisabled bool                  `json:"knowledge_disabled"`
 	Steps             []playbookStepRequest `json:"steps"`
 }
@@ -118,6 +121,7 @@ func toPlaybookDTO(playbook domain.Playbook) playbookDTO {
 	}
 	return playbookDTO{
 		ID: playbook.ID, SquadID: playbook.SquadID, SquadName: playbook.SquadName,
+		RepositoryID: playbook.RepositoryID, RepositoryName: playbook.RepositoryName,
 		Name: playbook.Name, Description: playbook.Description,
 		KnowledgeDisabled: playbook.KnowledgeDisabled, Version: playbook.Version,
 		CreatedAt: playbook.CreatedAt, UpdatedAt: playbook.UpdatedAt, Steps: steps,
@@ -134,6 +138,7 @@ func toPlaybookInput(req playbookRequest) service.PlaybookInput {
 	}
 	return service.PlaybookInput{
 		Name: req.Name, Description: req.Description, SquadID: req.SquadID,
+		RepositoryID:      req.RepositoryID,
 		KnowledgeDisabled: req.KnowledgeDisabled, Steps: steps,
 	}
 }

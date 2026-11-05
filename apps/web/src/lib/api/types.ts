@@ -66,3 +66,11 @@ export type IntegrationsResponse =
   components["schemas"]["IntegrationsResponse"];
 export type IssueLink = components["schemas"]["IssueLink"];
 export type IssueLinksResponse = components["schemas"]["IssueLinksResponse"];
+export type Repository = components["schemas"]["Repository"];
+export type RepositoriesResponse =
+  components["schemas"]["RepositoriesResponse"];
+export type RepositoryStatus = components["schemas"]["RepositoryStatus"];
+export type Artifact = components["schemas"]["Artifact"];
+export type ArtifactsResponse = components["schemas"]["ArtifactsResponse"];
+export type Attachment = components["schemas"]["Attachment"];
+export type AttachmentsResponse = components["schemas"]["AttachmentsResponse"];

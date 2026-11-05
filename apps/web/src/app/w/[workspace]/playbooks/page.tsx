@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, Member, Playbook } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { usePlaybooks, useSquads } from "@/lib/hooks/platform";
+import { usePlaybooks, useRepositories, useSquads } from "@/lib/hooks/platform";
 import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
 import {
   buttonPrimaryClass,
@@ -32,6 +32,7 @@ export default function PlaybooksPage() {
   const me = useMe();
   const playbooks = usePlaybooks(slug);
   const squads = useSquads(slug);
+  const repositories = useRepositories(slug);
   const members = useMembers(slug);
   const agents = useAgents(slug);
   const queryClient = useQueryClient();
@@ -47,6 +48,7 @@ export default function PlaybooksPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [squadID, setSquadID] = useState("");
+  const [repositoryID, setRepositoryID] = useState("");
   const [knowledgeDisabled, setKnowledgeDisabled] = useState(false);
   const [steps, setSteps] = useState<StepDraft[]>([emptyStep()]);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export default function PlaybooksPage() {
     setName("");
     setDescription("");
     setSquadID("");
+    setRepositoryID("");
     setKnowledgeDisabled(false);
     setSteps([emptyStep()]);
     setError(null);
@@ -73,6 +76,7 @@ export default function PlaybooksPage() {
     setName(playbook.name);
     setDescription(playbook.description);
     setSquadID(playbook.squad_id ?? "");
+    setRepositoryID(playbook.repository_id ?? "");
     setKnowledgeDisabled(playbook.knowledge_disabled);
     setSteps(
       playbook.steps.map((step) => ({
@@ -106,6 +110,7 @@ export default function PlaybooksPage() {
         name,
         description,
         squad_id: squadID || null,
+        repository_id: repositoryID || null,
         knowledge_disabled: knowledgeDisabled,
         steps: steps.map((step) => {
           const [kind, id] = step.assignee.split(":");
@@ -241,6 +246,27 @@ export default function PlaybooksPage() {
                 {(squads.data?.squads ?? []).map((squad) => (
                   <option key={squad.id} value={squad.id}>
                     {squad.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="playbook-repository"
+                className="block text-sm font-medium"
+              >
+                默认仓库
+              </label>
+              <select
+                id="playbook-repository"
+                value={repositoryID}
+                onChange={(event) => setRepositoryID(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">不绑定仓库</option>
+                {(repositories.data?.repositories ?? []).map((repository) => (
+                  <option key={repository.id} value={repository.id}>
+                    {repository.name} · {repository.execution_mode}
                   </option>
                 ))}
               </select>
@@ -525,6 +551,7 @@ export default function PlaybooksPage() {
                 </div>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   {playbook.squad_name || "不绑定小队"} ·{" "}
+                  {playbook.repository_name || "不绑定仓库"} ·{" "}
                   {playbook.knowledge_disabled ? "不带记忆" : "带入团队记忆"}
                 </p>
                 <ol className="mt-3 space-y-1.5 text-sm">

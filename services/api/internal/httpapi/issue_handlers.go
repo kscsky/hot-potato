@@ -29,6 +29,9 @@ type issueDTO struct {
 	PlaybookVersion     int        `json:"playbook_version,omitempty"`
 	SquadName           string     `json:"squad_name,omitempty"`
 	PlaybookName        string     `json:"playbook_name,omitempty"`
+	RepositoryID        *string    `json:"repository_id,omitempty"`
+	RepositoryBranch    string     `json:"repository_branch,omitempty"`
+	RepositoryBaseline  string     `json:"repository_baseline,omitempty"`
 	KnowledgeDisabled   bool       `json:"knowledge_disabled"`
 	KnowledgeInjectedAt *time.Time `json:"knowledge_injected_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
@@ -118,9 +121,10 @@ type createTurnRequest struct {
 }
 
 type createIssueRequest struct {
-	Title       string              `json:"title"`
-	Description string              `json:"description"`
-	Turns       []createTurnRequest `json:"turns"`
+	Title        string              `json:"title"`
+	Description  string              `json:"description"`
+	RepositoryID string              `json:"repository_id"`
+	Turns        []createTurnRequest `json:"turns"`
 }
 
 type passRequest struct {
@@ -167,6 +171,9 @@ func toIssueDTO(issue domain.Issue) issueDTO {
 		PlaybookVersion:     issue.PlaybookVersion,
 		SquadName:           issue.SquadName,
 		PlaybookName:        issue.PlaybookName,
+		RepositoryID:        issue.RepositoryID,
+		RepositoryBranch:    issue.RepositoryBranch,
+		RepositoryBaseline:  issue.RepositoryBaseline,
 		KnowledgeDisabled:   issue.KnowledgeDisabled,
 		KnowledgeInjectedAt: issue.KnowledgeInjectedAt,
 		CreatedAt:           issue.CreatedAt,
@@ -349,9 +356,10 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	issueID, err := s.issues.Create(r.Context(), workspace.ID, actor, service.CreateIssueInput{
-		Title:       req.Title,
-		Description: req.Description,
-		Turns:       turns,
+		Title:        req.Title,
+		Description:  req.Description,
+		RepositoryID: req.RepositoryID,
+		Turns:        turns,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)

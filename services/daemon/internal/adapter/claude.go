@@ -25,9 +25,10 @@ const (
 )
 
 type ClaudeCodeAdapter struct {
-	CLIPath string
-	Args    []string
-	Timeout time.Duration
+	CLIPath        string
+	Args           []string
+	Timeout        time.Duration
+	CommandFactory func(inv Invocation, hostExecutable string, args []string) (*exec.Cmd, error)
 }
 
 func NewClaudeCodeAdapter(cliPath string, args []string, timeout time.Duration) *ClaudeCodeAdapter {
@@ -59,10 +60,18 @@ func (a *ClaudeCodeAdapter) Run(
 		return Result{}, fmt.Errorf("%w: %s", ErrExecutableNotFound, a.CLIPath)
 	}
 
-	cmd := exec.Command(resolved, args...)
-	cmd.Dir = inv.WorkDir
-	cmd.Env = process.SafeEnv()
-	process.Configure(cmd)
+	var cmd *exec.Cmd
+	if a.CommandFactory != nil {
+		cmd, err = a.CommandFactory(inv, resolved, args)
+		if err != nil {
+			return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
+		}
+	} else {
+		cmd = exec.Command(resolved, args...)
+		cmd.Dir = inv.WorkDir
+		cmd.Env = process.SafeEnv()
+		process.Configure(cmd)
+	}
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

@@ -30,7 +30,7 @@ func TestNormalizeRoute(t *testing.T) {
 }
 
 func TestMetricsEndpointAndCounters(t *testing.T) {
-	metrics := NewMetrics("test-release")
+	metrics := NewMetrics("test-release", "test-instance")
 	metrics.ObserveHTTP(http.MethodGet, "/statusz", http.StatusOK, 10*time.Millisecond)
 	metrics.ObserveHTTP(http.MethodGet, "/statusz", http.StatusInternalServerError, 20*time.Millisecond)
 	metrics.SSEConnections.Inc()
@@ -64,7 +64,7 @@ func TestMetricsEndpointAndCounters(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("metrics status = %d", rec.Code)
 	}
-	if !strings.Contains(string(body), `hotpotato_build_info{release="test-release"} 1`) {
+	if !strings.Contains(string(body), `hotpotato_build_info{instance="test-instance",release="test-release"} 1`) {
 		t.Fatalf("build info missing:\n%s", body)
 	}
 	if !strings.Contains(string(body), "hotpotato_http_requests_total") {

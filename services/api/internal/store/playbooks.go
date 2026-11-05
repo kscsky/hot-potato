@@ -11,6 +11,8 @@ import (
 const playbookColumns = `
 	p.id::text, p.workspace_id::text, COALESCE(p.squad_id::text, ''),
 	COALESCE((SELECT s.name FROM squads s WHERE s.id = p.squad_id), ''),
+	COALESCE(p.repository_id::text, ''),
+	COALESCE((SELECT r.name FROM repositories r WHERE r.id = p.repository_id), ''),
 	p.name, p.description, p.knowledge_disabled, COALESCE(p.created_by::text, ''),
 	p.version, p.created_at, p.updated_at
 `
@@ -26,9 +28,10 @@ const playbookStepColumns = `
 
 func scanPlaybook(row interface{ Scan(...any) error }) (domain.Playbook, error) {
 	var playbook domain.Playbook
-	var squadID string
+	var squadID, repositoryID string
 	err := row.Scan(
 		&playbook.ID, &playbook.WorkspaceID, &squadID, &playbook.SquadName,
+		&repositoryID, &playbook.RepositoryName,
 		&playbook.Name, &playbook.Description, &playbook.KnowledgeDisabled,
 		&playbook.CreatedBy, &playbook.Version, &playbook.CreatedAt, &playbook.UpdatedAt,
 	)
@@ -38,22 +41,25 @@ func scanPlaybook(row interface{ Scan(...any) error }) (domain.Playbook, error) 
 	if squadID != "" {
 		playbook.SquadID = &squadID
 	}
+	if repositoryID != "" {
+		playbook.RepositoryID = &repositoryID
+	}
 	return playbook, nil
 }
 
 func (s *Store) CreatePlaybook(
 	ctx context.Context, db DB,
-	workspaceID string, squadID *string, name, description string,
+	workspaceID string, squadID, repositoryID *string, name, description string,
 	knowledgeDisabled bool, createdBy string,
 ) (domain.Playbook, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		INSERT INTO playbooks (
-			workspace_id, squad_id, name, description, knowledge_disabled, created_by
+			workspace_id, squad_id, repository_id, name, description, knowledge_disabled, created_by
 		)
-		VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::uuid)
 		RETURNING id::text
-	`, workspaceID, squadID, name, description, knowledgeDisabled, createdBy).Scan(&id)
+	`, workspaceID, squadID, repositoryID, name, description, knowledgeDisabled, createdBy).Scan(&id)
 	if err != nil {
 		return domain.Playbook{}, err
 	}
@@ -140,15 +146,15 @@ func (s *Store) PlaybookSteps(ctx context.Context, db DB, playbookID string) ([]
 
 func (s *Store) UpdatePlaybook(
 	ctx context.Context, db DB,
-	workspaceID, playbookID string, squadID *string, name, description string,
+	workspaceID, playbookID string, squadID, repositoryID *string, name, description string,
 	knowledgeDisabled bool,
 ) (domain.Playbook, error) {
 	tag, err := db.Exec(ctx, `
 		UPDATE playbooks
-		SET squad_id = $3::uuid, name = $4, description = $5,
-		    knowledge_disabled = $6, version = version + 1, updated_at = now()
+		SET squad_id = $3::uuid, repository_id = $4::uuid, name = $5, description = $6,
+		    knowledge_disabled = $7, version = version + 1, updated_at = now()
 		WHERE id = $1::uuid AND workspace_id = $2::uuid AND deleted_at IS NULL
-	`, playbookID, workspaceID, squadID, name, description, knowledgeDisabled)
+	`, playbookID, workspaceID, squadID, repositoryID, name, description, knowledgeDisabled)
 	if err != nil {
 		return domain.Playbook{}, err
 	}
