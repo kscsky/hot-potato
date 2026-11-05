@@ -61,6 +61,7 @@ test("capture the seeded completed route", async ({ page }) => {
   await page.goto("/w/spud-lab/issues");
   const seeded = page.getByRole("link", { name: /发布 Q3 报告/i });
   const loadMore = page.getByRole("button", { name: "加载更多" });
+  await expect(loadMore.or(seeded).first()).toBeVisible();
   for (
     let attempt = 0;
     attempt < 30 && (await seeded.count()) === 0;
