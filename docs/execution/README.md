@@ -42,6 +42,14 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 22 | [多 API 实例](./22-multi-instance.md) | 13、17、20 | 待实施（按需） | 多副本下事件、限流、调度不重复 |
 | 23 | [仓库与产物层](./23-repository-and-artifacts.md) | 21 | 待实施 | worktree、分支、diff、附件与对象存储 |
 | 24 | [UI 设计系统](./24-ui-design-system.md) | 21–23 | 待实施 | 成品 HTML 先验收，再实现平台界面 |
+| 25 | [接入与触发](./25-access-and-triggers.md) | 10、17、20 | 待实施 | @Agent、Webhook、Slack/Telegram/Lark 触发 |
+| 26 | [多 Agent 适配器](./26-multi-adapter.md) | 10、12、21 | 待实施 | Agent 可选 Claude/Codex/Gemini 等本地 CLI |
+| 27 | [Projects 与项目资源](./27-projects-and-resources.md) | 4、18、23 | 待实施 | 项目分组、默认仓库与路线 |
+| 28 | [VCS 完整链路](./28-vcs-github.md) | 23、25 | 待实施 | GitHub OAuth、clone、PR、状态回写 |
+| 29 | [Chat、PAT 与 CLI](./29-chat-pat-cli.md) | 17、25 | 待实施 | 对话、个人 token、命令行入口 |
+| 30 | [语义记忆与 S3](./30-semantic-memory-and-s3.md) | 19、23 | 待实施 | 向量检索、对象存储 |
+| 31 | [桌面端与移动端](./31-desktop-and-mobile.md) | 29 | 待实施 | 桌面执行管理、移动审核 |
+| 32 | [SaaS 组织、SSO 与计费](./32-saas-org-sso-billing.md) | 21、22、30 | 待实施（按需） | 组织、企业登录、订阅与用量 |
 
 ## 当前验收结果
 
@@ -89,16 +97,14 @@ Web: http://localhost:3000
 演示账号: demo@hotpotato.local
 ```
 
-仍未完成：桌面/移动客户端、容器沙箱、多 API 实例。
+仍未完成：接入与触发、多适配器、Projects、VCS 完整链路、Chat/PAT/CLI、语义记忆/S3、桌面/移动端、SaaS。
 
 ## 下一步
 
-1. 所有执行方案（00–15）已实施；自部署版本门禁通过。
-2. 按 [v0.3.0 发布计划](../releases/v0.3.0.md) 完成验证清单；所有者确认后创建 `v0.3.0` tag。
-3. 按 [16-next-phase-refactor.md](./16-next-phase-refactor.md) 先做 R1（拆分 `execution.go`）与 R2（测试库隔离），再决定沙箱、多实例和客户端。
-4. 平台层按 [PLATFORM.md](./PLATFORM.md) 执行：17 协作 → 18 配置 → 19 记忆 → 20 自动化。
-5. 下一步按 [24-ui-design-system.md](./24-ui-design-system.md) 先出成品 HTML，确认后再实现 UI。
-6. 公共托管不在本次范围；若未来要做 SaaS，需要重新评估隐私、备份合规和多实例基础设施。
+1. 按 [v0.3.0 发布计划](../releases/v0.3.0.md) 完成验证清单；所有者确认后创建 `v0.3.0` tag。
+2. v0.3.0 后按 25 接入与触发 → 26 多适配器 → 27 Projects → 28 VCS → 29 Chat/PAT/CLI → 30 语义记忆/S3 推进。
+3. 31 桌面/移动端与 32 SaaS 单独立项；22 多实例在 SaaS 前必须完成。
+4. UI 页面继续按 [24-ui-design-system.md](./24-ui-design-system.md) 的 HTML-first 流程设计，功能方案不包含页面。
 
 ## 参考标记
 

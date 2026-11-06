@@ -75,8 +75,16 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | M11 | 仓库与产物 | [23](./23-repository-and-artifacts.md) | 分支、diff、附件与对象存储 |
 | M12 | 水平扩容 | [22](./22-multi-instance.md) | 多 API 实例共享事件与限流（按需） |
 | M6.0 | 结构准备 | [16](./16-next-phase-refactor.md) R1/R2 | `execution.go` 拆分、测试库隔离 |
+| M13 | 接入与触发 | [25](./25-access-and-triggers.md) | @Agent、Webhook、Slack/Telegram/Lark |
+| M14 | 多适配器 | [26](./26-multi-adapter.md) | Claude/Codex/Gemini 等 |
+| M15 | Projects | [27](./27-projects-and-resources.md) | 项目分组与默认资源 |
+| M16 | VCS | [28](./28-vcs-github.md) | GitHub OAuth、clone、PR |
+| M17 | Chat/PAT/CLI | [29](./29-chat-pat-cli.md) | 对话与外部入口 |
+| M18 | 语义记忆与 S3 | [30](./30-semantic-memory-and-s3.md) | 向量检索与对象存储 |
+| M19 | 客户端 | [31](./31-desktop-and-mobile.md) | 桌面与移动 |
+| M20 | SaaS | [32](./32-saas-org-sso-billing.md) | 组织、SSO、计费 |
 
-建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21 → 23**；22 只在决定公共托管或需要多副本时启动。
+建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21 → 23 → 25 → 26 → 27 → 28 → 29 → 30**；22 只在决定公共托管或需要多副本时启动，31/32 在其后。
 
 ## 与 QuickWork 主旨的对应
 
@@ -93,12 +101,12 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 
 ## 明确不做（平台地基阶段）
 
-- 26 个 Agent 适配器；先保持 Claude Code 一个真实适配器。
-- 完整 GitHub PR 自动化与双向同步。
-- 桌面端、移动端；等平台闭环稳定后再做。
-- SaaS 计费、组织、SSO；仅自部署发布。
-- 多 API 实例：方案见 [22](./22-multi-instance.md)，只在公共托管或水平扩容时启动。
-- 容器沙箱：方案见 [21](./21-container-sandbox.md)，公开演示前完成。
+- 一次性接 26 个 Agent 适配器；按 [26](./26-multi-adapter.md) 分阶段接入。
+- VCS 首版只做 GitHub OAuth/clone/PR，不做多 provider 双向同步（[28](./28-vcs-github.md)）。
+- 桌面端、移动端在 [31](./31-desktop-and-mobile.md) 单独立项。
+- SaaS 组织、SSO、计费在 [32](./32-saas-org-sso-billing.md) 单独立项；仅自部署发布。
+- 多 API 实例：方案见 [22](./22-multi-instance.md)，SaaS 前必须完成。
+- 容器沙箱：方案见 [21](./21-container-sandbox.md)，已完成并验收。
 
 ## 平台地基验收
 
