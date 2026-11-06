@@ -216,7 +216,7 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	})
 	validate("Runtime", runtimeDTO{
 		ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
-		CreatedAt: now, AgentCount: 1,
+		CreatedAt: now, AgentCount: 1, Capabilities: map[string]bool{},
 	})
 	agentID := "a1"
 	validate("Squad", squadDTO{

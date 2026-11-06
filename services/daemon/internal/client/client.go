@@ -113,6 +113,10 @@ func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatRespon
 	if len(c.Capabilities) > 0 {
 		body["capabilities"] = c.Capabilities
 	}
+	if c.SandboxKind != "" {
+		body["sandbox_kind"] = c.SandboxKind
+		body["sandbox_ref"] = c.SandboxRef
+	}
 	err := c.do(ctx, http.MethodPost, "/api/daemon/heartbeat", body, &out)
 	return out, err
 }

@@ -4069,6 +4069,10 @@ components:
           type: [string, 'null']
         created_by:
           type: [string, 'null']
+        created_by_name:
+          type: string
+        citation_count:
+          type: integer
         archived_at:
           type: [string, 'null']
           format: date-time
@@ -4166,6 +4170,14 @@ components:
         created_at:
           type: string
           format: date-time
+        last_delivery_at:
+          type: [string, 'null']
+          format: date-time
+        last_delivery_state:
+          type: string
+          enum: [pending, sent, failed, '']
+        last_delivery_error:
+          type: string
 
     IntegrationsResponse:
       type: object
@@ -4338,6 +4350,10 @@ components:
         archived_at:
           type: [string, 'null']
           format: date-time
+        agent_names:
+          type: array
+          items:
+            type: string
         created_at:
           type: string
           format: date-time
@@ -4746,6 +4762,14 @@ components:
           format: date-time
         agent_count:
           type: integer
+        capabilities:
+          type: object
+          additionalProperties:
+            type: boolean
+        sandbox_kind:
+          type: string
+        sandbox_ref:
+          type: string
     RuntimesResponse:
       type: object
       required: [runtimes]

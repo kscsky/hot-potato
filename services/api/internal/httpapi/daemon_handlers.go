@@ -13,6 +13,8 @@ import (
 type daemonHeartbeatRequest struct {
 	Version      string          `json:"version"`
 	Capabilities map[string]bool `json:"capabilities"`
+	SandboxKind  string          `json:"sandbox_kind"`
+	SandboxRef   string          `json:"sandbox_ref"`
 }
 
 type daemonHeartbeatResponse struct {
@@ -168,7 +170,10 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
 		return
 	}
-	reactivated, err := s.execution.Heartbeat(r.Context(), runtime, req.Version, req.Capabilities)
+	reactivated, err := s.execution.Heartbeat(
+		r.Context(), runtime, req.Version, req.Capabilities,
+		req.SandboxKind, req.SandboxRef,
+	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return

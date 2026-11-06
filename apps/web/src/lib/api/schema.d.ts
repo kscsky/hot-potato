@@ -1867,6 +1867,8 @@ export interface components {
             source_issue_id: string | null;
             source_run_id: string | null;
             created_by: string | null;
+            created_by_name?: string;
+            citation_count?: number;
             /** Format: date-time */
             archived_at: string | null;
             /** Format: date-time */
@@ -1912,6 +1914,11 @@ export interface components {
             enabled: boolean;
             /** Format: date-time */
             created_at: string;
+            /** Format: date-time */
+            last_delivery_at?: string | null;
+            /** @enum {string} */
+            last_delivery_state?: "pending" | "sent" | "failed" | "";
+            last_delivery_error?: string;
         };
         IntegrationsResponse: {
             endpoints: components["schemas"]["IntegrationEndpoint"][];
@@ -1992,6 +1999,7 @@ export interface components {
             content: string;
             /** Format: date-time */
             archived_at: string | null;
+            agent_names?: string[];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -2193,6 +2201,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             agent_count: number;
+            capabilities?: {
+                [key: string]: boolean;
+            };
+            sandbox_kind?: string;
+            sandbox_ref?: string;
         };
         RuntimesResponse: {
             runtimes: components["schemas"]["Runtime"][];

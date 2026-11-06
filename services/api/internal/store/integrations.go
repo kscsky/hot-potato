@@ -10,7 +10,13 @@ import (
 
 const integrationEndpointColumns = `
 	e.id::text, e.workspace_id::text, e.kind, e.url, e.secret, e.events, e.enabled,
-	COALESCE(e.created_by::text, ''), e.created_at, e.updated_at
+	COALESCE(e.created_by::text, ''), e.created_at, e.updated_at,
+	(SELECT d.updated_at FROM integration_deliveries d
+	 WHERE d.endpoint_id = e.id ORDER BY d.updated_at DESC LIMIT 1),
+	COALESCE((SELECT d.status FROM integration_deliveries d
+	 WHERE d.endpoint_id = e.id ORDER BY d.updated_at DESC LIMIT 1), ''),
+	COALESCE((SELECT d.last_error FROM integration_deliveries d
+	 WHERE d.endpoint_id = e.id ORDER BY d.updated_at DESC LIMIT 1), '')
 `
 
 func scanIntegrationEndpoint(row interface{ Scan(...any) error }) (domain.IntegrationEndpoint, error) {
@@ -20,6 +26,7 @@ func scanIntegrationEndpoint(row interface{ Scan(...any) error }) (domain.Integr
 		&endpoint.ID, &endpoint.WorkspaceID, &endpoint.Kind, &endpoint.URL,
 		&endpoint.Secret, &endpoint.Events, &endpoint.Enabled, &createdBy,
 		&endpoint.CreatedAt, &endpoint.UpdatedAt,
+		&endpoint.LastDeliveryAt, &endpoint.LastDeliveryState, &endpoint.LastDeliveryError,
 	)
 	if err != nil {
 		return domain.IntegrationEndpoint{}, err

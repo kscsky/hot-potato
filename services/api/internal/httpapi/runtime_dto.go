@@ -7,16 +7,19 @@ import (
 )
 
 type runtimeDTO struct {
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	Status        string     `json:"status"`
-	Online        bool       `json:"online"`
-	Version       string     `json:"version"`
-	TokenPrefix   string     `json:"token_prefix"`
-	LastSeenAt    *time.Time `json:"last_seen_at"`
-	LastRotatedAt *time.Time `json:"last_rotated_at"`
-	CreatedAt     time.Time  `json:"created_at"`
-	AgentCount    int        `json:"agent_count"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	Status        string          `json:"status"`
+	Online        bool            `json:"online"`
+	Version       string          `json:"version"`
+	TokenPrefix   string          `json:"token_prefix"`
+	LastSeenAt    *time.Time      `json:"last_seen_at"`
+	LastRotatedAt *time.Time      `json:"last_rotated_at"`
+	CreatedAt     time.Time       `json:"created_at"`
+	AgentCount    int             `json:"agent_count"`
+	Capabilities  map[string]bool `json:"capabilities"`
+	SandboxKind   string          `json:"sandbox_kind"`
+	SandboxRef    string          `json:"sandbox_ref"`
 }
 
 type runtimesResponse struct {
@@ -80,11 +83,17 @@ func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
 	if runtime.RevokedAt != nil {
 		status = "offline"
 	}
+	capabilities := runtime.Capabilities
+	if capabilities == nil {
+		capabilities = map[string]bool{}
+	}
 	return runtimeDTO{
 		ID: runtime.ID, Name: runtime.Name, Status: status, Online: online,
 		Version: runtime.Version, TokenPrefix: runtime.TokenPrefix,
 		LastSeenAt: runtime.LastSeenAt, LastRotatedAt: runtime.LastRotatedAt,
 		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
+		Capabilities: capabilities,
+		SandboxKind:  runtime.SandboxKind, SandboxRef: runtime.SandboxRef,
 	}
 }
 

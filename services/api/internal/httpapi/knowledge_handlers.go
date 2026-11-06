@@ -18,6 +18,8 @@ type knowledgeEntryDTO struct {
 	SourceIssueID *string    `json:"source_issue_id"`
 	SourceRunID   *string    `json:"source_run_id"`
 	CreatedBy     *string    `json:"created_by"`
+	CreatedByName string     `json:"created_by_name"`
+	CitationCount int        `json:"citation_count"`
 	ArchivedAt    *time.Time `json:"archived_at"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
@@ -63,6 +65,7 @@ func toKnowledgeEntryDTO(entry domain.KnowledgeEntry) knowledgeEntryDTO {
 		ID: entry.ID, Title: entry.Title, Body: entry.Body,
 		SourceKind: entry.SourceKind, SourceIssueID: entry.SourceIssueID,
 		SourceRunID: entry.SourceRunID, CreatedBy: entry.CreatedBy,
+		CreatedByName: entry.CreatedByName, CitationCount: entry.CitationCount,
 		ArchivedAt: entry.ArchivedAt, CreatedAt: entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
 	}
 }

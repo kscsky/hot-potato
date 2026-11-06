@@ -11,7 +11,9 @@ import (
 const knowledgeColumns = `
 	e.id::text, e.workspace_id::text, e.title, e.body, e.source_kind,
 	COALESCE(e.source_issue_id::text, ''), COALESCE(e.source_run_id::text, ''),
-	COALESCE(e.created_by::text, ''), e.archived_at, e.created_at, e.updated_at
+	COALESCE(e.created_by::text, ''), COALESCE(u.display_name, ''),
+	e.archived_at, e.created_at, e.updated_at,
+	(SELECT count(*)::int FROM run_citations rc WHERE rc.entry_id = e.id)
 `
 
 func scanKnowledgeEntry(row interface{ Scan(...any) error }) (domain.KnowledgeEntry, error) {
@@ -19,7 +21,8 @@ func scanKnowledgeEntry(row interface{ Scan(...any) error }) (domain.KnowledgeEn
 	var issueID, runID, createdBy string
 	err := row.Scan(
 		&entry.ID, &entry.WorkspaceID, &entry.Title, &entry.Body, &entry.SourceKind,
-		&issueID, &runID, &createdBy, &entry.ArchivedAt, &entry.CreatedAt, &entry.UpdatedAt,
+		&issueID, &runID, &createdBy, &entry.CreatedByName,
+		&entry.ArchivedAt, &entry.CreatedAt, &entry.UpdatedAt, &entry.CitationCount,
 	)
 	if err != nil {
 		return domain.KnowledgeEntry{}, err
@@ -61,6 +64,7 @@ func (s *Store) KnowledgeEntryByID(
 	return scanKnowledgeEntry(db.QueryRow(ctx, `
 		SELECT `+knowledgeColumns+`
 		FROM knowledge_entries e
+		LEFT JOIN users u ON u.id = e.created_by
 		WHERE e.id = $1::uuid AND e.workspace_id = $2::uuid
 	`, entryID, workspaceID))
 }
@@ -102,6 +106,7 @@ func (s *Store) ListKnowledgeEntries(
 	rows, err := db.Query(ctx, `
 		SELECT `+knowledgeColumns+`
 		FROM knowledge_entries e
+		LEFT JOIN users u ON u.id = e.created_by
 		WHERE e.workspace_id = $1::uuid
 		ORDER BY e.archived_at IS NOT NULL, e.created_at DESC
 		LIMIT $2
@@ -128,6 +133,7 @@ func (s *Store) KnowledgeEntryByBodyHash(
 	return scanKnowledgeEntry(db.QueryRow(ctx, `
 		SELECT `+knowledgeColumns+`
 		FROM knowledge_entries e
+		LEFT JOIN users u ON u.id = e.created_by
 		WHERE e.workspace_id = $1::uuid AND md5(e.body) = md5($2)
 		LIMIT 1
 	`, workspaceID, body))

@@ -10,12 +10,15 @@ import (
 )
 
 type integrationEndpointDTO struct {
-	ID        string    `json:"id"`
-	Kind      string    `json:"kind"`
-	URL       string    `json:"url"`
-	Events    []string  `json:"events"`
-	Enabled   bool      `json:"enabled"`
-	CreatedAt time.Time `json:"created_at"`
+	ID                string     `json:"id"`
+	Kind              string     `json:"kind"`
+	URL               string     `json:"url"`
+	Events            []string   `json:"events"`
+	Enabled           bool       `json:"enabled"`
+	CreatedAt         time.Time  `json:"created_at"`
+	LastDeliveryAt    *time.Time `json:"last_delivery_at"`
+	LastDeliveryState string     `json:"last_delivery_state"`
+	LastDeliveryError string     `json:"last_delivery_error"`
 }
 
 type integrationsResponse struct {
@@ -66,6 +69,9 @@ func toIntegrationEndpointDTO(endpoint domain.IntegrationEndpoint) integrationEn
 	return integrationEndpointDTO{
 		ID: endpoint.ID, Kind: endpoint.Kind, URL: endpoint.URL,
 		Events: events, Enabled: endpoint.Enabled, CreatedAt: endpoint.CreatedAt,
+		LastDeliveryAt:    endpoint.LastDeliveryAt,
+		LastDeliveryState: endpoint.LastDeliveryState,
+		LastDeliveryError: endpoint.LastDeliveryError,
 	}
 }
 

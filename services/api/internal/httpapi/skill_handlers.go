@@ -17,6 +17,7 @@ type skillDTO struct {
 	ArchivedAt  *time.Time `json:"archived_at"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
+	AgentNames  []string   `json:"agent_names"`
 }
 
 type skillsResponse struct {
@@ -34,10 +35,15 @@ type skillBindingsRequest struct {
 }
 
 func toSkillDTO(skill domain.Skill) skillDTO {
+	agentNames := skill.AgentNames
+	if agentNames == nil {
+		agentNames = []string{}
+	}
 	return skillDTO{
 		ID: skill.ID, Name: skill.Name, Description: skill.Description,
 		Content: skill.Content, ArchivedAt: skill.ArchivedAt,
 		CreatedAt: skill.CreatedAt, UpdatedAt: skill.UpdatedAt,
+		AgentNames: agentNames,
 	}
 }
 

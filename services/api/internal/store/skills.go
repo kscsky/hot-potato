@@ -8,7 +8,13 @@ import (
 
 const skillColumns = `
 	s.id::text, s.workspace_id::text, s.name, s.description, s.content,
-	COALESCE(s.created_by::text, ''), s.archived_at, s.created_at, s.updated_at
+	COALESCE(s.created_by::text, ''), s.archived_at, s.created_at, s.updated_at,
+	COALESCE((
+		SELECT array_agg(a.name ORDER BY a.name)
+		FROM agent_skills ak
+		JOIN agents a ON a.id = ak.agent_id AND a.deleted_at IS NULL
+		WHERE ak.skill_id = s.id
+	), '{}'::text[])
 `
 
 func scanSkill(row interface{ Scan(...any) error }) (domain.Skill, error) {
@@ -16,7 +22,7 @@ func scanSkill(row interface{ Scan(...any) error }) (domain.Skill, error) {
 	var createdBy string
 	err := row.Scan(
 		&skill.ID, &skill.WorkspaceID, &skill.Name, &skill.Description, &skill.Content,
-		&createdBy, &skill.ArchivedAt, &skill.CreatedAt, &skill.UpdatedAt,
+		&createdBy, &skill.ArchivedAt, &skill.CreatedAt, &skill.UpdatedAt, &skill.AgentNames,
 	)
 	if err != nil {
 		return domain.Skill{}, err

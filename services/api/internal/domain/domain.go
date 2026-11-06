@@ -107,6 +107,8 @@ type Runtime struct {
 	UpdatedAt     time.Time
 	AgentCount    int
 	Capabilities  map[string]bool
+	SandboxKind   string
+	SandboxRef    string
 }
 
 const RuntimeOfflineAfter = 30 * time.Second
@@ -181,16 +183,19 @@ type Issue struct {
 }
 
 type IntegrationEndpoint struct {
-	ID          string
-	WorkspaceID string
-	Kind        string
-	URL         string
-	Secret      string
-	Events      []string
-	Enabled     bool
-	CreatedBy   *string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID                string
+	WorkspaceID       string
+	Kind              string
+	URL               string
+	Secret            string
+	Events            []string
+	Enabled           bool
+	CreatedBy         *string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	LastDeliveryAt    *time.Time
+	LastDeliveryState string
+	LastDeliveryError string
 }
 
 type IntegrationDelivery struct {
@@ -296,6 +301,7 @@ type Skill struct {
 	ArchivedAt  *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	AgentNames  []string
 }
 
 type KnowledgeEntry struct {
@@ -307,9 +313,11 @@ type KnowledgeEntry struct {
 	SourceIssueID *string
 	SourceRunID   *string
 	CreatedBy     *string
+	CreatedByName string
 	ArchivedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	CitationCount int
 }
 
 type KnowledgeHit struct {
