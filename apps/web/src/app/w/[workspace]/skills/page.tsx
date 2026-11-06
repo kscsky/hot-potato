@@ -229,10 +229,22 @@ export default function SkillsPage() {
                     <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
                       已归档
                     </span>
-                  ) : (
-                    <span className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-semibold text-ember-strong">
-                      挂载请到智能体页
+                  ) : null}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(skill.agent_names ?? []).length === 0 ? (
+                    <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                      未挂载智能体
                     </span>
+                  ) : (
+                    (skill.agent_names ?? []).map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-medium text-ember-strong"
+                      >
+                        {name}
+                      </span>
+                    ))
                   )}
                 </div>
                 <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-[10px] bg-paper p-3 font-mono text-[12px] leading-[1.7] text-ink-muted">

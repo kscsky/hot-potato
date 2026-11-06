@@ -259,7 +259,11 @@ export default function KnowledgePage() {
                   {entry.body}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-ink-muted">
-                  <span>更新于 {formatDateTime(entry.updated_at)}</span>
+                  <span>
+                    {entry.created_by_name ? `${entry.created_by_name} · ` : ""}
+                    更新于 {formatDateTime(entry.updated_at)}
+                  </span>
+                  <span>被引用 {entry.citation_count ?? 0} 次</span>
                   {entry.source_issue_id ? (
                     <a
                       href={`/w/${slug}/issues/${entry.source_issue_id}`}

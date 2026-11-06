@@ -178,6 +178,33 @@ export default function RuntimesPage() {
                     <dd>{formatDateTime(runtime.last_rotated_at)}</dd>
                   </div>
                 </dl>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                  <span className="rounded-full bg-paper-deep px-2.5 py-1 font-medium text-ink-muted">
+                    sandbox ·{" "}
+                    {runtime.sandbox_kind === "container"
+                      ? runtime.sandbox_ref || "container"
+                      : "宿主直接执行"}
+                  </span>
+                  <span
+                    className={
+                      runtime.capabilities?.git
+                        ? "rounded-full bg-success-soft px-2.5 py-1 font-medium text-leaf"
+                        : "rounded-full bg-paper-deep px-2.5 py-1 text-ink-muted"
+                    }
+                  >
+                    git {runtime.capabilities?.git ? "已声明" : "未声明"}
+                  </span>
+                  <span
+                    className={
+                      runtime.capabilities?.worktree
+                        ? "rounded-full bg-success-soft px-2.5 py-1 font-medium text-leaf"
+                        : "rounded-full bg-paper-deep px-2.5 py-1 text-ink-muted"
+                    }
+                  >
+                    worktree{" "}
+                    {runtime.capabilities?.worktree ? "已声明" : "未声明"}
+                  </span>
+                </div>
                 {canManage ? (
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     {confirmRotate === runtime.id ? (

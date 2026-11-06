@@ -7,6 +7,7 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import type { IntegrationEndpoint } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useIntegrations } from "@/lib/hooks/platform";
+import { formatDateTime } from "@/lib/issues";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -301,6 +302,23 @@ export default function IntegrationsPage() {
                     </span>
                   ))}
                 </div>
+                <p
+                  className={`mt-2 text-[12px] ${
+                    endpoint.last_delivery_state === "failed"
+                      ? "text-danger"
+                      : "text-ink-muted"
+                  }`}
+                >
+                  {endpoint.last_delivery_at
+                    ? `最近投递 ${formatDateTime(endpoint.last_delivery_at)} · ${
+                        endpoint.last_delivery_state === "sent"
+                          ? "成功"
+                          : endpoint.last_delivery_state === "failed"
+                            ? `失败${endpoint.last_delivery_error ? `（${endpoint.last_delivery_error}）` : ""}`
+                            : "待重试"
+                      }`
+                    : "还没有投递记录"}
+                </p>
                 {canManage ? (
                   <div className="mt-3 flex gap-3 text-[12px]">
                     <button
