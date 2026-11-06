@@ -13,6 +13,7 @@ import {
   buttonSecondaryClass,
   FormError,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { roleLabel } from "@/lib/issues";
 
 const darkInputClass =
@@ -127,17 +128,12 @@ export default function PlaybooksPage() {
       </div>
 
       {!canManage && membership ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>
-              你是「{roleLabel(membership.role)}」，不能修改模板。
-            </strong>{" "}
-            可以查看步骤和绑定关系；新建、编辑、删除和派发需要所有者或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>
+            你是「{roleLabel(membership.role)}」，不能修改模板。
+          </strong>{" "}
+          可以查看步骤和绑定关系；新建、编辑、删除和派发需要所有者或管理员。
+        </NoticeBanner>
       ) : null}
 
       {error && !dispatchTarget ? <FormError>{error}</FormError> : null}

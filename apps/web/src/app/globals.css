@@ -20,6 +20,7 @@
   --color-teal-soft: var(--hp-teal-soft);
   --color-success-soft: var(--hp-success-soft);
   --color-warning-soft: var(--hp-warning-soft);
+  --color-warning-ink: var(--hp-warning-ink);
   --color-danger-soft: var(--hp-danger-soft);
 
   --font-display: var(--hp-font-display);
@@ -49,6 +50,7 @@
   --hp-teal-soft: #e7eadd;
   --hp-success-soft: #e2ead9;
   --hp-warning-soft: #f8e8bd;
+  --hp-warning-ink: #664c25;
   --hp-danger-soft: #f3ddd2;
 
   --hp-font-display:
@@ -84,6 +86,7 @@
   --hp-teal-soft: #e2f0ef;
   --hp-success-soft: #e4f1eb;
   --hp-warning-soft: #fff1d8;
+  --hp-warning-ink: #664c25;
   --hp-danger-soft: #fbe9e7;
 
   --hp-font-display:

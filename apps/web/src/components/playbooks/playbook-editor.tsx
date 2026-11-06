@@ -15,6 +15,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { roleLabel } from "@/lib/issues";
 
 type StepDraft = {
@@ -183,17 +184,12 @@ export function PlaybookEditor({
       </div>
 
       {readonly && membership ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>
-              你是「{roleLabel(membership.role)}」，这个模板对你只读。
-            </strong>{" "}
-            修改和派发需要所有者或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>
+            你是「{roleLabel(membership.role)}」，这个模板对你只读。
+          </strong>{" "}
+          修改和派发需要所有者或管理员。
+        </NoticeBanner>
       ) : null}
 
       {error ? <FormError>{error}</FormError> : null}

@@ -13,6 +13,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 
 type RepositoryDraft = {
   name: string;
@@ -136,15 +137,10 @@ export default function RepositoriesPage() {
       </div>
 
       {!canManage && membership ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>你是观察者，仓库对你只读。</strong>{" "}
-            可以查看分支、模式和运行时能力；登记与修改需要所有者或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>你是观察者，仓库对你只读。</strong>{" "}
+          可以查看分支、模式和运行时能力；登记与修改需要所有者或管理员。
+        </NoticeBanner>
       ) : null}
 
       {error && !editorOpen ? <FormError>{error}</FormError> : null}

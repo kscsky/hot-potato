@@ -4,13 +4,25 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import type { CreateRuntimeResponse, Runtime } from "@/lib/api/types";
+import type { Agent, CreateRuntimeResponse, Runtime } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents, useRuntimes } from "@/lib/hooks/workspace-data";
 import { CreateRuntimeDialog } from "@/components/runtimes/create-runtime-dialog";
 import { RotatedTokenDialog } from "@/components/runtimes/rotated-token-dialog";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
+
+function boundAgentsLabel(runtime: Runtime, agents: Agent[]): string {
+  const bound = agents.filter((agent) => agent.runtime_id === runtime.id);
+  if (bound.length === 0) {
+    return `${runtime.agent_count} 台`;
+  }
+  const names = bound
+    .slice(0, 3)
+    .map((agent) => (agent.enabled ? agent.name : `${agent.name}（已停用）`))
+    .join("、");
+  return bound.length > 3 ? `${names} 等 ${bound.length} 台` : names;
+}
 
 export default function RuntimesPage() {
   const params = useParams<{ workspace: string }>();
@@ -34,10 +46,6 @@ export default function RuntimesPage() {
     runtimeName: string;
     token: string;
   } | null>(null);
-  const boundAgents = (runtimeID: string) =>
-    (agents.data?.agents ?? []).filter(
-      (agent) => agent.runtime_id === runtimeID,
-    );
 
   async function revoke(runtime: Runtime) {
     setBusyId(runtime.id);
@@ -166,22 +174,7 @@ export default function RuntimesPage() {
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <dt className="text-xs text-ink-muted">绑定智能体</dt>
-                    <dd>
-                      {boundAgents(runtime.id).length > 0
-                        ? `${boundAgents(runtime.id)
-                            .slice(0, 3)
-                            .map((agent) =>
-                              agent.enabled
-                                ? agent.name
-                                : `${agent.name}（已停用）`,
-                            )
-                            .join("、")}${
-                            boundAgents(runtime.id).length > 3
-                              ? ` 等 ${boundAgents(runtime.id).length} 台`
-                              : ""
-                          }`
-                        : `${runtime.agent_count} 台`}
-                    </dd>
+                    <dd>{boundAgentsLabel(runtime, agents.data?.agents ?? [])}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-ink-muted">最后心跳</dt>

@@ -13,6 +13,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { formatDateTime } from "@/lib/issues";
 
 export default function KnowledgePage() {
@@ -122,15 +123,10 @@ export default function KnowledgePage() {
       </div>
 
       {isViewer ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>你是观察者，团队记忆对你只读。</strong>{" "}
-            可以搜索和查看引用；新建、编辑和归档需要成员或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>你是观察者，团队记忆对你只读。</strong>{" "}
+          可以搜索和查看引用；新建、编辑和归档需要成员或管理员。
+        </NoticeBanner>
       ) : null}
 
       <form onSubmit={submitSearch} className="mt-6 flex flex-wrap gap-2">

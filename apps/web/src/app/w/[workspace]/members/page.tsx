@@ -18,6 +18,7 @@ import {
   inputClass,
   TextField,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 
 const roleStyles: Record<string, string> = {
@@ -122,15 +123,10 @@ export default function MembersPage() {
       </div>
 
       {membership?.role === "viewer" ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>你是观察者，不能邀请或修改成员角色。</strong>{" "}
-            可以查看成员名单、角色和借出关系；评论仍然可以写。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>你是观察者，不能邀请或修改成员角色。</strong>{" "}
+          可以查看成员名单、角色和借出关系；评论仍然可以写。
+        </NoticeBanner>
       ) : null}
 
       {canManage ? (

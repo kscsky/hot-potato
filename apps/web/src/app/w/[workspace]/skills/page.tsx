@@ -101,6 +101,16 @@ export default function SkillsPage() {
   const agentNames = Array.from(
     new Set(skillList.flatMap((skill) => skill.agent_names ?? [])),
   );
+  const filterChips = [
+    { key: "all", label: "全部", count: skillList.length },
+    ...agentNames.map((name) => ({
+      key: name,
+      label: name,
+      count: skillList.filter((skill) =>
+        (skill.agent_names ?? []).includes(name),
+      ).length,
+    })),
+  ];
 
   return (
     <div className="hp-rise">
@@ -126,36 +136,19 @@ export default function SkillsPage() {
       </div>
 
       <div className="mt-5 flex flex-wrap gap-1.5" aria-label="按智能体筛选">
-        <button
-          type="button"
-          aria-pressed={agentFilter === "all"}
-          onClick={() => setAgentFilter("all")}
-          className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-            agentFilter === "all"
-              ? "bg-slate text-white"
-              : "bg-paper-raised text-ink-muted hover:bg-teal-soft hover:text-ink"
-          }`}
-        >
-          全部 {skillList.length}
-        </button>
-        {agentNames.map((name) => (
+        {filterChips.map((chip) => (
           <button
-            key={name}
+            key={chip.key}
             type="button"
-            aria-pressed={agentFilter === name}
-            onClick={() => setAgentFilter(name)}
+            aria-pressed={agentFilter === chip.key}
+            onClick={() => setAgentFilter(chip.key)}
             className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-              agentFilter === name
+              agentFilter === chip.key
                 ? "bg-slate text-white"
                 : "bg-paper-raised text-ink-muted hover:bg-teal-soft hover:text-ink"
             }`}
           >
-            {name}{" "}
-            {
-              skillList.filter((skill) =>
-                (skill.agent_names ?? []).includes(name),
-              ).length
-            }
+            {chip.label} {chip.count}
           </button>
         ))}
       </div>

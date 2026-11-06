@@ -181,7 +181,7 @@ export function CurrentTurnPanel({
             className={`rounded-[12px] p-4 ${
               failed
                 ? "bg-danger-soft text-[#7f3733]"
-                : "bg-warning-soft text-[#664c25]"
+                : "bg-warning-soft text-warning-ink"
             }`}
           >
             <div className="flex items-start gap-2.5">

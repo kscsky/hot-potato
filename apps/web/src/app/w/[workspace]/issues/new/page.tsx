@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, IssueDetail, Member } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
@@ -16,6 +16,7 @@ import {
   inputClass,
   TextField,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 
 type Row = {
   key: string;
@@ -94,6 +95,14 @@ export default function NewIssuePage() {
   const [draftRows, setDraftRows] = useState<Row[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (error) {
+      document
+        .getElementById("issue-new-error")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [error]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
 
@@ -198,7 +207,7 @@ export default function NewIssuePage() {
     });
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
-      setError(null);
+      setError("有内容需要修正：请检查标题和每一棒的承接人。");
       return;
     }
 
@@ -270,19 +279,14 @@ export default function NewIssuePage() {
       </header>
 
       {isViewer ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>你是观察者，不能发起接力。</strong>{" "}
-            可以查看任务和评论；创建、交棒、审批和派发只读。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>你是观察者，不能发起接力。</strong>{" "}
+          可以查看任务和评论；创建、交棒、审批和派发只读。
+        </NoticeBanner>
       ) : null}
 
       {!agents.isPending && enabledAgents.length === 0 ? (
-        <div className="mt-5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-[#664c25]">
+        <div className="mt-5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <p className="font-semibold">还没有启用的智能体。</p>
           <p className="mt-1">
             你仍然可以排一条纯成员路线，或者先{" "}
@@ -294,6 +298,12 @@ export default function NewIssuePage() {
             </Link>
             。
           </p>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div id="issue-new-error">
+          <FormError>{error}</FormError>
         </div>
       ) : null}
 
@@ -418,13 +428,10 @@ export default function NewIssuePage() {
                   return (
                     <li
                       key={row.key}
-                      draggable={!isViewer}
-                      onDragStart={() => setDragIndex(index)}
                       onDragOver={(event) => {
                         if (!isViewer) event.preventDefault();
                       }}
                       onDrop={() => dropRow(index)}
-                      onDragEnd={() => setDragIndex(null)}
                       className={`grid gap-3 rounded-[10px] px-3.5 py-3.5 transition-colors sm:grid-cols-[22px_34px_minmax(0,1fr)] ${
                         dragIndex === index
                           ? "bg-teal-soft"
@@ -433,7 +440,12 @@ export default function NewIssuePage() {
                     >
                       <span
                         aria-hidden="true"
-                        className="grid h-[34px] w-[22px] cursor-grab place-items-center text-slate-muted"
+                        draggable={!isViewer}
+                        onDragStart={() => setDragIndex(index)}
+                        onDragEnd={() => setDragIndex(null)}
+                        className={`grid h-[34px] w-[22px] place-items-center text-slate-muted ${
+                          isViewer ? "opacity-40" : "cursor-grab"
+                        }`}
                       >
                         <svg
                           width="12"
@@ -598,8 +610,6 @@ export default function NewIssuePage() {
                 </Link>
               </div>
             ) : null}
-
-            {error ? <FormError>{error}</FormError> : null}
           </section>
         </div>
 

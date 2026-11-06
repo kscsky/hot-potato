@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useMe } from "@/lib/auth/use-me";
 import { roleLabel } from "@/lib/issues";
 import { inputClass } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 
 export default function SettingsPage() {
   const params = useParams<{ workspace: string }>();
@@ -28,15 +29,10 @@ export default function SettingsPage() {
       </div>
 
       {isViewer ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>你是观察者，设置对你只读。</strong>{" "}
-            可以查看工作区信息；修改名称或删除工作区需要所有者权限。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>你是观察者，设置对你只读。</strong>{" "}
+          可以查看工作区信息；修改名称或删除工作区需要所有者权限。
+        </NoticeBanner>
       ) : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">

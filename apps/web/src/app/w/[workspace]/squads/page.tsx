@@ -14,6 +14,7 @@ import {
   buttonSecondaryClass,
   FormError,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import { roleLabel } from "@/lib/issues";
 
@@ -73,17 +74,12 @@ export default function SquadsPage() {
       </div>
 
       {!canManage && membership ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>
-              你是「{roleLabel(membership.role)}」，不能修改小队。
-            </strong>{" "}
-            可以查看成员和借出关系；新建、编辑和删除需要所有者或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>
+            你是「{roleLabel(membership.role)}」，不能修改小队。
+          </strong>{" "}
+          可以查看成员和借出关系；新建、编辑和删除需要所有者或管理员。
+        </NoticeBanner>
       ) : null}
 
       {error ? <FormError>{error}</FormError> : null}

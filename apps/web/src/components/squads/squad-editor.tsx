@@ -15,6 +15,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import { roleLabel } from "@/lib/issues";
 
@@ -168,21 +169,16 @@ export function SquadEditor({ slug, squad }: SquadEditorProps) {
       </div>
 
       {readonly ? (
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
-          <span aria-hidden="true" className="font-semibold">
-            !
-          </span>
-          <span>
-            <strong>
-              你是「{roleLabel(membership?.role)}」，这个小队对你只读。
-            </strong>{" "}
-            可以查看成员和借出关系；修改需要所有者或管理员。
-          </span>
-        </div>
+        <NoticeBanner>
+          <strong>
+            你是「{roleLabel(membership?.role)}」，这个小队对你只读。
+          </strong>{" "}
+          可以查看成员和借出关系；修改需要所有者或管理员。
+        </NoticeBanner>
       ) : null}
 
       {dirty && !readonly ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-[#664c25]">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <span>
             <strong>有未保存的修改。</strong>{" "}
             保存后，下一次派发才会使用新的成员和借出关系。
