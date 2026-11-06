@@ -351,6 +351,12 @@
                       </div>
                     </article>
                   </div>
+                  <div class="mention-pop" data-mention-pop hidden style="margin: 0 0 10px; border-radius: 12px; background: var(--paper-deep); padding: 8px" data-ui>
+                    <p class="field-hint" style="margin: 2px 6px 6px">@ 提及智能体 · 选中后它会立即开始一个回合</p>
+                    <div class="line-row" style="padding: 8px 10px"><span class="avatar sm ink">拿</span><div class="line-main"><strong>拿铁</strong><span class="issue-row-meta">本机 · 在线 · Claude Code</span></div><span class="pill ok">可派发</span></div>
+                    <div class="line-row" style="padding: 8px 10px"><span class="avatar sm ember">薯</span><div class="line-main"><strong>薯条</strong><span class="issue-row-meta">本机 · 在线 · Codex CLI</span></div><span class="pill ok">可派发</span></div>
+                    <div class="line-row" style="padding: 8px 10px"><span class="avatar sm butter">摩</span><div class="line-main"><strong>摩卡</strong><span class="issue-row-meta">预览机 · 离线</span></div><span class="pill">离线不可派发</span></div>
+                  </div>
                   <div class="composer">
                     <label class="sr-only" for="comment-input">写评论</label>
                     <textarea id="comment-input" placeholder="写评论…支持 @成员 和 @智能体"></textarea>
@@ -361,6 +367,16 @@
                       <button class="btn btn-sm btn-primary" type="button">发送评论</button>
                     </div>
                   </div>
+                </section>
+
+                <section data-pr-panel hidden data-ui class="card card-pad" aria-label="关联 PR" style="margin-top: 16px">
+                  <div class="card-head"><h2 class="card-title">关联 PR</h2><span class="card-meta">GITHUB</span></div>
+                  <div class="list-card" style="margin-top: 12px">
+                    <div class="line-row"><div class="line-main"><strong>#218 冒烟验证自动化</strong><span class="issue-row-meta">spud-lab/hot-potato · hp-142/smoke → main · 由本任务创建</span></div><span class="pill butter">checks 2/3</span></div>
+                  </div>
+                  <div class="kv" style="margin-top: 12px"><span>审查人</span><strong>陈默（已请求）</strong></div>
+                  <div class="kv"><span>同步</span><strong>3 分钟前 · 状态每 5 分钟刷新</strong></div>
+                  <div class="card-actions" style="margin-top: 12px"><button class="text-link" type="button">在 GitHub 打开</button><button class="text-link" type="button">让拿铁修复失败的 check</button></div>
                 </section>
 
                 <section data-ui class="card tabs-card" aria-label="详情页签">
@@ -539,6 +555,8 @@
       <button class="demo-chip" type="button" data-demo-state="repository_missing" aria-pressed="false">缺少路径</button>
       <button class="demo-chip" type="button" data-demo-state="repository_unsupported" aria-pressed="false">能力不足</button>
       <button class="demo-chip" type="button" data-demo-state="done" aria-pressed="false">已完成</button>
+      <button class="demo-chip" type="button" data-demo-state="mention" aria-pressed="false">@智能体</button>
+      <button class="demo-chip" type="button" data-demo-state="pr" aria-pressed="false">PR 面板</button>
       <button class="demo-chip" type="button" data-demo-state="empty" aria-pressed="false">空态</button>
       <button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button>
       <button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button>
@@ -904,6 +922,10 @@
           }
           showView("normal");
           applyStatus(state, config);
+          var mentionPop = document.querySelector("[data-mention-pop]");
+          if (mentionPop) mentionPop.hidden = state !== "mention";
+          var prPanel = document.querySelector("[data-pr-panel]");
+          if (prPanel) prPanel.hidden = state !== "pr";
         }
 
         document.querySelectorAll("[data-demo-state]").forEach(function (chip) {

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato 桌面端</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <div class="device-stage">
+      <div class="desktop-window">
+        <div class="desktop-titlebar"><span class="lights"><i></i><i></i><i></i></span><span>Hot Potato · 土豆实验室</span><span style="margin-left:auto" class="pill ok">已连接</span></div>
+        <div class="desktop-body">
+          <nav class="desktop-nav" aria-label="桌面端导航">
+            <a class="nav-link" href="#" aria-current="page"><span>收件箱</span><span class="nav-count ember">3</span></a>
+            <a class="nav-link" href="#"><span>任务</span></a>
+            <a class="nav-link" href="#"><span>运行时</span><span class="nav-status"><span class="status-dot danger"></span></span></a>
+            <a class="nav-link" href="#"><span>设置</span></a>
+          </nav>
+          <main class="desktop-main" id="main">
+            <section data-view="inbox">
+              <div class="page-head"><div><h1 class="page-title" style="font-size:26px">轮到你。</h1><p class="page-subtitle">桌面端只做高频动作：审核、交棒、看日志。</p></div></div>
+              <div class="list-card" style="margin-top:16px" data-ui>
+                <div class="inbox-row"><span class="avatar ink">拿</span><div class="inbox-main"><div class="inbox-title-row"><strong class="inbox-title">HP-142 冒烟验证待审核</strong><span class="pill butter">待审核</span></div><p class="inbox-why">拿铁 · 12 分钟前 · 预览环境冒烟通过 14/14</p></div></div>
+                <div class="inbox-row"><span class="avatar ember">薯</span><div class="inbox-main"><div class="inbox-title-row"><strong class="inbox-title">HP-139 执行失败，等待处置</strong><span class="pill danger">失败</span></div><p class="inbox-why">薯条 · 1 小时前 · 健康检查超时，重试已用尽</p></div></div>
+                <div class="inbox-row"><span class="avatar">陈</span><div class="inbox-main"><div class="inbox-title-row"><strong class="inbox-title">HP-136 轮到我整理回滚步骤</strong><span class="pill ok">轮到我</span></div><p class="inbox-why">陈默 · 4 小时前</p></div></div>
+              </div>
+            </section>
+            <section data-view="review" hidden>
+              <div class="page-head"><div><h1 class="page-title" style="font-size:26px">审核 HP-142。</h1><p class="page-subtitle">拿铁提交的交接包：改动 3 个文件，冒烟 14/14 通过。</p></div></div>
+              <div class="diff" style="margin-top:16px" data-ui>
+                <div class="diff-head">scripts/release-check.sh · +18 -4</div>
+                <div class="diff-line diff-add">+ assert_cert_expiry --days 14</div>
+                <div class="diff-line diff-add">+ notify_oncall "rollback done"</div>
+                <div class="diff-line diff-del">- # TODO: 手工核对证书</div>
+              </div>
+              <div class="form-actions" style="margin-top:16px"><button class="btn btn-primary" type="button">通过并继续</button><button class="btn btn-secondary" type="button">打回重做</button><button class="btn btn-ghost" type="button">查看完整日志</button></div>
+            </section>
+            <section data-view="runtimes" hidden>
+              <div class="page-head"><div><h1 class="page-title" style="font-size:26px">本机 daemon。</h1><p class="page-subtitle">桌面端内置 daemon 管理：启停、看心跳、换 token。</p></div></div>
+              <div class="list-card" style="margin-top:16px" data-ui>
+                <div class="line-row"><div class="line-main"><strong>构建机 A（本机）</strong><span class="issue-row-meta">daemon v1.4.2 · 心跳 20 秒前</span></div><span class="pill ok">运行中</span></div>
+                <div class="line-row"><div class="line-main"><strong>预览机</strong><span class="issue-row-meta">心跳 10 分钟前</span></div><span class="pill danger">离线</span></div>
+              </div>
+              <div class="form-actions" style="margin-top:16px"><button class="btn btn-secondary" type="button">重启本机 daemon</button><button class="btn btn-ghost" type="button">查看日志</button></div>
+            </section>
+            <section data-view="settings" hidden>
+              <div class="page-head"><div><h1 class="page-title" style="font-size:26px">设置。</h1></div></div>
+              <section class="card card-pad" style="margin-top:16px" data-ui>
+                <div class="kv"><span>实例</span><strong class="mono">https://api.hotpotato.dev</strong></div>
+                <div class="kv"><span>登录身份</span><strong>chenmo@example.com</strong></div>
+                <div class="kv"><span>通知</span><strong>系统通知 · 仅轮到我</strong></div>
+                <div class="kv"><span>开机启动 daemon</span><strong>开</strong></div>
+                <div class="form-actions" style="margin-top:14px"><button class="btn btn-secondary" type="button">退出登录</button></div>
+              </section>
+            </section>
+            <section data-view="update" hidden>
+              <div class="update-banner" data-ui><span><strong>v1.5.0 可用。</strong>新增适配器诊断面板与渠道映射。</span><button class="btn btn-primary btn-sm" type="button">现在更新</button></div>
+              <div class="page-head"><div><h1 class="page-title" style="font-size:26px">轮到你。</h1><p class="page-subtitle">更新不打断审核；重启后回到当前页面。</p></div></div>
+              <div class="list-card" style="margin-top:16px" data-ui>
+                <div class="inbox-row"><span class="avatar ink">拿</span><div class="inbox-main"><div class="inbox-title-row"><strong class="inbox-title">HP-142 冒烟验证待审核</strong><span class="pill butter">待审核</span></div><p class="inbox-why">拿铁 · 12 分钟前</p></div></div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="inbox" aria-pressed="true">收件箱</button><button class="demo-chip" type="button" data-demo-state="review" aria-pressed="false">审核</button><button class="demo-chip" type="button" data-demo-state="runtimes" aria-pressed="false">运行时</button><button class="demo-chip" type="button" data-demo-state="settings" aria-pressed="false">设置</button><button class="demo-chip" type="button" data-demo-state="update" aria-pressed="false">更新提示</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

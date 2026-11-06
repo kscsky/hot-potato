@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 渠道连接</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">项目</p>
+            <a class="nav-link" href="projects.html"><span class="nav-label">项目</span><span class="nav-count">3</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">接入</p>
+            <a class="nav-link" href="triggers.html"><span class="nav-label">触发端点</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="channels.html" aria-current="page"><span class="nav-label">渠道</span><span class="nav-status"><span class="status-dot warning"></span>1 待配置</span></a>
+            <a class="nav-link" href="integrations.html"><span class="nav-label">出站通知</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" href="adapters.html"><span class="nav-label">适配器</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 占用</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="storage.html"><span class="nav-label">存储</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">账户</p>
+            <a class="nav-link" href="github-connect.html"><span class="nav-label">GitHub</span></a>
+            <a class="nav-link" href="pats.html"><span class="nav-label">PAT</span></a>
+            <a class="nav-link" href="cli-docs.html"><span class="nav-label">CLI</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+        <div class="sidebar-foot">
+          <div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div>
+          <div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div>
+        </div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><span class="current">渠道</span></div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索任务、成员和记忆">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span class="search-label">搜索任务、成员和记忆</span><span class="kbd">⌘K</span>
+            </button>
+            <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              </svg>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+        <main class="content" id="main">
+          <section data-view="normal">
+
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">消息从哪儿进来。</span></h1><p class="page-subtitle">Slack、Telegram、Lark 的消息映射成任务或评论；每个渠道先连接，再映射频道。</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">连接新渠道</button></div>
+  </div>
+  <div class="squad-grid" style="margin-top:22px">
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">Slack</h2><p class="field-hint">workspace: spud-lab.slack.com</p></div><span class="pill ok">已连接</span></div>
+      <div class="kv" style="margin-top:12px"><span>映射频道</span><strong>3 个</strong></div>
+      <div class="kv"><span>最近消息</span><strong>4 分钟前</strong></div>
+      <div class="card-actions"><button class="text-link">管理映射</button><button class="text-link">发测试消息</button><button class="text-link danger">断开</button></div>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">Telegram</h2><p class="field-hint">@SpudLabBot</p></div><span class="pill warn">待配置映射</span></div>
+      <div class="kv" style="margin-top:12px"><span>映射群组</span><strong>0 个</strong></div>
+      <div class="kv"><span>最近消息</span><strong>暂无</strong></div>
+      <div class="card-actions"><button class="text-link">配置映射</button><button class="text-link">发测试消息</button><button class="text-link danger">断开</button></div>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">Lark</h2><p class="field-hint">未连接</p></div><span class="pill">未连接</span></div>
+      <p class="field-hint" style="margin-top:12px">用 Lark 开放平台的企业自建应用接入。</p>
+      <div class="card-actions"><button class="text-link">连接 Lark</button></div>
+    </section>
+  </div>
+  <section class="card card-pad" style="margin-top:16px" data-ui>
+    <div class="card-head"><h2 class="card-title">频道映射</h2><span class="card-meta">MAPPING</span></div>
+    <div class="list-card" style="margin-top:12px">
+      <div class="line-row"><div class="line-main"><strong>#releases</strong><span class="issue-row-meta">Slack · 新消息 → 用模板「发布检查」发起任务</span></div><span class="pill ok">生效中</span></div>
+      <div class="line-row"><div class="line-main"><strong>#alerts</strong><span class="issue-row-meta">Slack · 新消息 → 追加到 HP-139 的评论</span></div><span class="pill ok">生效中</span></div>
+      <div class="line-row"><div class="line-main"><strong>#random</strong><span class="issue-row-meta">Slack · 不处理</span></div><span class="pill">忽略</span></div>
+    </div>
+  </section>
+</section>
+<section data-view="connect" hidden>
+
+  <div class="page-head"><div><h1 class="page-title">连接 Slack。</h1><p class="page-subtitle">三步：授权工作区、选默认动作、发一条测试消息确认。</p></div></div>
+  <div class="edit-layout" style="margin-top:22px">
+    <section class="edit-card" data-ui>
+      <ol class="step-list">
+        <li class="step-row"><span class="step-num">1</span><div class="step-fields"><strong>授权</strong><p class="field-hint">跳转到 Slack 授权页，允许读取频道列表和写入消息。</p><button class="btn btn-primary" type="button" style="margin-top:8px">打开 Slack 授权</button></div></li>
+        <li class="step-row"><span class="step-num">2</span><div class="step-fields"><strong>默认动作</strong><p class="field-hint">未映射频道的新消息怎么处理。</p><select class="select" style="margin-top:8px"><option>先忽略，仅记录</option><option>进入我的回合待认领</option></select></div></li>
+        <li class="step-row"><span class="step-num">3</span><div class="step-fields"><strong>测试</strong><p class="field-hint">向 #general 发一条测试消息，确认 bot 有写入权限。</p><button class="btn btn-secondary" type="button" style="margin-top:8px">发送测试消息</button></div></li>
+      </ol>
+    </section>
+    <aside class="edit-side"><section class="side-card" data-ui><h2 class="side-mini">需要的权限</h2><div class="section-stack" style="margin-top:10px"><span class="pill">channels:read</span><span class="pill">chat:write</span><span class="pill">groups:read</span></div><p class="field-hint" style="margin-top:12px">只读频道列表，不发消息到你的私人会话。</p></section></aside>
+  </div>
+</section>
+<section data-view="test_sent" hidden>
+
+  <div class="banner ok" role="status" data-ui><span class="banner-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span><p><strong>测试消息已送达 #general。</strong>Slack 侧显示来自 SpudLabBot，4 秒前。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">渠道连接。</h1><p class="page-subtitle">Slack 已可写，可以继续配置频道映射。</p></div><div><button class="btn btn-primary" type="button">配置映射</button></div></div>
+</section>
+<section data-view="empty" hidden>
+
+  <div class="empty-state" style="margin-top: 28px" data-ui>
+    <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10a3 3 0 0 1 5.9 1.7l-.8 1.6M17 20h-1M12 14l-2 2m0 0-2-2m2 2v-6"/><path d="M10 11a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4v-1"/></svg></span>
+    <h2 class="empty-title">还没有接入任何渠道。</h2>
+    <p class="empty-copy">把 Slack、Telegram 或 Lark 的消息接进来，群里一句话就能发起任务。</p>
+    <div class="empty-actions"><button class='btn btn-primary' type='button'>连接第一个渠道</button></div>
+  </div>
+
+</section>
+<section data-view="error" hidden>
+
+  <div class="error-state">
+    <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+    <h1 class="error-title">渠道状态加载失败。</h1>
+    <p class="error-copy">已连接的渠道不会断开，只是配置暂时取不回来。</p>
+    <div class="empty-actions"><button class="btn btn-primary" type="button">重新加载</button></div>
+  </div>
+
+</section>
+<section data-view="permission" hidden>
+
+  <div class="state-page">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg></span>
+      <h1 class="error-title">这个区域对你只读。</h1>
+      <p class="error-copy">渠道连接和映射需要所有者或管理员。</p>
+      <div class="empty-actions"><a class="btn btn-secondary" href="shell.html">回到总览</a></div>
+    </div>
+  </div>
+
+</section>
+        </main>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="connect" aria-pressed="false">连接向导</button><button class="demo-chip" type="button" data-demo-state="test_sent" aria-pressed="false">测试已发</button><button class="demo-chip" type="button" data-demo-state="empty" aria-pressed="false">空态</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button><button class="demo-chip" type="button" data-demo-state="permission" aria-pressed="false">只读</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <div class="notif-pop" hidden style="position: fixed; top: 66px; right: 24px; z-index: 50; width: 320px; border-radius: var(--radius-lg); background: var(--paper-raised); padding: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 13px">通知</strong><a class="section-link" href="#" style="font-size: 13px">全部标为已读</a></div>
+      <div class="activity-list" style="padding: 8px 0 0">
+        <div class="activity"><span class="avatar sm ink">拿</span><div><strong>拿铁</strong> 提交了「冒烟验证」交接包<time>12 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm butter">系</span><div><strong>预览机</strong> 离线，HP-141 暂停<time>10 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm ember">薯</span><div><strong>薯条</strong> 在 HP-139 运行失败<time>1 小时前</time></div></div>
+      </div>
+    </div>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

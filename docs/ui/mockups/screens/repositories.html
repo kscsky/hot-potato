@@ -40,29 +40,29 @@
         <nav class="nav">
           <div class="nav-group">
             <p class="nav-group-title">工作台</p>
-            <a class="nav-link href="issues.html"" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
-            <a class="nav-link href="shell.html"" href="shell.html"><span class="nav-label">总览</span></a>
-            <a class="nav-link href="inbox.html"" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">团队</p>
-            <a class="nav-link href="squads.html"" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
-            <a class="nav-link href="playbooks.html"" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
-            <a class="nav-link href="agents.html"" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
-            <a class="nav-link href="members.html"" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">能力</p>
-            <a class="nav-link href="knowledge.html"" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
-            <a class="nav-link href="skills.html"" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
-            <a class="nav-link href="autopilots.html"" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
-            <a class="nav-link href="repositories.html" aria-current="page"" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
-            <a class="nav-link href="runtimes.html"" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
-            <a class="nav-link href="integrations.html"" href="integrations.html"><span class="nav-label">出站通知</span></a>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" aria-current="page" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="integrations.html"><span class="nav-label">出站通知</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">设置</p>
-            <a class="nav-link href="settings.html"" href="settings.html"><span class="nav-label">工作区设置</span></a>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
           </div>
         </nav>
         <div class="sidebar-foot">
@@ -100,6 +100,26 @@
   </div>
   <div id="repo-list" class="section-stack"></div>
 </section>
+<section data-view="busy" hidden>
+  <div class="page-head">
+    <div><h1 class="page-title">仓库与路径映射。</h1><p class="page-subtitle">直接模式的仓库同一时刻只允许一个运行，其余任务排队。</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">登记仓库</button></div>
+  </div>
+  <div class="section-stack" style="margin-top:22px">
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">hot-potato-docs</h2><p class="field-hint">直接模式 · 串行 · 默认分支 main</p></div><span class="pill warn">占用中</span></div>
+      <div class="kv" style="margin-top:12px"><span>占用任务</span><strong><a class="text-link" href="issue-detail.html?state=running">HP-141 给验收台补全截图</a></strong></div>
+      <div class="kv"><span>已占用</span><strong>18 分钟</strong></div>
+      <div class="kv"><span>排队</span><strong>2 条任务 · 先到先得</strong></div>
+      <div class="pill-row" style="margin-top:12px"><span class="pill">HP-139</span><span class="pill">HP-137</span></div>
+      <p class="field-hint" style="margin-top:12px">改用 worktree 模式可以让多条任务并行，互不占用。</p>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">hot-potato</h2><p class="field-hint">worktree 模式 · 默认分支 main</p></div><span class="pill ok">正常</span></div>
+      <p class="field-hint" style="margin-top:12px">已有在线运行时声明 git + worktree；每次运行使用独立 worktree。</p>
+    </section>
+  </div>
+</section>
 <section data-view="loading" hidden aria-busy="true">  <div class="skeleton skeleton-title" style="width: 34%"></div>
   <div class="skeleton skeleton-line" style="width: 52%; margin-top: 14px"></div>
   <div class="skeleton" style="height: 200px; margin-top: 22px; border-radius: 16px"></div>
@@ -119,7 +139,7 @@
     </div>
     <div class="demo-bar" role="group" aria-label="验收状态切换">
       <span class="demo-bar-label">验收状态</span>
-      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="busy" aria-pressed="false">占用中</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button>
       <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
     </div>
     <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>

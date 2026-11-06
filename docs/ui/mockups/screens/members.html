@@ -40,29 +40,29 @@
         <nav class="nav">
           <div class="nav-group">
             <p class="nav-group-title">工作台</p>
-            <a class="nav-link href="issues.html"" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
-            <a class="nav-link href="shell.html"" href="shell.html"><span class="nav-label">总览</span></a>
-            <a class="nav-link href="inbox.html"" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">团队</p>
-            <a class="nav-link href="squads.html"" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
-            <a class="nav-link href="playbooks.html"" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
-            <a class="nav-link href="agents.html"" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
-            <a class="nav-link href="members.html" aria-current="page"" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" aria-current="page" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">能力</p>
-            <a class="nav-link href="knowledge.html"" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
-            <a class="nav-link href="skills.html"" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
-            <a class="nav-link href="autopilots.html"" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
-            <a class="nav-link href="repositories.html"" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
-            <a class="nav-link href="runtimes.html"" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
-            <a class="nav-link href="integrations.html"" href="integrations.html"><span class="nav-label">出站通知</span></a>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 未映射</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="integrations.html"><span class="nav-label">出站通知</span></a>
           </div>
           <div class="nav-group">
             <p class="nav-group-title">设置</p>
-            <a class="nav-link href="settings.html"" href="settings.html"><span class="nav-label">工作区设置</span></a>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
           </div>
         </nav>
         <div class="sidebar-foot">
@@ -110,6 +110,24 @@
   </section>
   <div class="list-card" data-ui style="margin-top:18px"><div id="member-list"></div></div>
 </section>
+<section data-view="role" hidden>
+  <div class="page-head">
+    <div><h1 class="page-title">成员与角色。</h1><p class="page-subtitle">调整角色立即生效；移除成员不会删除他的历史交接。</p></div>
+  </div>
+  <div class="list-card" data-ui style="margin-top:18px">
+    <div class="member-row"><span class="member-name"><span class="avatar sm">陈</span><span>陈默 · chenmo@example.com</span></span><span class="member-agent">所有者</span><span class="field-hint">不可降级</span></div>
+    <div class="member-row" style="background: var(--teal-soft)"><span class="member-name"><span class="avatar sm slate">何</span><span>何欢 · hehuan@example.com</span></span><span class="member-agent">管理员</span><span style="display:flex;gap:8px;align-items:center"><select class="select" style="padding:6px 10px;font-size:13px" aria-label="调整何欢的角色"><option>管理员</option><option selected>成员</option><option>观察者</option></select><button class="btn btn-sm btn-primary" type="button">保存</button><button class="text-link danger" type="button">移除</button></span></div>
+    <div class="member-row"><span class="member-name"><span class="avatar sm butter">赵</span><span>赵一 · zhaoyi@example.com</span></span><span class="member-agent">成员</span><span style="display:flex;gap:8px;align-items:center"><button class="text-link" type="button">调整角色</button><button class="text-link danger" type="button">移除</button></span></div>
+  </div>
+  <p class="field-hint" style="margin-top:12px">降级或移除会同时收回他名下智能体的借出关系；智能体会标记为「未绑定」。</p>
+</section>
+<section data-view="last_owner" hidden>
+  <div class="banner danger" style="margin-top:20px" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><div><strong>不能移除最后一名所有者。</strong>先把另一位成员提升为所有者，再移除陈默。</div></div>
+  <div class="list-card" data-ui style="margin-top:18px">
+    <div class="member-row"><span class="member-name"><span class="avatar sm">陈</span><span>陈默 · chenmo@example.com</span></span><span class="member-agent">所有者</span><button class="text-link danger" type="button" disabled style="opacity:.45">移除</button></div>
+    <div class="member-row"><span class="member-name"><span class="avatar sm slate">何</span><span>何欢 · hehuan@example.com</span></span><span class="member-agent">管理员</span><button class="text-link" type="button">提升为所有者</button></div>
+  </div>
+</section>
 <section data-view="permission" hidden>
   <div class="banner warning" style="margin-top:20px"><span class="banner-icon" aria-hidden="true">!</span><div><strong>你是「观察者」，不能邀请或修改成员角色。</strong>可以查看成员名单和角色。</div></div>
   <div class="list-card" data-ui style="margin-top:18px"><div id="member-list-readonly"></div></div>
@@ -133,7 +151,7 @@
     </div>
     <div class="demo-bar" role="group" aria-label="验收状态切换">
       <span class="demo-bar-label">验收状态</span>
-      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button><button class="demo-chip" type="button" data-demo-state="permission" aria-pressed="false">权限不足</button>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="role" aria-pressed="false">调整角色</button><button class="demo-chip" type="button" data-demo-state="last_owner" aria-pressed="false">最后一名所有者</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">错误</button><button class="demo-chip" type="button" data-demo-state="permission" aria-pressed="false">权限不足</button>
       <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
     </div>
     <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
@@ -161,7 +179,7 @@
       main.appendChild(el("span", "badge " + (m.role === "所有者" ? "solid" : ""), m.role));
       row.appendChild(main);
       var tail = el("div", "tail");
-      tail.appendChild(el("span", "sub", m.note || "—"));
+      tail.appendChild(el("span", "sub", m.note || "暂无"));
       if (!readonly) tail.appendChild(el("button", "text-link", "调整角色"));
       row.appendChild(tail);
       host.appendChild(row);

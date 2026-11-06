@@ -1815,6 +1815,8 @@ body.demo-hidden .demo-bar {
   font-family: var(--font-code);
   font-size: var(--text-sm);
   line-height: 1.6;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .log-line {
@@ -3560,3 +3562,168 @@ body.drawer-open .drawer-backdrop {
 
 .toolbar { animation-delay: 120ms; }
 .list-card { animation-delay: 160ms; }
+
+/* ---- 批次 8：桌面 / 移动设备框架 ---- */
+.device-stage {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+  background: var(--slate);
+}
+
+.desktop-window {
+  width: min(1060px, 100%);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  animation: rise-in 480ms ease-out both;
+}
+
+.desktop-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--slate-raised);
+  color: #c6d5d8;
+  font-size: 12px;
+}
+
+.desktop-titlebar .lights {
+  display: flex;
+  gap: 6px;
+}
+
+.desktop-titlebar .lights i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #4b646c;
+}
+
+.desktop-titlebar .lights i:first-child { background: #b64843; }
+.desktop-titlebar .lights i:nth-child(2) { background: #e8aa45; }
+.desktop-titlebar .lights i:nth-child(3) { background: #28765d; }
+
+.desktop-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  min-height: 620px;
+}
+
+.desktop-nav {
+  padding: 18px 12px;
+  background: var(--paper-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.desktop-nav .nav-link {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.desktop-nav .nav-link[aria-current="page"] {
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.desktop-main { padding: 22px 24px 28px; }
+
+.phone-frame {
+  width: 375px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 10px solid #101d22;
+  border-radius: 40px;
+  background: var(--paper);
+  color: var(--ink);
+  animation: rise-in 480ms ease-out both;
+}
+
+.phone-statusbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 22px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.phone-body { padding: 10px 18px 26px; min-height: 600px; }
+
+.phone-tabbar {
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 8px 16px;
+  background: var(--paper-deep);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.phone-tabbar a { color: var(--ink-muted); text-decoration: none; text-align: center; }
+.phone-tabbar a[aria-current="page"] { color: var(--ember-strong); font-weight: 600; }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--teal-soft);
+  color: #315c61;
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .desktop-body { grid-template-columns: minmax(0, 1fr); }
+  .desktop-nav { flex-direction: row; flex-wrap: wrap; }
+  .device-stage { padding: 16px 8px; }
+}
+
+/* 稀疏状态页（连接/登录/授权）的入场动效 */
+.state-panel > *:nth-child(1) { animation: rise-in 380ms ease-out both; }
+.state-panel > *:nth-child(2) { animation: rise-in 380ms 90ms ease-out both; }
+.state-panel > *:nth-child(3) { animation: rise-in 380ms 180ms ease-out both; }
+.state-panel > *:nth-child(4) { animation: rise-in 380ms 270ms ease-out both; }
+.state-panel > *:nth-child(5) { animation: rise-in 380ms 360ms ease-out both; }
+.state-panel > *:nth-child(6) { animation: rise-in 380ms 450ms ease-out both; }
+.state-panel .check-row:nth-child(1) { animation: rise-in 380ms 240ms ease-out both; }
+.state-panel .check-row:nth-child(2) { animation: rise-in 380ms 320ms ease-out both; }
+.state-panel .check-row:nth-child(3) { animation: rise-in 380ms 400ms ease-out both; }
+
+/* 会话消息逐条入场 */
+.comments .comment { animation: rise-in 380ms ease-out both; }
+.comments .comment:nth-child(1) { animation-delay: 160ms; }
+.comments .comment:nth-child(2) { animation-delay: 230ms; }
+.comments .comment:nth-child(3) { animation-delay: 300ms; }
+.comments .comment:nth-child(4) { animation-delay: 370ms; }
+.comments .comment:nth-child(5) { animation-delay: 440ms; }
+.comments .comment:nth-child(6) { animation-delay: 510ms; }
+.composer { animation: rise-in 380ms 540ms ease-out both; }
+
+/* 通用入场：副标题与表单动作区 */
+.page-head .page-subtitle { animation: rise-in 420ms 130ms ease-out both; }
+.form-actions { animation: rise-in 380ms 420ms ease-out both; }
+.phone-body > p { animation: rise-in 380ms 500ms ease-out both; }
+
+/* 桌面窗口标题栏：吸顶（窗口语义）+ 指示灯呼吸 */
+.desktop-titlebar { position: sticky; top: 0; }
+.desktop-titlebar .lights i { animation: pulse-soft 2.8s ease-in-out infinite; }
+.desktop-titlebar .lights i:nth-child(2) { animation-delay: 0.9s; }
+.desktop-titlebar .lights i:nth-child(3) { animation-delay: 1.8s; }

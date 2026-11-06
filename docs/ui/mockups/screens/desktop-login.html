@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato 桌面端 · 登录</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <div class="device-stage">
+      <div class="desktop-window" style="width:min(560px,100%)">
+        <div class="desktop-titlebar"><span class="lights"><i></i><i></i><i></i></span><span>Hot Potato</span></div>
+        <section data-view="normal">
+          <div style="padding:44px 48px 40px">
+            <h1 class="page-title" style="font-size:34px"><span class="title-reveal">登录桌面端。</span></h1>
+            <p class="page-subtitle" style="margin-top:10px">连接到你的 Hot Potato 服务，自托管填实例地址，SaaS 直接用账号。</p>
+            <div class="form-grid" style="margin-top:24px">
+              <div class="field field-full"><label class="field-label" for="dl-instance">实例地址</label><input id="dl-instance" class="input" value="https://api.hotpotato.dev" /></div>
+              <div class="field field-full"><label class="field-label" for="dl-email">邮箱</label><input id="dl-email" class="input" type="email" placeholder="chenmo@example.com" /></div>
+              <div class="field field-full"><label class="field-label" for="dl-pass">密码</label><input id="dl-pass" class="input" type="password" placeholder="••••••••" /></div>
+            </div>
+            <div class="form-actions" style="margin-top:20px"><a class="btn btn-primary" href="desktop.html">登录</a><button class="btn btn-ghost" type="button">用 SSO 登录</button></div>
+            <p class="field-hint" style="margin-top:16px">桌面端只连一个实例；切换实例会清空本地缓存。</p>
+          </div>
+        </section>
+        <section data-view="error" hidden>
+          <div style="padding:44px 48px 40px">
+            <div class="banner danger" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>连不上实例。</strong>https://api.hotpotato.dev 没有响应；检查地址或网络，本地实例确认 daemon 已启动。</p></div>
+            <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" type="button">重试</button><button class="btn btn-ghost" type="button">修改地址</button></div>
+          </div>
+        </section>
+        <section data-view="sso" hidden>
+          <div style="padding:44px 48px 40px">
+            <h1 class="page-title" style="font-size:30px">用 SSO 登录。</h1>
+            <p class="page-subtitle" style="margin-top:10px">输入组织标识，跳转公司 IdP 完成登录。</p>
+            <div class="form-grid" style="margin-top:24px">
+              <div class="field field-full"><label class="field-label" for="dl-org">组织标识</label><input id="dl-org" class="input" placeholder="spud-lab" /></div>
+            </div>
+            <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" type="button">继续</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">连接失败</button><button class="demo-chip" type="button" data-demo-state="sso" aria-pressed="false">SSO</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

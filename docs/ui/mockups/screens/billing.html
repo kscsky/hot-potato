@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 用量与账单</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">项目</p>
+            <a class="nav-link" href="projects.html"><span class="nav-label">项目</span><span class="nav-count">3</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">接入</p>
+            <a class="nav-link" href="triggers.html"><span class="nav-label">触发端点</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="channels.html"><span class="nav-label">渠道</span><span class="nav-status"><span class="status-dot warning"></span>1 待配置</span></a>
+            <a class="nav-link" href="integrations.html"><span class="nav-label">出站通知</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" href="adapters.html"><span class="nav-label">适配器</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 占用</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="storage.html"><span class="nav-label">存储</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">账户</p>
+            <a class="nav-link" href="github-connect.html"><span class="nav-label">GitHub</span></a>
+            <a class="nav-link" href="pats.html"><span class="nav-label">PAT</span></a>
+            <a class="nav-link" href="cli-docs.html"><span class="nav-label">CLI</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+        <div class="sidebar-foot">
+          <div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div>
+          <div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div>
+        </div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><span class="current">组织 / 用量与账单</span></div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索任务、成员和记忆">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span class="search-label">搜索任务、成员和记忆</span><span class="kbd">⌘K</span>
+            </button>
+            <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              </svg>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+        <main class="content" id="main">
+          <section data-view="normal">
+
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">用量与账单。</span></h1><p class="page-subtitle">团队版 · 每周期 ¥499 · 下次续费 2026-12-01。</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" type="button">管理订阅</button></div>
+  </div>
+  <div class="stat-grid" style="margin-top:22px" data-ui>
+    <div class="stat-card"><p class="stat-label">Agent 回合</p><p class="stat-value">1,240</p><p class="stat-foot">额度 5,000 / 周期</p></div>
+    <div class="stat-card"><p class="stat-label">席位</p><p class="stat-value">12</p><p class="stat-foot">额度 25</p></div>
+    <div class="stat-card"><p class="stat-label">产物存储</p><p class="stat-value" style="font-size:22px">3.8 GB</p><p class="stat-foot">额度 100 GB</p></div>
+    <div class="stat-card"><p class="stat-label">渠道消息</p><p class="stat-value">862</p><p class="stat-foot">不限量</p></div>
+  </div>
+  <section class="card" style="margin-top:16px" data-ui>
+    <div class="card-head" style="padding:18px 20px 0"><h2 class="card-title">历史账单</h2><span class="card-meta">INVOICES</span></div>
+    <div class="list-card" style="margin-top:8px">
+      <div class="line-row"><div class="line-main"><strong>2026-11</strong><span class="issue-row-meta">团队版 · 12 席位</span></div><span class="pill ok">已支付 ¥499</span></div>
+      <div class="line-row"><div class="line-main"><strong>2026-10</strong><span class="issue-row-meta">团队版 · 11 席位</span></div><span class="pill ok">已支付 ¥499</span></div>
+      <div class="line-row"><div class="line-main"><strong>2026-09</strong><span class="issue-row-meta">团队版 · 10 席位</span></div><span class="pill ok">已支付 ¥499</span></div>
+    </div>
+  </section>
+</section>
+<section data-view="past_due" hidden>
+
+  <div class="banner danger" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>本期扣款失败。</strong>11 月账单 ¥499 未扣成功；7 天内补缴不影响使用，逾期组织进入只读。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">用量与账单。</h1><p class="page-subtitle">团队版 · 存在逾期未付账单。</p></div><div><button class="btn btn-primary" type="button">更新支付方式</button></div></div>
+</section>
+<section data-view="permission" hidden>
+
+  <div class="state-page">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg></span>
+      <h1 class="error-title">这个区域对你只读。</h1>
+      <p class="error-copy">账单与订阅只对组织所有者和管理员开放。</p>
+      <div class="empty-actions"><a class="btn btn-secondary" href="shell.html">回到总览</a></div>
+    </div>
+  </div>
+
+</section>
+<section data-view="loading" hidden>
+
+  <div class="skeleton skeleton-title" style="width: 34%"></div>
+  <div class="skeleton skeleton-line" style="width: 52%; margin-top: 14px"></div>
+  <div class="skeleton" style="height: 180px; margin-top: 22px; border-radius: 16px"></div>
+  <div class="skeleton" style="height: 220px; margin-top: 16px; border-radius: 16px"></div>
+  <p class="text-muted" style="margin-top: 16px; font-size: 13px">正在加载，不会闪烁或显示半截内容。</p>
+
+</section>
+        </main>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="past_due" aria-pressed="false">欠费</button><button class="demo-chip" type="button" data-demo-state="permission" aria-pressed="false">只读</button><button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <div class="notif-pop" hidden style="position: fixed; top: 66px; right: 24px; z-index: 50; width: 320px; border-radius: var(--radius-lg); background: var(--paper-raised); padding: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 13px">通知</strong><a class="section-link" href="#" style="font-size: 13px">全部标为已读</a></div>
+      <div class="activity-list" style="padding: 8px 0 0">
+        <div class="activity"><span class="avatar sm ink">拿</span><div><strong>拿铁</strong> 提交了「冒烟验证」交接包<time>12 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm butter">系</span><div><strong>预览机</strong> 离线，HP-141 暂停<time>10 分钟前</time></div></div>
+        <div class="activity"><span class="avatar sm ember">薯</span><div><strong>薯条</strong> 在 HP-139 运行失败<time>1 小时前</time></div></div>
+      </div>
+    </div>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

@@ -606,7 +606,7 @@
           </svg>
           <span class="brand-name">Hot Potato</span>
         </a>
-        <span class="index-context">界面验收 · 批次 B</span>
+        <span class="index-context">界面验收 · 批次 A–D + 1–9</span>
       </header>
 
       <section class="index-hero">
@@ -615,9 +615,9 @@
           <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
         </div>
         <div class="hero-action" data-ui>
-          <strong>18 / 82</strong>
-          <p>十八个页面，八十二个完整状态</p>
-          <a class="btn" href="#batch-cd">开始验收</a>
+          <strong>42 / 198</strong>
+          <p>四十二个页面，一百九十八个完整状态</p>
+          <a class="btn" href="#batch-19">开始验收</a>
         </div>
       </section>
 
@@ -706,6 +706,8 @@
               <a href="screens/issue-detail.html?state=repository_missing">仓库未映射</a>
               <a href="screens/issue-detail.html?state=repository_unsupported">worktree 能力不足</a>
               <a href="screens/issue-detail.html?state=done">已完成</a>
+              <a href="screens/issue-detail.html?state=mention">@智能体</a>
+              <a href="screens/issue-detail.html?state=pr">PR 面板</a>
               <a href="screens/issue-detail.html?state=empty">空态</a>
               <a href="screens/issue-detail.html?state=loading">加载</a>
               <a href="screens/issue-detail.html?state=error">错误</a>
@@ -801,7 +803,7 @@
             </div>
             <h3 style="margin-top: 18px">成员</h3>
             <div class="state-links">
-              <a href="screens/members.html">正常</a><a href="screens/members.html?state=loading">加载</a><a href="screens/members.html?state=error">错误</a><a href="screens/members.html?state=permission">权限不足</a>
+              <a href="screens/members.html">正常</a><a href="screens/members.html?state=role">改角色</a><a href="screens/members.html?state=last_owner">最后 Owner 保护</a><a href="screens/members.html?state=loading">加载</a><a href="screens/members.html?state=error">错误</a><a href="screens/members.html?state=permission">权限不足</a>
             </div>
           </div>
         </article>
@@ -814,7 +816,7 @@
           <div class="state-panel" style="padding-top: 0">
             <h3>仓库</h3>
             <div class="state-links">
-              <a href="screens/repositories.html">正常</a><a href="screens/repositories.html?state=loading">加载</a><a href="screens/repositories.html?state=error">错误</a>
+              <a href="screens/repositories.html">正常</a><a href="screens/repositories.html?state=busy">占用中</a><a href="screens/repositories.html?state=loading">加载</a><a href="screens/repositories.html?state=error">错误</a>
             </div>
             <h3 style="margin-top: 18px">运行时</h3>
             <div class="state-links">
@@ -831,7 +833,7 @@
           <div class="state-panel" style="padding-top: 0">
             <h3>团队记忆</h3>
             <div class="state-links">
-              <a href="screens/knowledge.html">正常</a><a href="screens/knowledge.html?state=edit">编辑</a><a href="screens/knowledge.html?state=empty">空态</a><a href="screens/knowledge.html?state=loading">加载</a><a href="screens/knowledge.html?state=error">错误</a>
+              <a href="screens/knowledge.html">正常</a><a href="screens/knowledge.html?state=edit">编辑</a><a href="screens/knowledge.html?state=reindex">重建索引</a><a href="screens/knowledge.html?state=empty">空态</a><a href="screens/knowledge.html?state=loading">加载</a><a href="screens/knowledge.html?state=error">错误</a>
             </div>
             <h3 style="margin-top: 18px">技能</h3>
             <div class="state-links">
@@ -855,7 +857,174 @@
           </div>
           <div class="state-panel" style="padding-top: 0">
             <div class="state-links">
-              <a href="screens/settings.html">正常</a><a href="screens/settings.html?state=loading">加载</a><a href="screens/settings.html?state=error">错误</a>
+              <a href="screens/settings.html">正常</a><a href="screens/settings.html?state=confirm_delete">确认删除</a><a href="screens/settings.html?state=loading">加载</a><a href="screens/settings.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="mock-list" id="batch-19" aria-label="批次 1 到 9 页面" style="margin-top: 24px">
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 1 · 管理面补齐。</h2>
+            <p>智能体编辑把名称、归属、运行时和适配器放在一张表单；成员改角色带最后 Owner 保护；仓库占用态说清谁在用、还要等多久。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>智能体编辑</h3>
+            <div class="state-links">
+              <a href="screens/agent-edit.html">编辑</a><a href="screens/agent-edit.html?state=saved">已保存</a><a href="screens/agent-edit.html?state=error">保存失败</a><a href="screens/agent-edit.html?state=permission">只读</a><a href="screens/agent-edit.html?state=loading">加载</a>
+            </div>
+            <h3 style="margin-top: 18px">成员 / 设置 / 仓库新增状态</h3>
+            <div class="state-links">
+              <a href="screens/members.html?state=role">改角色</a><a href="screens/members.html?state=last_owner">最后 Owner 保护</a><a href="screens/settings.html?state=confirm_delete">确认删除工作区</a><a href="screens/repositories.html?state=busy">仓库占用中</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 2 · 接入与触发。</h2>
+            <p>外部系统经 Webhook 直接发起路线，token 只展示一次；Slack/Telegram/Lark 渠道带频道映射与测试消息；评论里 @智能体 立即起一棒。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>触发端点</h3>
+            <div class="state-links">
+              <a href="screens/triggers.html">正常</a><a href="screens/triggers.html?state=create">新建</a><a href="screens/triggers.html?state=created">token 一次性展示</a><a href="screens/triggers.html?state=empty">空态</a><a href="screens/triggers.html?state=loading">加载</a><a href="screens/triggers.html?state=error">错误</a><a href="screens/triggers.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">渠道连接</h3>
+            <div class="state-links">
+              <a href="screens/channels.html">正常</a><a href="screens/channels.html?state=connect">连接渠道</a><a href="screens/channels.html?state=test_sent">测试已送达</a><a href="screens/channels.html?state=empty">空态</a><a href="screens/channels.html?state=error">错误</a><a href="screens/channels.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">评论触发</h3>
+            <div class="state-links">
+              <a href="screens/issue-detail.html?state=mention">@智能体 弹层</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 3 · 多适配器。</h2>
+            <p>Agent 只显示运行时实际可用的适配器；诊断失败给出修复指引，而不是一句「不可用」。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>适配器</h3>
+            <div class="state-links">
+              <a href="screens/adapters.html">正常</a><a href="screens/adapters.html?state=doctor">诊断通过</a><a href="screens/adapters.html?state=doctor_fail">诊断失败</a><a href="screens/adapters.html?state=loading">加载</a><a href="screens/adapters.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 4 · Projects 分组。</h2>
+            <p>项目列表与详情把仓库、路线模板和进行中的任务归到一处；新建任务与 Issue 详情已带项目选择器。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>项目列表</h3>
+            <div class="state-links">
+              <a href="screens/projects.html">正常</a><a href="screens/projects.html?state=edit">创建 / 编辑</a><a href="screens/projects.html?state=empty">空态</a><a href="screens/projects.html?state=loading">加载</a><a href="screens/projects.html?state=error">错误</a><a href="screens/projects.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">项目详情</h3>
+            <div class="state-links">
+              <a href="screens/project-detail.html">正常</a><a href="screens/project-detail.html?state=empty">空态</a><a href="screens/project-detail.html?state=loading">加载</a><a href="screens/project-detail.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 5 · VCS 接入。</h2>
+            <p>GitHub 授权、仓库导入、clone 状态与最近 PR；Issue 详情旁挂 PR 面板，状态同步可见。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>GitHub 连接</h3>
+            <div class="state-links">
+              <a href="screens/github-connect.html">未连接</a><a href="screens/github-connect.html?state=connected">已连接</a><a href="screens/github-connect.html?state=error">授权失败</a><a href="screens/github-connect.html?state=loading">加载</a>
+            </div>
+            <h3 style="margin-top: 18px">导入仓库</h3>
+            <div class="state-links">
+              <a href="screens/repository-import.html">正常</a><a href="screens/repository-import.html?state=importing">导入中</a><a href="screens/repository-import.html?state=empty">空态</a><a href="screens/repository-import.html?state=error">错误</a><a href="screens/repository-import.html?state=loading">加载</a>
+            </div>
+            <h3 style="margin-top: 18px">仓库详情 / PR 面板</h3>
+            <div class="state-links">
+              <a href="screens/repository-detail.html">正常</a><a href="screens/repository-detail.html?state=cloning">clone 中</a><a href="screens/repository-detail.html?state=clone_failed">clone 失败</a><a href="screens/repository-detail.html?state=loading">加载</a><a href="screens/repository-detail.html?state=error">错误</a><a href="screens/issue-detail.html?state=pr">Issue PR 面板</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 6 · Chat / PAT / CLI。</h2>
+            <p>Chat 不占用路线名额，可一键转成正式任务；PAT 与 CLI 设备授权沿用「密钥只展示一次」的同一套语言。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>Chat</h3>
+            <div class="state-links">
+              <a href="screens/chat.html">会话列表</a><a href="screens/chat.html?state=empty">空态</a><a href="screens/chat.html?state=loading">加载</a><a href="screens/chat.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">会话</h3>
+            <div class="state-links">
+              <a href="screens/chat-thread.html">正常</a><a href="screens/chat-thread.html?state=streaming">回复中</a><a href="screens/chat-thread.html?state=empty">空态</a><a href="screens/chat-thread.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">PAT / CLI</h3>
+            <div class="state-links">
+              <a href="screens/pats.html">PAT 列表</a><a href="screens/pats.html?state=create">新建</a><a href="screens/pats.html?state=created">token 一次性展示</a><a href="screens/pats.html?state=empty">空态</a><a href="screens/cli-device.html">设备授权</a><a href="screens/cli-device.html?state=approved">已授权</a><a href="screens/cli-device.html?state=denied">已拒绝</a><a href="screens/cli-device.html?state=expired">已过期</a><a href="screens/cli-docs.html">CLI 文档</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 7 · 记忆索引与对象存储。</h2>
+            <p>团队记忆给出索引状态与重建入口；存储页展示 S3 用量与迁移进度，仅限所有者。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>存储与迁移</h3>
+            <div class="state-links">
+              <a href="screens/storage.html">正常</a><a href="screens/storage.html?state=migrating">迁移中</a><a href="screens/storage.html?state=migrated">迁移完成</a><a href="screens/storage.html?state=error">错误</a><a href="screens/storage.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">记忆索引</h3>
+            <div class="state-links">
+              <a href="screens/knowledge.html?state=reindex">重建索引</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 8 · 桌面与移动客户端。</h2>
+            <p>桌面端覆盖 Inbox、审核、运行时管理和更新提示；移动端聚焦轮到你的回合、审核与通知，产物只读。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>桌面端</h3>
+            <div class="state-links">
+              <a href="screens/desktop-login.html">登录</a><a href="screens/desktop-login.html?state=error">连接失败</a><a href="screens/desktop-login.html?state=sso">SSO</a><a href="screens/desktop.html">Inbox</a><a href="screens/desktop.html?state=review">审核</a><a href="screens/desktop.html?state=runtimes">运行时</a><a href="screens/desktop.html?state=settings">设置</a><a href="screens/desktop.html?state=update">更新提示</a>
+            </div>
+            <h3 style="margin-top: 18px">移动端</h3>
+            <div class="state-links">
+              <a href="screens/mobile-login.html">登录</a><a href="screens/mobile-login.html?state=error">登录失败</a><a href="screens/mobile.html">Inbox</a><a href="screens/mobile.html?state=detail">Issue 详情</a><a href="screens/mobile.html?state=review">审核</a><a href="screens/mobile.html?state=notifications">通知</a><a href="screens/mobile.html?state=artifact">只读产物</a><a href="screens/mobile.html?state=settings">设置</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 9 · SaaS 与组织。</h2>
+            <p>组织是计费与成员的边界：创建组织、邀请成员、SSO 配置与登录、用量与账单，各自独立验收。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>组织</h3>
+            <div class="state-links">
+              <a href="screens/orgs.html">组织列表</a><a href="screens/orgs.html?state=create">创建</a><a href="screens/orgs.html?state=empty">空态</a><a href="screens/org-detail.html">组织详情</a><a href="screens/org-detail.html?state=invite">邀请成员</a><a href="screens/org-detail.html?state=permission">权限不足</a>
+            </div>
+            <h3 style="margin-top: 18px">SSO</h3>
+            <div class="state-links">
+              <a href="screens/sso.html">配置</a><a href="screens/sso.html?state=editing">编辑</a><a href="screens/sso.html?state=error">测试失败</a><a href="screens/sso-login.html">SSO 登录</a><a href="screens/sso-login.html?state=error">登录失败</a>
+            </div>
+            <h3 style="margin-top: 18px">用量与账单</h3>
+            <div class="state-links">
+              <a href="screens/billing.html">正常</a><a href="screens/billing.html?state=past_due">欠费</a><a href="screens/billing.html?state=permission">权限不足</a><a href="screens/billing.html?state=loading">加载</a>
             </div>
           </div>
         </article>
@@ -876,7 +1045,8 @@
             <div class="batch-list" id="batch-cd">
             <div class="batch-row"><span>批次 A · 壳 + 总览 + Issue 详情</span><span>已验收 · 已落地</span></div>
             <div class="batch-row"><span>批次 B · Inbox + Squad + Playbook</span><span>已验收 · 已落地</span></div>
-            <div class="batch-row active"><span>批次 C/D · 任务/智能体/成员/仓库/运行时/记忆/技能/派发/通知/设置</span><span>本次待验收</span></div>
+            <div class="batch-row"><span>批次 C/D · 任务/智能体/成员/仓库/运行时/记忆/技能/派发/通知/设置</span><span>已验收 · 已落地</span></div>
+            <div class="batch-row active"><span>批次 1–9 · 管理面补齐 / 接入与触发 / 多适配器 / Projects / VCS / Chat·PAT·CLI / 记忆索引·存储 / 客户端 / SaaS</span><span>本次待验收</span></div>
           </div>
         </section>
       </div>
