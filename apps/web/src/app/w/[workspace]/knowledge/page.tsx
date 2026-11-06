@@ -25,6 +25,7 @@ export default function KnowledgePage() {
   );
   const canManage =
     membership?.role === "owner" || membership?.role === "admin";
+  const isViewer = membership?.role === "viewer";
 
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -109,14 +110,28 @@ export default function KnowledgePage() {
             每次运行都会自动检索这里的条目，并在预算内带入提示词。引用会记录到运行上，方便回看。
           </p>
         </div>
-        <button
-          type="button"
-          className={buttonPrimaryClass}
-          onClick={openCreate}
-        >
-          新建记忆
-        </button>
+        {!isViewer ? (
+          <button
+            type="button"
+            className={buttonPrimaryClass}
+            onClick={openCreate}
+          >
+            新建记忆
+          </button>
+        ) : null}
       </div>
+
+      {isViewer ? (
+        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
+          <span aria-hidden="true" className="font-semibold">
+            !
+          </span>
+          <span>
+            <strong>你是观察者，团队记忆对你只读。</strong>{" "}
+            可以搜索和查看引用；新建、编辑和归档需要成员或管理员。
+          </span>
+        </div>
+      ) : null}
 
       <form onSubmit={submitSearch} className="mt-6 flex flex-wrap gap-2">
         <label htmlFor="knowledge-search" className="sr-only">
@@ -239,7 +254,9 @@ export default function KnowledgePage() {
               <li
                 key={entry.id}
                 className={`rounded-[18px] p-5 ${
-                  entry.archived_at ? "bg-paper-deep opacity-75" : "bg-paper-raised"
+                  entry.archived_at
+                    ? "bg-paper-deep opacity-75"
+                    : "bg-paper-raised"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">

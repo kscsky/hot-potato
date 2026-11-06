@@ -30,67 +30,6 @@ const emptyDraft: RepositoryDraft = {
   execution_mode: "worktree",
 };
 
-function RepositoryCapabilities({
-  slug,
-  repository,
-}: {
-  slug: string;
-  repository: Repository;
-}) {
-  const status = useRepositoryStatus(slug, repository.id);
-  if (status.isPending) {
-    return <p className="mt-3 text-xs text-ink-muted">正在读取运行时能力…</p>;
-  }
-  if (status.isError) {
-    return <p className="mt-3 text-xs text-danger">无法读取运行时能力。</p>;
-  }
-  if (status.data.runtimes.length === 0) {
-    return (
-      <p className="mt-3 text-xs text-ink-muted">
-        还没有运行时声明能力。daemon 需要配置 `--repo-map` 并声明 git
-        能力后才能领取仓库运行。
-      </p>
-    );
-  }
-  return (
-    <ul className="mt-3 space-y-2 text-xs">
-      {status.data.runtimes.map((runtime) => (
-        <li
-          key={runtime.id}
-          className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted"
-        >
-          <span
-            aria-hidden="true"
-            className={`h-[7px] w-[7px] rounded-full ${
-              runtime.online ? "bg-[#55ad88]" : "bg-line-strong"
-            }`}
-          />
-          <span className="font-semibold text-ink">{runtime.name}</span>
-          <span>{runtime.online ? "在线" : "离线"}</span>
-          <span
-            className={
-              runtime.git
-                ? "rounded-full bg-success-soft px-2 py-0.5 font-medium text-leaf"
-                : "rounded-full bg-paper-deep px-2 py-0.5"
-            }
-          >
-            git {runtime.git ? "已声明" : "未声明"}
-          </span>
-          <span
-            className={
-              runtime.worktree
-                ? "rounded-full bg-success-soft px-2 py-0.5 font-medium text-leaf"
-                : "rounded-full bg-paper-deep px-2 py-0.5"
-            }
-          >
-            worktree {runtime.worktree ? "已声明" : "未声明"}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export default function RepositoriesPage() {
   const params = useParams<{ workspace: string }>();
   const slug = params.workspace;
@@ -179,11 +118,10 @@ export default function RepositoriesPage() {
       <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
           <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
-            <span className="hp-title-reveal">仓库。</span>
+            <span className="hp-title-reveal">仓库与路径映射。</span>
           </h1>
-          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-            服务端只登记逻辑仓库，不保存宿主机路径。daemon 用 --repo-map
-            把仓库 ID 映射到本地目录；worktree 模式每个运行独立目录，直接模式同一仓库串行执行。
+          <p className="mt-3.5 max-w-[680px] text-base leading-[1.65] text-ink-muted">
+            服务端只存逻辑仓库；本地路径必须由 daemon 显式提供，系统不会猜目录。
           </p>
         </div>
         {canManage ? (
@@ -197,15 +135,30 @@ export default function RepositoriesPage() {
         ) : null}
       </div>
 
+      {!canManage && membership ? (
+        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
+          <span aria-hidden="true" className="font-semibold">
+            !
+          </span>
+          <span>
+            <strong>你是观察者，仓库对你只读。</strong>{" "}
+            可以查看分支、模式和运行时能力；登记与修改需要所有者或管理员。
+          </span>
+        </div>
+      ) : null}
+
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (
-        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
-          <h2 className="font-display text-xl font-semibold">
-            {editing ? "修改仓库" : "登记仓库"}
-          </h2>
+        <section className="mt-6 rounded-[18px] bg-paper-raised p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">
+              {editing ? "修改仓库" : "登记仓库"}
+            </h2>
+            <span className="text-[13px] text-ink-muted">REPOSITORY</span>
+          </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium">
+            <label className="block text-[13px] font-semibold">
               名称
               <input
                 className={inputClass}
@@ -216,7 +169,7 @@ export default function RepositoriesPage() {
                 }
               />
             </label>
-            <label className="block text-sm font-medium">
+            <label className="block text-[13px] font-semibold">
               Provider
               <select
                 className={inputClass}
@@ -232,7 +185,7 @@ export default function RepositoriesPage() {
                 <option value="git">git</option>
               </select>
             </label>
-            <label className="block text-sm font-medium sm:col-span-2">
+            <label className="block text-[13px] font-semibold sm:col-span-2">
               远端地址（可选，不含凭据）
               <input
                 className={inputClass}
@@ -243,7 +196,7 @@ export default function RepositoriesPage() {
                 placeholder="https://example.com/team/repo.git"
               />
             </label>
-            <label className="block text-sm font-medium">
+            <label className="block text-[13px] font-semibold">
               默认分支
               <input
                 className={inputClass}
@@ -253,7 +206,7 @@ export default function RepositoriesPage() {
                 }
               />
             </label>
-            <label className="block text-sm font-medium">
+            <label className="block text-[13px] font-semibold">
               执行模式
               <select
                 className={inputClass}
@@ -294,65 +247,236 @@ export default function RepositoriesPage() {
         </section>
       ) : null}
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 grid gap-3">
         {repositories.isPending ? (
-          <div className="animate-pulse space-y-3">
-            <div className="h-24 rounded-lg bg-line/40" />
-            <div className="h-24 rounded-lg bg-line/40" />
+          <div className="grid gap-3" aria-busy="true">
+            <div className="h-36 animate-pulse rounded-[18px] bg-paper-raised" />
+            <div className="h-36 animate-pulse rounded-[18px] bg-paper-raised" />
           </div>
-        ) : null}
-        {repositories.isError ? (
-          <p className="text-ink-muted">仓库列表加载失败。</p>
-        ) : null}
-        {repositories.data?.repositories.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-ink-muted">
-            还没有登记仓库。
-          </p>
-        ) : null}
-        {repositories.data?.repositories.map((repository) => (
-          <article
-            key={repository.id}
-            className="rounded-[20px] bg-paper-raised p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg font-semibold">
-                  {repository.name}
-                </h2>
-                <p className="mt-1 font-mono text-xs text-ink-muted">
-                  {repository.provider} · {repository.default_branch} ·{" "}
-                  {repository.execution_mode}
-                </p>
-                {repository.remote_url ? (
-                  <p className="mt-1 break-all font-mono text-xs text-ink-muted">
-                    {repository.remote_url}
-                  </p>
-                ) : null}
-              </div>
-              {canManage ? (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className={buttonSecondaryClass}
-                    onClick={() => openEdit(repository)}
-                  >
-                    编辑
-                  </button>
-                  <button
-                    type="button"
-                    className={buttonSecondaryClass}
-                    disabled={busy}
-                    onClick={() => void archive(repository)}
-                  >
-                    归档
-                  </button>
-                </div>
-              ) : null}
-            </div>
-            <RepositoryCapabilities slug={slug} repository={repository} />
-          </article>
-        ))}
+        ) : repositories.isError ? (
+          <div className="rounded-[18px] bg-paper-raised p-6">
+            <p className="text-ink-muted">仓库列表加载失败。</p>
+            <button
+              type="button"
+              onClick={() => repositories.refetch()}
+              className={`${buttonPrimaryClass} mt-3`}
+            >
+              重新加载
+            </button>
+          </div>
+        ) : repositories.data.repositories.length === 0 ? (
+          <div className="flex flex-col items-center rounded-[24px] bg-paper-raised px-6 py-16 text-center">
+            <h2 className="font-display text-2xl font-medium tracking-[-0.03em]">
+              还没有登记仓库。
+            </h2>
+            <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
+              先登记一个逻辑仓库，再用 daemon 的 --repo-map 把它映射到本机路径。
+            </p>
+            {canManage ? (
+              <button
+                type="button"
+                className={`${buttonPrimaryClass} mt-6`}
+                onClick={openCreate}
+              >
+                登记仓库
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          repositories.data.repositories.map((repository) => (
+            <RepositoryCard
+              key={repository.id}
+              slug={slug}
+              repository={repository}
+              canManage={canManage}
+              busy={busy}
+              onEdit={() => openEdit(repository)}
+              onArchive={() => void archive(repository)}
+            />
+          ))
+        )}
       </div>
     </div>
+  );
+}
+
+function RepositoryCard({
+  slug,
+  repository,
+  canManage,
+  busy,
+  onEdit,
+  onArchive,
+}: {
+  slug: string;
+  repository: Repository;
+  canManage: boolean;
+  busy: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+}) {
+  const status = useRepositoryStatus(slug, repository.id);
+  const [copied, setCopied] = useState(false);
+
+  const runtimes = status.data?.runtimes ?? [];
+  const online = runtimes.filter((runtime) => runtime.online);
+  const requiresWorktree = repository.execution_mode === "worktree";
+  const capable = online.filter(
+    (runtime) => runtime.git && (!requiresWorktree || runtime.worktree),
+  );
+  const healthy = capable.length > 0;
+
+  let state = { label: "读取中", className: "bg-paper-deep text-ink-muted" };
+  let note = "正在读取 daemon 上报的运行时能力…";
+  if (status.isError) {
+    state = { label: "状态未知", className: "bg-danger-soft text-danger" };
+    note = "无法读取运行时能力；daemon 可能没有上报。";
+  } else if (status.isSuccess) {
+    if (runtimes.length === 0) {
+      state = { label: "未映射", className: "bg-danger-soft text-danger" };
+      note =
+        "没有 daemon 上报这个仓库。用 --repo-map 显式配置本地路径后，运行时才能领取仓库任务。";
+    } else if (online.length === 0) {
+      state = {
+        label: "无在线运行时",
+        className: "bg-danger-soft text-danger",
+      };
+      note = "已登记的运行时全部离线；机器恢复心跳后才会领取新任务。";
+    } else if (!healthy) {
+      state = { label: "能力不足", className: "bg-danger-soft text-danger" };
+      note = requiresWorktree
+        ? "在线运行时没有声明 worktree 能力；升级 daemon 或改派到支持 worktree 的机器。"
+        : "在线运行时没有声明 git 能力；升级 daemon 后才能执行仓库任务。";
+    } else if (repository.execution_mode === "direct") {
+      state = {
+        label: "直接模式 · 串行",
+        className: "bg-warning-soft text-[#865814]",
+      };
+      note = "直接在仓库目录执行，同一仓库同时只允许一个运行。";
+    } else {
+      state = { label: "正常", className: "bg-success-soft text-leaf" };
+      note = "已有在线运行时声明 git + worktree；每次运行使用独立 worktree。";
+    }
+  }
+
+  async function copyConfig() {
+    const payload = `--repo-map='{"${repository.id}":"/abs/path/to/${repository.name}"}'`;
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <article className="rounded-[18px] bg-paper-raised p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-semibold">{repository.name}</h2>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[13px] font-medium ${state.className}`}
+            >
+              {state.label}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">
+            {note}
+          </p>
+          <p className="mt-1.5 text-[12px] text-ink-muted">
+            {repository.provider} · {repository.default_branch} ·{" "}
+            {repository.execution_mode}
+          </p>
+        </div>
+        {canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={onEdit}
+            >
+              修改仓库
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+              disabled={busy}
+              onClick={onArchive}
+            >
+              归档
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
+        <span className="rounded-full bg-paper-deep px-2.5 py-1 font-medium text-ink-muted">
+          {requiresWorktree ? "worktree 模式" : "direct 串行"}
+        </span>
+        <span className="rounded-full bg-paper-deep px-2.5 py-1 font-medium text-ink-muted">
+          分支 {repository.default_branch}
+        </span>
+        {online.length > 0 ? (
+          <>
+            <span className="rounded-full bg-success-soft px-2.5 py-1 font-medium text-leaf">
+              {online.length} 台在线
+            </span>
+            <span
+              className={
+                online.some((runtime) => runtime.worktree)
+                  ? "rounded-full bg-success-soft px-2.5 py-1 font-medium text-leaf"
+                  : "rounded-full bg-danger-soft px-2.5 py-1 font-medium text-danger"
+              }
+            >
+              worktree{" "}
+              {online.some((runtime) => runtime.worktree) ? "已声明" : "未声明"}
+            </span>
+          </>
+        ) : (
+          <span className="rounded-full bg-danger-soft px-2.5 py-1 font-medium text-danger">
+            等待 daemon 上报
+          </span>
+        )}
+      </div>
+
+      {runtimes.length > 0 ? (
+        <ul className="mt-3 grid gap-1.5">
+          {runtimes.map((runtime) => (
+            <li
+              key={runtime.id}
+              className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-[7px] w-[7px] rounded-full ${
+                  runtime.online ? "bg-[#55ad88]" : "bg-line"
+                }`}
+              />
+              <span className="font-semibold text-ink">{runtime.name}</span>
+              <span>{runtime.online ? "在线" : "离线"}</span>
+              <span>git {runtime.git ? "已声明" : "未声明"}</span>
+              <span>worktree {runtime.worktree ? "已声明" : "未声明"}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {status.isError || (status.isSuccess && !healthy) ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={buttonSecondaryClass}
+            onClick={() => void copyConfig()}
+          >
+            {copied ? "已复制配置说明" : "复制配置说明"}
+          </button>
+          <span className="text-[12px] text-ink-muted">
+            仓库 ID：{repository.id.slice(0, 8)}
+          </span>
+        </div>
+      ) : null}
+    </article>
   );
 }

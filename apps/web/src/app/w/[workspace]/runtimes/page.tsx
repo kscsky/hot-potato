@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { CreateRuntimeResponse, Runtime } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { useRuntimes } from "@/lib/hooks/workspace-data";
+import { useAgents, useRuntimes } from "@/lib/hooks/workspace-data";
 import { CreateRuntimeDialog } from "@/components/runtimes/create-runtime-dialog";
 import { RotatedTokenDialog } from "@/components/runtimes/rotated-token-dialog";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
@@ -17,6 +17,7 @@ export default function RuntimesPage() {
   const slug = params.workspace;
   const me = useMe();
   const runtimes = useRuntimes(slug);
+  const agents = useAgents(slug);
   const queryClient = useQueryClient();
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -33,6 +34,10 @@ export default function RuntimesPage() {
     runtimeName: string;
     token: string;
   } | null>(null);
+  const boundAgents = (runtimeID: string) =>
+    (agents.data?.agents ?? []).filter(
+      (agent) => agent.runtime_id === runtimeID,
+    );
 
   async function revoke(runtime: Runtime) {
     setBusyId(runtime.id);
@@ -161,7 +166,22 @@ export default function RuntimesPage() {
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <dt className="text-xs text-ink-muted">绑定智能体</dt>
-                    <dd>{runtime.agent_count}</dd>
+                    <dd>
+                      {boundAgents(runtime.id).length > 0
+                        ? `${boundAgents(runtime.id)
+                            .slice(0, 3)
+                            .map((agent) =>
+                              agent.enabled
+                                ? agent.name
+                                : `${agent.name}（已停用）`,
+                            )
+                            .join("、")}${
+                            boundAgents(runtime.id).length > 3
+                              ? ` 等 ${boundAgents(runtime.id).length} 台`
+                              : ""
+                          }`
+                        : `${runtime.agent_count} 台`}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-ink-muted">最后心跳</dt>

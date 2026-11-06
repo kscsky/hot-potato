@@ -33,6 +33,7 @@ export default function SkillsPage() {
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agentFilter, setAgentFilter] = useState("all");
 
   function openCreate() {
     setEditing(null);
@@ -88,6 +89,19 @@ export default function SkillsPage() {
     }
   }
 
+  const skillList = (skills.data?.skills ?? []).filter(
+    (skill) => !skill.archived_at,
+  );
+  const visibleSkills =
+    agentFilter === "all"
+      ? skillList
+      : skillList.filter((skill) =>
+          (skill.agent_names ?? []).includes(agentFilter),
+        );
+  const agentNames = Array.from(
+    new Set(skillList.flatMap((skill) => skill.agent_names ?? [])),
+  );
+
   return (
     <div className="hp-rise">
       <div className="flex flex-wrap items-end justify-between gap-7">
@@ -96,7 +110,8 @@ export default function SkillsPage() {
             <span className="hp-title-reveal">技能。</span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-            技能是可复用的纯文本/Markdown 操作规程。挂到智能体后，运行时会和团队记忆一起进入提示词。
+            技能是可复用的纯文本/Markdown
+            操作规程。挂到智能体后，运行时会和团队记忆一起进入提示词。
           </p>
         </div>
         {canManage ? (
@@ -108,6 +123,41 @@ export default function SkillsPage() {
             新建技能
           </button>
         ) : null}
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-1.5" aria-label="按智能体筛选">
+        <button
+          type="button"
+          aria-pressed={agentFilter === "all"}
+          onClick={() => setAgentFilter("all")}
+          className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+            agentFilter === "all"
+              ? "bg-slate text-white"
+              : "bg-paper-raised text-ink-muted hover:bg-teal-soft hover:text-ink"
+          }`}
+        >
+          全部 {skillList.length}
+        </button>
+        {agentNames.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={agentFilter === name}
+            onClick={() => setAgentFilter(name)}
+            className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+              agentFilter === name
+                ? "bg-slate text-white"
+                : "bg-paper-raised text-ink-muted hover:bg-teal-soft hover:text-ink"
+            }`}
+          >
+            {name}{" "}
+            {
+              skillList.filter((skill) =>
+                (skill.agent_names ?? []).includes(name),
+              ).length
+            }
+          </button>
+        ))}
       </div>
 
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
@@ -200,20 +250,26 @@ export default function SkillsPage() {
               重试
             </button>
           </div>
-        ) : skills.data.skills.length === 0 ? (
+        ) : skillList.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line p-8 text-center">
             <h2 className="font-display text-xl font-semibold">还没有技能。</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
               把固定的操作规范沉淀成技能，再挂到负责相关回合的智能体上。
             </p>
           </div>
+        ) : visibleSkills.length === 0 ? (
+          <div className="rounded-[18px] bg-paper-raised p-8 text-center text-[13px] text-ink-muted">
+            这个智能体还没有绑定技能。切换到「全部」查看其他技能。
+          </div>
         ) : (
-          <ul className="space-y-2.5">
-            {skills.data.skills.map((skill) => (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {visibleSkills.map((skill) => (
               <li
                 key={skill.id}
                 className={`rounded-[18px] p-5 ${
-                  skill.archived_at ? "bg-paper-deep opacity-75" : "bg-paper-raised"
+                  skill.archived_at
+                    ? "bg-paper-deep opacity-75"
+                    : "bg-paper-raised"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">

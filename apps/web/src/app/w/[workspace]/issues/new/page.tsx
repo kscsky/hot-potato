@@ -83,10 +83,16 @@ export default function NewIssuePage() {
   const agents = useAgents(slug);
   const repositories = useRepositories(slug);
 
+  const membership = me.data?.memberships.find(
+    (item) => item.workspace_slug === slug,
+  );
+  const isViewer = membership?.role === "viewer";
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [repositoryID, setRepositoryID] = useState("");
   const [draftRows, setDraftRows] = useState<Row[] | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -103,6 +109,9 @@ export default function NewIssuePage() {
     enabledAgents,
   );
   const rows = draftRows ?? initialRows;
+  const selectedRepository = (repositories.data?.repositories ?? []).find(
+    (repository) => repository.id === repositoryID,
+  );
 
   function updateRow(key: string, patch: Partial<Row>) {
     setDraftRows((current) =>
@@ -136,9 +145,45 @@ export default function NewIssuePage() {
     setDraftRows(current.filter((row) => row.key !== key));
   }
 
+  function moveRow(index: number, direction: -1 | 1) {
+    setDraftRows((current) => {
+      const source = current ?? initialRows;
+      const target = index + direction;
+      if (target < 0 || target >= source.length) return source;
+      const next = [...source];
+      const [row] = next.splice(index, 1);
+      next.splice(target, 0, row);
+      return next;
+    });
+  }
+
+  function dropRow(index: number) {
+    if (dragIndex === null || dragIndex === index) return;
+    setDraftRows((current) => {
+      const source = current ?? initialRows;
+      const next = [...source];
+      const [row] = next.splice(dragIndex, 1);
+      next.splice(index, 0, row);
+      return next;
+    });
+    setDragIndex(null);
+  }
+
+  function holderLabel(holder: string) {
+    const separator = holder.indexOf(":");
+    const kind = holder.slice(0, separator);
+    const id = holder.slice(separator + 1);
+    if (kind === "member") {
+      return membersData.find((member: Member) => member.user_id === id)
+        ?.display_name;
+    }
+    if (!id) return "未绑定";
+    return enabledAgents.find((agent: Agent) => agent.id === id)?.name;
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loadingRoster) return;
+    if (loadingRoster || isViewer) return;
 
     const nextFieldErrors: Record<string, string> = {};
     if (title.trim() === "") {
@@ -196,11 +241,11 @@ export default function NewIssuePage() {
   }
 
   const options = [
-    ...membersData.map((member) => ({
+    ...membersData.map((member: Member) => ({
       value: `member:${member.user_id}`,
       label: member.display_name,
     })),
-    ...enabledAgents.map((agent) => ({
+    ...enabledAgents.map((agent: Agent) => ({
       value: `agent:${agent.id}`,
       label: `${agent.name} · 智能体`,
     })),
@@ -210,31 +255,40 @@ export default function NewIssuePage() {
   return (
     <div className="hp-rise">
       <nav aria-label="面包屑" className="text-[13px] text-ink-muted">
-        <Link
-          href={`/w/${slug}/issues`}
-          className="hover:text-ink"
-        >
+        <Link href={`/w/${slug}/issues`} className="hover:text-ember-strong">
           ← 全部任务
         </Link>
       </nav>
 
       <header className="mt-4">
         <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
-          <span className="hp-title-reveal">发起一条接力。</span>
+          <span className="hp-title-reveal">排一条接力。</span>
         </h1>
-        <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-          先给工作起名，再排好回合。成员交棒时必须写摘要；智能体的产出先进入审核，路线才会前进。
+        <p className="mt-3.5 max-w-[680px] text-base leading-[1.65] text-ink-muted">
+          先写清目标，再排每一棒；第一棒会立刻开始，不要等到最后才填承接人。
         </p>
       </header>
 
+      {isViewer ? (
+        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm leading-relaxed text-[#664c25]">
+          <span aria-hidden="true" className="font-semibold">
+            !
+          </span>
+          <span>
+            <strong>你是观察者，不能发起接力。</strong>{" "}
+            可以查看任务和评论；创建、交棒、审批和派发只读。
+          </span>
+        </div>
+      ) : null}
+
       {!agents.isPending && enabledAgents.length === 0 ? (
-        <div className="mt-5 rounded-md border border-butter/60 bg-butter/15 p-4 text-sm">
-          <p className="font-medium">还没有启用的智能体。</p>
-          <p className="mt-1 text-ink-muted">
+        <div className="mt-5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-[#664c25]">
+          <p className="font-semibold">还没有启用的智能体。</p>
+          <p className="mt-1">
             你仍然可以排一条纯成员路线，或者先{" "}
             <Link
               href={`/w/${slug}/agents`}
-              className="font-medium underline decoration-line underline-offset-4 hover:decoration-potato"
+              className="font-medium underline underline-offset-4"
             >
               添加一个智能体
             </Link>
@@ -243,238 +297,367 @@ export default function NewIssuePage() {
         </div>
       ) : null}
 
-      <form className="mt-6 space-y-6" onSubmit={onSubmit} noValidate>
-        <section className="rounded-[24px] bg-paper-raised p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              id="issue-title"
-              name="title"
-              label="任务标题"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              error={fieldErrors.title}
-              placeholder="发布 Q3 报告"
-              required
-              className="sm:col-span-2"
-            />
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="issue-description"
-                className="block text-sm font-medium"
-              >
-                说明{" "}
-                <span className="font-normal text-ink-muted">（可选）</span>
-              </label>
-              <textarea
-                id="issue-description"
-                rows={3}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                className={inputClass}
-                placeholder="这条路线是为什么服务的？"
+      <form
+        className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_330px]"
+        onSubmit={onSubmit}
+        noValidate
+      >
+        <div>
+          <section className="rounded-[18px] bg-paper-raised p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">任务</h2>
+              <span className="text-[13px] text-ink-muted">ISSUE</span>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <TextField
+                id="issue-title"
+                name="title"
+                label="任务标题"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                error={fieldErrors.title}
+                placeholder="发布 Q3 报告"
+                required
+                className="sm:col-span-2"
               />
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="issue-description"
+                  className="block text-[13px] font-semibold"
+                >
+                  说明{" "}
+                  <span className="font-normal text-ink-muted">（可选）</span>
+                </label>
+                <textarea
+                  id="issue-description"
+                  rows={3}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  className={inputClass}
+                  placeholder="这条路线是为什么服务的？"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="issue-repository"
+                  className="block text-[13px] font-semibold"
+                >
+                  仓库{" "}
+                  <span className="font-normal text-ink-muted">（可选）</span>
+                </label>
+                <select
+                  id="issue-repository"
+                  value={repositoryID}
+                  onChange={(event) => setRepositoryID(event.target.value)}
+                  className={inputClass}
+                  disabled={isViewer}
+                >
+                  <option value="">不绑定仓库</option>
+                  {(repositories.data?.repositories ?? [])
+                    .filter((repository) => !repository.archived_at)
+                    .map((repository) => (
+                      <option key={repository.id} value={repository.id}>
+                        {repository.name} · {repository.execution_mode}
+                      </option>
+                    ))}
+                </select>
+                <p className="mt-1.5 text-[13px] text-ink-muted">
+                  绑定后，智能体回合会在仓库 worktree 中执行，产出分支和 diff。
+                </p>
+              </div>
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="issue-repository"
-                className="block text-sm font-medium"
-              >
-                仓库{" "}
-                <span className="font-normal text-ink-muted">（可选）</span>
-              </label>
-              <select
-                id="issue-repository"
-                value={repositoryID}
-                onChange={(event) => setRepositoryID(event.target.value)}
-                className={inputClass}
-              >
-                <option value="">不绑定仓库</option>
-                {(repositories.data?.repositories ?? [])
-                  .filter((repository) => !repository.archived_at)
-                  .map((repository) => (
-                    <option key={repository.id} value={repository.id}>
-                      {repository.name} · {repository.execution_mode}
-                    </option>
-                  ))}
-              </select>
-              <p className="mt-1.5 text-xs text-ink-muted">
-                绑定后，这一棒会在仓库 worktree 中执行，产出分支和 diff。
+          </section>
+
+          <section className="mt-4 rounded-[18px] bg-paper-raised p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">路线</h2>
+                <p className="mt-1 text-[13px] text-ink-muted">
+                  每一棒都要有人承接；智能体会自动执行，成员只负责审核。
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={buttonSecondaryClass}
+                  onClick={() => addRow("member")}
+                  disabled={isViewer}
+                >
+                  + 成员回合
+                </button>
+                <button
+                  type="button"
+                  className={buttonSecondaryClass}
+                  onClick={() => addRow("agent")}
+                  disabled={isViewer}
+                >
+                  + 智能体回合
+                </button>
+              </div>
+            </div>
+
+            {fieldErrors.turns ? (
+              <p className="mt-3 text-sm text-danger">{fieldErrors.turns}</p>
+            ) : null}
+
+            {loadingRoster ? (
+              <p className="mt-4 text-sm text-ink-muted">
+                正在加载成员与智能体…
               </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-[24px] bg-paper-raised p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-xl font-semibold">路线</h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                回合按顺序执行，只有第一棒会立刻激活。
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={buttonSecondaryClass}
-                onClick={() => addRow("member")}
-              >
-                + 成员回合
-              </button>
-              <button
-                type="button"
-                className={buttonSecondaryClass}
-                onClick={() => addRow("agent")}
-              >
-                + 智能体回合
-              </button>
-            </div>
-          </div>
-
-          {fieldErrors.turns ? (
-            <p className="mt-3 text-sm text-danger">{fieldErrors.turns}</p>
-          ) : null}
-
-          {loadingRoster ? (
-            <p className="mt-4 text-sm text-ink-muted">正在加载成员与智能体…</p>
-          ) : (
-            <ol className="mt-4 space-y-3">
-              {rows.map((row, index) => {
-                const kind = holderKind(row.holder);
-                const rowError = Object.entries(fieldErrors).find(([key]) =>
-                  key.startsWith(`turns[${index}]`),
-                )?.[1];
-                const holderId = row.holder.slice(row.holder.indexOf(":") + 1);
-                const holderLabel =
-                  kind === "agent"
-                    ? enabledAgents.find(
-                        (agent: Agent) => agent.id === holderId,
-                      )?.name
-                    : membersData.find(
-                        (member: Member) => member.user_id === holderId,
-                      )?.display_name;
-                return (
-                  <li
-                    key={row.key}
-                    className="rounded-[14px] bg-paper p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-                          第 {index + 1} 棒
-                        </span>
-                        <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                          {kind === "agent" ? "智能体" : "成员"}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeRow(row.key)}
-                        disabled={rows.length <= 1}
-                        className="text-xs font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-danger disabled:opacity-40"
+            ) : (
+              <ol className="mt-4 grid gap-1.5">
+                {rows.map((row, index) => {
+                  const kind = holderKind(row.holder);
+                  const rowError = Object.entries(fieldErrors).find(([key]) =>
+                    key.startsWith(`turns[${index}]`),
+                  )?.[1];
+                  const holderId = row.holder.slice(
+                    row.holder.indexOf(":") + 1,
+                  );
+                  const label = holderLabel(row.holder);
+                  return (
+                    <li
+                      key={row.key}
+                      draggable={!isViewer}
+                      onDragStart={() => setDragIndex(index)}
+                      onDragOver={(event) => {
+                        if (!isViewer) event.preventDefault();
+                      }}
+                      onDrop={() => dropRow(index)}
+                      onDragEnd={() => setDragIndex(null)}
+                      className={`grid gap-3 rounded-[10px] px-3.5 py-3.5 transition-colors sm:grid-cols-[22px_34px_minmax(0,1fr)] ${
+                        dragIndex === index
+                          ? "bg-teal-soft"
+                          : "hover:bg-paper-deep"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid h-[34px] w-[22px] cursor-grab place-items-center text-slate-muted"
                       >
-                        移除
-                      </button>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
-                      <div>
-                        <label
-                          htmlFor={`holder-${row.key}`}
-                          className="block text-sm font-medium"
+                        <svg
+                          width="12"
+                          height="18"
+                          viewBox="0 0 12 18"
+                          fill="currentColor"
                         >
-                          承接人
-                        </label>
-                        <select
-                          id={`holder-${row.key}`}
-                          value={row.holder}
-                          onChange={(event) =>
-                            updateRow(row.key, { holder: event.target.value })
-                          }
-                          className={inputClass}
-                        >
-                          {options.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="mt-2 flex items-center gap-2">
-                          <HolderAvatar
-                            kind={kind}
-                            label={holderLabel ?? "未绑定"}
-                            color={
-                              kind === "agent"
-                                ? enabledAgents.find(
-                                    (agent) => agent.id === holderId,
-                                  )?.color
-                                : undefined
-                            }
-                            size="sm"
-                          />
-                          <span className="text-xs text-ink-muted">
-                            {holderLabel ?? "还没绑定承接人"}
-                          </span>
+                          <circle cx="3" cy="3" r="1.6" />
+                          <circle cx="9" cy="3" r="1.6" />
+                          <circle cx="3" cy="9" r="1.6" />
+                          <circle cx="9" cy="9" r="1.6" />
+                          <circle cx="3" cy="15" r="1.6" />
+                          <circle cx="9" cy="15" r="1.6" />
+                        </svg>
+                      </span>
+                      <span
+                        className={`grid h-[34px] w-[34px] place-items-center rounded-full text-[13px] font-semibold ${
+                          dragIndex === index
+                            ? "bg-ember text-white"
+                            : "bg-slate text-white"
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                      <div className="grid gap-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor={`turn-title-${row.key}`}
+                              className="block text-[13px] font-semibold"
+                            >
+                              步骤标题
+                            </label>
+                            <input
+                              id={`turn-title-${row.key}`}
+                              value={row.title}
+                              onChange={(event) =>
+                                updateRow(row.key, {
+                                  title: event.target.value,
+                                })
+                              }
+                              placeholder={`第 ${index + 1} 棒`}
+                              disabled={isViewer}
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`holder-${row.key}`}
+                              className="block text-[13px] font-semibold"
+                            >
+                              承接人
+                            </label>
+                            <select
+                              id={`holder-${row.key}`}
+                              value={row.holder}
+                              onChange={(event) =>
+                                updateRow(row.key, {
+                                  holder: event.target.value,
+                                })
+                              }
+                              disabled={isViewer}
+                              className={inputClass}
+                            >
+                              {options.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                            <div className="mt-2 flex items-center gap-2">
+                              <HolderAvatar
+                                kind={kind}
+                                label={label ?? "未绑定"}
+                                color={
+                                  kind === "agent"
+                                    ? enabledAgents.find(
+                                        (agent: Agent) => agent.id === holderId,
+                                      )?.color
+                                    : undefined
+                                }
+                                size="sm"
+                              />
+                              <span className="text-[12px] text-ink-muted">
+                                {label ?? "还没绑定承接人"}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <TextField
-                          id={`turn-title-${row.key}`}
-                          label="回合标题（可选）"
-                          value={row.title}
-                          onChange={(event) =>
-                            updateRow(row.key, { title: event.target.value })
-                          }
-                          placeholder={`第 ${index + 1} 棒`}
-                        />
                         <div>
                           <label
                             htmlFor={`turn-brief-${row.key}`}
-                            className="block text-sm font-medium"
+                            className="block text-[13px] font-semibold"
                           >
-                            本棒说明（可选）
+                            这一步的说明（可选）
                           </label>
-                          <textarea
+                          <input
                             id={`turn-brief-${row.key}`}
-                            rows={2}
                             value={row.brief}
                             onChange={(event) =>
-                              updateRow(row.key, { brief: event.target.value })
+                              updateRow(row.key, {
+                                brief: event.target.value,
+                              })
                             }
-                            className={inputClass}
                             placeholder="承接人开始前需要知道什么？"
+                            disabled={isViewer}
+                            className={inputClass}
                           />
                         </div>
+                        {rowError ? (
+                          <p className="text-sm text-danger">{rowError}</p>
+                        ) : null}
+                        {!isViewer ? (
+                          <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                            <button
+                              type="button"
+                              className="font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-40"
+                              disabled={index === 0}
+                              onClick={() => moveRow(index, -1)}
+                            >
+                              上移
+                            </button>
+                            <button
+                              type="button"
+                              className="font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-40"
+                              disabled={index === rows.length - 1}
+                              onClick={() => moveRow(index, 1)}
+                            >
+                              下移
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeRow(row.key)}
+                              disabled={rows.length <= 1}
+                              className="font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-danger disabled:opacity-40"
+                            >
+                              移除
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
-                    </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
 
-                    {rowError ? (
-                      <p className="mt-2 text-sm text-danger">{rowError}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
+            {!isViewer ? (
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                <button
+                  type="submit"
+                  className={buttonPrimaryClass}
+                  disabled={pending || loadingRoster}
+                >
+                  {pending ? "正在发起接力…" : "创建任务"}
+                </button>
+                <Link
+                  href={`/w/${slug}/issues`}
+                  className={buttonSecondaryClass}
+                >
+                  取消
+                </Link>
+              </div>
+            ) : null}
 
-        {error ? <FormError>{error}</FormError> : null}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            className={buttonPrimaryClass}
-            disabled={pending || loadingRoster}
-          >
-            {pending ? "正在发起接力…" : "创建任务"}
-          </button>
-          <Link
-            href={`/w/${slug}/issues`}
-            className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-          >
-            取消
-          </Link>
+            {error ? <FormError>{error}</FormError> : null}
+          </section>
         </div>
+
+        <aside className="flex flex-col gap-3">
+          <section className="rounded-[18px] bg-paper-raised p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">路线摘要</h2>
+              <span className="text-[13px] text-ink-muted">
+                {rows.length} 棒
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 rounded-full bg-paper-deep" />
+            <div className="mt-2">
+              {rows.map((row, index) => (
+                <div
+                  key={row.key}
+                  className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13px] last:border-b-0"
+                >
+                  <span className="text-ink-muted">第 {index + 1} 棒</span>
+                  <span className="truncate text-right">
+                    {holderLabel(row.holder) ?? "未绑定"} ·{" "}
+                    {row.title || "未命名"}
+                  </span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13px]">
+                <span className="text-ink-muted">仓库</span>
+                <span className="truncate text-right">
+                  {selectedRepository
+                    ? `${selectedRepository.name} · ${selectedRepository.execution_mode}`
+                    : "不绑定仓库"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                <span className="text-ink-muted">记忆</span>
+                <span>默认带入团队记忆</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-[18px] bg-paper-raised p-5">
+            <h2 className="text-base font-semibold">保存前</h2>
+            <div className="mt-3 h-1.5 rounded-full bg-paper-deep" />
+            <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
+              第 1 棒会立即开始
+              {rows[0]
+                ? `，由「${holderLabel(rows[0].holder) ?? "未绑定"}」承接`
+                : ""}
+              。创建后可以在任务详情里改派或跳过。
+            </p>
+            {selectedRepository ? (
+              <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
+                这个任务会使用仓库「{selectedRepository.name}」的
+                worktree；运行结束后保留分支和 diff。
+              </p>
+            ) : null}
+          </section>
+        </aside>
       </form>
     </div>
   );

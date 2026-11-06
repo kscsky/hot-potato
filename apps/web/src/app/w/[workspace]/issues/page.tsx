@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIssueList } from "@/lib/hooks/workspace-data";
+import { useMe } from "@/lib/auth/use-me";
 import { formatDateTime } from "@/lib/issues";
 import type { IssueSummary } from "@/lib/api/types";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
@@ -40,7 +41,12 @@ const statusStyles: Record<
 export default function IssuesPage() {
   const params = useParams<{ workspace: string }>();
   const slug = params.workspace;
+  const me = useMe();
   const issues = useIssueList(slug);
+  const membership = me.data?.memberships.find(
+    (item) => item.workspace_slug === slug,
+  );
+  const isViewer = membership?.role === "viewer";
   const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
   const items = useMemo(
@@ -80,9 +86,11 @@ export default function IssuesPage() {
             每条路线和当前承接人都列在这里。打开一项，可以交棒、审核智能体，或查看它为什么停住。
           </p>
         </div>
-        <Link href={`/w/${slug}/issues/new`} className={buttonPrimaryClass}>
-          发起接力
-        </Link>
+        {!isViewer ? (
+          <Link href={`/w/${slug}/issues/new`} className={buttonPrimaryClass}>
+            发起接力
+          </Link>
+        ) : null}
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -100,7 +108,9 @@ export default function IssuesPage() {
               }`}
             >
               {item.label}
-              <span className={`ml-1.5 ${filter === item.key ? "text-white/60" : "text-ink-muted/70"}`}>
+              <span
+                className={`ml-1.5 ${filter === item.key ? "text-white/60" : "text-ink-muted/70"}`}
+              >
                 {counts[item.key] ?? 0}
               </span>
             </button>
@@ -122,7 +132,10 @@ export default function IssuesPage() {
         {issues.isPending ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-28 animate-pulse rounded-[18px] bg-paper-raised" />
+              <div
+                key={index}
+                className="h-28 animate-pulse rounded-[18px] bg-paper-raised"
+              />
             ))}
           </div>
         ) : issues.isError ? (
@@ -139,7 +152,16 @@ export default function IssuesPage() {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center rounded-[24px] bg-paper-raised px-6 py-16 text-center">
             <span className="inline-flex h-16 w-16 items-center justify-center rounded-[20px] bg-teal-soft text-ember-strong">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </span>
@@ -149,9 +171,14 @@ export default function IssuesPage() {
             <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
               试着排一条“智能体 → 你审核 → 智能体”的路线。第一棒会立刻开始。
             </p>
-            <Link href={`/w/${slug}/issues/new`} className={`${buttonPrimaryClass} mt-6`}>
-              发起接力
-            </Link>
+            {!isViewer ? (
+              <Link
+                href={`/w/${slug}/issues/new`}
+                className={`${buttonPrimaryClass} mt-6`}
+              >
+                发起接力
+              </Link>
+            ) : null}
           </div>
         ) : visible.length === 0 ? (
           <div className="rounded-[20px] bg-paper-raised p-8 text-center text-[13px] text-ink-muted">
@@ -173,7 +200,9 @@ export default function IssuesPage() {
                         <span className="font-mono text-[11px] font-medium text-ink-muted">
                           {issue.id.slice(0, 8)}
                         </span>
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.className}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.className}`}
+                        >
                           {status.label}
                         </span>
                       </div>
@@ -181,8 +210,8 @@ export default function IssuesPage() {
                         {issue.title}
                       </h2>
                       <p className="mt-1 text-[12px] text-ink-muted">
-                        已完成 {issue.done_count} / {issue.turn_count} 棒 · 更新于{" "}
-                        {formatDateTime(issue.updated_at)}
+                        已完成 {issue.done_count} / {issue.turn_count} 棒 ·
+                        更新于 {formatDateTime(issue.updated_at)}
                       </p>
                     </div>
 
@@ -205,7 +234,9 @@ export default function IssuesPage() {
                           </div>
                         </>
                       ) : (
-                        <span className="text-[12px] text-ink-muted">暂无进行中的回合</span>
+                        <span className="text-[12px] text-ink-muted">
+                          暂无进行中的回合
+                        </span>
                       )}
                     </div>
 
