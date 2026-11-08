@@ -21,24 +21,26 @@ export function useComments(slug: string, issueId: string, enabled = true) {
   });
 }
 
-export function useInbox(slug: string) {
+export function useInbox(slug: string, enabled = true) {
   return useQuery({
     queryKey: ["inbox", slug],
     queryFn: () =>
       apiFetch<InboxResponse>(
         `/api/workspaces/${encodeURIComponent(slug)}/inbox`,
       ),
+    enabled: enabled && Boolean(slug),
     staleTime: 10_000,
   });
 }
 
-export function useNotifications(slug: string) {
+export function useNotifications(slug: string, enabled = true) {
   return useQuery({
     queryKey: ["notifications", slug],
     queryFn: () =>
       apiFetch<NotificationsResponse>(
         `/api/me/notifications?workspace_id=${encodeURIComponent(slug)}&limit=12`,
       ),
+    enabled: enabled && Boolean(slug),
     staleTime: 15_000,
   });
 }

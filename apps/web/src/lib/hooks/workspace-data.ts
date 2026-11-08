@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
 import type {
+  Agent,
   AgentsResponse,
   IssueDetail,
   IssueListResponse,
@@ -22,10 +23,22 @@ export function useAgents(slug: string) {
   });
 }
 
-export function useRuntimes(slug: string) {
+export function useAgent(slug: string, agentId: string) {
+  return useQuery({
+    queryKey: ["agent", slug, agentId],
+    queryFn: () =>
+      apiFetch<Agent>(
+        workspacePath(slug, `/agents/${encodeURIComponent(agentId)}`),
+      ),
+    enabled: Boolean(agentId),
+  });
+}
+
+export function useRuntimes(slug: string, enabled = true) {
   return useQuery({
     queryKey: ["runtimes", slug],
     queryFn: () => apiFetch<RuntimesResponse>(workspacePath(slug, "/runtimes")),
+    enabled: enabled && Boolean(slug),
     refetchInterval: 10_000,
   });
 }
@@ -68,11 +81,12 @@ export function useIssue(slug: string, issueId: string) {
   });
 }
 
-export function useDashboardIssues(slug: string) {
+export function useDashboardIssues(slug: string, enabled = true) {
   return useQuery({
     queryKey: ["issues", slug, "dashboard"],
     queryFn: () =>
       apiFetch<IssueListResponse>(workspacePath(slug, "/issues?limit=50")),
+    enabled: enabled && Boolean(slug),
     staleTime: 10_000,
   });
 }

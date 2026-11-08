@@ -7,6 +7,7 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import type { KnowledgeEntry } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useKnowledge } from "@/lib/hooks/platform";
+import { useKnowledgeIndexStatus } from "@/lib/hooks/platform-v2";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -30,7 +31,11 @@ export default function KnowledgePage() {
 
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
-  const knowledge = useKnowledge(slug, appliedSearch);
+  const [searchMode, setSearchMode] = useState("hybrid");
+  const knowledge = useKnowledge(slug, appliedSearch, searchMode);
+  const indexStatus = useKnowledgeIndexStatus(slug);
+  const [reindexNotice, setReindexNotice] = useState<string | null>(null);
+  const [reindexBusy, setReindexBusy] = useState(false);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<KnowledgeEntry | null>(null);
@@ -91,6 +96,27 @@ export default function KnowledgePage() {
     }
   }
 
+  async function rebuildIndex() {
+    if (!window.confirm("重建整个工作区的语义索引？已有索引会逐步替换。")) {
+      return;
+    }
+    setReindexBusy(true);
+    setError(null);
+    setReindexNotice(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/knowledge/reindex`,
+        { method: "POST", body: { confirm: true } },
+      );
+      setReindexNotice("重建任务已创建，后台会逐条索引；可以继续使用关键词检索。");
+      await queryClient.invalidateQueries({ queryKey: ["knowledge-index", slug] });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "重建索引失败。");
+    } finally {
+      setReindexBusy(false);
+    }
+  }
+
   function canEdit(entry: KnowledgeEntry) {
     return canManage || entry.created_by === me.data?.user.id;
   }
@@ -129,6 +155,41 @@ export default function KnowledgePage() {
         </NoticeBanner>
       ) : null}
 
+      {indexStatus.data && indexStatus.data.model !== "disabled" ? (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-paper-raised px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold">
+              语义索引 · {indexStatus.data.model}
+              <span className="ml-2 font-normal text-ink-muted">
+                {indexStatus.data.dims} 维
+              </span>
+            </p>
+            <p className="mt-0.5 text-[12px] text-ink-muted">
+              已索引 {indexStatus.data.indexed} · 待处理 {indexStatus.data.pending} · 失败{" "}
+              {indexStatus.data.failed}
+              {indexStatus.data.failed > 0
+                ? " · 检索会自动回退关键词"
+                : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {reindexNotice ? (
+              <span className="text-[12px] text-leaf">{reindexNotice}</span>
+            ) : null}
+            {canManage ? (
+              <button
+                type="button"
+                onClick={rebuildIndex}
+                disabled={reindexBusy}
+                className={buttonSecondaryClass}
+              >
+                {reindexBusy ? "提交中…" : "重建索引"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <form onSubmit={submitSearch} className="mt-6 flex flex-wrap gap-2">
         <label htmlFor="knowledge-search" className="sr-only">
           搜索团队记忆
@@ -140,6 +201,16 @@ export default function KnowledgePage() {
           placeholder="搜索标题或内容"
           className={`${inputClass} mt-0 flex-1`}
         />
+        <select
+          value={searchMode}
+          onChange={(event) => setSearchMode(event.target.value)}
+          className="rounded-[10px] border border-line bg-paper-raised px-3 py-2.5 text-sm"
+          aria-label="检索方式"
+        >
+          <option value="hybrid">混合检索</option>
+          <option value="semantic">语义检索</option>
+          <option value="keyword">关键词</option>
+        </select>
         <button type="submit" className={buttonSecondaryClass}>
           搜索
         </button>
@@ -157,6 +228,12 @@ export default function KnowledgePage() {
         ) : null}
       </form>
 
+      {appliedSearch && knowledge.data ? (
+        <p className="mt-3 text-[12px] text-ink-muted">
+          检索方式：{knowledge.data.retrieval_mode ?? searchMode} · 索引状态：
+          {knowledge.data.embedding_status ?? "unknown"}
+        </p>
+      ) : null}
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
 
       {editorOpen ? (

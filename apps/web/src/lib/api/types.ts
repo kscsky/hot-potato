@@ -77,3 +77,61 @@ export type ArtifactDiff = components["schemas"]["ArtifactDiff"];
 export type ArtifactDiffLine = components["schemas"]["ArtifactDiffLine"];
 export type Attachment = components["schemas"]["Attachment"];
 export type AttachmentsResponse = components["schemas"]["AttachmentsResponse"];
+export type Adapter = components["schemas"]["Adapter"];
+export type AdaptersResponse = components["schemas"]["AdaptersResponse"];
+export type WorkspaceAdaptersResponse =
+  components["schemas"]["WorkspaceAdaptersResponse"];
+export type RuntimeDetail = components["schemas"]["RuntimeDetail"];
+export type Invocation = components["schemas"]["Invocation"];
+export type InvocationsResponse = components["schemas"]["InvocationsResponse"];
+export type TriggerEndpoint = components["schemas"]["TriggerEndpoint"];
+export type TriggerEndpointsResponse =
+  components["schemas"]["TriggerEndpointsResponse"];
+export type CreateTriggerEndpointResponse =
+  components["schemas"]["CreateTriggerEndpointResponse"];
+export type ChannelConnection = components["schemas"]["ChannelConnection"];
+export type ChannelsResponse = components["schemas"]["ChannelsResponse"];
+export type Project = components["schemas"]["Project"];
+export type ProjectListResponse = components["schemas"]["ProjectListResponse"];
+export type ProjectRepository = components["schemas"]["ProjectRepositoriesResponse"]["repositories"][number];
+export type ProjectRepositoriesResponse =
+  components["schemas"]["ProjectRepositoriesResponse"];
+export type GitHubStatus = components["schemas"]["GitHubStatus"];
+export type GitHubStart = components["schemas"]["GitHubStart"];
+export type GitHubRepository = components["schemas"]["GitHubRepository"];
+export type GitHubRepositoriesResponse =
+  components["schemas"]["GitHubRepositoriesResponse"];
+export type PullRequest = components["schemas"]["PullRequest"];
+export type PullRequestsResponse =
+  components["schemas"]["PullRequestsResponse"];
+export type ChatSession = components["schemas"]["ChatSession"];
+export type ChatSessionsResponse = components["schemas"]["ChatSessionsResponse"];
+export type ChatMessage = components["schemas"]["ChatMessage"];
+export type ChatMessagesResponse = components["schemas"]["ChatMessagesResponse"];
+export type CreateChatMessageResponse =
+  components["schemas"]["CreateChatMessageResponse"];
+export type PersonalAccessToken = components["schemas"]["PersonalAccessToken"];
+export type PersonalTokensResponse =
+  components["schemas"]["PersonalTokensResponse"];
+export type CreatePersonalTokenResponse =
+  components["schemas"]["CreatePersonalTokenResponse"];
+export type DeviceAuthorization = components["schemas"]["DeviceAuthorization"];
+export type DeviceSession = components["schemas"]["DeviceSession"];
+export type DeviceSessionsResponse =
+  components["schemas"]["DeviceSessionsResponse"];
+export type PushToken = components["schemas"]["PushToken"];
+export type StorageStatus = components["schemas"]["StorageStatus"];
+export type EmbeddingStatus = components["schemas"]["EmbeddingStatus"];
+export type ReindexJob = components["schemas"]["ReindexJob"];
+export type Organization = components["schemas"]["Organization"];
+export type OrganizationsResponse =
+  components["schemas"]["OrganizationsResponse"];
+export type OrganizationMember = components["schemas"]["OrganizationMember"];
+export type OrganizationMembersResponse =
+  components["schemas"]["OrganizationMembersResponse"];
+export type OrgDomain = components["schemas"]["OrgDomain"];
+export type OrgDomainsResponse = components["schemas"]["OrgDomainsResponse"];
+export type OrgSSOStatus = components["schemas"]["OrgSSOStatus"];
+export type OrgSubscription = components["schemas"]["OrgSubscription"];
+export type OrgEntitlements = components["schemas"]["OrgEntitlements"];
+export type OrgUsage = components["schemas"]["OrgUsage"];

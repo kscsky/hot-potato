@@ -110,6 +110,14 @@ export function LoginForm() {
           </Link>
         </div>
       )}
+      <div className="text-center text-[12px] text-ink-muted">
+        <Link
+          href="/login/sso"
+          className="font-medium underline decoration-line underline-offset-4 hover:text-ink"
+        >
+          使用组织 SSO 登录
+        </Link>
+      </div>
     </form>
   );
 }

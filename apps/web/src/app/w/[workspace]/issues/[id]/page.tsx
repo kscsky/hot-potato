@@ -21,6 +21,7 @@ import { CommentThread } from "@/components/issues/comment-thread";
 import { IssueLinks } from "@/components/issues/issue-links";
 import { IssueTabs, type IssueTab } from "@/components/issues/issue-tabs";
 import { KnowledgePanel } from "@/components/issues/knowledge-panel";
+import { PullRequestPanel } from "@/components/issues/pull-request-panel";
 import {
   ArtifactsCard,
   MemoryCard,
@@ -306,6 +307,12 @@ export default function IssueDetailPage() {
             detail={detail}
             role={membership.role}
             userId={me.data?.user.id ?? ""}
+            onRefresh={() => void issue.refetch()}
+          />
+
+          <PullRequestPanel
+            slug={slug}
+            detail={detail}
             onRefresh={() => void issue.refetch()}
           />
 

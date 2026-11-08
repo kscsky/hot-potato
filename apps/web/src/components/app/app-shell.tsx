@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
+import { usePublicConfig } from "@/lib/api/use-public-config";
 import { useMe } from "@/lib/auth/use-me";
 import { RelayMark } from "@/components/brand/relay-mark";
 import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
@@ -38,7 +39,13 @@ type NavGroup = {
   items: NavItem[];
 };
 
-function navGroups(slug: string): NavGroup[] {
+function navGroups(slug: string, saas: boolean): NavGroup[] {
+  const accountItems: NavItem[] = [
+    { href: `/w/${slug}/settings/vcs`, label: "GitHub" },
+    { href: "/account/tokens", label: "PAT" },
+    { href: "/cli/docs", label: "CLI" },
+  ];
+  if (saas) accountItems.push({ href: "/orgs", label: "组织" });
   return [
     {
       title: "工作台",
@@ -46,6 +53,7 @@ function navGroups(slug: string): NavGroup[] {
         { href: `/w/${slug}`, label: "总览", exact: true },
         { href: `/w/${slug}/inbox`, label: "我的回合" },
         { href: `/w/${slug}/issues`, label: "任务" },
+        { href: `/w/${slug}/chats`, label: "Chat" },
       ],
     },
     {
@@ -58,15 +66,37 @@ function navGroups(slug: string): NavGroup[] {
       ],
     },
     {
+      title: "项目",
+      items: [{ href: `/w/${slug}/projects`, label: "项目" }],
+    },
+    {
+      title: "接入",
+      items: [
+        { href: `/w/${slug}/triggers`, label: "触发端点" },
+        { href: `/w/${slug}/channels`, label: "渠道" },
+        { href: `/w/${slug}/integrations`, label: "出站通知" },
+      ],
+    },
+    {
       title: "能力",
       items: [
         { href: `/w/${slug}/knowledge`, label: "团队记忆" },
         { href: `/w/${slug}/skills`, label: "技能" },
         { href: `/w/${slug}/autopilots`, label: "自动派发" },
+        { href: `/w/${slug}/adapters`, label: "适配器" },
+      ],
+    },
+    {
+      title: "资源",
+      items: [
         { href: `/w/${slug}/repositories`, label: "仓库" },
         { href: `/w/${slug}/runtimes`, label: "运行时" },
-        { href: `/w/${slug}/integrations`, label: "出站通知" },
+        { href: `/w/${slug}/settings/storage`, label: "存储" },
       ],
+    },
+    {
+      title: "账户",
+      items: accountItems,
     },
     {
       title: "设置",
@@ -87,6 +117,7 @@ function ProductFrame({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const me = useMe();
+  const publicConfig = usePublicConfig();
   const params = useParams<{ workspace: string }>();
   const pathname = usePathname();
   const slug = params.workspace;
@@ -200,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const groups = navGroups(slug);
+  const groups = navGroups(slug, Boolean(publicConfig.data?.features?.saas));
   const flatItems = groups.flatMap((group) => group.items);
   const activeItem =
     flatItems.find((item) => isActive(pathname, item)) ?? flatItems[0];

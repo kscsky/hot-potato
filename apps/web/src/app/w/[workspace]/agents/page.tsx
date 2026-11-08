@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
@@ -208,8 +209,15 @@ export default function AgentsPage() {
 
                   <AgentSkills slug={slug} agentId={agent.id} canManage={canManage} />
 
-                  {canManage ? (
-                    <div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-[13px]">
+                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-[13px]">
+                    <Link
+                      href={`/w/${slug}/agents/${agent.id}`}
+                      className="font-semibold text-ink hover:text-ember-strong"
+                    >
+                      编辑
+                    </Link>
+                    {canManage ? (
+                      <>
                       <button
                         type="button"
                         onClick={() => toggle(agent)}
@@ -245,8 +253,9 @@ export default function AgentsPage() {
                           删除
                         </button>
                       )}
-                    </div>
-                  ) : null}
+                      </>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}

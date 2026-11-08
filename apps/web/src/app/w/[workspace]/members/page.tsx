@@ -65,6 +65,10 @@ export default function MembersPage() {
   const [pending, setPending] = useState(false);
   const [devURL, setDevURL] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [editingMember, setEditingMember] = useState<string | null>(null);
+  const [editRole, setEditRole] = useState("member");
+  const [memberBusy, setMemberBusy] = useState(false);
+  const [memberNotice, setMemberNotice] = useState<string | null>(null);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,6 +108,61 @@ export default function MembersPage() {
       setError(err instanceof ApiError ? err.message : "撤销失败，请重试。");
     }
     setRevoking(null);
+  }
+
+  function beginEdit(userId: string, currentRole: string) {
+    setEditingMember(userId);
+    setEditRole(currentRole);
+    setMemberNotice(null);
+    setError(null);
+  }
+
+  async function saveRole(userId: string) {
+    setMemberBusy(true);
+    setError(null);
+    setMemberNotice(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/members/${encodeURIComponent(userId)}`,
+        { method: "PATCH", body: { role: editRole } },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["members", slug] });
+      await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
+      setEditingMember(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "last_owner") {
+        setMemberNotice("不能移除最后一名所有者。请先把另一位成员提升为所有者。");
+      } else {
+        setError(err instanceof ApiError ? err.message : "角色修改失败，请重试。");
+      }
+    } finally {
+      setMemberBusy(false);
+    }
+  }
+
+  async function removeMember(userId: string) {
+    if (!window.confirm("确定把这位成员移出工作区？他们的评论和历史会保留。")) {
+      return;
+    }
+    setMemberBusy(true);
+    setError(null);
+    setMemberNotice(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/members/${encodeURIComponent(userId)}`,
+        { method: "DELETE" },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["members", slug] });
+      setEditingMember(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "last_owner") {
+        setMemberNotice("不能移除最后一名所有者。请先把另一位成员提升为所有者。");
+      } else {
+        setError(err instanceof ApiError ? err.message : "移除失败，请重试。");
+      }
+    } finally {
+      setMemberBusy(false);
+    }
   }
 
   const agentList = agents.data?.agents ?? [];
@@ -203,6 +262,7 @@ export default function MembersPage() {
             </p>
           ) : null}
           {error ? <FormError>{error}</FormError> : null}
+      {memberNotice ? <NoticeBanner>{memberNotice}</NoticeBanner> : null}
 
           {invitations.isPending ? (
             <div className="mt-4" aria-busy="true">
@@ -333,13 +393,65 @@ export default function MembersPage() {
                         未借出智能体
                       </span>
                     )}
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${
-                        roleStyles[member.role] ?? roleStyles.member
-                      }`}
-                    >
-                      {roleLabel(member.role)}
-                    </span>
+                    {editingMember === member.user_id ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-paper p-2">
+                        <select
+                          value={editRole}
+                          onChange={(event) => setEditRole(event.target.value)}
+                          className="rounded-[8px] border border-line bg-paper-raised px-2 py-1.5 text-[12px]"
+                          aria-label={`${member.display_name} 的角色`}
+                        >
+                          <option value="member">成员</option>
+                          <option value="admin">管理员</option>
+                          <option value="viewer">观察者</option>
+                          {member.role === "owner" ? (
+                            <option value="owner">所有者</option>
+                          ) : null}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => saveRole(member.user_id)}
+                          disabled={memberBusy}
+                          className="text-[12px] font-semibold text-ember-strong disabled:opacity-50"
+                        >
+                          保存
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeMember(member.user_id)}
+                          disabled={memberBusy}
+                          className="text-[12px] font-semibold text-danger disabled:opacity-50"
+                        >
+                          移除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingMember(null)}
+                          className="text-[12px] text-ink-muted"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${
+                            roleStyles[member.role] ?? roleStyles.member
+                          }`}
+                        >
+                          {roleLabel(member.role)}
+                        </span>
+                        {canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => beginEdit(member.user_id, member.role)}
+                            className="text-[12px] font-semibold text-ink-muted underline decoration-line underline-offset-2 hover:text-ink"
+                          >
+                            调整角色
+                          </button>
+                        ) : null}
+                      </>
+                    )}
                   </div>
                 </li>
               );

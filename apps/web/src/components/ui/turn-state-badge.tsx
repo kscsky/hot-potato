@@ -53,6 +53,7 @@ const waitingLabels: Record<string, string> = {
   repository_missing: "仓库未映射",
   repository_busy: "仓库忙",
   repository_unsupported: "能力不足",
+  adapter_unavailable: "适配器不可用",
 };
 
 export function waitingLabel(reason: string | null | undefined): string {
@@ -126,6 +127,13 @@ export function waitingDetail(
       return {
         title: "为什么停住：worktree 能力不足",
         copy: "仓库要求 worktree 模式，但 daemon 没有声明所需能力。升级 daemon 或改派到支持 worktree 的机器。",
+        href: `/w/${slug}/runtimes`,
+        linkLabel: "查看运行时",
+      };
+    case "adapter_unavailable":
+      return {
+        title: "为什么停住：运行时缺少适配器",
+        copy: "这个智能体要求的适配器没有在绑定的运行时上声明。升级或配置 daemon，或改派到声明了该适配器的机器；运行时上线后会自动继续。",
         href: `/w/${slug}/runtimes`,
         linkLabel: "查看运行时",
       };

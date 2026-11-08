@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
@@ -14,6 +15,7 @@ import {
   inputClass,
 } from "@/components/ui/form";
 import { NoticeBanner } from "@/components/ui/notice-banner";
+import { formatDateTime } from "@/lib/issues";
 
 type RepositoryDraft = {
   name: string;
@@ -125,15 +127,22 @@ export default function RepositoriesPage() {
             服务端只存逻辑仓库；本地路径必须由 daemon 显式提供，系统不会猜目录。
           </p>
         </div>
-        {canManage ? (
-          <button
-            type="button"
-            className={buttonPrimaryClass}
-            onClick={openCreate}
-          >
-            登记仓库
-          </button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canManage ? (
+            <Link href={`/w/${slug}/repositories/import`} className={buttonSecondaryClass}>
+              从 GitHub 导入
+            </Link>
+          ) : null}
+          {canManage ? (
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={openCreate}
+            >
+              登记仓库
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {!canManage && membership ? (
@@ -343,6 +352,16 @@ function RepositoryCard({
       note = requiresWorktree
         ? "在线运行时没有声明 worktree 能力；升级 daemon 或改派到支持 worktree 的机器。"
         : "在线运行时没有声明 git 能力；升级 daemon 后才能执行仓库任务。";
+    } else if (status.data?.busy_issue_id) {
+      state = {
+        label: "占用中",
+        className: "bg-warning-soft text-[#865814]",
+      };
+      note = `正在执行「${status.data.busy_issue_title || "任务"}」${
+        (status.data.queued_runs ?? 0) > 0
+          ? `，队列里还有 ${status.data.queued_runs} 个运行`
+          : ""
+      }。直接模式下同一仓库只能串行。`;
     } else if (repository.execution_mode === "direct") {
       state = {
         label: "直接模式 · 串行",
@@ -386,8 +405,15 @@ function RepositoryCard({
             {repository.execution_mode}
           </p>
         </div>
-        {canManage ? (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/w/${slug}/repositories/${repository.id}`}
+            className={buttonSecondaryClass}
+          >
+            详情
+          </Link>
+          {canManage ? (
+            <>
             <button
               type="button"
               className={buttonSecondaryClass}
@@ -403,8 +429,9 @@ function RepositoryCard({
             >
               归档
             </button>
-          </div>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
@@ -436,6 +463,26 @@ function RepositoryCard({
           </span>
         )}
       </div>
+
+      {status.data?.busy_issue_id ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-paper px-3 py-2 text-[12px]">
+          <span className="font-semibold">占用任务</span>
+          <Link
+            href={`/w/${slug}/issues/${status.data.busy_issue_id}`}
+            className="font-semibold text-ember-strong hover:underline"
+          >
+            {status.data.busy_issue_title || status.data.busy_issue_id.slice(0, 8)}
+          </Link>
+          <span className="text-ink-muted">
+            自 {formatDateTime(status.data.busy_since)} 起
+          </span>
+          {(status.data.queued_runs ?? 0) > 0 ? (
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning-ink">
+              队列 {status.data.queued_runs}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {runtimes.length > 0 ? (
         <ul className="mt-3 grid gap-1.5">

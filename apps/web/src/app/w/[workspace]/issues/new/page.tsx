@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, IssueDetail, Member } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
 import { useRepositories } from "@/lib/hooks/platform";
+import { useProjects } from "@/lib/hooks/platform-v2";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import {
   buttonPrimaryClass,
@@ -76,13 +77,23 @@ function buildInitialRows(person: string | undefined, agents: Agent[]): Row[] {
 }
 
 export default function NewIssuePage() {
+  return (
+    <Suspense fallback={<p className="mt-8 text-sm text-ink-muted">正在加载…</p>}>
+      <NewIssueForm />
+    </Suspense>
+  );
+}
+
+function NewIssueForm() {
   const params = useParams<{ workspace: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const slug = params.workspace;
   const me = useMe();
   const members = useMembers(slug);
   const agents = useAgents(slug);
   const repositories = useRepositories(slug);
+  const projects = useProjects(slug, "active");
 
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -91,7 +102,12 @@ export default function NewIssuePage() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [repositoryID, setRepositoryID] = useState("");
+  const [projectID, setProjectID] = useState(
+    searchParams.get("project_id") ?? "",
+  );
+  const [repositoryID, setRepositoryID] = useState(
+    searchParams.get("repository_id") ?? "",
+  );
   const [draftRows, setDraftRows] = useState<Row[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,8 +134,12 @@ export default function NewIssuePage() {
     enabledAgents,
   );
   const rows = draftRows ?? initialRows;
+  const projectList = projects.data?.projects ?? [];
+  const selectedProject = projectList.find((project) => project.id === projectID);
+  const effectiveRepositoryID =
+    repositoryID || selectedProject?.default_repository_id || "";
   const selectedRepository = (repositories.data?.repositories ?? []).find(
-    (repository) => repository.id === repositoryID,
+    (repository) => repository.id === effectiveRepositoryID,
   );
 
   function updateRow(key: string, patch: Partial<Row>) {
@@ -232,7 +252,8 @@ export default function NewIssuePage() {
           body: {
             title,
             description,
-            repository_id: repositoryID || undefined,
+            project_id: projectID || undefined,
+            repository_id: effectiveRepositoryID || undefined,
             turns,
           },
         },
@@ -349,6 +370,35 @@ export default function NewIssuePage() {
               </div>
               <div>
                 <label
+                  htmlFor="issue-project"
+                  className="block text-[13px] font-semibold"
+                >
+                  项目{" "}
+                  <span className="font-normal text-ink-muted">（可选）</span>
+                </label>
+                <select
+                  id="issue-project"
+                  value={projectID}
+                  onChange={(event) => {
+                    setProjectID(event.target.value);
+                    setRepositoryID("");
+                  }}
+                  className={inputClass}
+                  disabled={isViewer}
+                >
+                  <option value="">不归属项目</option>
+                  {projectList.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-[13px] text-ink-muted">
+                  归档项目不会出现在这里；选择项目会自动带出默认仓库。
+                </p>
+              </div>
+              <div>
+                <label
                   htmlFor="issue-repository"
                   className="block text-[13px] font-semibold"
                 >
@@ -357,7 +407,7 @@ export default function NewIssuePage() {
                 </label>
                 <select
                   id="issue-repository"
-                  value={repositoryID}
+                  value={effectiveRepositoryID}
                   onChange={(event) => setRepositoryID(event.target.value)}
                   className={inputClass}
                   disabled={isViewer}
