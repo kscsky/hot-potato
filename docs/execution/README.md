@@ -52,6 +52,12 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 32 | [SaaS 组织、SSO 与计费](./32-saas-org-sso-billing.md) | 21、22、30 | 服务端已实现（按需） | 组织、企业登录、订阅与用量 |
 | 33 | [UI 页面清单](./33-ui-page-inventory.md) | 25–32 | 清单 | 后续功能对应的页面、路由与状态 |
 | 34 | [平台 API 契约](./34-api-contracts.md) | 25–32 | 服务端已实现 | 前后端可并行开发的接口、权限、错误与事件契约 |
+| 35 | [触发升级规则](./35-trigger-promotion-rules.md) | 25、04、17 | 待实施 | 评论/外部触发何时升级为 turn 或 handoff |
+| 36 | [真实接入闭环](./36-live-integrations.md) | 25、28、30 | 待实施 | Slack/Telegram/Lark/GitHub/S3 真实环境验收 |
+| 37 | [真多适配器与沙箱](./37-real-adapters-and-sandbox.md) | 26、21 | 待实施 | Codex 专用 adapter 与每适配器镜像 |
+| 38 | [真语义记忆](./38-real-semantic-memory.md) | 19、30 | 待实施 | 真实 embedding、混合检索与评测 |
+| 39 | [原生客户端](./39-native-clients.md) | 29、17、21 | 待实施 | 可安装桌面端与移动端 |
+| 40 | [SaaS 上线](./40-saas-live.md) | 22、30、32 | 待实施（按需） | 真实 SSO、计费、组织运营 |
 
 ## 当前验收结果
 
@@ -104,8 +110,8 @@ Web: http://localhost:3000
 ## 下一步
 
 1. 按 [v0.3.0 发布计划](../releases/v0.3.0.md) 完成验证清单；所有者确认后创建 `v0.3.0` tag。
-2. v0.3.0 后按 25 接入与触发 → 26 多适配器 → 27 Projects → 28 VCS → 29 Chat/PAT/CLI → 30 语义记忆/S3 推进。
-3. 31 桌面/移动端与 32 SaaS 单独立项；22 多实例在 SaaS 前必须完成。
+2. 服务端与页面骨架已实现；下一步按 35 触发升级 → 37 真适配器 → 38 真语义记忆 → 36 真实接入验收推进。
+3. 39 原生客户端与 40 SaaS 上线单独立项；22 多实例在 SaaS 前必须完成。
 4. UI 页面继续按 [24-ui-design-system.md](./24-ui-design-system.md) 的 HTML-first 流程设计，功能方案不包含页面。
 
 ## 参考标记

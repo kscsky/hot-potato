@@ -86,6 +86,19 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 
 建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21 → 23 → 25 → 26 → 27 → 28 → 29 → 30**；22 只在决定公共托管或需要多副本时启动，31/32 在其后。
 
+真实闭环（已实现骨架之后）：
+
+| 里程碑 | 内容 | 文档 |
+|---|---|---|
+| M21 | 触发升级规则 | [35](./35-trigger-promotion-rules.md) |
+| M22 | 真实接入验收 | [36](./36-live-integrations.md) |
+| M23 | 真适配器与沙箱 | [37](./37-real-adapters-and-sandbox.md) |
+| M24 | 真语义记忆 | [38](./38-real-semantic-memory.md) |
+| M25 | 原生客户端 | [39](./39-native-clients.md) |
+| M26 | SaaS 上线 | [40](./40-saas-live.md) |
+
+建议顺序：**35 → 37 → 38 → 36 → 39 → 40**；36 需要真实第三方环境，可与 37/38 并行准备。
+
 ## 与 QuickWork 主旨的对应
 
 | QuickWork 主旨 | Hot Potato 实现 |
