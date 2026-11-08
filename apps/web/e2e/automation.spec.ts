@@ -69,7 +69,7 @@ test("skill, autopilot, and webhook notifications work together", async ({
 
     const playbookName = uniqueTitle("E2E 自动模板");
     await page.goto("/w/spud-lab/playbooks");
-    await page.getByRole("link", { name: "新建模板" }).click();
+    await page.getByRole("link", { name: "新建模板" }).first().click();
     await page.getByLabel("模板名称").fill(playbookName);
     await page.getByLabel("第 1 步标题").fill("执行");
     await page.getByLabel("第 1 步负责人").selectOption({ label: "薯条" });

@@ -23,7 +23,7 @@ test("squad and playbook dispatch stop, reassign, and finish", async ({
 
   const playbookName = uniqueTitle("E2E 模板");
   await page.goto("/w/spud-lab/playbooks");
-  await page.getByRole("link", { name: "新建模板" }).click();
+  await page.getByRole("link", { name: "新建模板" }).first().click();
   await page.getByLabel("模板名称").fill(playbookName);
   await page.getByLabel("默认小队").selectOption({ label: squadName });
   await page.getByLabel("第 1 步标题").fill("起草");

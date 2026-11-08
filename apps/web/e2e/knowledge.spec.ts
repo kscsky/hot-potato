@@ -75,7 +75,7 @@ test("memory is injected, cited, and deposited back", async ({
   await page.getByLabel("标题").fill(memoryTitle);
   await page.getByLabel("内容").fill(memoryBody);
   await page.getByRole("button", { name: "保存", exact: true }).click();
-  await expect(page.getByText(memoryTitle)).toBeVisible();
+  await expect(page.getByRole("heading", { name: memoryTitle })).toBeVisible();
 
   const me = await call<Me>(context, "GET", "/api/me");
   const membership = me.memberships.find(

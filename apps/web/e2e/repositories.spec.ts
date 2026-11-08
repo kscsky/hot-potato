@@ -6,7 +6,7 @@ test("repository binding and issue attachments", async ({ page }) => {
 
   const repositoryName = uniqueTitle("E2E 仓库");
   await page.goto("/w/spud-lab/repositories");
-  await page.getByRole("button", { name: "登记仓库" }).click();
+  await page.getByRole("button", { name: "登记仓库" }).first().click();
   await page.getByLabel("名称").fill(repositoryName);
   await page.getByLabel("Provider").selectOption("local");
   await page.getByLabel("执行模式").selectOption("worktree");
