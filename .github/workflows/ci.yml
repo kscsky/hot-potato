@@ -47,6 +47,24 @@ jobs:
         working-directory: services/api
         run: go build ./...
 
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/cli/go.mod
+          cache: false
+      - name: Format check
+        working-directory: services/cli
+        run: test -z "$(gofmt -l .)"
+      - name: Vet and test
+        working-directory: services/cli
+        run: |
+          go vet ./...
+          go test ./...
+          go build ./...
+
   daemon:
     runs-on: ubuntu-latest
     steps:

@@ -208,17 +208,76 @@ func parseResult(output string) (Result, error) {
 	if trimmed == "" {
 		return Result{}, errors.New("empty output")
 	}
-	var result Result
-	if err := json.Unmarshal([]byte(trimmed), &result); err != nil {
-		return Result{}, err
+	candidates := jsonObjectCandidates(trimmed)
+	if len(candidates) == 0 {
+		return Result{}, errors.New("output contains no JSON object")
 	}
-	if strings.TrimSpace(result.Summary) == "" {
-		return Result{}, errors.New("summary is empty")
+	var lastErr error
+	for index := len(candidates) - 1; index >= 0; index-- {
+		var result Result
+		if err := json.Unmarshal([]byte(candidates[index]), &result); err != nil {
+			lastErr = err
+			continue
+		}
+		if strings.TrimSpace(result.Summary) == "" {
+			lastErr = errors.New("summary is empty")
+			continue
+		}
+		if result.OpenQuestions == nil {
+			result.OpenQuestions = []string{}
+		}
+		return result, nil
 	}
-	if result.OpenQuestions == nil {
-		result.OpenQuestions = []string{}
+	if lastErr == nil {
+		lastErr = errors.New("no handoff JSON object found")
 	}
-	return result, nil
+	return Result{}, lastErr
+}
+
+// jsonObjectCandidates finds balanced top-level JSON objects in prose or
+// fenced output. The last valid handoff object wins, which keeps CLI logs and
+// explanations from breaking otherwise valid handoffs.
+func jsonObjectCandidates(value string) []string {
+	candidates := []string{}
+	depth := 0
+	start := -1
+	inString := false
+	escaped := false
+	for index, char := range value {
+		if inString {
+			if escaped {
+				escaped = false
+				continue
+			}
+			if char == '\\' {
+				escaped = true
+				continue
+			}
+			if char == '"' {
+				inString = false
+			}
+			continue
+		}
+		switch char {
+		case '"':
+			inString = true
+		case '{':
+			if depth == 0 {
+				start = index
+			}
+			depth++
+		case '}':
+			if depth == 0 {
+				continue
+			}
+			depth--
+			if depth == 0 && start >= 0 {
+				candidates = append(candidates, value[start:index+1])
+				start = -1
+			}
+		}
+	}
+	return candidates
 }
 
 type lockedBuffer struct {

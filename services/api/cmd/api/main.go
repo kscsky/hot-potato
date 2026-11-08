@@ -152,6 +152,7 @@ func run() error {
 		memoryIndex.Embedder = service.NewOpenAIEmbedder(
 			cfg.EmbeddingBaseURL, cfg.EmbeddingAPIKey, cfg.EmbeddingModel,
 			cfg.EmbeddingDimensions, cfg.EmbeddingBatchSize, cfg.EmbeddingTimeout,
+			cfg.EmbeddingSendDimensions,
 		)
 	}
 	knowledgeService.Memory = memoryIndex

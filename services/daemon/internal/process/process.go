@@ -11,6 +11,9 @@ var allowedEnv = map[string]bool{
 	"HOME": true, "USERPROFILE": true, "APPDATA": true, "LOCALAPPDATA": true,
 	"LANG": true, "LC_ALL": true, "TERM": true,
 	"ANTHROPIC_API_KEY": true, "ANTHROPIC_AUTH_TOKEN": true, "ANTHROPIC_BASE_URL": true,
+	"ANTHROPIC_MODEL": true, "ANTHROPIC_REASONING_MODEL": true,
+	"ANTHROPIC_DEFAULT_HAIKU_MODEL": true, "ANTHROPIC_DEFAULT_SONNET_MODEL": true,
+	"ANTHROPIC_DEFAULT_OPUS_MODEL": true,
 }
 
 // SafeEnv intentionally excludes runtime tokens, database URLs, and other

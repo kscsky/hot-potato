@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -11,6 +13,50 @@ import (
 
 	"hotpotato/api/internal/config"
 )
+
+func TestSemanticMemoryLive(t *testing.T) {
+	baseURL := strings.TrimSpace(os.Getenv("TEST_EMBEDDING_BASE_URL"))
+	apiKey := strings.TrimSpace(os.Getenv("TEST_EMBEDDING_API_KEY"))
+	model := strings.TrimSpace(os.Getenv("TEST_EMBEDDING_MODEL"))
+	dims, _ := strconv.Atoi(os.Getenv("TEST_EMBEDDING_DIMENSIONS"))
+	if baseURL == "" || apiKey == "" || model == "" || dims <= 0 {
+		t.Skip("TEST_EMBEDDING_* is not set")
+	}
+	env := newTestEnvWithConfig(t, func(cfg *config.Config) {
+		cfg.EmbeddingEnabled = true
+		cfg.EmbeddingBaseURL = baseURL
+		cfg.EmbeddingAPIKey = apiKey
+		cfg.EmbeddingModel = model
+		cfg.EmbeddingDimensions = dims
+		cfg.EmbeddingBatchSize = 8
+		cfg.EmbeddingTimeout = 30 * time.Second
+		cfg.EmbeddingSendDimensions = strings.EqualFold(
+			os.Getenv("TEST_EMBEDDING_SEND_DIMENSIONS"), "true",
+		)
+	})
+	client := env.client()
+	client.register("semantic-live@example.com")
+	workspace := client.createWorkspace("Semantic Live", "semantic-live")
+	var entry knowledgeEntryDTO
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/knowledge", map[string]any{
+		"title": "生产发布检查",
+		"body":  "上线之前必须完成数据库迁移，确认备份可用，然后检查健康探针和回滚步骤。",
+	}, client.csrf, nil, http.StatusCreated, &entry)
+	var status embeddingStatusDTO
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge/index-status",
+		nil, "", nil, http.StatusOK, &status)
+	if status.Indexed < 1 || status.Model != model || status.Dims != dims {
+		t.Fatalf("index status = %+v", status)
+	}
+	var result knowledgeResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
+		urlQuery("交付到生产环境前应该做哪些准备")+"&mode=semantic",
+		nil, "", nil, http.StatusOK, &result)
+	if result.RetrievalMode != "semantic" || len(result.Entries) == 0 ||
+		result.Entries[0].Title != "生产发布检查" {
+		t.Fatalf("semantic result = %+v", result)
+	}
+}
 
 func TestSemanticMemoryReindexAndStorage(t *testing.T) {
 	var failing atomic.Bool

@@ -22,16 +22,20 @@ type Embedder interface {
 }
 
 type OpenAIEmbedder struct {
-	BaseURL    string
-	APIKey     string
-	ModelName  string
-	Dims       int
-	BatchSize  int
-	Timeout    time.Duration
-	HTTPClient *http.Client
+	BaseURL        string
+	APIKey         string
+	ModelName      string
+	Dims           int
+	BatchSize      int
+	Timeout        time.Duration
+	SendDimensions bool
+	HTTPClient     *http.Client
 }
 
-func NewOpenAIEmbedder(baseURL, apiKey, model string, dims, batchSize int, timeout time.Duration) *OpenAIEmbedder {
+func NewOpenAIEmbedder(
+	baseURL, apiKey, model string, dims, batchSize int,
+	timeout time.Duration, sendDimensions bool,
+) *OpenAIEmbedder {
 	if batchSize <= 0 {
 		batchSize = 32
 	}
@@ -41,7 +45,7 @@ func NewOpenAIEmbedder(baseURL, apiKey, model string, dims, batchSize int, timeo
 	return &OpenAIEmbedder{
 		BaseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		APIKey:  strings.TrimSpace(apiKey), ModelName: model, Dims: dims,
-		BatchSize: batchSize, Timeout: timeout,
+		BatchSize: batchSize, Timeout: timeout, SendDimensions: sendDimensions,
 		HTTPClient: &http.Client{Timeout: timeout},
 	}
 }
@@ -100,9 +104,11 @@ func (e *OpenAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 }
 
 func (e *OpenAIEmbedder) embedBatch(ctx context.Context, texts []string) ([][]float32, error) {
-	payload, _ := json.Marshal(openAIEmbeddingRequest{
-		Model: e.ModelName, Input: texts, Dimensions: e.Dims,
-	})
+	request := openAIEmbeddingRequest{Model: e.ModelName, Input: texts}
+	if e.SendDimensions {
+		request.Dimensions = e.Dims
+	}
+	payload, _ := json.Marshal(request)
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {

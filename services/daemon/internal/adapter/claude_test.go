@@ -100,7 +100,7 @@ func (c *eventCollector) hasPrefix(prefix string) bool {
 	return false
 }
 
-func TestParseResultRequiresOneJSONObject(t *testing.T) {
+func TestParseResultHandlesProseAndFences(t *testing.T) {
 	result, err := parseResult(`{"delivered":"完成","summary":"完成了任务","next_brief":"继续","open_questions":["问题一"]}`)
 	if err != nil {
 		t.Fatal(err)
@@ -110,13 +110,26 @@ func TestParseResultRequiresOneJSONObject(t *testing.T) {
 	}
 
 	for _, output := range []string{
-		"没有 JSON，只是一些日志",
 		"执行过程\n{\"delivered\":\"完成\",\"summary\":\"完成了任务\"}\n",
-		`{"delivered":"完成"}`,
+		"```json\n{\"delivered\":\"完成\",\"summary\":\"代码块交接\"}\n```",
 		`{"summary":"ok"} trailing`,
 	} {
+		result, err := parseResult(output)
+		if err != nil {
+			t.Fatalf("expected handoff extraction for %q: %v", output, err)
+		}
+		if result.Summary == "" {
+			t.Fatalf("empty summary for %q", output)
+		}
+	}
+
+	for _, output := range []string{
+		"没有 JSON，只是一些日志",
+		`{"delivered":"完成"}`,
+		`{"note":"不是交接"}`,
+	} {
 		if _, err := parseResult(output); err == nil {
-			t.Fatalf("expected strict JSON rejection for %q", output)
+			t.Fatalf("expected strict handoff rejection for %q", output)
 		}
 	}
 }

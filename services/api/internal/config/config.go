@@ -12,125 +12,127 @@ import (
 )
 
 type Config struct {
-	Env                   string
-	HTTPAddr              string
-	DatabaseURL           string
-	SessionSecret         []byte
-	WebOrigin             string
-	PublicURL             string
-	EmailSender           string
-	SMTPAddr              string
-	SMTPUsername          string
-	SMTPPassword          string
-	SMTPFrom              string
-	Release               string
-	MetricsAddr           string
-	SentryDSN             string
-	TrustProxy            bool
-	RunEventMaxBytes      int64
-	RunEventRetentionDays int
-	DemoMode              bool
-	SupportEmail          string
-	AutoMigrate           bool
-	MockRunner            bool
-	MockRunnerSeed        *int64
-	LogLevel              slog.Level
-	InstanceID            string
-	RealtimeBackend       string
-	RateLimitBackend      string
-	StorageBackend        string
-	StorageDir            string
-	S3Bucket              string
-	S3Region              string
-	S3Endpoint            string
-	S3AccessKey           string
-	S3SecretKey           string
-	S3ForcePathStyle      bool
-	GitHubClientID        string
-	GitHubClientSecret    string
-	GitHubWebhookSecret   string
-	GitHubAPIBase         string
-	GitHubOAuthBase       string
-	SlackAPIBase          string
-	TelegramAPIBase       string
-	LarkAPIBase           string
-	EmbeddingEnabled      bool
-	EmbeddingBaseURL      string
-	EmbeddingAPIKey       string
-	EmbeddingModel        string
-	EmbeddingDimensions   int
-	EmbeddingBatchSize    int
-	EmbeddingTimeout      time.Duration
-	PushEnabled           bool
-	ExpoPushURL           string
-	SaaSEnabled           bool
-	BillingPortalURL      string
-	BillingWebhookSecret  string
-	StripeSecretKey       string
-	StripeWebhookSecret   string
-	StripeAPIBase         string
-	StripePriceTeam       string
-	StripePriceEnterprise string
+	Env                     string
+	HTTPAddr                string
+	DatabaseURL             string
+	SessionSecret           []byte
+	WebOrigin               string
+	PublicURL               string
+	EmailSender             string
+	SMTPAddr                string
+	SMTPUsername            string
+	SMTPPassword            string
+	SMTPFrom                string
+	Release                 string
+	MetricsAddr             string
+	SentryDSN               string
+	TrustProxy              bool
+	RunEventMaxBytes        int64
+	RunEventRetentionDays   int
+	DemoMode                bool
+	SupportEmail            string
+	AutoMigrate             bool
+	MockRunner              bool
+	MockRunnerSeed          *int64
+	LogLevel                slog.Level
+	InstanceID              string
+	RealtimeBackend         string
+	RateLimitBackend        string
+	StorageBackend          string
+	StorageDir              string
+	S3Bucket                string
+	S3Region                string
+	S3Endpoint              string
+	S3AccessKey             string
+	S3SecretKey             string
+	S3ForcePathStyle        bool
+	GitHubClientID          string
+	GitHubClientSecret      string
+	GitHubWebhookSecret     string
+	GitHubAPIBase           string
+	GitHubOAuthBase         string
+	SlackAPIBase            string
+	TelegramAPIBase         string
+	LarkAPIBase             string
+	EmbeddingEnabled        bool
+	EmbeddingBaseURL        string
+	EmbeddingAPIKey         string
+	EmbeddingModel          string
+	EmbeddingDimensions     int
+	EmbeddingBatchSize      int
+	EmbeddingTimeout        time.Duration
+	EmbeddingSendDimensions bool
+	PushEnabled             bool
+	ExpoPushURL             string
+	SaaSEnabled             bool
+	BillingPortalURL        string
+	BillingWebhookSecret    string
+	StripeSecretKey         string
+	StripeWebhookSecret     string
+	StripeAPIBase           string
+	StripePriceTeam         string
+	StripePriceEnterprise   string
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		Env:                   envOr("HP_ENV", "development"),
-		HTTPAddr:              strings.TrimSpace(os.Getenv("HP_HTTP_ADDR")),
-		DatabaseURL:           strings.TrimSpace(os.Getenv("HP_DATABASE_URL")),
-		WebOrigin:             strings.TrimSpace(envOr("HP_WEB_ORIGIN", "http://localhost:3000")),
-		EmailSender:           strings.ToLower(strings.TrimSpace(envOr("HP_EMAIL_SENDER", "log"))),
-		SMTPAddr:              strings.TrimSpace(os.Getenv("HP_SMTP_ADDR")),
-		SMTPUsername:          strings.TrimSpace(os.Getenv("HP_SMTP_USERNAME")),
-		SMTPPassword:          os.Getenv("HP_SMTP_PASSWORD"),
-		SMTPFrom:              strings.TrimSpace(os.Getenv("HP_SMTP_FROM")),
-		Release:               envOr("HP_RELEASE", "dev"),
-		MetricsAddr:           envOr("HP_METRICS_ADDR", "127.0.0.1:9090"),
-		SentryDSN:             strings.TrimSpace(os.Getenv("HP_SENTRY_DSN")),
-		TrustProxy:            boolEnv("HP_TRUST_PROXY", false),
-		RunEventMaxBytes:      int64Env("HP_RUN_EVENT_MAX_BYTES", 1<<20),
-		RunEventRetentionDays: intEnv("HP_RUN_EVENT_RETENTION_DAYS", 30),
-		DemoMode:              boolEnv("HP_DEMO_MODE", false),
-		SupportEmail:          strings.TrimSpace(os.Getenv("HP_SUPPORT_EMAIL")),
-		AutoMigrate:           boolEnv("HP_AUTO_MIGRATE", true),
-		MockRunner:            boolEnv("HP_MOCK_RUNNER", false),
-		LogLevel:              parseLevel(envOr("HP_LOG_LEVEL", "info")),
-		InstanceID:            instanceID(),
-		RealtimeBackend:       strings.ToLower(strings.TrimSpace(envOr("HP_REALTIME_BACKEND", "memory"))),
-		RateLimitBackend:      strings.ToLower(strings.TrimSpace(envOr("HP_RATE_LIMIT_BACKEND", "memory"))),
-		StorageBackend:        strings.ToLower(strings.TrimSpace(envOr("HP_STORAGE", "local"))),
-		StorageDir:            strings.TrimSpace(envOr("HP_STORAGE_DIR", "data/storage")),
-		S3Bucket:              strings.TrimSpace(os.Getenv("HP_S3_BUCKET")),
-		S3Region:              strings.TrimSpace(envOr("HP_S3_REGION", "us-east-1")),
-		S3Endpoint:            strings.TrimSpace(os.Getenv("HP_S3_ENDPOINT")),
-		S3AccessKey:           strings.TrimSpace(os.Getenv("HP_S3_ACCESS_KEY")),
-		S3SecretKey:           os.Getenv("HP_S3_SECRET_KEY"),
-		S3ForcePathStyle:      boolEnv("HP_S3_FORCE_PATH_STYLE", false),
-		GitHubClientID:        strings.TrimSpace(os.Getenv("HP_GITHUB_CLIENT_ID")),
-		GitHubClientSecret:    os.Getenv("HP_GITHUB_CLIENT_SECRET"),
-		GitHubWebhookSecret:   os.Getenv("HP_GITHUB_WEBHOOK_SECRET"),
-		GitHubAPIBase:         strings.TrimRight(envOr("HP_GITHUB_API_BASE", "https://api.github.com"), "/"),
-		GitHubOAuthBase:       strings.TrimRight(envOr("HP_GITHUB_OAUTH_BASE", "https://github.com"), "/"),
-		SlackAPIBase:          strings.TrimRight(envOr("HP_SLACK_API_BASE", "https://slack.com"), "/"),
-		TelegramAPIBase:       strings.TrimRight(envOr("HP_TELEGRAM_API_BASE", "https://api.telegram.org"), "/"),
-		LarkAPIBase:           strings.TrimRight(envOr("HP_LARK_API_BASE", "https://open.larksuite.com"), "/"),
-		EmbeddingEnabled:      boolEnv("HP_EMBEDDING_ENABLED", false),
-		EmbeddingBaseURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("HP_EMBEDDING_BASE_URL")), "/"),
-		EmbeddingAPIKey:       os.Getenv("HP_EMBEDDING_API_KEY"),
-		EmbeddingModel:        strings.TrimSpace(os.Getenv("HP_EMBEDDING_MODEL")),
-		EmbeddingDimensions:   intEnv("HP_EMBEDDING_DIMENSIONS", 1536),
-		EmbeddingBatchSize:    intEnv("HP_EMBEDDING_BATCH_SIZE", 32),
-		EmbeddingTimeout:      durationEnv("HP_EMBEDDING_TIMEOUT", 10*time.Second),
-		PushEnabled:           boolEnv("HP_PUSH_ENABLED", false),
-		ExpoPushURL:           strings.TrimSpace(envOr("HP_EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send")),
-		SaaSEnabled:           boolEnv("HP_SAAS", false),
-		BillingPortalURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("HP_BILLING_PORTAL_URL")), "/"),
-		BillingWebhookSecret:  os.Getenv("HP_BILLING_WEBHOOK_SECRET"),
-		StripeSecretKey:       os.Getenv("HP_STRIPE_SECRET_KEY"),
-		StripeWebhookSecret:   strings.TrimSpace(os.Getenv("HP_STRIPE_WEBHOOK_SECRET")),
-		StripeAPIBase:         strings.TrimRight(envOr("HP_STRIPE_API_BASE", "https://api.stripe.com"), "/"),
-		StripePriceTeam:       strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_TEAM")),
-		StripePriceEnterprise: strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_ENTERPRISE")),
+		Env:                     envOr("HP_ENV", "development"),
+		HTTPAddr:                strings.TrimSpace(os.Getenv("HP_HTTP_ADDR")),
+		DatabaseURL:             strings.TrimSpace(os.Getenv("HP_DATABASE_URL")),
+		WebOrigin:               strings.TrimSpace(envOr("HP_WEB_ORIGIN", "http://localhost:3000")),
+		EmailSender:             strings.ToLower(strings.TrimSpace(envOr("HP_EMAIL_SENDER", "log"))),
+		SMTPAddr:                strings.TrimSpace(os.Getenv("HP_SMTP_ADDR")),
+		SMTPUsername:            strings.TrimSpace(os.Getenv("HP_SMTP_USERNAME")),
+		SMTPPassword:            os.Getenv("HP_SMTP_PASSWORD"),
+		SMTPFrom:                strings.TrimSpace(os.Getenv("HP_SMTP_FROM")),
+		Release:                 envOr("HP_RELEASE", "dev"),
+		MetricsAddr:             envOr("HP_METRICS_ADDR", "127.0.0.1:9090"),
+		SentryDSN:               strings.TrimSpace(os.Getenv("HP_SENTRY_DSN")),
+		TrustProxy:              boolEnv("HP_TRUST_PROXY", false),
+		RunEventMaxBytes:        int64Env("HP_RUN_EVENT_MAX_BYTES", 1<<20),
+		RunEventRetentionDays:   intEnv("HP_RUN_EVENT_RETENTION_DAYS", 30),
+		DemoMode:                boolEnv("HP_DEMO_MODE", false),
+		SupportEmail:            strings.TrimSpace(os.Getenv("HP_SUPPORT_EMAIL")),
+		AutoMigrate:             boolEnv("HP_AUTO_MIGRATE", true),
+		MockRunner:              boolEnv("HP_MOCK_RUNNER", false),
+		LogLevel:                parseLevel(envOr("HP_LOG_LEVEL", "info")),
+		InstanceID:              instanceID(),
+		RealtimeBackend:         strings.ToLower(strings.TrimSpace(envOr("HP_REALTIME_BACKEND", "memory"))),
+		RateLimitBackend:        strings.ToLower(strings.TrimSpace(envOr("HP_RATE_LIMIT_BACKEND", "memory"))),
+		StorageBackend:          strings.ToLower(strings.TrimSpace(envOr("HP_STORAGE", "local"))),
+		StorageDir:              strings.TrimSpace(envOr("HP_STORAGE_DIR", "data/storage")),
+		S3Bucket:                strings.TrimSpace(os.Getenv("HP_S3_BUCKET")),
+		S3Region:                strings.TrimSpace(envOr("HP_S3_REGION", "us-east-1")),
+		S3Endpoint:              strings.TrimSpace(os.Getenv("HP_S3_ENDPOINT")),
+		S3AccessKey:             strings.TrimSpace(os.Getenv("HP_S3_ACCESS_KEY")),
+		S3SecretKey:             os.Getenv("HP_S3_SECRET_KEY"),
+		S3ForcePathStyle:        boolEnv("HP_S3_FORCE_PATH_STYLE", false),
+		GitHubClientID:          strings.TrimSpace(os.Getenv("HP_GITHUB_CLIENT_ID")),
+		GitHubClientSecret:      os.Getenv("HP_GITHUB_CLIENT_SECRET"),
+		GitHubWebhookSecret:     os.Getenv("HP_GITHUB_WEBHOOK_SECRET"),
+		GitHubAPIBase:           strings.TrimRight(envOr("HP_GITHUB_API_BASE", "https://api.github.com"), "/"),
+		GitHubOAuthBase:         strings.TrimRight(envOr("HP_GITHUB_OAUTH_BASE", "https://github.com"), "/"),
+		SlackAPIBase:            strings.TrimRight(envOr("HP_SLACK_API_BASE", "https://slack.com"), "/"),
+		TelegramAPIBase:         strings.TrimRight(envOr("HP_TELEGRAM_API_BASE", "https://api.telegram.org"), "/"),
+		LarkAPIBase:             strings.TrimRight(envOr("HP_LARK_API_BASE", "https://open.larksuite.com"), "/"),
+		EmbeddingEnabled:        boolEnv("HP_EMBEDDING_ENABLED", false),
+		EmbeddingBaseURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("HP_EMBEDDING_BASE_URL")), "/"),
+		EmbeddingAPIKey:         os.Getenv("HP_EMBEDDING_API_KEY"),
+		EmbeddingModel:          strings.TrimSpace(os.Getenv("HP_EMBEDDING_MODEL")),
+		EmbeddingDimensions:     intEnv("HP_EMBEDDING_DIMENSIONS", 1536),
+		EmbeddingBatchSize:      intEnv("HP_EMBEDDING_BATCH_SIZE", 32),
+		EmbeddingTimeout:        durationEnv("HP_EMBEDDING_TIMEOUT", 10*time.Second),
+		EmbeddingSendDimensions: boolEnv("HP_EMBEDDING_SEND_DIMENSIONS", true),
+		PushEnabled:             boolEnv("HP_PUSH_ENABLED", false),
+		ExpoPushURL:             strings.TrimSpace(envOr("HP_EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send")),
+		SaaSEnabled:             boolEnv("HP_SAAS", false),
+		BillingPortalURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("HP_BILLING_PORTAL_URL")), "/"),
+		BillingWebhookSecret:    os.Getenv("HP_BILLING_WEBHOOK_SECRET"),
+		StripeSecretKey:         os.Getenv("HP_STRIPE_SECRET_KEY"),
+		StripeWebhookSecret:     strings.TrimSpace(os.Getenv("HP_STRIPE_WEBHOOK_SECRET")),
+		StripeAPIBase:           strings.TrimRight(envOr("HP_STRIPE_API_BASE", "https://api.stripe.com"), "/"),
+		StripePriceTeam:         strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_TEAM")),
+		StripePriceEnterprise:   strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_ENTERPRISE")),
 	}
 
 	switch cfg.Env {

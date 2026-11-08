@@ -94,6 +94,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		memoryIndex.Embedder = service.NewOpenAIEmbedder(
 			cfg.EmbeddingBaseURL, cfg.EmbeddingAPIKey, cfg.EmbeddingModel,
 			cfg.EmbeddingDimensions, cfg.EmbeddingBatchSize, cfg.EmbeddingTimeout,
+			cfg.EmbeddingSendDimensions,
 		)
 	}
 	knowledgeService.Memory = memoryIndex
