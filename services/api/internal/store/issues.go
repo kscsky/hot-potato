@@ -160,6 +160,22 @@ func (s *Store) CreateTurn(
 	return turn, err
 }
 
+func (s *Store) ShiftTurnPositionsAfter(
+	ctx context.Context, db DB, issueID string, position int,
+) error {
+	if _, err := db.Exec(ctx, `
+		UPDATE turns SET position = position + 1000, updated_at = now()
+		WHERE issue_id = $1::uuid AND position > $2
+	`, issueID, position); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `
+		UPDATE turns SET position = position - 999, updated_at = now()
+		WHERE issue_id = $1::uuid AND position > $2 + 1000
+	`, issueID, position)
+	return err
+}
+
 func (s *Store) TurnsForIssue(ctx context.Context, db DB, issueID string) ([]domain.Turn, error) {
 	rows, err := db.Query(ctx, `
 		SELECT `+turnColumns+`

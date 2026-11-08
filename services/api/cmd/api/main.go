@@ -143,13 +143,30 @@ func run() error {
 
 	issues := service.NewIssues(db, cfg.MockRunner)
 	playbooks := service.NewPlaybooks(db, issues)
+	execution.Playbooks = playbooks
 	autopilots := service.NewAutopilots(db, playbooks)
 	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
 	knowledgeService := service.NewKnowledge(db)
-	knowledgeService.Memory = service.NewMemoryIndex(db)
+	memoryIndex := service.NewMemoryIndex(db)
+	if cfg.EmbeddingEnabled {
+		memoryIndex.Embedder = service.NewOpenAIEmbedder(
+			cfg.EmbeddingBaseURL, cfg.EmbeddingAPIKey, cfg.EmbeddingModel,
+			cfg.EmbeddingDimensions, cfg.EmbeddingBatchSize, cfg.EmbeddingTimeout,
+		)
+	}
+	knowledgeService.Memory = memoryIndex
+	if cfg.PushEnabled {
+		pushDispatcher := service.NewPushDispatcher(db, cfg.ExpoPushURL)
+		go pushDispatcher.Run(ctx, logger)
+	}
 	invocations := service.NewInvocations(db)
 	triggers := service.NewTriggerEndpoints(db, invocations, cfg.SessionSecret)
 	channels := service.NewChannels(db, invocations, cfg.SessionSecret)
+	channels.SlackAPIBase = cfg.SlackAPIBase
+	channels.TelegramBase = cfg.TelegramAPIBase
+	channels.LarkBase = cfg.LarkAPIBase
+	channels.InstanceID = cfg.InstanceID
+	go channels.RunTelegram(ctx, logger)
 	tokens := service.NewTokens(db)
 	execution.Replier = channels
 	workspacesService := service.NewWorkspaces(db)
@@ -159,6 +176,14 @@ func run() error {
 			db, workspacesService, auth, cfg.SessionSecret,
 			cfg.PublicURL, cfg.WebOrigin, cfg.BillingPortalURL, cfg.BillingWebhookSecret,
 		)
+		saas.StripeSecretKey = cfg.StripeSecretKey
+		saas.StripeWebhookSecret = cfg.StripeWebhookSecret
+		saas.StripeAPIBase = cfg.StripeAPIBase
+		saas.PriceTeam = cfg.StripePriceTeam
+		saas.PriceEnterprise = cfg.StripePriceEnterprise
+		issues.EntitlementCheck = func(ctx context.Context, workspaceID string) error {
+			return saas.CheckWorkspaceEntitlement(ctx, workspaceID, "run")
+		}
 	}
 	deps := httpapi.Dependencies{
 		DB:           db,

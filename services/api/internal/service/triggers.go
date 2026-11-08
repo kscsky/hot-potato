@@ -34,11 +34,17 @@ type TriggerEndpointInput struct {
 	IssueID        string
 	AgentID        string
 	PromptTemplate string
+	Intent         string
+	PlaybookID     string
+	ProjectID      string
 }
 
 type TriggerEndpointPatch struct {
 	Name           *string
 	PromptTemplate *string
+	Intent         *string
+	PlaybookID     *string
+	ProjectID      *string
 	Enabled        *bool
 }
 
@@ -72,6 +78,10 @@ func (t *TriggerEndpoints) Create(
 	if err != nil {
 		return domain.TriggerEndpoint{}, "", err
 	}
+	intent, ok := normalizeInvocationIntent(input.Intent)
+	if !ok {
+		fields["intent"] = "intent 只能是 answer、promote_turn 或 create_issue。"
+	}
 	if _, err := t.Store.IssueByID(ctx, t.Store.Pool, workspaceID, input.IssueID); err != nil {
 		if store.IsNotFound(err) {
 			fields["issue_id"] = "请选择当前工作区的任务。"
@@ -81,6 +91,15 @@ func (t *TriggerEndpoints) Create(
 	}
 	if err := ensureEnabledAgent(ctx, t.Store, workspaceID, input.AgentID); err != nil {
 		fields["agent_id"] = "请选择当前工作区启用的智能体。"
+	}
+	playbookID, projectID, promotionFields, appErr := t.promotionConfig(
+		ctx, workspaceID, input.IssueID, intent, input.PlaybookID, input.ProjectID,
+	)
+	for key, value := range promotionFields {
+		fields[key] = value
+	}
+	if appErr != nil {
+		return domain.TriggerEndpoint{}, "", appErr
 	}
 	if len(fields) > 0 {
 		return domain.TriggerEndpoint{}, "", apperr.Validation(fields)
@@ -100,7 +119,7 @@ func (t *TriggerEndpoints) Create(
 	}
 	endpoint, err := t.Store.CreateTriggerEndpoint(
 		ctx, t.Store.Pool, workspaceID, input.IssueID, input.AgentID,
-		name, encrypted, prefix, template, actorID,
+		name, encrypted, prefix, template, intent, playbookID, projectID, actorID,
 	)
 	if err != nil {
 		return domain.TriggerEndpoint{}, "", apperr.Cause(err)
@@ -131,6 +150,36 @@ func (t *TriggerEndpoints) Update(
 	if err != nil {
 		return domain.TriggerEndpoint{}, err
 	}
+	intentRaw := existing.Intent
+	if patch.Intent != nil {
+		intentRaw = *patch.Intent
+	}
+	intent, ok := normalizeInvocationIntent(intentRaw)
+	if !ok {
+		fields["intent"] = "intent 只能是 answer、promote_turn 或 create_issue。"
+	}
+	playbookRaw, projectRaw := "", ""
+	if existing.PlaybookID != nil {
+		playbookRaw = *existing.PlaybookID
+	}
+	if existing.ProjectID != nil {
+		projectRaw = *existing.ProjectID
+	}
+	if patch.PlaybookID != nil {
+		playbookRaw = *patch.PlaybookID
+	}
+	if patch.ProjectID != nil {
+		projectRaw = *patch.ProjectID
+	}
+	playbookID, projectID, promotionFields, appErr := t.promotionConfig(
+		ctx, workspaceID, existing.IssueID, intent, playbookRaw, projectRaw,
+	)
+	for key, value := range promotionFields {
+		fields[key] = value
+	}
+	if appErr != nil {
+		return domain.TriggerEndpoint{}, appErr
+	}
 	if len(fields) > 0 {
 		return domain.TriggerEndpoint{}, apperr.Validation(fields)
 	}
@@ -139,7 +188,8 @@ func (t *TriggerEndpoints) Update(
 		enabled = *patch.Enabled
 	}
 	updated, err := t.Store.UpdateTriggerEndpoint(
-		ctx, t.Store.Pool, workspaceID, endpointID, name, template, enabled,
+		ctx, t.Store.Pool, workspaceID, endpointID, name, template,
+		intent, playbookID, projectID, enabled,
 	)
 	if err != nil {
 		if store.IsNotFound(err) {
@@ -196,12 +246,32 @@ func (t *TriggerEndpoints) Trigger(
 			prompt = endpoint.PromptTemplate + "\n\n" + text
 		}
 	}
+	intent, ok := normalizeInvocationIntent(endpoint.Intent)
+	if !ok {
+		return domain.Invocation{}, apperr.Conflict("trigger_intent_invalid", "触发端点的升级意图无效。")
+	}
+	var promotedTurnID *string
+	switch intent {
+	case IntentPromoteTurn:
+		turn, err := t.Invocations.PromotableTurn(ctx, endpoint.WorkspaceID, endpoint.IssueID)
+		if err != nil {
+			return domain.Invocation{}, err
+		}
+		promotedTurnID = &turn.ID
+	case IntentCreateIssue:
+		if endpoint.PlaybookID == nil {
+			return domain.Invocation{}, apperr.Conflict(
+				"playbook_required", "新建任务触发端点没有配置路线模板。",
+			)
+		}
+	}
 	sourceRef := strings.TrimSpace(idempotencyKey)
 	endpointIDValue := endpoint.ID
 	invocation, err := t.Invocations.Enqueue(ctx, InvocationRequest{
 		WorkspaceID: endpoint.WorkspaceID, IssueID: endpoint.IssueID,
 		AgentID: endpoint.AgentID, Prompt: prompt, Source: "webhook",
 		SourceRef: sourceRef, TriggerEndpointID: &endpointIDValue,
+		Intent: intent, PromotedTurnID: promotedTurnID,
 	})
 	if err != nil {
 		return domain.Invocation{}, err
@@ -232,6 +302,45 @@ func verifyTriggerSignature(secret, timestamp, signature string, rawBody []byte)
 		return apperr.New(401, "trigger_signature_invalid", "签名或时间戳无效。")
 	}
 	return nil
+}
+
+func (t *TriggerEndpoints) promotionConfig(
+	ctx context.Context, workspaceID, issueID, intent, playbookRaw, projectRaw string,
+) (*string, *string, map[string]string, error) {
+	fields := map[string]string{}
+	if intent == IntentPromoteTurn {
+		if _, err := t.Invocations.PromotableTurn(ctx, workspaceID, issueID); err != nil {
+			fields["intent"] = "当前任务没有可接手的回合，不能配置 promote_turn。"
+		}
+		return nil, nil, fields, nil
+	}
+	if intent != IntentCreateIssue {
+		return nil, nil, fields, nil
+	}
+	playbookRaw = strings.TrimSpace(playbookRaw)
+	if playbookRaw == "" {
+		fields["playbook_id"] = "新建任务触发必须选择一个路线模板。"
+		return nil, nil, fields, nil
+	}
+	if _, err := t.Store.PlaybookByID(ctx, t.Store.Pool, workspaceID, playbookRaw); err != nil {
+		if store.IsNotFound(err) {
+			fields["playbook_id"] = "请选择当前工作区的路线模板。"
+			return nil, nil, fields, nil
+		}
+		return nil, nil, nil, apperr.Cause(err)
+	}
+	var projectID *string
+	if trimmed := strings.TrimSpace(projectRaw); trimmed != "" {
+		if _, err := t.Store.ProjectByID(ctx, t.Store.Pool, workspaceID, trimmed); err != nil {
+			if store.IsNotFound(err) {
+				fields["project_id"] = "请选择当前工作区的项目。"
+				return nil, nil, fields, nil
+			}
+			return nil, nil, nil, apperr.Cause(err)
+		}
+		projectID = &trimmed
+	}
+	return &playbookRaw, projectID, fields, nil
 }
 
 func (t *TriggerEndpoints) normalize(name, template string) (string, string, map[string]string, error) {

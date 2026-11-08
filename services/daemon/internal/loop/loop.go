@@ -227,9 +227,16 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	default:
 		result.Delivered = l.Redactor.Redact(result.Delivered)
 		result.Summary = l.Redactor.Redact(result.Summary)
+		questions := make([]string, 0, len(result.OpenQuestions))
+		for _, question := range result.OpenQuestions {
+			questions = append(questions, l.Redactor.Redact(question))
+		}
 		err := l.Client.CompleteInvocation(finishCtx, invocationID, claim.LeaseID,
 			client.InvocationResult{
 				Delivered: result.Delivered, Summary: result.Summary,
+				NextBrief:     l.Redactor.Redact(result.NextBrief),
+				OpenQuestions: questions,
+				Citations:     result.Citations,
 			})
 		if err != nil {
 			l.Logger.Error("提交调用结果失败", "invocation_id", invocationID, "error", err)
@@ -340,6 +347,11 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	var cancelled atomic.Bool
 
 	events := newEventBatcher(l.Client, claim, l.Redactor, l.Logger)
+	sandboxKind, sandboxRef := "", ""
+	if l.Config.SandboxMode == sandbox.ModeContainer {
+		sandboxKind = sandbox.ModeContainer
+		sandboxRef = l.Config.SandboxImageFor(claim.Agent.AdapterID)
+	}
 	var heartbeatWG sync.WaitGroup
 	heartbeatCtx, stopHeartbeat := context.WithCancel(parent)
 	heartbeatWG.Add(1)
@@ -353,7 +365,9 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 				return
 			case <-ticker.C:
 				beatCtx, cancel := context.WithTimeout(heartbeatCtx, 10*time.Second)
-				response, err := l.Client.RunHeartbeat(beatCtx, claim.RunID, claim.LeaseID)
+				response, err := l.Client.RunHeartbeatWithSandbox(
+					beatCtx, claim.RunID, claim.LeaseID, sandboxKind, sandboxRef,
+				)
 				cancel()
 				if err != nil {
 					if isAuthError(err) {

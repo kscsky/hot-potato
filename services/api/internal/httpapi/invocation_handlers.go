@@ -22,6 +22,11 @@ type invocationDTO struct {
 	Source          string     `json:"source"`
 	SourceRef       string     `json:"source_ref"`
 	Prompt          string     `json:"prompt"`
+	Intent          string     `json:"intent"`
+	PromotionStatus string     `json:"promotion_status"`
+	PromotionError  *string    `json:"promotion_error"`
+	PromotedTurnID  *string    `json:"promoted_turn_id"`
+	PromotedIssueID *string    `json:"promoted_issue_id"`
 	Status          string     `json:"status"`
 	RunID           *string    `json:"run_id"`
 	ResultCommentID *string    `json:"result_comment_id"`
@@ -46,6 +51,9 @@ type triggerEndpointDTO struct {
 	Name           string     `json:"name"`
 	TokenPrefix    string     `json:"token_prefix"`
 	PromptTemplate string     `json:"prompt_template"`
+	Intent         string     `json:"intent"`
+	PlaybookID     *string    `json:"playbook_id"`
+	ProjectID      *string    `json:"project_id"`
 	Enabled        bool       `json:"enabled"`
 	CreatedBy      *string    `json:"created_by"`
 	CreatedAt      time.Time  `json:"created_at"`
@@ -87,11 +95,26 @@ func toInvocationDTO(invocation domain.Invocation) invocationDTO {
 	if invocation.ErrorMessage != "" {
 		errorMessage = &invocation.ErrorMessage
 	}
+	var promotionError *string
+	if invocation.PromotionError != "" {
+		promotionError = &invocation.PromotionError
+	}
+	intent := invocation.Intent
+	if intent == "" {
+		intent = "answer"
+	}
+	promotionStatus := invocation.PromotionStatus
+	if promotionStatus == "" {
+		promotionStatus = "none"
+	}
 	return invocationDTO{
 		ID: invocation.ID, WorkspaceID: invocation.WorkspaceID,
 		IssueID: invocation.IssueID, AgentID: invocation.AgentID,
 		AgentName: invocation.AgentName, Source: invocation.Source,
 		SourceRef: invocation.SourceRef, Prompt: invocation.Prompt,
+		Intent: intent, PromotionStatus: promotionStatus,
+		PromotionError: promotionError, PromotedTurnID: invocation.PromotedTurnID,
+		PromotedIssueID: invocation.PromotedIssueID,
 		Status:          invocation.Status,
 		ResultCommentID: invocation.ResultCommentID,
 		ErrorCode:       errorCode, ErrorMessage: errorMessage,
@@ -101,11 +124,16 @@ func toInvocationDTO(invocation domain.Invocation) invocationDTO {
 }
 
 func toTriggerEndpointDTO(endpoint domain.TriggerEndpoint) triggerEndpointDTO {
+	intent := endpoint.Intent
+	if intent == "" {
+		intent = "answer"
+	}
 	return triggerEndpointDTO{
 		ID: endpoint.ID, WorkspaceID: endpoint.WorkspaceID,
 		IssueID: endpoint.IssueID, AgentID: endpoint.AgentID,
 		AgentName: endpoint.AgentName, Name: endpoint.Name,
 		TokenPrefix: endpoint.TokenPrefix, PromptTemplate: endpoint.PromptTemplate,
+		Intent: intent, PlaybookID: endpoint.PlaybookID, ProjectID: endpoint.ProjectID,
 		Enabled: endpoint.Enabled, CreatedBy: endpoint.CreatedBy,
 		CreatedAt: endpoint.CreatedAt, RevokedAt: endpoint.RevokedAt,
 	}
@@ -171,6 +199,62 @@ func (s *Server) handleListInvocations(w http.ResponseWriter, r *http.Request) {
 		response.NextCursor = &cursor
 	}
 	writeData(w, http.StatusOK, response)
+}
+
+func (s *Server) handleListIssueInvocations(w http.ResponseWriter, r *http.Request) {
+	workspace, ok := workspaceFrom(r.Context())
+	if !ok {
+		s.writeServiceError(w, r, apperr.WorkspaceNotFound())
+		return
+	}
+	items, _, err := s.invocations.List(r.Context(), workspace.ID, store.InvocationFilter{
+		IssueID: r.PathValue("id"),
+		Limit:   50,
+	})
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	views := make([]invocationDTO, 0, len(items))
+	for _, item := range items {
+		views = append(views, toInvocationDTO(item))
+	}
+	writeData(w, http.StatusOK, invocationsResponse{Invocations: views})
+}
+
+func (s *Server) handlePromoteInvocation(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Intent     string `json:"intent"`
+		TurnID     string `json:"turn_id"`
+		PlaybookID string `json:"playbook_id"`
+		ProjectID  string `json:"project_id"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	user, err := s.store.UserByID(r.Context(), s.store.Pool, membership.UserID)
+	if err != nil {
+		s.writeServiceError(w, r, unauthorizedError())
+		return
+	}
+	actor := service.Actor{
+		UserID: membership.UserID, DisplayName: user.DisplayName,
+		CanManage: membership.CanManage(),
+	}
+	invocation, err := s.execution.PromoteInvocation(
+		r.Context(), workspace.ID, r.PathValue("id"), actor,
+		req.Intent, req.TurnID, req.PlaybookID, req.ProjectID,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, toInvocationDTO(invocation))
 }
 
 func (s *Server) handleGetInvocation(w http.ResponseWriter, r *http.Request) {
@@ -244,6 +328,9 @@ func (s *Server) handleCreateTriggerEndpoint(w http.ResponseWriter, r *http.Requ
 		IssueID        string `json:"issue_id"`
 		AgentID        string `json:"agent_id"`
 		PromptTemplate string `json:"prompt_template"`
+		Intent         string `json:"intent"`
+		PlaybookID     string `json:"playbook_id"`
+		ProjectID      string `json:"project_id"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
@@ -252,7 +339,8 @@ func (s *Server) handleCreateTriggerEndpoint(w http.ResponseWriter, r *http.Requ
 	endpoint, token, err := s.triggers.Create(r.Context(), workspace.ID, membership.UserID,
 		service.TriggerEndpointInput{
 			Name: req.Name, IssueID: req.IssueID, AgentID: req.AgentID,
-			PromptTemplate: req.PromptTemplate,
+			PromptTemplate: req.PromptTemplate, Intent: req.Intent,
+			PlaybookID: req.PlaybookID, ProjectID: req.ProjectID,
 		})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -292,6 +380,9 @@ func (s *Server) handleUpdateTriggerEndpoint(w http.ResponseWriter, r *http.Requ
 	var req struct {
 		Name           *string `json:"name"`
 		PromptTemplate *string `json:"prompt_template"`
+		Intent         *string `json:"intent"`
+		PlaybookID     *string `json:"playbook_id"`
+		ProjectID      *string `json:"project_id"`
 		Enabled        *bool   `json:"enabled"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
@@ -300,7 +391,9 @@ func (s *Server) handleUpdateTriggerEndpoint(w http.ResponseWriter, r *http.Requ
 	}
 	endpoint, err := s.triggers.Update(r.Context(), workspace.ID, r.PathValue("id"),
 		service.TriggerEndpointPatch{
-			Name: req.Name, PromptTemplate: req.PromptTemplate, Enabled: req.Enabled,
+			Name: req.Name, PromptTemplate: req.PromptTemplate,
+			Intent: req.Intent, PlaybookID: req.PlaybookID,
+			ProjectID: req.ProjectID, Enabled: req.Enabled,
 		})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -391,6 +484,10 @@ func (s *Server) handleCreateChannel(w http.ResponseWriter, r *http.Request) {
 		DefaultAgentID    string `json:"default_agent_id"`
 		BotToken          string `json:"bot_token"`
 		SigningSecret     string `json:"signing_secret"`
+		AppID             string `json:"app_id"`
+		AppSecret         string `json:"app_secret"`
+		VerificationToken string `json:"verification_token"`
+		EncryptKey        string `json:"encrypt_key"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
@@ -402,6 +499,8 @@ func (s *Server) handleCreateChannel(w http.ResponseWriter, r *http.Request) {
 			ChannelID:      req.ExternalChannelID,
 			DefaultIssueID: req.DefaultIssueID, DefaultAgentID: req.DefaultAgentID,
 			BotToken: req.BotToken, SigningSecret: req.SigningSecret,
+			AppID: req.AppID, AppSecret: req.AppSecret,
+			VerificationToken: req.VerificationToken, EncryptKey: req.EncryptKey,
 		})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -420,11 +519,14 @@ func (s *Server) handleUpdateChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		DefaultIssueID *string `json:"default_issue_id"`
-		DefaultAgentID *string `json:"default_agent_id"`
-		Enabled        *bool   `json:"enabled"`
-		BotToken       *string `json:"bot_token"`
-		SigningSecret  *string `json:"signing_secret"`
+		DefaultIssueID    *string `json:"default_issue_id"`
+		DefaultAgentID    *string `json:"default_agent_id"`
+		Enabled           *bool   `json:"enabled"`
+		BotToken          *string `json:"bot_token"`
+		SigningSecret     *string `json:"signing_secret"`
+		AppSecret         *string `json:"app_secret"`
+		VerificationToken *string `json:"verification_token"`
+		EncryptKey        *string `json:"encrypt_key"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
@@ -434,6 +536,8 @@ func (s *Server) handleUpdateChannel(w http.ResponseWriter, r *http.Request) {
 		service.ChannelPatch{
 			DefaultIssueID: req.DefaultIssueID, DefaultAgentID: req.DefaultAgentID,
 			Enabled: req.Enabled, BotToken: req.BotToken, SigningSecret: req.SigningSecret,
+			AppSecret: req.AppSecret, VerificationToken: req.VerificationToken,
+			EncryptKey: req.EncryptKey,
 		})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -483,6 +587,28 @@ func (s *Server) handleSlackEvents(w http.ResponseWriter, r *http.Request) {
 	challenge, err := s.channels.HandleSlack(
 		r.Context(), r.Header.Get("X-Slack-Request-Timestamp"),
 		r.Header.Get("X-Slack-Signature"), raw,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	if challenge != "" {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"challenge": challenge})
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func (s *Server) handleLarkEvents(w http.ResponseWriter, r *http.Request) {
+	raw, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+	if err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_body", "请求体无效。"))
+		return
+	}
+	challenge, err := s.channels.HandleLark(
+		r.Context(), r.Header.Get("X-Lark-Request-Timestamp"),
+		r.Header.Get("X-Lark-Request-Nonce"), r.Header.Get("X-Lark-Signature"), raw,
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)

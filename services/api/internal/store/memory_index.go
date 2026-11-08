@@ -81,7 +81,7 @@ func (s *Store) UpsertKnowledgeEmbedding(
 }
 
 func (s *Store) ListWorkspaceEmbeddings(
-	ctx context.Context, db DB, workspaceID string,
+	ctx context.Context, db DB, workspaceID, model string, dims int,
 ) ([]EmbeddingRow, error) {
 	rows, err := db.Query(ctx, `
 		SELECT em.chunk_id::text, em.entry_id::text, e.title, c.content,
@@ -90,8 +90,9 @@ func (s *Store) ListWorkspaceEmbeddings(
 		JOIN knowledge_chunks c ON c.id = em.chunk_id
 		JOIN knowledge_entries e ON e.id = em.entry_id
 		WHERE em.workspace_id = $1::uuid AND em.status = 'indexed'
+		  AND em.model = $2 AND em.dims = $3
 		  AND e.archived_at IS NULL
-	`, workspaceID)
+	`, workspaceID, model, dims)
 	if err != nil {
 		return nil, err
 	}
@@ -112,9 +113,9 @@ func (s *Store) ListWorkspaceEmbeddings(
 }
 
 func (s *Store) KnowledgeEmbeddingStatus(
-	ctx context.Context, db DB, workspaceID string,
+	ctx context.Context, db DB, workspaceID, model string, dims int,
 ) (domain.EmbeddingStatus, error) {
-	status := domain.EmbeddingStatus{}
+	status := domain.EmbeddingStatus{Model: model, Dims: dims}
 	var total int
 	if err := db.QueryRow(ctx, `
 		SELECT
@@ -122,15 +123,13 @@ func (s *Store) KnowledgeEmbeddingStatus(
 		     JOIN knowledge_entries e ON e.id = c.entry_id
 		     WHERE c.workspace_id = $1::uuid AND e.archived_at IS NULL)::int,
 		    (SELECT count(*) FROM knowledge_embeddings em
-		     WHERE em.workspace_id = $1::uuid AND em.status = 'indexed')::int,
+		     WHERE em.workspace_id = $1::uuid AND em.status = 'indexed'
+		       AND em.model = $2 AND em.dims = $3)::int,
 		    (SELECT count(*) FROM knowledge_embeddings em
-		     WHERE em.workspace_id = $1::uuid AND em.status = 'failed')::int,
-		    COALESCE((SELECT model FROM knowledge_embeddings em
-		     WHERE em.workspace_id = $1::uuid ORDER BY updated_at DESC LIMIT 1), ''),
-		    COALESCE((SELECT dims FROM knowledge_embeddings em
-		     WHERE em.workspace_id = $1::uuid ORDER BY updated_at DESC LIMIT 1), 0)
-	`, workspaceID).Scan(
-		&total, &status.Indexed, &status.Failed, &status.Model, &status.Dims,
+		     WHERE em.workspace_id = $1::uuid AND em.status = 'failed'
+		       AND em.model = $2 AND em.dims = $3)::int
+	`, workspaceID, model, dims).Scan(
+		&total, &status.Indexed, &status.Failed,
 	); err != nil {
 		return domain.EmbeddingStatus{}, err
 	}

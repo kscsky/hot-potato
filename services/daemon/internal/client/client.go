@@ -208,8 +208,11 @@ func (c *Client) InvocationHeartbeat(
 }
 
 type InvocationResult struct {
-	Delivered string `json:"delivered"`
-	Summary   string `json:"summary"`
+	Delivered     string   `json:"delivered"`
+	Summary       string   `json:"summary"`
+	NextBrief     string   `json:"next_brief"`
+	OpenQuestions []string `json:"open_questions"`
+	Citations     []string `json:"citations"`
 }
 
 func (c *Client) CompleteInvocation(
@@ -239,11 +242,17 @@ type RunHeartbeatResponse struct {
 }
 
 func (c *Client) RunHeartbeat(ctx context.Context, runID, leaseID string) (RunHeartbeatResponse, error) {
+	return c.RunHeartbeatWithSandbox(ctx, runID, leaseID, c.SandboxKind, c.SandboxRef)
+}
+
+func (c *Client) RunHeartbeatWithSandbox(
+	ctx context.Context, runID, leaseID, sandboxKind, sandboxRef string,
+) (RunHeartbeatResponse, error) {
 	var out RunHeartbeatResponse
 	body := map[string]string{"lease_id": leaseID}
-	if c.SandboxKind != "" {
-		body["sandbox_kind"] = c.SandboxKind
-		body["sandbox_ref"] = c.SandboxRef
+	if sandboxKind != "" {
+		body["sandbox_kind"] = sandboxKind
+		body["sandbox_ref"] = sandboxRef
 	}
 	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/heartbeat", body, &out)
 	return out, err

@@ -1030,6 +1030,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/channels/lark/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lark 事件订阅入站回调 */
+        post: operations["larkEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{ws}/invocations": {
         parameters: {
             query?: never;
@@ -1041,6 +1058,40 @@ export interface paths {
         get: operations["listInvocations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/issues/{id}/invocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 任务下的旁路调用与升级状态 */
+        get: operations["listIssueInvocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{ws}/invocations/{id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将旁路调用升级为交接或新任务 */
+        post: operations["promoteInvocation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1925,6 +1976,23 @@ export interface paths {
         put?: never;
         /** 获取账单门户链接 */
         post: operations["openBillingPortal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建 Stripe 订阅结账会话 */
+        post: operations["createBillingCheckout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3084,6 +3152,7 @@ export interface components {
             workspaces: number;
             members: number;
             runs_per_month: number;
+            read_only: boolean;
         };
         OrgUsage: {
             runs: number;
@@ -3257,6 +3326,13 @@ export interface components {
             invocation: components["schemas"]["Invocation"] | null;
             warning?: string;
         };
+        InvocationPromoteRequest: {
+            /** @enum {string} */
+            intent: "promote_turn" | "create_issue";
+            turn_id?: string;
+            playbook_id?: string;
+            project_id?: string;
+        };
         Invocation: {
             id: string;
             workspace_id: string;
@@ -3267,6 +3343,13 @@ export interface components {
             source: "comment" | "webhook" | "slack" | "telegram" | "lark" | "chat";
             source_ref: string;
             prompt: string;
+            /** @enum {string} */
+            intent: "answer" | "promote_turn" | "create_issue";
+            /** @enum {string} */
+            promotion_status: "none" | "pending" | "applied" | "rejected";
+            promotion_error: components["schemas"]["NullableString"];
+            promoted_turn_id: components["schemas"]["NullableString"];
+            promoted_issue_id: components["schemas"]["NullableString"];
             /** @enum {string} */
             status: "queued" | "running" | "done" | "failed" | "cancelled";
             run_id?: components["schemas"]["NullableString"];
@@ -3291,6 +3374,10 @@ export interface components {
             name: string;
             token_prefix: string;
             prompt_template: string;
+            /** @enum {string} */
+            intent: "answer" | "promote_turn" | "create_issue";
+            playbook_id: components["schemas"]["NullableString"];
+            project_id: components["schemas"]["NullableString"];
             enabled: boolean;
             created_by: components["schemas"]["NullableString"];
             /** Format: date-time */
@@ -3305,6 +3392,10 @@ export interface components {
             issue_id: string;
             agent_id: string;
             prompt_template?: string;
+            /** @enum {string} */
+            intent?: "answer" | "promote_turn" | "create_issue";
+            playbook_id?: string;
+            project_id?: string;
         };
         CreateTriggerEndpointResponse: {
             endpoint: components["schemas"]["TriggerEndpoint"];
@@ -3331,13 +3422,17 @@ export interface components {
         };
         CreateChannelRequest: {
             /** @enum {string} */
-            provider: "slack";
-            external_team_id: string;
-            external_channel_id: string;
+            provider: "slack" | "telegram" | "lark";
+            external_team_id?: string;
+            external_channel_id?: string;
             default_issue_id?: string;
             default_agent_id?: string;
-            bot_token: string;
-            signing_secret: string;
+            bot_token?: string;
+            signing_secret?: string;
+            app_id?: string;
+            app_secret?: string;
+            verification_token?: string;
+            encrypt_key?: string;
         };
         ProjectIssueCounts: {
             active: number;
@@ -6506,6 +6601,36 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    larkEvents: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Lark-Request-Timestamp"?: string;
+                "X-Lark-Request-Nonce"?: string;
+                "X-Lark-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description 已接收或返回 challenge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listInvocations: {
         parameters: {
             query?: {
@@ -6538,6 +6663,74 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listIssueInvocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 调用列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvocationsResponse"];
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    promoteInvocation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Workspace slug or UUID */
+                ws: components["parameters"]["Workspace"];
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvocationPromoteRequest"];
+            };
+        };
+        responses: {
+            /** @description 已升级或已记录待升级 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Invocation"];
+                        error: null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getInvocation: {
@@ -6751,6 +6944,10 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     prompt_template?: string;
+                    /** @enum {string} */
+                    intent?: "answer" | "promote_turn" | "create_issue";
+                    playbook_id?: string;
+                    project_id?: string;
                     enabled?: boolean;
                 };
             };
@@ -6895,6 +7092,9 @@ export interface operations {
                     enabled?: boolean;
                     bot_token?: string;
                     signing_secret?: string;
+                    app_secret?: string;
+                    verification_token?: string;
+                    encrypt_key?: string;
                 };
             };
         };
@@ -8701,6 +8901,55 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description 门户链接 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                        };
+                        error: null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description 未配置 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    createBillingCheckout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must match the hp_csrf cookie (double submit) */
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                /** @description Organization slug or UUID */
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    plan: "team" | "enterprise";
+                };
+            };
+        };
+        responses: {
+            /** @description 结账链接 */
             200: {
                 headers: {
                     [name: string]: unknown;

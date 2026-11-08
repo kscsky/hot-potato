@@ -28,6 +28,7 @@ type Execution struct {
 	Store              *store.Store
 	Notifier           *Notifications
 	Injections         *Injections
+	Playbooks          *Playbooks
 	Replier            InvocationReplier
 	EventMaxBytes      int64
 	EventRetentionDays int

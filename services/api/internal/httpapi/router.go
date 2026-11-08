@@ -168,6 +168,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.channels != nil {
 		mux.HandleFunc("POST /api/channels/slack/events", s.handleSlackEvents)
+		mux.HandleFunc("POST /api/channels/lark/events", s.handleLarkEvents)
 	}
 	if s.vcs != nil {
 		mux.HandleFunc("GET /api/vcs/github/callback", s.handleGitHubCallback)
@@ -220,6 +221,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/orgs/{org}/usage", orgRoute(s.handleOrganizationUsage))
 		mux.Handle("GET /api/orgs/{org}/usage/export", orgRoute(s.handleOrganizationUsageExport))
 		mux.Handle("POST /api/orgs/{org}/billing/portal", orgRoute(s.handleBillingPortal))
+		mux.Handle("POST /api/orgs/{org}/billing/checkout", orgRoute(s.handleBillingCheckout))
 	}
 
 	if s.devices != nil {
@@ -431,10 +433,14 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/invocations",
 			invocationRoute(s.handleListInvocations))
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/invocations",
+			invocationRoute(s.handleListIssueInvocations))
 		mux.Handle("GET /api/workspaces/{ws}/invocations/{id}",
 			invocationRoute(s.handleGetInvocation))
 		mux.Handle("POST /api/workspaces/{ws}/invocations/{id}/cancel",
 			invocationRoute(s.handleCancelInvocation))
+		mux.Handle("POST /api/workspaces/{ws}/invocations/{id}/promote",
+			invocationRoute(s.handlePromoteInvocation))
 	}
 
 	if s.triggers != nil {

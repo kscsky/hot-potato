@@ -420,12 +420,15 @@ type OrgDomain struct {
 }
 
 type OrgSubscription struct {
-	OrgID            string
-	Plan             string
-	Status           string
-	ExternalID       string
-	CurrentPeriodEnd *time.Time
-	UpdatedAt        time.Time
+	OrgID              string
+	Plan               string
+	Status             string
+	ExternalID         string
+	ExternalCustomerID string
+	Provider           string
+	CurrentPeriodEnd   *time.Time
+	GraceUntil         *time.Time
+	UpdatedAt          time.Time
 }
 
 type OrgEntitlements struct {
@@ -434,6 +437,7 @@ type OrgEntitlements struct {
 	Workspaces   int
 	Members      int
 	RunsPerMonth int
+	ReadOnly     bool
 }
 
 type OrgUsage struct {
@@ -552,6 +556,15 @@ type Invocation struct {
 	ChannelConnectionID *string
 	ReplyRef            string
 	Prompt              string
+	Intent              string
+	PromotionStatus     string
+	PromotionError      string
+	PromotedBy          *string
+	PromotedTurnID      *string
+	PromotedIssueID     *string
+	PromotionPlaybookID *string
+	PromotionProjectID  *string
+	Result              []byte
 	Status              string
 	RuntimeID           *string
 	LeaseID             *string
@@ -575,6 +588,9 @@ type TriggerEndpoint struct {
 	Secret         string
 	TokenPrefix    string
 	PromptTemplate string
+	Intent         string
+	PlaybookID     *string
+	ProjectID      *string
 	Enabled        bool
 	CreatedBy      *string
 	CreatedAt      time.Time
@@ -593,6 +609,10 @@ type ChannelConnection struct {
 	Enabled           bool
 	Status            string
 	LastError         string
+	PollLeaseOwner    string
+	PollLeaseUntil    *time.Time
+	PollOffset        int64
+	LastSuccessAt     *time.Time
 	CreatedAt         time.Time
 }
 

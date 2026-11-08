@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -80,33 +81,55 @@ func (k *Knowledge) List(
 		}, nil
 	}
 	embeddingStatus := k.embeddingStatus(ctx, workspaceID)
-	if mode != "keyword" && k.Memory != nil && embeddingStatus == "ready" {
+	var semanticEntries []domain.KnowledgeEntry
+	semanticFailed := false
+	if mode != "keyword" && k.Memory != nil && k.Memory.Enabled() &&
+		embeddingStatus == "ready" {
 		entries, err := k.Memory.Search(ctx, workspaceID, query, limit)
 		if err != nil {
-			return KnowledgeListResult{}, err
-		}
-		if len(entries) > 0 || mode == "semantic" {
-			retrieval := "semantic"
-			if mode == "hybrid" {
-				retrieval = "hybrid"
-			}
-			return KnowledgeListResult{
-				Entries: entries, RetrievalMode: retrieval, EmbeddingStatus: embeddingStatus,
-			}, nil
+			semanticFailed = true
+			embeddingStatus = "degraded"
+			semanticEntries = nil
+		} else {
+			semanticEntries = entries
 		}
 	}
-	searchQuery := knowledgeSearchQuery(query)
-	if searchQuery == "" {
+	keywordEntries, err := k.keywordSearch(ctx, workspaceID, query, limit)
+	if err != nil {
+		return KnowledgeListResult{}, err
+	}
+	if mode == "semantic" && !semanticFailed &&
+		k.Memory != nil && k.Memory.Enabled() {
 		return KnowledgeListResult{
-			Entries: []domain.KnowledgeEntry{}, RetrievalMode: "keyword",
+			Entries: semanticEntries, RetrievalMode: "semantic",
 			EmbeddingStatus: embeddingStatus,
 		}, nil
+	}
+	if mode == "hybrid" && len(semanticEntries) > 0 {
+		return KnowledgeListResult{
+			Entries:         mergeHybrid(semanticEntries, keywordEntries, limit),
+			RetrievalMode:   "hybrid",
+			EmbeddingStatus: embeddingStatus,
+		}, nil
+	}
+	return KnowledgeListResult{
+		Entries: keywordEntries, RetrievalMode: "keyword",
+		EmbeddingStatus: embeddingStatus,
+	}, nil
+}
+
+func (k *Knowledge) keywordSearch(
+	ctx context.Context, workspaceID, query string, limit int,
+) ([]domain.KnowledgeEntry, error) {
+	searchQuery := knowledgeSearchQuery(query)
+	if searchQuery == "" {
+		return []domain.KnowledgeEntry{}, nil
 	}
 	hits, err := k.Store.SearchKnowledgeChunks(
 		ctx, k.Store.Pool, workspaceID, searchQuery, limit,
 	)
 	if err != nil {
-		return KnowledgeListResult{}, apperr.Cause(err)
+		return nil, apperr.Cause(err)
 	}
 	seen := map[string]bool{}
 	entries := []domain.KnowledgeEntry{}
@@ -120,17 +143,55 @@ func (k *Knowledge) List(
 			if store.IsNotFound(err) {
 				continue
 			}
-			return KnowledgeListResult{}, apperr.Cause(err)
+			return nil, apperr.Cause(err)
 		}
 		entries = append(entries, entry)
 	}
-	return KnowledgeListResult{
-		Entries: entries, RetrievalMode: "keyword", EmbeddingStatus: embeddingStatus,
-	}, nil
+	return entries, nil
+}
+
+func mergeHybrid(
+	semantic, keyword []domain.KnowledgeEntry, limit int,
+) []domain.KnowledgeEntry {
+	const rankConstant = 60.0
+	scores := map[string]float64{}
+	entries := map[string]domain.KnowledgeEntry{}
+	for rank, entry := range semantic {
+		scores[entry.ID] += 1.0 / (rankConstant + float64(rank+1))
+		entries[entry.ID] = entry
+	}
+	for rank, entry := range keyword {
+		scores[entry.ID] += 1.0 / (rankConstant + float64(rank+1))
+		if _, ok := entries[entry.ID]; !ok {
+			entries[entry.ID] = entry
+		}
+	}
+	type ranked struct {
+		entry domain.KnowledgeEntry
+		score float64
+	}
+	items := make([]ranked, 0, len(entries))
+	for id, entry := range entries {
+		items = append(items, ranked{entry: entry, score: scores[id]})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].score == items[j].score {
+			return items[i].entry.CreatedAt.After(items[j].entry.CreatedAt)
+		}
+		return items[i].score > items[j].score
+	})
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	result := make([]domain.KnowledgeEntry, 0, len(items))
+	for _, item := range items {
+		result = append(result, item.entry)
+	}
+	return result
 }
 
 func (k *Knowledge) embeddingStatus(ctx context.Context, workspaceID string) string {
-	if k.Memory == nil {
+	if k.Memory == nil || !k.Memory.Enabled() {
 		return "disabled"
 	}
 	status, err := k.Memory.Status(ctx, workspaceID)

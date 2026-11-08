@@ -44,6 +44,7 @@ type DispatchInput struct {
 	Title       string
 	Description string
 	SquadID     *string
+	ProjectID   string
 }
 
 func (p *Playbooks) List(ctx context.Context, workspaceID string) ([]domain.Playbook, error) {
@@ -208,6 +209,9 @@ func (p *Playbooks) Dispatch(
 		PlaybookID:      &playbook.ID,
 		PlaybookVersion: playbook.Version,
 		RepositoryID:    playbook.RepositoryID,
+	}
+	if projectID := strings.TrimSpace(input.ProjectID); projectID != "" {
+		source.ProjectID = &projectID
 	}
 	return p.Issues.CreateWithSource(ctx, workspaceID, actor, CreateIssueInput{
 		Title: input.Title, Description: input.Description, Turns: turns,

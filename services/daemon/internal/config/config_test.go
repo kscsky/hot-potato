@@ -45,3 +45,38 @@ func TestLoadAcceptsExplicitDangerousOptIn(t *testing.T) {
 		t.Fatal("dangerous opt-in not applied")
 	}
 }
+
+func TestLoadPerAdapterSandboxImages(t *testing.T) {
+	cfg, err := Load([]string{
+		"-config", "missing.json",
+		"-server", "http://localhost:18080",
+		"-token", "token",
+		"-adapters", `{"claude":{"cli":"claude","args":["-p"]},"codex":{"cli":"codex","args":["exec"]}}`,
+		"-sandbox", "container",
+		"-sandbox-images", `{"claude":"hotpotato-sandbox:claude","codex":"hotpotato-sandbox:codex"}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SandboxImageFor("claude") != "hotpotato-sandbox:claude" ||
+		cfg.SandboxImageFor("codex") != "hotpotato-sandbox:codex" {
+		t.Fatalf("images = %+v", cfg.SandboxImages)
+	}
+	if len(cfg.SandboxImageList()) != 2 {
+		t.Fatalf("image list = %+v", cfg.SandboxImageList())
+	}
+}
+
+func TestLoadRequiresImageForEverySandboxAdapter(t *testing.T) {
+	_, err := Load([]string{
+		"-config", "missing.json",
+		"-server", "http://localhost:18080",
+		"-token", "token",
+		"-adapters", `{"claude":{"cli":"claude"},"codex":{"cli":"codex"}}`,
+		"-sandbox", "container",
+		"-sandbox-images", `{"claude":"hotpotato-sandbox:claude"}`,
+	})
+	if err == nil || !strings.Contains(err.Error(), "codex") {
+		t.Fatalf("expected codex image error, got %v", err)
+	}
+}

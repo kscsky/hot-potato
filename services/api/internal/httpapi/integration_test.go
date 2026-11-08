@@ -48,6 +48,7 @@ type testEnv struct {
 	autopilots   *service.Autopilots
 	integrations *service.Integrations
 	artifacts    *service.Artifacts
+	channels     *service.Channels
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -88,7 +89,14 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	artifacts := service.NewArtifacts(db, objectStorage)
 	issues := service.NewIssues(db, true)
 	knowledgeService := service.NewKnowledge(db)
-	knowledgeService.Memory = service.NewMemoryIndex(db)
+	memoryIndex := service.NewMemoryIndex(db)
+	if cfg.EmbeddingEnabled {
+		memoryIndex.Embedder = service.NewOpenAIEmbedder(
+			cfg.EmbeddingBaseURL, cfg.EmbeddingAPIKey, cfg.EmbeddingModel,
+			cfg.EmbeddingDimensions, cfg.EmbeddingBatchSize, cfg.EmbeddingTimeout,
+		)
+	}
+	knowledgeService.Memory = memoryIndex
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
 	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
@@ -114,12 +122,23 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		Artifacts:    artifacts,
 	}
 	execution := service.NewExecution(db)
+	execution.Playbooks = playbooks
 	deps.Runtimes = service.NewRuntimes(db)
 	deps.Execution = execution
 	invocations := service.NewInvocations(db)
 	deps.Invocations = invocations
 	deps.Triggers = service.NewTriggerEndpoints(db, invocations, cfg.SessionSecret)
 	channels := service.NewChannels(db, invocations, cfg.SessionSecret)
+	if cfg.SlackAPIBase != "" {
+		channels.SlackAPIBase = cfg.SlackAPIBase
+	}
+	if cfg.TelegramAPIBase != "" {
+		channels.TelegramBase = cfg.TelegramAPIBase
+	}
+	if cfg.LarkAPIBase != "" {
+		channels.LarkBase = cfg.LarkAPIBase
+	}
+	channels.InstanceID = "test-channel-poller"
 	deps.Channels = channels
 	tokens := service.NewTokens(db)
 	deps.Tokens = tokens
@@ -135,6 +154,14 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		db, service.NewWorkspaces(db), auth, cfg.SessionSecret,
 		cfg.PublicURL, cfg.WebOrigin, cfg.BillingPortalURL, cfg.BillingWebhookSecret,
 	)
+	deps.SaaS.StripeSecretKey = cfg.StripeSecretKey
+	deps.SaaS.StripeWebhookSecret = cfg.StripeWebhookSecret
+	deps.SaaS.StripeAPIBase = cfg.StripeAPIBase
+	deps.SaaS.PriceTeam = cfg.StripePriceTeam
+	deps.SaaS.PriceEnterprise = cfg.StripePriceEnterprise
+	issues.EntitlementCheck = func(ctx context.Context, workspaceID string) error {
+		return deps.SaaS.CheckWorkspaceEntitlement(ctx, workspaceID, "run")
+	}
 	deps.Chat = service.NewChat(db, invocations)
 	execution.Replier = channels
 	deps.Comments = service.NewComments(db)
@@ -148,7 +175,11 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	go publisher.Run(publisherCtx)
 	t.Cleanup(cancelPublisher)
 
-	return &testEnv{t: t, base: server.URL, store: db, execution: execution, autopilots: autopilots, integrations: integrations, artifacts: artifacts}
+	return &testEnv{
+		t: t, base: server.URL, store: db, execution: execution,
+		autopilots: autopilots, integrations: integrations, artifacts: artifacts,
+		channels: channels,
+	}
 }
 
 func (e *testEnv) startWorker(r runner.Runner) {

@@ -111,6 +111,20 @@ func TestCleanupOrphansOnlyMatchesOwnInstance(t *testing.T) {
 	}
 }
 
+func TestCommandForSelectsAdapterImageAndCLI(t *testing.T) {
+	launcher := New(Settings{Image: "claude-image", InstanceID: "d"})
+	args := launcher.ArgsWithImageCLI(
+		"run-1", "ws-1", t.TempDir(), "codex-image", "codex",
+	)
+	joined := strings.Join(args, "\n")
+	if !strings.HasSuffix(joined, "codex-image\ncodex") {
+		t.Fatalf("args = %s", joined)
+	}
+	if strings.Contains(joined, "claude-image") {
+		t.Fatal("per-adapter image was not used")
+	}
+}
+
 func TestCommandWrapsAdapterArgs(t *testing.T) {
 	dir := t.TempDir()
 	launcher := New(Settings{Image: "image", InstanceID: "d"})

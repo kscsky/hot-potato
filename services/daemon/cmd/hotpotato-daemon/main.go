@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,7 +38,7 @@ func main() {
 	if cfg.SandboxMode == sandbox.ModeContainer {
 		launcher = sandbox.New(cfg.SandboxSettings())
 		validateCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		if err := launcher.Validate(validateCtx); err != nil {
+		if err := launcher.ValidateImages(validateCtx, cfg.SandboxImageList()); err != nil {
 			cancel()
 			logger.Error("容器沙箱不可用，daemon 退出", "error", err)
 			os.Exit(1)
@@ -70,15 +71,28 @@ func main() {
 			adapters[id] = fake
 			continue
 		}
+		cliPath := spec.CLI
 		if launcher != nil {
-			cli := adapter.NewCLIAdapter(id, hostRuntime, spec.Args, timeout)
-			cli.CommandFactory = func(inv adapter.Invocation, executable string, args []string) (*exec.Cmd, error) {
-				return launcher.Command(inv.RunID, inv.WorkspaceID, inv.WorkDir, executable, args)
-			}
-			adapters[id] = cli
-			continue
+			cliPath = hostRuntime
 		}
-		adapters[id] = adapter.NewCLIAdapter(id, spec.CLI, spec.Args, timeout)
+		var cli *adapter.ClaudeCodeAdapter
+		switch id {
+		case "codex":
+			cli = adapter.NewCodexAdapter(cliPath, spec.Args, timeout)
+		default:
+			cli = adapter.NewClaudeCodeAdapter(cliPath, spec.Args, timeout)
+		}
+		if launcher != nil {
+			image := cfg.SandboxImageFor(id)
+			containerCLI := filepath.Base(strings.TrimSpace(spec.CLI))
+			cli.CommandFactory = func(inv adapter.Invocation, executable string, args []string) (*exec.Cmd, error) {
+				return launcher.CommandFor(
+					inv.RunID, inv.WorkspaceID, inv.WorkDir,
+					image, containerCLI, executable, args,
+				)
+			}
+		}
+		adapters[id] = cli
 	}
 	sort.Strings(adapterIDs)
 	var primary adapter.Adapter
@@ -98,7 +112,9 @@ func main() {
 	api.Adapters = adapterIDs
 	if cfg.SandboxMode == sandbox.ModeContainer {
 		api.SandboxKind = sandbox.ModeContainer
-		api.SandboxRef = cfg.SandboxImage
+		if images := cfg.SandboxImageList(); len(images) > 0 {
+			api.SandboxRef = images[0]
+		}
 	}
 	runner := loop.New(
 		api, primary, cfg, logger,

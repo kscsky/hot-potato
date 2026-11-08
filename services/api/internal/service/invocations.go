@@ -38,12 +38,44 @@ type InvocationRequest struct {
 	TriggerEndpointID   *string
 	ChannelConnectionID *string
 	ReplyRef            string
+	Intent              string
+	PromotedTurnID      *string
 	CreatedBy           *string
 }
+
+const (
+	IntentAnswer       = "answer"
+	IntentPromoteTurn  = "promote_turn"
+	IntentCreateIssue  = "create_issue"
+	promotionNone      = "none"
+	promotionPending   = "pending"
+	promotionApplied   = "applied"
+	promotionRejected  = "rejected"
+	promotionTurnTitle = "接管：%s"
+)
 
 var invocationSources = map[string]bool{
 	"comment": true, "webhook": true, "slack": true,
 	"telegram": true, "lark": true, "chat": true,
+}
+
+var invocationIntents = map[string]bool{
+	IntentAnswer: true, IntentPromoteTurn: true, IntentCreateIssue: true,
+}
+
+func normalizeInvocationIntent(raw string) (string, bool) {
+	raw = strings.ToLower(strings.TrimSpace(raw))
+	if raw == "" {
+		return IntentAnswer, true
+	}
+	return raw, invocationIntents[raw]
+}
+
+func promotionStatusFor(intent string) string {
+	if intent == IntentAnswer {
+		return promotionNone
+	}
+	return promotionPending
 }
 
 func (i *Invocations) Enqueue(
@@ -60,6 +92,12 @@ func (i *Invocations) Enqueue(
 			"source": "未知的调用来源。",
 		})
 	}
+	intent, ok := normalizeInvocationIntent(req.Intent)
+	if !ok {
+		return domain.Invocation{}, apperr.Validation(map[string]string{
+			"intent": "intent 只能是 answer、promote_turn 或 create_issue。",
+		})
+	}
 	if err := i.ensureAgent(ctx, req.WorkspaceID, req.AgentID); err != nil {
 		return domain.Invocation{}, err
 	}
@@ -68,6 +106,18 @@ func (i *Invocations) Enqueue(
 			return domain.Invocation{}, apperr.NotFound("issue_not_found", "找不到任务")
 		}
 		return domain.Invocation{}, apperr.Cause(err)
+	}
+	if intent == IntentPromoteTurn {
+		if req.PromotedTurnID == nil || strings.TrimSpace(*req.PromotedTurnID) == "" {
+			return domain.Invocation{}, apperr.Conflict(
+				"no_promotable_turn", "当前没有可以接手的回合。",
+			)
+		}
+		if _, err := i.ValidatePromotableTurn(
+			ctx, req.WorkspaceID, req.IssueID, *req.PromotedTurnID,
+		); err != nil {
+			return domain.Invocation{}, err
+		}
 	}
 	if req.SourceRef != "" {
 		existing, err := i.Store.InvocationBySource(
@@ -91,13 +141,25 @@ func (i *Invocations) Enqueue(
 		Source: req.Source, SourceRef: req.SourceRef,
 		TriggerEndpointID:   req.TriggerEndpointID,
 		ChannelConnectionID: req.ChannelConnectionID,
-		ReplyRef:            req.ReplyRef, Prompt: prompt, CreatedBy: req.CreatedBy,
+		ReplyRef:            req.ReplyRef, Prompt: prompt,
+		Intent: intent, PromotedTurnID: req.PromotedTurnID,
+		PromotionStatus: promotionStatusFor(intent), CreatedBy: req.CreatedBy,
 	})
 	if err != nil {
-		if req.SourceRef != "" && store.IsUniqueViolation(err) {
-			return i.Store.InvocationBySource(
-				ctx, i.Store.Pool, req.AgentID, req.IssueID, req.Source, req.SourceRef,
-			)
+		if store.IsUniqueViolation(err) {
+			if req.SourceRef != "" {
+				existing, lookupErr := i.Store.InvocationBySource(
+					ctx, i.Store.Pool, req.AgentID, req.IssueID, req.Source, req.SourceRef,
+				)
+				if lookupErr == nil {
+					return existing, nil
+				}
+			}
+			if req.PromotedTurnID != nil {
+				return domain.Invocation{}, apperr.Conflict(
+					"promotion_exists", "这个回合已经有一次待处理的升级。",
+				)
+			}
 		}
 		return domain.Invocation{}, apperr.Cause(err)
 	}
@@ -105,6 +167,58 @@ func (i *Invocations) Enqueue(
 		return domain.Invocation{}, apperr.Cause(err)
 	}
 	return created, nil
+}
+
+func (i *Invocations) PromotableTurn(
+	ctx context.Context, workspaceID, issueID string,
+) (domain.Turn, error) {
+	turns, err := i.Store.TurnsForIssue(ctx, i.Store.Pool, issueID)
+	if err != nil {
+		return domain.Turn{}, apperr.Cause(err)
+	}
+	for _, turn := range turns {
+		if turn.State == "ready" && turn.HolderKind == "member" {
+			return turn, nil
+		}
+	}
+	return domain.Turn{}, apperr.Conflict("no_promotable_turn", "当前没有可以接手的回合。")
+}
+
+func (i *Invocations) ValidatePromotableTurn(
+	ctx context.Context, workspaceID, issueID, turnID string,
+) (domain.Turn, error) {
+	turns, err := i.Store.TurnsForIssue(ctx, i.Store.Pool, issueID)
+	if err != nil {
+		return domain.Turn{}, apperr.Cause(err)
+	}
+	for _, turn := range turns {
+		if turn.ID != turnID {
+			continue
+		}
+		if turn.State != "ready" || turn.HolderKind != "member" {
+			return domain.Turn{}, apperr.Conflict(
+				"no_promotable_turn", "当前回合已经不能再接手。",
+			)
+		}
+		return turn, nil
+	}
+	return domain.Turn{}, apperr.NotFound("turn_not_found", "找不到当前回合。")
+}
+
+func (i *Invocations) canPromote(
+	ctx context.Context, workspaceID string, issue domain.Issue, turn domain.Turn, actorID string,
+) bool {
+	if actorID == "" {
+		return false
+	}
+	if issue.CreatedBy == actorID {
+		return true
+	}
+	if turn.HolderKind == "member" && turn.HolderID == actorID {
+		return true
+	}
+	membership, err := i.Store.MembershipFor(ctx, i.Store.Pool, workspaceID, actorID)
+	return err == nil && membership.CanManage()
 }
 
 func (i *Invocations) ensureAgent(ctx context.Context, workspaceID, agentID string) error {
@@ -212,6 +326,8 @@ func (i *Invocations) MentionAgents(
 		targets = append(targets, mentionTarget{AgentID: agent.ID, Name: agent.Name})
 	}
 	mentioned, warnings := parseMentions(body, targets)
+	issue, issueErr := i.Store.IssueByID(ctx, i.Store.Pool, workspaceID, issueID)
+	promotable, promotableErr := i.PromotableTurn(ctx, workspaceID, issueID)
 	invocations := make([]domain.Invocation, 0, len(mentioned))
 	for _, target := range mentioned {
 		recent, err := i.Store.CountRecentInvocations(
@@ -225,10 +341,36 @@ func (i *Invocations) MentionAgents(
 			warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: "rate_limited"})
 			continue
 		}
+		intent := IntentAnswer
+		var promotedTurnID *string
+		switch mentionCommand(body, target.Name) {
+		case "promote_turn":
+			if issueErr != nil {
+				warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: "issue_not_found"})
+				continue
+			}
+			if promotableErr != nil {
+				warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: invocationWarningCode(promotableErr)})
+				continue
+			}
+			if !i.canPromote(ctx, workspaceID, issue, promotable, actorID) {
+				warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: "promotion_not_allowed"})
+				continue
+			}
+			intent = IntentPromoteTurn
+			promotedTurnID = &promotable.ID
+		case "create_issue":
+			if issueErr != nil || issue.PlaybookID == nil {
+				warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: "playbook_required"})
+				continue
+			}
+			intent = IntentCreateIssue
+		}
 		createdBy := actorID
 		invocation, err := i.Enqueue(ctx, InvocationRequest{
 			WorkspaceID: workspaceID, IssueID: issueID, AgentID: target.AgentID,
-			Prompt: body, Source: "comment", SourceRef: commentID, CreatedBy: &createdBy,
+			Prompt: body, Source: "comment", SourceRef: commentID,
+			Intent: intent, PromotedTurnID: promotedTurnID, CreatedBy: &createdBy,
 		})
 		if err != nil {
 			warnings = append(warnings, MentionWarning{
@@ -239,6 +381,26 @@ func (i *Invocations) MentionAgents(
 		invocations = append(invocations, invocation)
 	}
 	return invocations, warnings
+}
+
+func mentionCommand(body, name string) string {
+	needle := "@" + strings.ToLower(name)
+	lower := strings.ToLower(body)
+	index := strings.Index(lower, needle)
+	if index < 0 {
+		return ""
+	}
+	after := strings.TrimSpace(body[index+len(needle):])
+	switch {
+	case strings.HasPrefix(after, "接手这一棒"):
+		return "promote_turn"
+	case strings.HasPrefix(after, "新建任务"):
+		return "create_issue"
+	case strings.HasPrefix(after, "回答问题"):
+		return "answer"
+	default:
+		return ""
+	}
 }
 
 func parseMentions(body string, targets []mentionTarget) ([]mentionTarget, []MentionWarning) {

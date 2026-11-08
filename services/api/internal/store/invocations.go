@@ -18,7 +18,13 @@ const invocationColumns = `
 	COALESCE(inv.lease_id::text, ''), inv.lease_expires_at, inv.cancel_requested_at,
 	COALESCE(inv.result_comment_id::text, ''), COALESCE(inv.error_code, ''),
 	COALESCE(inv.error_message, ''), COALESCE(inv.created_by::text, ''),
-	inv.created_at, inv.finished_at
+	inv.created_at, inv.finished_at,
+	inv.intent, inv.promotion_status, COALESCE(inv.promotion_error, ''),
+	COALESCE(inv.promoted_by::text, ''),
+	COALESCE(inv.promoted_turn_id::text, ''), COALESCE(inv.promoted_issue_id::text, ''),
+	COALESCE(inv.promotion_playbook_id::text, ''),
+	COALESCE(inv.promotion_project_id::text, ''),
+	COALESCE(inv.result, 'null'::jsonb)
 `
 
 const invocationJoins = `
@@ -30,6 +36,8 @@ func scanInvocation(row interface {
 	Scan(dest ...any) error
 }, invocation *domain.Invocation) error {
 	var triggerID, channelID, runtimeID, leaseID, resultCommentID, createdBy string
+	var promotedBy, promotedTurnID, promotedIssueID string
+	var promotionPlaybookID, promotionProjectID string
 	if err := row.Scan(
 		&invocation.ID, &invocation.WorkspaceID, &invocation.IssueID, &invocation.AgentID,
 		&invocation.AgentName, &invocation.Source, &invocation.SourceRef,
@@ -37,8 +45,26 @@ func scanInvocation(row interface {
 		&invocation.Status, &runtimeID, &leaseID, &invocation.LeaseExpiresAt,
 		&invocation.CancelRequestedAt, &resultCommentID, &invocation.ErrorCode,
 		&invocation.ErrorMessage, &createdBy, &invocation.CreatedAt, &invocation.FinishedAt,
+		&invocation.Intent, &invocation.PromotionStatus, &invocation.PromotionError,
+		&promotedBy, &promotedTurnID, &promotedIssueID,
+		&promotionPlaybookID, &promotionProjectID, &invocation.Result,
 	); err != nil {
 		return err
+	}
+	if promotionPlaybookID != "" {
+		invocation.PromotionPlaybookID = &promotionPlaybookID
+	}
+	if promotionProjectID != "" {
+		invocation.PromotionProjectID = &promotionProjectID
+	}
+	if promotedBy != "" {
+		invocation.PromotedBy = &promotedBy
+	}
+	if promotedTurnID != "" {
+		invocation.PromotedTurnID = &promotedTurnID
+	}
+	if promotedIssueID != "" {
+		invocation.PromotedIssueID = &promotedIssueID
 	}
 	if triggerID != "" {
 		invocation.TriggerEndpointID = &triggerID
@@ -71,6 +97,9 @@ type InvocationInput struct {
 	ChannelConnectionID *string
 	ReplyRef            string
 	Prompt              string
+	Intent              string
+	PromotedTurnID      *string
+	PromotionStatus     string
 	CreatedBy           *string
 }
 
@@ -84,13 +113,15 @@ func (s *Store) CreateInvocation(
 	err := db.QueryRow(ctx, `
 		INSERT INTO agent_invocations (
 			workspace_id, issue_id, agent_id, source, source_ref,
-			trigger_endpoint_id, channel_connection_id, reply_ref, prompt, created_by
+			trigger_endpoint_id, channel_connection_id, reply_ref, prompt, created_by,
+			intent, promoted_turn_id, promotion_status
 		)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::uuid, $8, $9, $10::uuid)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::uuid, $8, $9, $10::uuid,
+		        $11, $12::uuid, $13)
 		RETURNING id::text
 	`, input.WorkspaceID, input.IssueID, input.AgentID, input.Source, input.SourceRef,
 		input.TriggerEndpointID, input.ChannelConnectionID, input.ReplyRef,
-		input.Prompt, input.CreatedBy,
+		input.Prompt, input.CreatedBy, input.Intent, input.PromotedTurnID, input.PromotionStatus,
 	).Scan(&invocationID)
 	if err != nil {
 		return domain.Invocation{}, err
@@ -234,6 +265,45 @@ func (s *Store) FinishInvocation(
 		    result_comment_id = $5::uuid, finished_at = now()
 		WHERE id = $1::uuid AND status = 'running'
 	`, invocationID, status, errorCode, errorMessage, resultCommentID)
+	return err
+}
+
+func (s *Store) SaveInvocationResult(
+	ctx context.Context, db DB, invocationID string, payload []byte,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE agent_invocations SET result = $2::jsonb WHERE id = $1::uuid
+	`, invocationID, payload)
+	return err
+}
+
+func (s *Store) SetInvocationIntent(
+	ctx context.Context, db DB, workspaceID, invocationID, intent string,
+	promotedTurnID, promotedBy, playbookID, projectID *string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE agent_invocations
+		SET intent = $3, promoted_turn_id = $4::uuid, promoted_by = $5::uuid,
+		    promotion_playbook_id = $6::uuid, promotion_project_id = $7::uuid,
+		    promotion_status = CASE WHEN $3 = 'answer' THEN 'none' ELSE 'pending' END,
+		    promotion_error = NULL
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+	`, workspaceID, invocationID, intent, promotedTurnID, promotedBy, playbookID, projectID)
+	return err
+}
+
+func (s *Store) SetInvocationPromotion(
+	ctx context.Context, db DB, invocationID, status, promotionError string,
+	promotedTurnID, promotedIssueID, promotedBy *string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE agent_invocations
+		SET promotion_status = $2, promotion_error = NULLIF($3, ''),
+		    promoted_turn_id = COALESCE($4::uuid, promoted_turn_id),
+		    promoted_issue_id = COALESCE($5::uuid, promoted_issue_id),
+		    promoted_by = COALESCE($6::uuid, promoted_by)
+		WHERE id = $1::uuid
+	`, invocationID, status, promotionError, promotedTurnID, promotedIssueID, promotedBy)
 	return err
 }
 

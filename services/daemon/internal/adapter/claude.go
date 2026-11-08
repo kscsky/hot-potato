@@ -29,6 +29,7 @@ type ClaudeCodeAdapter struct {
 	CLIPath        string
 	Args           []string
 	Timeout        time.Duration
+	Parser         func(string) (Result, error)
 	CommandFactory func(inv Invocation, hostExecutable string, args []string) (*exec.Cmd, error)
 }
 
@@ -172,7 +173,11 @@ func (a *ClaudeCodeAdapter) Run(
 	}
 
 	output := strings.TrimSpace(stdoutBuffer.String())
-	result, parseErr := parseResult(output)
+	parse := parseResult
+	if a.Parser != nil {
+		parse = a.Parser
+	}
+	result, parseErr := parse(output)
 	if parseErr != nil {
 		_ = emit(Event{
 			Kind:    "status",

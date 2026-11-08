@@ -3,63 +3,77 @@ package service
 import (
 	"context"
 	"fmt"
-	"hash/fnv"
-	"math"
 	"sort"
-	"strings"
 	"time"
-	"unicode"
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/domain"
 	"hotpotato/api/internal/store"
 )
 
-const (
-	localEmbeddingModel = "local-lexical-v1"
-	localEmbeddingDims  = 256
-)
+const reindexBatchSize = 32
 
 type MemoryIndex struct {
-	Store *store.Store
+	Store    *store.Store
+	Embedder Embedder
 }
 
 func NewMemoryIndex(st *store.Store) *MemoryIndex {
 	return &MemoryIndex{Store: st}
 }
 
+func (m *MemoryIndex) Enabled() bool {
+	return m != nil && m.Embedder != nil
+}
+
 func (m *MemoryIndex) IndexEntry(
 	ctx context.Context, workspaceID, entryID string,
 ) error {
+	if !m.Enabled() {
+		return nil
+	}
 	chunks, err := m.Store.KnowledgeChunksForIndex(
 		ctx, m.Store.Pool, workspaceID, []string{entryID},
 	)
 	if err != nil {
 		return err
 	}
+	if len(chunks) == 0 {
+		return nil
+	}
+	texts := make([]string, 0, len(chunks))
 	for _, chunk := range chunks {
-		vector := embedLocal(chunk.Content)
+		texts = append(texts, chunk.Content)
+	}
+	vectors, embedErr := m.Embedder.Embed(ctx, texts)
+	for index, chunk := range chunks {
+		if embedErr != nil || index >= len(vectors) {
+			_ = m.Store.UpsertKnowledgeEmbedding(
+				ctx, m.Store.Pool, chunk, m.Embedder.Model(),
+				make([]float32, m.Embedder.Dimensions()), embedErr.Error(),
+			)
+			continue
+		}
 		if err := m.Store.UpsertKnowledgeEmbedding(
-			ctx, m.Store.Pool, chunk, localEmbeddingModel, vector, "",
+			ctx, m.Store.Pool, chunk, m.Embedder.Model(), vectors[index], "",
 		); err != nil {
 			return err
 		}
 	}
-	return nil
+	return embedErr
 }
 
 func (m *MemoryIndex) Status(
 	ctx context.Context, workspaceID string,
 ) (domain.EmbeddingStatus, error) {
-	status, err := m.Store.KnowledgeEmbeddingStatus(ctx, m.Store.Pool, workspaceID)
+	if !m.Enabled() {
+		return domain.EmbeddingStatus{Model: "disabled"}, nil
+	}
+	status, err := m.Store.KnowledgeEmbeddingStatus(
+		ctx, m.Store.Pool, workspaceID, m.Embedder.Model(), m.Embedder.Dimensions(),
+	)
 	if err != nil {
 		return domain.EmbeddingStatus{}, apperr.Cause(err)
-	}
-	if status.Model == "" {
-		status.Model = localEmbeddingModel
-	}
-	if status.Dims == 0 {
-		status.Dims = localEmbeddingDims
 	}
 	return status, nil
 }
@@ -67,14 +81,27 @@ func (m *MemoryIndex) Status(
 func (m *MemoryIndex) Search(
 	ctx context.Context, workspaceID, query string, limit int,
 ) ([]domain.KnowledgeEntry, error) {
-	rows, err := m.Store.ListWorkspaceEmbeddings(ctx, m.Store.Pool, workspaceID)
+	if !m.Enabled() {
+		return nil, fmt.Errorf("semantic memory is disabled")
+	}
+	vectors, err := m.Embedder.Embed(ctx, []string{query})
+	if err != nil || len(vectors) != 1 {
+		if err == nil {
+			err = fmt.Errorf("embedding provider returned no query vector")
+		}
+		return nil, err
+	}
+	queryVector := vectors[0]
+	rows, err := m.Store.ListWorkspaceEmbeddings(
+		ctx, m.Store.Pool, workspaceID,
+		m.Embedder.Model(), m.Embedder.Dimensions(),
+	)
 	if err != nil {
 		return nil, apperr.Cause(err)
 	}
 	if len(rows) == 0 {
 		return []domain.KnowledgeEntry{}, nil
 	}
-	queryVector := embedLocal(query)
 	type scored struct {
 		entryID string
 		score   float64
@@ -82,11 +109,13 @@ func (m *MemoryIndex) Search(
 	scores := make([]scored, 0, len(rows))
 	seenChunk := map[string]bool{}
 	for _, row := range rows {
-		if len(row.Vector) != localEmbeddingDims || seenChunk[row.ChunkID] {
+		if len(row.Vector) != m.Embedder.Dimensions() || seenChunk[row.ChunkID] {
 			continue
 		}
 		seenChunk[row.ChunkID] = true
-		scores = append(scores, scored{entryID: row.EntryID, score: cosine(queryVector, row.Vector)})
+		scores = append(scores, scored{
+			entryID: row.EntryID, score: cosine(queryVector, row.Vector),
+		})
 	}
 	sort.Slice(scores, func(i, j int) bool { return scores[i].score > scores[j].score })
 	seenEntry := map[string]bool{}
@@ -96,7 +125,9 @@ func (m *MemoryIndex) Search(
 			continue
 		}
 		seenEntry[item.entryID] = true
-		entry, err := m.Store.KnowledgeEntryByID(ctx, m.Store.Pool, workspaceID, item.entryID)
+		entry, err := m.Store.KnowledgeEntryByID(
+			ctx, m.Store.Pool, workspaceID, item.entryID,
+		)
 		if err != nil {
 			if store.IsNotFound(err) {
 				continue
@@ -114,8 +145,11 @@ func (m *MemoryIndex) Search(
 func (m *MemoryIndex) StartReindex(
 	ctx context.Context, workspaceID, actorID string, entryIDs []string,
 ) (domain.ReindexJob, error) {
+	if !m.Enabled() {
+		return domain.ReindexJob{}, apperr.New(503, "semantic_memory_disabled", "语义索引未启用。")
+	}
 	job, err := m.Store.CreateReindexJob(
-		ctx, m.Store.Pool, workspaceID, localEmbeddingModel, actorID,
+		ctx, m.Store.Pool, workspaceID, m.Embedder.Model(), actorID,
 	)
 	if err != nil {
 		return domain.ReindexJob{}, apperr.Cause(err)
@@ -138,6 +172,9 @@ func (m *MemoryIndex) GetJob(
 }
 
 func (m *MemoryIndex) runReindexJob(jobID, workspaceID string, entryIDs []string) {
+	if !m.Enabled() {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	chunks, err := m.Store.KnowledgeChunksForIndex(ctx, m.Store.Pool, workspaceID, entryIDs)
@@ -148,19 +185,34 @@ func (m *MemoryIndex) runReindexJob(jobID, workspaceID string, entryIDs []string
 	total := len(chunks)
 	_ = m.Store.UpdateReindexJob(ctx, m.Store.Pool, jobID, "running", total, 0, 0, "")
 	processed, failed := 0, 0
-	for _, chunk := range chunks {
-		vector := embedLocal(chunk.Content)
-		if err := m.Store.UpsertKnowledgeEmbedding(
-			ctx, m.Store.Pool, chunk, localEmbeddingModel, vector, "",
-		); err != nil {
-			failed++
+	for start := 0; start < len(chunks); start += reindexBatchSize {
+		end := start + reindexBatchSize
+		if end > len(chunks) {
+			end = len(chunks)
 		}
-		processed++
-		if processed%25 == 0 {
-			_ = m.Store.UpdateReindexJob(
-				ctx, m.Store.Pool, jobID, "running", total, processed, failed, "",
-			)
+		batch := chunks[start:end]
+		texts := make([]string, 0, len(batch))
+		for _, chunk := range batch {
+			texts = append(texts, chunk.Content)
 		}
+		vectors, embedErr := m.Embedder.Embed(ctx, texts)
+		for index, chunk := range batch {
+			if embedErr != nil || index >= len(vectors) {
+				_ = m.Store.UpsertKnowledgeEmbedding(
+					ctx, m.Store.Pool, chunk, m.Embedder.Model(),
+					make([]float32, m.Embedder.Dimensions()), embedErr.Error(),
+				)
+				failed++
+			} else if err := m.Store.UpsertKnowledgeEmbedding(
+				ctx, m.Store.Pool, chunk, m.Embedder.Model(), vectors[index], "",
+			); err != nil {
+				failed++
+			}
+			processed++
+		}
+		_ = m.Store.UpdateReindexJob(
+			ctx, m.Store.Pool, jobID, "running", total, processed, failed, "",
+		)
 	}
 	status := "done"
 	jobErr := ""
@@ -169,62 +221,6 @@ func (m *MemoryIndex) runReindexJob(jobID, workspaceID string, entryIDs []string
 		jobErr = fmt.Sprintf("%d chunks failed", failed)
 	}
 	_ = m.Store.UpdateReindexJob(ctx, m.Store.Pool, jobID, status, total, processed, failed, jobErr)
-}
-
-func embedLocal(text string) []float32 {
-	vector := make([]float32, localEmbeddingDims)
-	tokens := tokenizeEmbedding(text)
-	for _, token := range tokens {
-		hasher := fnv.New32a()
-		_, _ = hasher.Write([]byte(token))
-		index := int(hasher.Sum32() % localEmbeddingDims)
-		vector[index] += 1
-	}
-	var norm float64
-	for _, value := range vector {
-		norm += float64(value * value)
-	}
-	if norm == 0 {
-		return vector
-	}
-	norm = math.Sqrt(norm)
-	for index := range vector {
-		vector[index] = float32(float64(vector[index]) / norm)
-	}
-	return vector
-}
-
-func tokenizeEmbedding(text string) []string {
-	fields := strings.FieldsFunc(strings.ToLower(text), func(value rune) bool {
-		return !unicode.IsLetter(value) && !unicode.IsDigit(value)
-	})
-	tokens := make([]string, 0, len(fields)*3)
-	for _, field := range fields {
-		runes := []rune(field)
-		cjk := false
-		for _, value := range runes {
-			if unicode.Is(unicode.Han, value) {
-				cjk = true
-				break
-			}
-		}
-		if !cjk && len(runes) <= 8 {
-			tokens = append(tokens, field)
-			continue
-		}
-		if len(runes) == 1 {
-			tokens = append(tokens, field)
-			continue
-		}
-		step := 1
-		if !cjk && len(runes) > 8 {
-			step = 2
-		}
-		for index := 0; index+2 <= len(runes); index += step {
-			tokens = append(tokens, string(runes[index:index+2]))
-		}
-	}
-	return tokens
 }
 
 func cosine(left, right []float32) float64 {

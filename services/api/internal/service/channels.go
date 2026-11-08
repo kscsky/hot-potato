@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"hotpotato/api/internal/apperr"
@@ -22,40 +23,61 @@ import (
 const slackTimestampWindow = 5 * time.Minute
 
 type Channels struct {
-	Store       *store.Store
-	Invocations *Invocations
-	Box         *SecretBox
-	Client      *http.Client
+	Store        *store.Store
+	Invocations  *Invocations
+	Box          *SecretBox
+	Client       *http.Client
+	SlackAPIBase string
+	TelegramBase string
+	LarkBase     string
+	InstanceID   string
+	larkTokenMu  sync.Mutex
+	larkTokens   map[string]larkToken
 }
 
 func NewChannels(st *store.Store, invocations *Invocations, sessionSecret []byte) *Channels {
 	return &Channels{
 		Store: st, Invocations: invocations, Box: NewSecretBox(sessionSecret),
-		Client: &http.Client{Timeout: 10 * time.Second},
+		Client:       &http.Client{Timeout: 35 * time.Second},
+		SlackAPIBase: "https://slack.com",
+		TelegramBase: "https://api.telegram.org",
+		LarkBase:     "https://open.larksuite.com",
+		larkTokens:   map[string]larkToken{},
 	}
 }
 
-type slackCredentials struct {
-	BotToken      string `json:"bot_token"`
-	SigningSecret string `json:"signing_secret"`
+type channelCredentials struct {
+	BotToken          string `json:"bot_token"`
+	SigningSecret     string `json:"signing_secret"`
+	AppID             string `json:"app_id,omitempty"`
+	AppSecret         string `json:"app_secret,omitempty"`
+	VerificationToken string `json:"verification_token,omitempty"`
+	EncryptKey        string `json:"encrypt_key,omitempty"`
 }
 
 type ChannelInput struct {
-	Provider       string
-	TeamID         string
-	ChannelID      string
-	DefaultIssueID string
-	DefaultAgentID string
-	BotToken       string
-	SigningSecret  string
+	Provider          string
+	TeamID            string
+	ChannelID         string
+	DefaultIssueID    string
+	DefaultAgentID    string
+	BotToken          string
+	SigningSecret     string
+	AppID             string
+	AppSecret         string
+	VerificationToken string
+	EncryptKey        string
 }
 
 type ChannelPatch struct {
-	DefaultIssueID *string
-	DefaultAgentID *string
-	Enabled        *bool
-	BotToken       *string
-	SigningSecret  *string
+	DefaultIssueID    *string
+	DefaultAgentID    *string
+	Enabled           *bool
+	BotToken          *string
+	SigningSecret     *string
+	AppSecret         *string
+	VerificationToken *string
+	EncryptKey        *string
 }
 
 func (c *Channels) List(
@@ -71,25 +93,65 @@ func (c *Channels) List(
 func (c *Channels) Create(
 	ctx context.Context, workspaceID, actorID string, input ChannelInput,
 ) (domain.ChannelConnection, error) {
-	if input.Provider != "slack" {
-		return domain.ChannelConnection{}, apperr.Validation(map[string]string{
-			"provider": "当前只支持 Slack。",
-		})
-	}
+	provider := strings.ToLower(strings.TrimSpace(input.Provider))
 	fields := map[string]string{}
 	teamID := strings.TrimSpace(input.TeamID)
 	channelID := strings.TrimSpace(input.ChannelID)
-	if teamID == "" {
-		fields["external_team_id"] = "请填写 Slack Team ID。"
+	credentials := channelCredentials{
+		BotToken:          strings.TrimSpace(input.BotToken),
+		SigningSecret:     strings.TrimSpace(input.SigningSecret),
+		AppID:             strings.TrimSpace(input.AppID),
+		AppSecret:         strings.TrimSpace(input.AppSecret),
+		VerificationToken: strings.TrimSpace(input.VerificationToken),
+		EncryptKey:        strings.TrimSpace(input.EncryptKey),
 	}
-	if channelID == "" {
-		fields["external_channel_id"] = "请填写 Slack Channel ID。"
-	}
-	if strings.TrimSpace(input.BotToken) == "" {
-		fields["bot_token"] = "请填写 Bot Token。"
-	}
-	if strings.TrimSpace(input.SigningSecret) == "" {
-		fields["signing_secret"] = "请填写 Signing Secret。"
+	switch provider {
+	case "slack":
+		if teamID == "" {
+			fields["external_team_id"] = "请填写 Slack Team ID。"
+		}
+		if channelID == "" {
+			fields["external_channel_id"] = "请填写 Slack Channel ID。"
+		}
+		if credentials.BotToken == "" {
+			fields["bot_token"] = "请填写 Bot Token。"
+		}
+		if credentials.SigningSecret == "" {
+			fields["signing_secret"] = "请填写 Signing Secret。"
+		}
+	case "telegram":
+		if credentials.BotToken == "" {
+			fields["bot_token"] = "请填写 Telegram Bot Token。"
+		}
+		if teamID == "" && credentials.BotToken != "" {
+			bot, err := c.telegramGetMe(ctx, credentials.BotToken)
+			if err != nil {
+				fields["bot_token"] = "Telegram 拒绝了 Bot Token。"
+			} else {
+				teamID = bot.Username
+			}
+		}
+		if teamID == "" {
+			teamID = "telegram"
+		}
+	case "lark":
+		if teamID == "" {
+			fields["external_team_id"] = "请填写 Lark tenant_key。"
+		}
+		if channelID == "" {
+			fields["external_channel_id"] = "请填写 Lark chat_id。"
+		}
+		if credentials.AppID == "" {
+			fields["app_id"] = "请填写 Lark App ID。"
+		}
+		if credentials.AppSecret == "" {
+			fields["app_secret"] = "请填写 Lark App Secret。"
+		}
+		if credentials.VerificationToken == "" {
+			fields["verification_token"] = "请填写 Lark Verification Token。"
+		}
+	default:
+		fields["provider"] = "provider 只能是 slack、telegram 或 lark。"
 	}
 	issueID, agentID, fieldErr := c.validateMappings(
 		ctx, workspaceID, input.DefaultIssueID, input.DefaultAgentID,
@@ -100,10 +162,7 @@ func (c *Channels) Create(
 	if len(fields) > 0 {
 		return domain.ChannelConnection{}, apperr.Validation(fields)
 	}
-	payload, err := json.Marshal(slackCredentials{
-		BotToken:      strings.TrimSpace(input.BotToken),
-		SigningSecret: strings.TrimSpace(input.SigningSecret),
-	})
+	payload, err := json.Marshal(credentials)
 	if err != nil {
 		return domain.ChannelConnection{}, apperr.Internal()
 	}
@@ -112,12 +171,12 @@ func (c *Channels) Create(
 		return domain.ChannelConnection{}, apperr.Internal()
 	}
 	channel, err := c.Store.CreateChannelConnection(
-		ctx, c.Store.Pool, workspaceID, "slack", teamID, channelID,
+		ctx, c.Store.Pool, workspaceID, provider, teamID, channelID,
 		issueID, agentID, encrypted, actorID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
-			return domain.ChannelConnection{}, apperr.Conflict("channel_exists", "这个 Slack 频道已经连接。")
+			return domain.ChannelConnection{}, apperr.Conflict("channel_exists", "这个频道已经连接。")
 		}
 		return domain.ChannelConnection{}, apperr.Cause(err)
 	}
@@ -159,7 +218,8 @@ func (c *Channels) Update(
 		enabled = *patch.Enabled
 	}
 	encrypted := ""
-	if patch.BotToken != nil || patch.SigningSecret != nil {
+	if patch.BotToken != nil || patch.SigningSecret != nil || patch.AppSecret != nil ||
+		patch.VerificationToken != nil || patch.EncryptKey != nil {
 		credentials, err := c.decryptCredentials(existing.Credentials)
 		if err != nil {
 			return domain.ChannelConnection{}, apperr.Internal()
@@ -169,6 +229,15 @@ func (c *Channels) Update(
 		}
 		if patch.SigningSecret != nil {
 			credentials.SigningSecret = strings.TrimSpace(*patch.SigningSecret)
+		}
+		if patch.AppSecret != nil {
+			credentials.AppSecret = strings.TrimSpace(*patch.AppSecret)
+		}
+		if patch.VerificationToken != nil {
+			credentials.VerificationToken = strings.TrimSpace(*patch.VerificationToken)
+		}
+		if patch.EncryptKey != nil {
+			credentials.EncryptKey = strings.TrimSpace(*patch.EncryptKey)
 		}
 		payload, err := json.Marshal(credentials)
 		if err != nil {
@@ -210,8 +279,23 @@ func (c *Channels) Test(ctx context.Context, workspaceID, channelID string) erro
 	if err != nil {
 		return apperr.Internal()
 	}
-	return c.postSlack(ctx, credentials.BotToken, channel.ExternalChannelID, "",
-		"Hot Potato 连接测试成功。")
+	switch channel.Provider {
+	case "slack":
+		return c.postSlack(ctx, credentials.BotToken, channel.ExternalChannelID, "",
+			"Hot Potato 连接测试成功。")
+	case "telegram":
+		chatID := strings.TrimSpace(channel.ExternalChannelID)
+		if chatID == "" {
+			return apperr.Conflict("channel_chat_required", "请先在连接里填写 Telegram chat_id。")
+		}
+		return c.telegramSendMessage(ctx, credentials.BotToken, chatID,
+			"Hot Potato 连接测试成功。", "")
+	case "lark":
+		return c.larkSendText(ctx, credentials, channel.ExternalChannelID,
+			"Hot Potato 连接测试成功。", "")
+	default:
+		return apperr.Validation(map[string]string{"provider": "未知的渠道类型。"})
+	}
 }
 
 type slackEnvelope struct {
@@ -281,8 +365,9 @@ func (c *Channels) HandleSlack(
 func (c *Channels) Reply(
 	ctx context.Context, invocation domain.Invocation, text string,
 ) error {
-	if invocation.Source != "slack" || invocation.ChannelConnectionID == nil ||
-		invocation.ReplyRef == "" || strings.TrimSpace(text) == "" {
+	if (invocation.Source != "slack" && invocation.Source != "telegram" &&
+		invocation.Source != "lark") ||
+		invocation.ChannelConnectionID == nil || strings.TrimSpace(text) == "" {
 		return nil
 	}
 	channel, err := c.Store.ChannelConnectionByID(
@@ -295,8 +380,25 @@ func (c *Channels) Reply(
 	if err != nil {
 		return err
 	}
-	return c.postSlack(ctx, credentials.BotToken, channel.ExternalChannelID,
-		invocation.ReplyRef, text)
+	switch channel.Provider {
+	case "telegram":
+		chatID, messageID := splitReplyRef(invocation.ReplyRef)
+		if chatID == "" {
+			return nil
+		}
+		return c.telegramSendMessage(ctx, credentials.BotToken, chatID, text, messageID)
+	case "lark":
+		if invocation.ReplyRef == "" {
+			return nil
+		}
+		return c.larkSendText(ctx, credentials, channel.ExternalChannelID, text, invocation.ReplyRef)
+	default:
+		if invocation.ReplyRef == "" {
+			return nil
+		}
+		return c.postSlack(ctx, credentials.BotToken, channel.ExternalChannelID,
+			invocation.ReplyRef, text)
+	}
 }
 
 func (c *Channels) postSlack(
@@ -309,8 +411,12 @@ func (c *Channels) postSlack(
 	if err != nil {
 		return err
 	}
+	base := strings.TrimRight(c.SlackAPIBase, "/")
+	if base == "" {
+		base = "https://slack.com"
+	}
 	req, err := http.NewRequestWithContext(
-		ctx, http.MethodPost, "https://slack.com/api/chat.postMessage", bytes.NewReader(body),
+		ctx, http.MethodPost, base+"/api/chat.postMessage", bytes.NewReader(body),
 	)
 	if err != nil {
 		return err
@@ -348,14 +454,14 @@ func (c *Channels) slackChannelForEnvelope(
 	return c.Store.SlackChannelByTeam(ctx, c.Store.Pool, envelope.TeamID)
 }
 
-func (c *Channels) decryptCredentials(encrypted string) (slackCredentials, error) {
+func (c *Channels) decryptCredentials(encrypted string) (channelCredentials, error) {
 	plain, err := c.Box.Decrypt(encrypted)
 	if err != nil {
-		return slackCredentials{}, err
+		return channelCredentials{}, err
 	}
-	var credentials slackCredentials
+	var credentials channelCredentials
 	if err := json.Unmarshal([]byte(plain), &credentials); err != nil {
-		return slackCredentials{}, err
+		return channelCredentials{}, err
 	}
 	return credentials, nil
 }

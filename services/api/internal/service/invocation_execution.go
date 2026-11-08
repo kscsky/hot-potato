@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/domain"
+	"hotpotato/api/internal/relay"
 	"hotpotato/api/internal/store"
 )
 
@@ -32,8 +36,11 @@ func (e *Execution) InvocationHeartbeat(
 }
 
 type InvocationResult struct {
-	Delivered string
-	Summary   string
+	Delivered     string
+	Summary       string
+	NextBrief     string
+	OpenQuestions []string
+	Citations     []string
 }
 
 func (e *Execution) CompleteInvocation(
@@ -65,6 +72,45 @@ func (e *Execution) CompleteInvocation(
 	}
 	if invocation.Status != "running" {
 		return runStateChanged()
+	}
+	questions := make([]string, 0, len(result.OpenQuestions))
+	for _, question := range result.OpenQuestions {
+		if trimmed := strings.TrimSpace(question); trimmed != "" {
+			questions = append(questions, trimmed)
+		}
+	}
+	resultPayload, err := json.Marshal(map[string]any{
+		"delivered":      body,
+		"summary":        summary,
+		"next_brief":     strings.TrimSpace(result.NextBrief),
+		"open_questions": questions,
+		"citations":      result.Citations,
+	})
+	if err != nil {
+		return apperr.Internal()
+	}
+	if err := e.Store.SaveInvocationResult(ctx, tx, invocation.ID, resultPayload); err != nil {
+		return apperr.Cause(err)
+	}
+	if invocation.Intent == IntentPromoteTurn {
+		handoffSummary := summary
+		if handoffSummary == "" {
+			handoffSummary = body
+		}
+		newTurnID, promotionErr := e.applyTurnPromotion(
+			ctx, tx, invocation, handoffSummary, result.NextBrief, questions,
+		)
+		if promotionErr != nil {
+			_ = e.Store.SetInvocationPromotion(
+				ctx, tx, invocation.ID, promotionRejected,
+				promotionErr.Error(), nil, nil, invocation.PromotedBy,
+			)
+		} else if newTurnID != "" {
+			_ = e.Store.SetInvocationPromotion(
+				ctx, tx, invocation.ID, promotionApplied,
+				"", &newTurnID, nil, invocation.PromotedBy,
+			)
+		}
 	}
 	if invocation.Source == "chat" {
 		sessionID, err := e.Store.ChatSessionIDForMessage(ctx, tx, invocation.SourceRef)
@@ -116,6 +162,9 @@ func (e *Execution) CompleteInvocation(
 		return apperr.Cause(err)
 	}
 	invocation.ResultCommentID = &comment.ID
+	if invocation.Intent == IntentCreateIssue {
+		e.applyCreateIssuePromotion(ctx, invocation, body)
+	}
 	if e.Replier != nil {
 		replyCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -176,6 +225,264 @@ func (e *Execution) storeInvocationForCompletion(
 		return domain.Invocation{}, staleLease()
 	}
 	return invocation, nil
+}
+
+func (e *Execution) applyTurnPromotion(
+	ctx context.Context, tx store.DB,
+	invocation domain.Invocation, summary, nextBrief string, questions []string,
+) (string, error) {
+	if invocation.PromotionStatus != promotionPending || invocation.PromotedTurnID == nil {
+		return "", nil
+	}
+	issue, err := e.Store.IssueByIDForUpdate(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID,
+	)
+	if err != nil {
+		return "", apperr.Conflict("promotion_stale", "任务状态已经变化，无法升级。")
+	}
+	source, err := e.Store.TurnByIDForUpdate(
+		ctx, tx, invocation.IssueID, *invocation.PromotedTurnID,
+	)
+	if err != nil || source.State != "ready" || source.HolderKind != "member" {
+		return "", apperr.Conflict("no_promotable_turn", "当前回合已经不能再接手。")
+	}
+	if !e.promotionAllowed(ctx, tx, invocation, issue, source) {
+		return "", apperr.Forbidden("promotion_not_allowed", "你没有权限升级这个回合。")
+	}
+	agent, err := e.Store.AgentByID(
+		ctx, tx, invocation.WorkspaceID, invocation.AgentID,
+	)
+	if err != nil {
+		return "", apperr.Conflict("agent_unavailable", "智能体已经不可用。")
+	}
+	hasNext, err := e.Store.HasLaterTurn(ctx, tx, invocation.IssueID, source.Position)
+	if err != nil {
+		return "", apperr.Cause(err)
+	}
+	if fields := relay.ValidateHandoff(
+		summary, strings.TrimSpace(nextBrief), hasNext, questions,
+	); len(fields) > 0 {
+		return "", apperr.Validation(fields)
+	}
+	if err := e.Store.ShiftTurnPositionsAfter(
+		ctx, tx, invocation.IssueID, source.Position,
+	); err != nil {
+		return "", apperr.Cause(err)
+	}
+	newTurn, err := e.Store.CreateTurn(
+		ctx, tx, invocation.IssueID, source.Position+1,
+		fmt.Sprintf(promotionTurnTitle, agent.Name),
+		truncateRunes(strings.TrimSpace(invocation.Prompt), 2000),
+		"agent", agent.ID, agent.Name, agent.Color,
+	)
+	if err != nil {
+		return "", apperr.Cause(err)
+	}
+	if err := e.Store.CompleteTurn(ctx, tx, source.ID, string(relay.StateDone)); err != nil {
+		return "", apperr.Cause(err)
+	}
+	if err := e.Store.ActivateTurn(ctx, tx, newTurn.ID, "review", nil, nil); err != nil {
+		return "", apperr.Cause(err)
+	}
+	handoff, err := e.Store.CreateHandoff(
+		ctx, tx, newTurn.ID, "agent", agent.ID,
+		summary, strings.TrimSpace(nextBrief), questions, nil,
+	)
+	if err != nil {
+		return "", apperr.Cause(err)
+	}
+	payload := map[string]any{
+		"turn_id": newTurn.ID, "source_turn_id": source.ID,
+		"handoff_id": handoff.ID, "invocation_id": invocation.ID,
+		"agent_label": agent.Name, "actor_label": agent.Name,
+	}
+	if err := e.Store.InsertActivity(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID,
+		"agent", &agent.ID, "turn.promoted", payload,
+	); err != nil {
+		return "", apperr.Cause(err)
+	}
+	if err := e.Store.InsertOutboxEvent(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID,
+		"turn.review_requested", payload,
+	); err != nil {
+		return "", apperr.Cause(err)
+	}
+	if err := e.Notifier.NotifyReviewReady(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, &agent.ID,
+	); err != nil {
+		return "", err
+	}
+	return newTurn.ID, nil
+}
+
+func (e *Execution) promotionAllowed(
+	ctx context.Context, tx store.DB,
+	invocation domain.Invocation, issue domain.Issue, turn domain.Turn,
+) bool {
+	if invocation.TriggerEndpointID != nil {
+		endpoint, err := e.Store.TriggerEndpointByID(
+			ctx, tx, invocation.WorkspaceID, *invocation.TriggerEndpointID,
+		)
+		if err == nil && endpoint.Intent == IntentPromoteTurn {
+			return true
+		}
+	}
+	actorID := ""
+	if invocation.PromotedBy != nil {
+		actorID = *invocation.PromotedBy
+	} else if invocation.CreatedBy != nil {
+		actorID = *invocation.CreatedBy
+	}
+	if actorID == "" {
+		return false
+	}
+	if issue.CreatedBy == actorID ||
+		(turn.HolderKind == "member" && turn.HolderID == actorID) {
+		return true
+	}
+	membership, err := e.Store.MembershipFor(
+		ctx, tx, invocation.WorkspaceID, actorID,
+	)
+	return err == nil && membership.CanManage()
+}
+
+func (e *Execution) applyCreateIssuePromotion(
+	ctx context.Context, invocation domain.Invocation, body string,
+) {
+	playbookID, projectID := "", ""
+	if invocation.PromotionPlaybookID != nil {
+		playbookID = *invocation.PromotionPlaybookID
+	}
+	if invocation.PromotionProjectID != nil {
+		projectID = *invocation.PromotionProjectID
+	}
+	e.applyCreateIssuePromotionWithConfig(ctx, invocation, body, playbookID, projectID)
+}
+
+func (e *Execution) applyCreateIssuePromotionWithConfig(
+	ctx context.Context, invocation domain.Invocation, body, playbookOverride, projectOverride string,
+) {
+	if invocation.PromotionStatus != promotionPending {
+		return
+	}
+	reject := func(message string) {
+		_ = e.Store.SetInvocationPromotion(
+			ctx, e.Store.Pool, invocation.ID, promotionRejected,
+			truncateRunes(message, 500), nil, nil, invocation.PromotedBy,
+		)
+	}
+	if e.Playbooks == nil {
+		reject("路线模板服务不可用。")
+		return
+	}
+	playbookID, projectID := strings.TrimSpace(playbookOverride), strings.TrimSpace(projectOverride)
+	var endpointActorID string
+	if invocation.TriggerEndpointID != nil {
+		endpoint, err := e.Store.TriggerEndpointByID(
+			ctx, e.Store.Pool, invocation.WorkspaceID, *invocation.TriggerEndpointID,
+		)
+		if err == nil {
+			if playbookID == "" && endpoint.PlaybookID != nil {
+				playbookID = *endpoint.PlaybookID
+			}
+			if projectID == "" && endpoint.ProjectID != nil {
+				projectID = *endpoint.ProjectID
+			}
+			if endpoint.CreatedBy != nil {
+				endpointActorID = *endpoint.CreatedBy
+			}
+		}
+	}
+	issue, err := e.Store.IssueByID(
+		ctx, e.Store.Pool, invocation.WorkspaceID, invocation.IssueID,
+	)
+	if err != nil {
+		reject("找不到来源任务。")
+		return
+	}
+	if playbookID == "" {
+		if issue.PlaybookID == nil {
+			reject("来源任务没有绑定路线模板，无法新建任务。")
+			return
+		}
+		playbookID = *issue.PlaybookID
+	}
+	if projectID == "" && issue.ProjectID != nil {
+		projectID = *issue.ProjectID
+	}
+	actorID := endpointActorID
+	if invocation.PromotedBy != nil {
+		actorID = *invocation.PromotedBy
+	} else if invocation.CreatedBy != nil {
+		actorID = *invocation.CreatedBy
+	}
+	if actorID == "" {
+		reject("找不到升级操作人。")
+		return
+	}
+	user, err := e.Store.UserByID(ctx, e.Store.Pool, actorID)
+	if err != nil {
+		reject("升级操作人已经不存在。")
+		return
+	}
+	membership, err := e.Store.MembershipFor(
+		ctx, e.Store.Pool, invocation.WorkspaceID, actorID,
+	)
+	if err != nil {
+		reject("升级操作人不在当前工作区。")
+		return
+	}
+	actor := Actor{
+		UserID: actorID, DisplayName: user.DisplayName,
+		CanManage: membership.CanManage(), IsIssueCreator: issue.CreatedBy == actorID,
+	}
+	newIssueID, err := e.Playbooks.Dispatch(
+		ctx, invocation.WorkspaceID, actor, playbookID,
+		DispatchInput{
+			Title: issueTitleFromPrompt(body), Description: body,
+			ProjectID: projectID,
+		},
+	)
+	if err != nil {
+		reject(err.Error())
+		return
+	}
+	if err := e.Store.SetInvocationPromotion(
+		ctx, e.Store.Pool, invocation.ID, promotionApplied,
+		"", nil, &newIssueID, &actorID,
+	); err != nil {
+		return
+	}
+	_ = e.Store.InsertActivity(
+		ctx, e.Store.Pool, invocation.WorkspaceID, invocation.IssueID,
+		"member", &actorID, "issue.promoted", map[string]any{
+			"invocation_id": invocation.ID, "new_issue_id": newIssueID,
+			"actor_label": actor.DisplayName,
+		},
+	)
+	_ = e.Store.InsertActivity(
+		ctx, e.Store.Pool, invocation.WorkspaceID, newIssueID,
+		"system", nil, "issue.created_from_invocation", map[string]any{
+			"invocation_id": invocation.ID, "source_issue_id": invocation.IssueID,
+			"actor_label": actor.DisplayName,
+		},
+	)
+}
+
+func issueTitleFromPrompt(body string) string {
+	for _, line := range strings.Split(body, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		trimmed = strings.TrimPrefix(trimmed, "@")
+		if utf8.RuneCountInString(trimmed) > 200 {
+			trimmed = string([]rune(trimmed)[:200])
+		}
+		return trimmed
+	}
+	return "外部触发任务"
 }
 
 func (e *Execution) RecoverExpiredInvocations(ctx context.Context) {

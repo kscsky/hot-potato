@@ -8,12 +8,82 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"hotpotato/api/internal/config"
 	"hotpotato/api/internal/service"
 )
+
+func TestGitHubOAuthCallback(t *testing.T) {
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/login/oauth/access_token":
+			_ = r.ParseForm()
+			if r.Form.Get("code") != "oauth-code" {
+				t.Errorf("oauth code = %q", r.Form.Get("code"))
+			}
+			writeJSON(w, http.StatusOK, map[string]any{
+				"access_token": "gho_token", "scope": "repo,read:user", "token_type": "bearer",
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/user":
+			if r.Header.Get("Authorization") != "Bearer gho_token" {
+				t.Errorf("github auth = %q", r.Header.Get("Authorization"))
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"login": "octocat"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer fake.Close()
+
+	env := newTestEnvWithConfig(t, func(cfg *config.Config) {
+		cfg.GitHubClientID = "client-id"
+		cfg.GitHubClientSecret = "client-secret"
+		cfg.GitHubAPIBase = fake.URL
+		cfg.GitHubOAuthBase = fake.URL
+	})
+	client := env.client()
+	client.register("oauth@example.com")
+	workspace := client.createWorkspace("OAuth Lab", "oauth-lab")
+
+	var start githubStartDTO
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/vcs/github/start",
+		nil, "", nil, http.StatusOK, &start)
+	if !strings.Contains(start.AuthorizeURL, "state=") ||
+		!strings.Contains(start.AuthorizeURL, "client_id=client-id") {
+		t.Fatalf("authorize url = %s", start.AuthorizeURL)
+	}
+	parsed, err := url.Parse(start.AuthorizeURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := parsed.Query().Get("state")
+	noRedirect := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	res, err := noRedirect.Get(client.base + "/api/vcs/github/callback?code=oauth-code&state=" + url.QueryEscape(state))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("callback status = %d", res.StatusCode)
+	}
+	location := res.Header.Get("Location")
+	if !strings.Contains(location, "/w/oauth-lab/settings") {
+		t.Fatalf("callback redirect = %s", location)
+	}
+	var status githubStatusDTO
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/vcs/github",
+		nil, "", nil, http.StatusOK, &status)
+	if !status.Connected || status.AccountLogin != "octocat" {
+		t.Fatalf("github status = %+v", status)
+	}
+}
 
 func TestGitHubImportAndPullRequestFlow(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

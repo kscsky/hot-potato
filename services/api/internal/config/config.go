@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Config struct {
@@ -50,9 +51,26 @@ type Config struct {
 	GitHubWebhookSecret   string
 	GitHubAPIBase         string
 	GitHubOAuthBase       string
+	SlackAPIBase          string
+	TelegramAPIBase       string
+	LarkAPIBase           string
+	EmbeddingEnabled      bool
+	EmbeddingBaseURL      string
+	EmbeddingAPIKey       string
+	EmbeddingModel        string
+	EmbeddingDimensions   int
+	EmbeddingBatchSize    int
+	EmbeddingTimeout      time.Duration
+	PushEnabled           bool
+	ExpoPushURL           string
 	SaaSEnabled           bool
 	BillingPortalURL      string
 	BillingWebhookSecret  string
+	StripeSecretKey       string
+	StripeWebhookSecret   string
+	StripeAPIBase         string
+	StripePriceTeam       string
+	StripePriceEnterprise string
 }
 
 func Load() (Config, error) {
@@ -93,9 +111,26 @@ func Load() (Config, error) {
 		GitHubWebhookSecret:   os.Getenv("HP_GITHUB_WEBHOOK_SECRET"),
 		GitHubAPIBase:         strings.TrimRight(envOr("HP_GITHUB_API_BASE", "https://api.github.com"), "/"),
 		GitHubOAuthBase:       strings.TrimRight(envOr("HP_GITHUB_OAUTH_BASE", "https://github.com"), "/"),
+		SlackAPIBase:          strings.TrimRight(envOr("HP_SLACK_API_BASE", "https://slack.com"), "/"),
+		TelegramAPIBase:       strings.TrimRight(envOr("HP_TELEGRAM_API_BASE", "https://api.telegram.org"), "/"),
+		LarkAPIBase:           strings.TrimRight(envOr("HP_LARK_API_BASE", "https://open.larksuite.com"), "/"),
+		EmbeddingEnabled:      boolEnv("HP_EMBEDDING_ENABLED", false),
+		EmbeddingBaseURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("HP_EMBEDDING_BASE_URL")), "/"),
+		EmbeddingAPIKey:       os.Getenv("HP_EMBEDDING_API_KEY"),
+		EmbeddingModel:        strings.TrimSpace(os.Getenv("HP_EMBEDDING_MODEL")),
+		EmbeddingDimensions:   intEnv("HP_EMBEDDING_DIMENSIONS", 1536),
+		EmbeddingBatchSize:    intEnv("HP_EMBEDDING_BATCH_SIZE", 32),
+		EmbeddingTimeout:      durationEnv("HP_EMBEDDING_TIMEOUT", 10*time.Second),
+		PushEnabled:           boolEnv("HP_PUSH_ENABLED", false),
+		ExpoPushURL:           strings.TrimSpace(envOr("HP_EXPO_PUSH_URL", "https://exp.host/--/api/v2/push/send")),
 		SaaSEnabled:           boolEnv("HP_SAAS", false),
 		BillingPortalURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("HP_BILLING_PORTAL_URL")), "/"),
 		BillingWebhookSecret:  os.Getenv("HP_BILLING_WEBHOOK_SECRET"),
+		StripeSecretKey:       os.Getenv("HP_STRIPE_SECRET_KEY"),
+		StripeWebhookSecret:   strings.TrimSpace(os.Getenv("HP_STRIPE_WEBHOOK_SECRET")),
+		StripeAPIBase:         strings.TrimRight(envOr("HP_STRIPE_API_BASE", "https://api.stripe.com"), "/"),
+		StripePriceTeam:       strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_TEAM")),
+		StripePriceEnterprise: strings.TrimSpace(os.Getenv("HP_STRIPE_PRICE_ENTERPRISE")),
 	}
 
 	switch cfg.Env {
@@ -139,6 +174,20 @@ func Load() (Config, error) {
 	}
 	if cfg.StorageBackend == "s3" && cfg.S3Bucket == "" {
 		return Config{}, errors.New("HP_S3_BUCKET is required for s3 storage")
+	}
+	if cfg.EmbeddingEnabled {
+		if cfg.EmbeddingBaseURL == "" {
+			return Config{}, errors.New("HP_EMBEDDING_BASE_URL is required when embeddings are enabled")
+		}
+		if cfg.EmbeddingModel == "" {
+			return Config{}, errors.New("HP_EMBEDDING_MODEL is required when embeddings are enabled")
+		}
+		if cfg.EmbeddingDimensions <= 0 {
+			return Config{}, errors.New("HP_EMBEDDING_DIMENSIONS must be positive")
+		}
+		if cfg.EmbeddingBatchSize <= 0 {
+			cfg.EmbeddingBatchSize = 32
+		}
 	}
 	cfg.PublicURL = strings.TrimSpace(envOr("HP_PUBLIC_URL", cfg.WebOrigin))
 
@@ -255,6 +304,18 @@ func intEnv(key string, fallback int) int {
 	}
 	value, err := strconv.Atoi(strings.TrimSpace(raw))
 	if err != nil {
+		return fallback
+	}
+	return value
+}
+
+func durationEnv(key string, fallback time.Duration) time.Duration {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	value, err := time.ParseDuration(strings.TrimSpace(raw))
+	if err != nil || value <= 0 {
 		return fallback
 	}
 	return value

@@ -397,18 +397,85 @@ func (s *Store) OrganizationSubscription(
 ) (domain.OrgSubscription, error) {
 	var sub domain.OrgSubscription
 	err := db.QueryRow(ctx, `
-		SELECT org_id::text, plan, status, external_id, current_period_end, updated_at
+		SELECT org_id::text, plan, status, external_id, external_customer_id,
+		       provider, current_period_end, grace_until, updated_at
 		FROM organization_subscriptions WHERE org_id = $1::uuid
 	`, orgID).Scan(
 		&sub.OrgID, &sub.Plan, &sub.Status, &sub.ExternalID,
-		&sub.CurrentPeriodEnd, &sub.UpdatedAt,
+		&sub.ExternalCustomerID, &sub.Provider,
+		&sub.CurrentPeriodEnd, &sub.GraceUntil, &sub.UpdatedAt,
 	)
 	if err == pgx.ErrNoRows {
 		return domain.OrgSubscription{
-			OrgID: orgID, Plan: "free", Status: "active", UpdatedAt: time.Now(),
+			OrgID: orgID, Plan: "free", Status: "active",
+			Provider: "custom", UpdatedAt: time.Now(),
 		}, nil
 	}
 	return sub, err
+}
+
+func (s *Store) OrganizationForWorkspace(
+	ctx context.Context, db DB, workspaceID string,
+) (domain.Organization, bool, error) {
+	var org domain.Organization
+	err := scanOrganization(db.QueryRow(ctx, `
+		SELECT `+orgColumns+`
+		FROM organizations o
+		JOIN organization_workspaces ow ON ow.org_id = o.id
+		WHERE ow.workspace_id = $1::uuid AND o.deleted_at IS NULL
+		LIMIT 1
+	`, workspaceID), &org)
+	if err == pgx.ErrNoRows {
+		return domain.Organization{}, false, nil
+	}
+	if err != nil {
+		return domain.Organization{}, false, err
+	}
+	return org, true, nil
+}
+
+func (s *Store) OrganizationByExternalSubscription(
+	ctx context.Context, db DB, provider, externalID string,
+) (domain.Organization, bool, error) {
+	var org domain.Organization
+	err := scanOrganization(db.QueryRow(ctx, `
+		SELECT `+orgColumns+`
+		FROM organizations o
+		JOIN organization_subscriptions sub ON sub.org_id = o.id
+		WHERE sub.provider = $1 AND sub.external_id = $2
+		  AND o.deleted_at IS NULL
+		LIMIT 1
+	`, provider, externalID), &org)
+	if err == pgx.ErrNoRows {
+		return domain.Organization{}, false, nil
+	}
+	if err != nil {
+		return domain.Organization{}, false, err
+	}
+	return org, true, nil
+}
+
+func (s *Store) UpsertStripeSubscription(
+	ctx context.Context, db DB,
+	orgID, plan, status, subscriptionID, customerID string,
+	currentPeriodEnd, graceUntil *time.Time,
+) error {
+	_, err := db.Exec(ctx, `
+		INSERT INTO organization_subscriptions (
+			org_id, plan, status, external_id, external_customer_id,
+			provider, current_period_end, grace_until
+		)
+		VALUES ($1::uuid, $2, $3, $4, $5, 'stripe', $6, $7)
+		ON CONFLICT (org_id) DO UPDATE
+		SET plan = EXCLUDED.plan, status = EXCLUDED.status,
+		    external_id = EXCLUDED.external_id,
+		    external_customer_id = EXCLUDED.external_customer_id,
+		    provider = 'stripe',
+		    current_period_end = EXCLUDED.current_period_end,
+		    grace_until = EXCLUDED.grace_until,
+		    updated_at = now()
+	`, orgID, plan, status, subscriptionID, customerID, currentPeriodEnd, graceUntil)
+	return err
 }
 
 func (s *Store) UpsertOrganizationSubscription(

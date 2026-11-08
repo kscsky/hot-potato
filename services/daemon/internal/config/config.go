@@ -28,6 +28,7 @@ type Config struct {
 	SandboxMode        string
 	SandboxRuntime     string
 	SandboxImage       string
+	SandboxImages      map[string]string
 	SandboxNetwork     string
 	SandboxMemory      string
 	SandboxCPUs        string
@@ -57,6 +58,7 @@ type fileConfig struct {
 	SandboxMode        string                 `json:"sandbox"`
 	SandboxRuntime     string                 `json:"sandbox_runtime"`
 	SandboxImage       string                 `json:"sandbox_image"`
+	SandboxImages      map[string]string      `json:"sandbox_images"`
 	SandboxNetwork     string                 `json:"sandbox_network"`
 	SandboxMemory      string                 `json:"sandbox_memory"`
 	SandboxCPUs        string                 `json:"sandbox_cpus"`
@@ -90,6 +92,7 @@ func Load(args []string) (Config, error) {
 	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
 	sandboxRuntime := fs.String("sandbox-runtime", "", "容器运行时：docker 或 podman")
 	sandboxImage := fs.String("sandbox-image", "", "沙箱镜像（镜像内必须已安装 CLI）")
+	sandboxImagesJSON := fs.String("sandbox-images", "", `每适配器镜像 JSON，例如 {"claude":"hotpotato-sandbox:claude","codex":"hotpotato-sandbox:codex"}`)
 	sandboxNetwork := fs.String("sandbox-network", "", "容器网络：bridge 或 none")
 	sandboxMemory := fs.String("sandbox-memory", "", "容器内存上限，例如 2g")
 	sandboxCPUs := fs.String("sandbox-cpus", "", "容器 CPU 上限，例如 2")
@@ -122,6 +125,7 @@ func Load(args []string) (Config, error) {
 		InstanceID:     hostname + "-" + strconv.Itoa(os.Getpid()),
 		SandboxMode:    "none",
 		SandboxRuntime: "docker",
+		SandboxImages:  map[string]string{},
 		SandboxNetwork: "bridge",
 		SandboxMemory:  "2g",
 		SandboxCPUs:    "2",
@@ -181,6 +185,13 @@ func Load(args []string) (Config, error) {
 	}
 	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_IMAGE")); v != "" {
 		cfg.SandboxImage = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_IMAGES")); v != "" {
+		images, err := parseSandboxImages(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("HP_SANDBOX_IMAGES 无效: %w", err)
+		}
+		cfg.SandboxImages = images
 	}
 	if v := strings.TrimSpace(os.Getenv("HP_SANDBOX_NETWORK")); v != "" {
 		cfg.SandboxNetwork = v
@@ -261,6 +272,13 @@ func Load(args []string) (Config, error) {
 	if *sandboxImage != "" {
 		cfg.SandboxImage = *sandboxImage
 	}
+	if *sandboxImagesJSON != "" {
+		images, err := parseSandboxImages(*sandboxImagesJSON)
+		if err != nil {
+			return Config{}, fmt.Errorf("-sandbox-images 无效: %w", err)
+		}
+		cfg.SandboxImages = images
+	}
 	if *sandboxNetwork != "" {
 		cfg.SandboxNetwork = *sandboxNetwork
 	}
@@ -297,9 +315,9 @@ func Load(args []string) (Config, error) {
 		return Config{}, errors.New("缺少 --token 或 HP_RUNTIME_TOKEN")
 	}
 	switch cfg.Adapter {
-	case "claude", "fake":
+	case "claude", "codex", "fake":
 	default:
-		return Config{}, errors.New("适配器只能是 claude 或 fake")
+		return Config{}, errors.New("适配器只能是 claude、codex 或 fake")
 	}
 	if len(cfg.AdapterSpecs) == 0 {
 		cfg.AdapterSpecs = map[string]AdapterSpec{
@@ -309,6 +327,11 @@ func Load(args []string) (Config, error) {
 	for id, spec := range cfg.AdapterSpecs {
 		if strings.TrimSpace(id) == "" {
 			return Config{}, errors.New("适配器 ID 不能为空")
+		}
+		switch id {
+		case "claude", "codex", "fake":
+		default:
+			return Config{}, fmt.Errorf("未注册的适配器 %s；当前支持 claude、codex 或 fake", id)
 		}
 		if id != "fake" && strings.TrimSpace(spec.CLI) == "" {
 			return Config{}, fmt.Errorf("适配器 %s 缺少 cli", id)
@@ -323,11 +346,18 @@ func Load(args []string) (Config, error) {
 	if cfg.SandboxRuntime != "docker" && cfg.SandboxRuntime != "podman" {
 		return Config{}, errors.New("--sandbox-runtime 只能是 docker 或 podman")
 	}
-	if cfg.SandboxMode == "container" && strings.TrimSpace(cfg.SandboxImage) == "" {
-		return Config{}, errors.New("sandbox=container 时必须配置 --sandbox-image")
-	}
-	if cfg.SandboxMode == "container" && cfg.Adapter != "claude" {
-		return Config{}, errors.New("sandbox=container 只支持 claude 适配器")
+	if cfg.SandboxMode == "container" {
+		for id := range cfg.AdapterSpecs {
+			if id == "fake" {
+				continue
+			}
+			if strings.TrimSpace(cfg.SandboxImageFor(id)) == "" {
+				return Config{}, fmt.Errorf(
+					"sandbox=container 时适配器 %s 缺少镜像；使用 --sandbox-images 配置",
+					id,
+				)
+			}
+		}
 	}
 	if cfg.SandboxNetwork != "bridge" && cfg.SandboxNetwork != "none" {
 		return Config{}, errors.New("--sandbox-network 只能是 bridge 或 none")
@@ -391,6 +421,9 @@ func applyFile(cfg *Config, file fileConfig) {
 	if file.SandboxImage != "" {
 		cfg.SandboxImage = file.SandboxImage
 	}
+	if file.SandboxImages != nil {
+		cfg.SandboxImages = file.SandboxImages
+	}
 	if file.SandboxNetwork != "" {
 		cfg.SandboxNetwork = file.SandboxNetwork
 	}
@@ -420,6 +453,43 @@ func applyFile(cfg *Config, file fileConfig) {
 	if file.ExecutionMode != "" {
 		cfg.ExecutionMode = file.ExecutionMode
 	}
+}
+
+func parseSandboxImages(raw string) (map[string]string, error) {
+	var images map[string]string
+	if err := json.Unmarshal([]byte(raw), &images); err != nil {
+		return nil, err
+	}
+	if len(images) == 0 {
+		return nil, errors.New("至少配置一个适配器镜像")
+	}
+	return images, nil
+}
+
+func (c Config) SandboxImageFor(adapterID string) string {
+	if image := strings.TrimSpace(c.SandboxImages[adapterID]); image != "" {
+		return image
+	}
+	if adapterID == c.Adapter {
+		return strings.TrimSpace(c.SandboxImage)
+	}
+	return ""
+}
+
+func (c Config) SandboxImageList() []string {
+	seen := map[string]bool{}
+	images := []string{}
+	for id := range c.AdapterSpecs {
+		image := strings.TrimSpace(c.SandboxImageFor(id))
+		if image != "" && !seen[image] {
+			seen[image] = true
+			images = append(images, image)
+		}
+	}
+	if len(images) == 0 && strings.TrimSpace(c.SandboxImage) != "" {
+		images = append(images, strings.TrimSpace(c.SandboxImage))
+	}
+	return images
 }
 
 func parseAdapterSpecs(raw string) (map[string]AdapterSpec, error) {

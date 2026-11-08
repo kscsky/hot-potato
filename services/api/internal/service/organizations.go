@@ -23,15 +23,20 @@ import (
 )
 
 type Organizations struct {
-	Store            *store.Store
-	WorkspaceService *Workspaces
-	Auth             *Auth
-	Box              *SecretBox
-	PublicURL        string
-	WebOrigin        string
-	PortalURL        string
-	WebhookSecret    string
-	Client           *http.Client
+	Store               *store.Store
+	WorkspaceService    *Workspaces
+	Auth                *Auth
+	Box                 *SecretBox
+	PublicURL           string
+	WebOrigin           string
+	PortalURL           string
+	WebhookSecret       string
+	StripeSecretKey     string
+	StripeWebhookSecret string
+	StripeAPIBase       string
+	PriceTeam           string
+	PriceEnterprise     string
+	Client              *http.Client
 }
 
 func NewOrganizations(
@@ -791,6 +796,7 @@ func (o *Organizations) Entitlements(
 	}
 	entitlements := entitlementsForPlan(subscription.Plan)
 	entitlements.Status = subscription.Status
+	entitlements.ReadOnly = subscriptionReadOnly(subscription)
 	return entitlements, nil
 }
 

@@ -1,13 +1,61 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"hotpotato/api/internal/config"
 )
 
 func TestSemanticMemoryReindexAndStorage(t *testing.T) {
-	env := newTestEnv(t)
+	var failing atomic.Bool
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/embeddings" {
+			http.NotFound(w, r)
+			return
+		}
+		if failing.Load() {
+			http.Error(w, "embedding unavailable", http.StatusInternalServerError)
+			return
+		}
+		var req struct {
+			Input []string `json:"input"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		type item struct {
+			Index     int       `json:"index"`
+			Embedding []float32 `json:"embedding"`
+		}
+		data := make([]item, 0, len(req.Input))
+		for index, text := range req.Input {
+			vector := []float32{0, 0, 1, 0}
+			switch {
+			case strings.Contains(text, "部署"), strings.Contains(text, "迁移"),
+				strings.Contains(text, "重启"), strings.Contains(text, "上线"),
+				strings.Contains(text, "发布"):
+				vector = []float32{1, 0, 0, 0}
+			case strings.Contains(text, "发票"), strings.Contains(text, "报销"):
+				vector = []float32{0, 1, 0, 0}
+			}
+			data = append(data, item{Index: index, Embedding: vector})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"data": data})
+	}))
+	defer fake.Close()
+
+	env := newTestEnvWithConfig(t, func(cfg *config.Config) {
+		cfg.EmbeddingEnabled = true
+		cfg.EmbeddingBaseURL = fake.URL
+		cfg.EmbeddingModel = "fake-embedding-v1"
+		cfg.EmbeddingDimensions = 4
+		cfg.EmbeddingBatchSize = 2
+		cfg.EmbeddingTimeout = 2 * time.Second
+	})
 	client := env.client()
 	client.register("memory@example.com")
 	workspace := client.createWorkspace("Memory Lab", "memory-lab")
@@ -24,16 +72,33 @@ func TestSemanticMemoryReindexAndStorage(t *testing.T) {
 	var status embeddingStatusDTO
 	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge/index-status",
 		nil, "", nil, http.StatusOK, &status)
-	if status.Indexed < 1 || status.Model == "" || status.Dims <= 0 {
+	if status.Indexed < 1 || status.Model != "fake-embedding-v1" || status.Dims != 4 {
 		t.Fatalf("index status = %+v", status)
 	}
 
 	var semantic knowledgeResponse
 	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
-		urlQuery("部署迁移")+"&mode=semantic", nil, "", nil, http.StatusOK, &semantic)
-	if semantic.RetrievalMode != "semantic" || len(semantic.Entries) == 0 {
+		urlQuery("上线要准备什么")+"&mode=semantic", nil, "", nil, http.StatusOK, &semantic)
+	if semantic.RetrievalMode != "semantic" || len(semantic.Entries) == 0 ||
+		semantic.Entries[0].Title != "部署手册" {
 		t.Fatalf("semantic search = %+v", semantic)
 	}
+
+	var hybrid knowledgeResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
+		urlQuery("部署迁移")+"&mode=hybrid", nil, "", nil, http.StatusOK, &hybrid)
+	if hybrid.RetrievalMode != "hybrid" || len(hybrid.Entries) == 0 {
+		t.Fatalf("hybrid search = %+v", hybrid)
+	}
+
+	failing.Store(true)
+	var degraded knowledgeResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
+		urlQuery("部署迁移")+"&mode=semantic", nil, "", nil, http.StatusOK, &degraded)
+	if degraded.RetrievalMode != "keyword" || degraded.EmbeddingStatus != "degraded" {
+		t.Fatalf("degraded search = %+v", degraded)
+	}
+	failing.Store(false)
 
 	var reindex reindexJobDTO
 	client.do("POST", "/api/workspaces/"+workspace.ID+"/knowledge/reindex",

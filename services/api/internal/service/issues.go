@@ -70,10 +70,11 @@ type IssueDetail struct {
 }
 
 type Issues struct {
-	Store       *store.Store
-	MockEnabled bool
-	Notifier    *Notifications
-	Injections  *Injections
+	Store            *store.Store
+	MockEnabled      bool
+	Notifier         *Notifications
+	Injections       *Injections
+	EntitlementCheck func(ctx context.Context, workspaceID string) error
 }
 
 func NewIssues(st *store.Store, mockEnabled bool) *Issues {
@@ -920,6 +921,11 @@ func (s *Issues) applyActivation(
 	actorID *string,
 	actorLabel string,
 ) error {
+	if holder.Kind == relay.HolderKind("agent") && s.EntitlementCheck != nil {
+		if err := s.EntitlementCheck(ctx, workspaceID); err != nil {
+			return err
+		}
+	}
 	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled})
 	state := string(activation.State)
 	reason := waitingReasonPointer(activation.Reason)

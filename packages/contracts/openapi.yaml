@@ -2204,6 +2204,38 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/channels/lark/events:
+    post:
+      operationId: larkEvents
+      summary: Lark 事件订阅入站回调
+      parameters:
+        - name: X-Lark-Request-Timestamp
+          in: header
+          schema:
+            type: string
+        - name: X-Lark-Request-Nonce
+          in: header
+          schema:
+            type: string
+        - name: X-Lark-Signature
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 已接收或返回 challenge
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/invocations:
     get:
       operationId: listInvocations
@@ -2248,6 +2280,69 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/invocations:
+    get:
+      operationId: listIssueInvocations
+      summary: 任务下的旁路调用与升级状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 调用列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InvocationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/invocations/{id}/promote:
+    post:
+      operationId: promoteInvocation
+      summary: 将旁路调用升级为交接或新任务
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvocationPromoteRequest'
+      responses:
+        '200':
+          description: 已升级或已记录待升级
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invocation'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/workspaces/{ws}/invocations/{id}:
     get:
@@ -2407,6 +2502,13 @@ paths:
                   type: string
                 prompt_template:
                   type: string
+                intent:
+                  type: string
+                  enum: [answer, promote_turn, create_issue]
+                playbook_id:
+                  type: string
+                project_id:
+                  type: string
                 enabled:
                   type: boolean
       responses:
@@ -2540,6 +2642,12 @@ paths:
                 bot_token:
                   type: string
                 signing_secret:
+                  type: string
+                app_secret:
+                  type: string
+                verification_token:
+                  type: string
+                encrypt_key:
                   type: string
       responses:
         '200':
@@ -4233,6 +4341,52 @@ paths:
       responses:
         '200':
           description: 门户链接
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [url]
+                    properties:
+                      url:
+                        type: string
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: 未配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/orgs/{org}/billing/checkout:
+    post:
+      operationId: createBillingCheckout
+      summary: 创建 Stripe 订阅结账会话
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan:
+                  type: string
+                  enum: [team, enterprise]
+      responses:
+        '200':
+          description: 结账链接
           content:
             application/json:
               schema:
@@ -7054,7 +7208,7 @@ components:
 
     OrgEntitlements:
       type: object
-      required: [plan, status, workspaces, members, runs_per_month]
+      required: [plan, status, workspaces, members, runs_per_month, read_only]
       properties:
         plan:
           type: string
@@ -7066,6 +7220,8 @@ components:
           type: integer
         runs_per_month:
           type: integer
+        read_only:
+          type: boolean
 
     OrgUsage:
       type: object
@@ -7442,9 +7598,23 @@ components:
         warning:
           type: string
 
+    InvocationPromoteRequest:
+      type: object
+      required: [intent]
+      properties:
+        intent:
+          type: string
+          enum: [promote_turn, create_issue]
+        turn_id:
+          type: string
+        playbook_id:
+          type: string
+        project_id:
+          type: string
+
     Invocation:
       type: object
-      required: [id, workspace_id, issue_id, agent_id, agent_name, source, source_ref, prompt, status, result_comment_id, error_code, error_message, created_by, created_at, finished_at]
+      required: [id, workspace_id, issue_id, agent_id, agent_name, source, source_ref, prompt, intent, promotion_status, promotion_error, promoted_turn_id, promoted_issue_id, status, result_comment_id, error_code, error_message, created_by, created_at, finished_at]
       properties:
         id:
           type: string
@@ -7463,6 +7633,18 @@ components:
           type: string
         prompt:
           type: string
+        intent:
+          type: string
+          enum: [answer, promote_turn, create_issue]
+        promotion_status:
+          type: string
+          enum: [none, pending, applied, rejected]
+        promotion_error:
+          $ref: '#/components/schemas/NullableString'
+        promoted_turn_id:
+          $ref: '#/components/schemas/NullableString'
+        promoted_issue_id:
+          $ref: '#/components/schemas/NullableString'
         status:
           type: string
           enum: [queued, running, done, failed, cancelled]
@@ -7495,7 +7677,7 @@ components:
 
     TriggerEndpoint:
       type: object
-      required: [id, workspace_id, issue_id, agent_id, agent_name, name, token_prefix, prompt_template, enabled, created_by, created_at, revoked_at]
+      required: [id, workspace_id, issue_id, agent_id, agent_name, name, token_prefix, prompt_template, intent, playbook_id, project_id, enabled, created_by, created_at, revoked_at]
       properties:
         id:
           type: string
@@ -7513,6 +7695,13 @@ components:
           type: string
         prompt_template:
           type: string
+        intent:
+          type: string
+          enum: [answer, promote_turn, create_issue]
+        playbook_id:
+          $ref: '#/components/schemas/NullableString'
+        project_id:
+          $ref: '#/components/schemas/NullableString'
         enabled:
           type: boolean
         created_by:
@@ -7546,6 +7735,13 @@ components:
         prompt_template:
           type: string
           maxLength: 4000
+        intent:
+          type: string
+          enum: [answer, promote_turn, create_issue]
+        playbook_id:
+          type: string
+        project_id:
+          type: string
 
     CreateTriggerEndpointResponse:
       type: object
@@ -7597,11 +7793,11 @@ components:
 
     CreateChannelRequest:
       type: object
-      required: [provider, external_team_id, external_channel_id, bot_token, signing_secret]
+      required: [provider]
       properties:
         provider:
           type: string
-          enum: [slack]
+          enum: [slack, telegram, lark]
         external_team_id:
           type: string
         external_channel_id:
@@ -7613,6 +7809,14 @@ components:
         bot_token:
           type: string
         signing_secret:
+          type: string
+        app_id:
+          type: string
+        app_secret:
+          type: string
+        verification_token:
+          type: string
+        encrypt_key:
           type: string
 
     ProjectIssueCounts:

@@ -271,6 +271,14 @@ func (s *Server) handleCreateChatMessage(w http.ResponseWriter, r *http.Request)
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
 		return
 	}
+	if req.AgentID != "" && s.saas != nil {
+		if err := s.saas.CheckWorkspaceEntitlement(
+			r.Context(), workspace.ID, "run",
+		); err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+	}
 	result, err := s.chat.AddMessage(
 		r.Context(), workspace.ID, r.PathValue("id"),
 		membership.UserID, req.Body, req.AgentID,

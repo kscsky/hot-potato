@@ -67,6 +67,7 @@ type entitlementsDTO struct {
 	Workspaces   int    `json:"workspaces"`
 	Members      int    `json:"members"`
 	RunsPerMonth int    `json:"runs_per_month"`
+	ReadOnly     bool   `json:"read_only"`
 }
 
 type usageDTO struct {
@@ -510,7 +511,7 @@ func (s *Server) handleOrganizationEntitlements(w http.ResponseWriter, r *http.R
 	writeData(w, http.StatusOK, entitlementsDTO{
 		Plan: entitlements.Plan, Status: entitlements.Status,
 		Workspaces: entitlements.Workspaces, Members: entitlements.Members,
-		RunsPerMonth: entitlements.RunsPerMonth,
+		RunsPerMonth: entitlements.RunsPerMonth, ReadOnly: entitlements.ReadOnly,
 	})
 }
 
@@ -567,10 +568,41 @@ func (s *Server) handleBillingPortal(w http.ResponseWriter, r *http.Request) {
 	writeData(w, http.StatusOK, map[string]string{"url": portalURL})
 }
 
+func (s *Server) handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
+	user, ok := userFrom(r.Context())
+	if !ok {
+		s.writeServiceError(w, r, unauthorizedError())
+		return
+	}
+	var req struct {
+		Plan string `json:"plan"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	checkoutURL, err := s.saas.CreateCheckout(
+		r.Context(), r.PathValue("org"), user.ID, req.Plan,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, map[string]string{"url": checkoutURL})
+}
+
 func (s *Server) handleBillingWebhook(w http.ResponseWriter, r *http.Request) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 	if err != nil {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_body", "请求体无效。"))
+		return
+	}
+	if signature := r.Header.Get("Stripe-Signature"); signature != "" {
+		if err := s.saas.StripeWebhook(r.Context(), signature, raw); err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 	if err := s.saas.BillingWebhook(

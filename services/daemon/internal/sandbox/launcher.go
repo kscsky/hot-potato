@@ -72,16 +72,28 @@ func ResolveRuntime(runtimeName string) (string, error) {
 }
 
 func (l *Launcher) Validate(ctx context.Context) error {
-	if strings.TrimSpace(l.Settings.Image) == "" {
-		return fmt.Errorf("sandbox=container 时必须配置 --sandbox-image")
-	}
+	return l.ValidateImages(ctx, []string{l.Settings.Image})
+}
+
+func (l *Launcher) ValidateImages(ctx context.Context, images []string) error {
 	if _, err := ResolveRuntime(l.Settings.Runtime); err != nil {
 		return err
 	}
-	output, err := l.Exec(ctx, l.Settings.Runtime, "image", "inspect", l.Settings.Image)
-	_ = output
-	if err != nil {
-		return fmt.Errorf("无法找到沙箱镜像 %s: %w", l.Settings.Image, err)
+	seen := map[string]bool{}
+	for _, image := range images {
+		image = strings.TrimSpace(image)
+		if image == "" {
+			return fmt.Errorf("sandbox=container 时必须为每个适配器配置镜像")
+		}
+		if seen[image] {
+			continue
+		}
+		seen[image] = true
+		output, err := l.Exec(ctx, l.Settings.Runtime, "image", "inspect", image)
+		_ = output
+		if err != nil {
+			return fmt.Errorf("无法找到沙箱镜像 %s: %w", image, err)
+		}
 	}
 	return nil
 }
@@ -110,7 +122,26 @@ func (l *Launcher) Command(
 	runID, workspaceID, workDir, hostExecutable string,
 	adapterArgs []string,
 ) (*exec.Cmd, error) {
-	args := l.Args(runID, workspaceID, workDir)
+	return l.CommandWithImage(
+		runID, workspaceID, workDir, l.Settings.Image, hostExecutable, adapterArgs,
+	)
+}
+
+func (l *Launcher) CommandWithImage(
+	runID, workspaceID, workDir, image, hostExecutable string,
+	adapterArgs []string,
+) (*exec.Cmd, error) {
+	return l.CommandFor(
+		runID, workspaceID, workDir, image, l.Settings.ContainerCLI,
+		hostExecutable, adapterArgs,
+	)
+}
+
+func (l *Launcher) CommandFor(
+	runID, workspaceID, workDir, image, containerCLI, hostExecutable string,
+	adapterArgs []string,
+) (*exec.Cmd, error) {
+	args := l.ArgsWithImageCLI(runID, workspaceID, workDir, image, containerCLI)
 	args = append(args, adapterArgs...)
 	cmd := exec.Command(hostExecutable, args...)
 	cmd.Dir = workDir
@@ -120,6 +151,18 @@ func (l *Launcher) Command(
 }
 
 func (l *Launcher) Args(runID, workspaceID, workDir string) []string {
+	return l.ArgsWithImage(runID, workspaceID, workDir, l.Settings.Image)
+}
+
+func (l *Launcher) ArgsWithImage(runID, workspaceID, workDir, image string) []string {
+	return l.ArgsWithImageCLI(
+		runID, workspaceID, workDir, image, l.Settings.ContainerCLI,
+	)
+}
+
+func (l *Launcher) ArgsWithImageCLI(
+	runID, workspaceID, workDir, image, containerCLI string,
+) []string {
 	args := []string{
 		"run", "--rm",
 		"--name", ContainerName(runID),
@@ -147,7 +190,7 @@ func (l *Launcher) Args(runID, workspaceID, workDir string) []string {
 		// docker client environment without putting secrets in argv.
 		args = append(args, "-e", key)
 	}
-	args = append(args, l.Settings.Image, l.Settings.ContainerCLI)
+	args = append(args, image, containerCLI)
 	return args
 }
 

@@ -79,6 +79,14 @@ func (s *Server) handleCreateInvitation(w http.ResponseWriter, r *http.Request) 
 		s.writeServiceError(w, r, unauthorizedError())
 		return
 	}
+	if s.saas != nil {
+		if err := s.saas.CheckWorkspaceEntitlement(
+			r.Context(), workspace.ID, "member",
+		); err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+	}
 
 	var req createInvitationRequest
 	if err := decodeJSON(w, r, &req); err != nil {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -10,8 +11,11 @@ import (
 
 const channelColumns = `
 	c.id::text, c.workspace_id::text, c.provider, c.external_team_id,
-	c.external_channel_id, c.default_issue_id::text, c.default_agent_id::text,
-	c.credentials, c.enabled, c.status, COALESCE(c.last_error, ''), c.created_at
+	c.external_channel_id, COALESCE(c.default_issue_id::text, ''),
+	COALESCE(c.default_agent_id::text, ''),
+	c.credentials, c.enabled, c.status, COALESCE(c.last_error, ''),
+	c.poll_lease_owner, c.poll_lease_until, c.poll_offset, c.last_success_at,
+	c.created_at
 `
 
 func scanChannel(row interface {
@@ -21,7 +25,9 @@ func scanChannel(row interface {
 	if err := row.Scan(
 		&channel.ID, &channel.WorkspaceID, &channel.Provider, &channel.ExternalTeamID,
 		&channel.ExternalChannelID, &issueID, &agentID, &channel.Credentials,
-		&channel.Enabled, &channel.Status, &channel.LastError, &channel.CreatedAt,
+		&channel.Enabled, &channel.Status, &channel.LastError,
+		&channel.PollLeaseOwner, &channel.PollLeaseUntil, &channel.PollOffset,
+		&channel.LastSuccessAt, &channel.CreatedAt,
 	); err != nil {
 		return err
 	}
@@ -67,6 +73,44 @@ func (s *Store) ChannelConnectionByID(
 		WHERE c.id = $1::uuid AND c.workspace_id = $2::uuid
 	`, channelID, workspaceID), &channel)
 	return channel, err
+}
+
+func (s *Store) ProviderChannel(
+	ctx context.Context, db DB, provider, teamID, channelID string,
+) (domain.ChannelConnection, error) {
+	var channel domain.ChannelConnection
+	err := scanChannel(db.QueryRow(ctx, `
+		SELECT `+channelColumns+`
+		FROM channel_connections c
+		WHERE c.provider = $1 AND c.external_team_id = $2
+		  AND c.external_channel_id = $3 AND c.enabled
+		LIMIT 1
+	`, provider, teamID, channelID), &channel)
+	return channel, err
+}
+
+func (s *Store) ListChannelsByProvider(
+	ctx context.Context, db DB, provider string,
+) ([]domain.ChannelConnection, error) {
+	rows, err := db.Query(ctx, `
+		SELECT `+channelColumns+`
+		FROM channel_connections c
+		WHERE c.provider = $1 AND c.enabled
+		ORDER BY c.created_at ASC
+	`, provider)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []domain.ChannelConnection{}
+	for rows.Next() {
+		var channel domain.ChannelConnection
+		if err := scanChannel(rows, &channel); err != nil {
+			return nil, err
+		}
+		items = append(items, channel)
+	}
+	return items, rows.Err()
 }
 
 func (s *Store) ListChannelConnections(
@@ -165,5 +209,93 @@ func (s *Store) SetChannelError(
 		    updated_at = now()
 		WHERE id = $1::uuid
 	`, channelID, lastError)
+	return err
+}
+
+func (s *Store) ClaimTelegramChannels(
+	ctx context.Context, db DB, owner string, lease time.Duration,
+) ([]domain.ChannelConnection, error) {
+	rows, err := db.Query(ctx, `
+		WITH candidate AS (
+			SELECT id FROM channel_connections
+			WHERE provider = 'telegram' AND enabled
+			  AND (poll_lease_until IS NULL OR poll_lease_until < now()
+			       OR poll_lease_owner = $1)
+			ORDER BY id
+			FOR UPDATE SKIP LOCKED
+			LIMIT 20
+		)
+		UPDATE channel_connections c
+		SET poll_lease_owner = $1,
+		    poll_lease_until = now() + $2::interval,
+		    updated_at = now()
+		FROM candidate
+		WHERE c.id = candidate.id
+		RETURNING c.id::text
+	`, owner, lease.String())
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	items := make([]domain.ChannelConnection, 0, len(ids))
+	for _, id := range ids {
+		channel, err := s.ChannelConnectionByIDAnyWorkspace(ctx, db, id)
+		if err != nil {
+			continue
+		}
+		items = append(items, channel)
+	}
+	return items, nil
+}
+
+func (s *Store) ChannelConnectionByIDAnyWorkspace(
+	ctx context.Context, db DB, channelID string,
+) (domain.ChannelConnection, error) {
+	var channel domain.ChannelConnection
+	err := scanChannel(db.QueryRow(ctx, `
+		SELECT `+channelColumns+`
+		FROM channel_connections c
+		WHERE c.id = $1::uuid
+	`, channelID), &channel)
+	return channel, err
+}
+
+func (s *Store) RenewChannelLease(
+	ctx context.Context, db DB, channelID, owner string, lease time.Duration,
+) (bool, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		UPDATE channel_connections
+		SET poll_lease_until = now() + $3::interval, updated_at = now()
+		WHERE id = $1::uuid AND poll_lease_owner = $2 AND enabled
+		RETURNING id::text
+	`, channelID, owner, lease.String()).Scan(&id)
+	if err == pgx.ErrNoRows {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (s *Store) UpdateChannelPollOffset(
+	ctx context.Context, db DB, channelID string, offset int64,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE channel_connections
+		SET poll_offset = $2, last_success_at = now(), last_error = NULL,
+		    status = 'connected', updated_at = now()
+		WHERE id = $1::uuid
+	`, channelID, offset)
 	return err
 }

@@ -392,8 +392,11 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 type daemonInvocationCompleteRequest struct {
 	LeaseID string `json:"lease_id"`
 	Result  struct {
-		Delivered string `json:"delivered"`
-		Summary   string `json:"summary"`
+		Delivered     string   `json:"delivered"`
+		Summary       string   `json:"summary"`
+		NextBrief     string   `json:"next_brief"`
+		OpenQuestions []string `json:"open_questions"`
+		Citations     []string `json:"citations"`
 	} `json:"result"`
 }
 
@@ -440,7 +443,11 @@ func (s *Server) handleDaemonInvocationComplete(w http.ResponseWriter, r *http.R
 	}
 	if err := s.execution.CompleteInvocation(
 		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID,
-		service.InvocationResult{Delivered: req.Result.Delivered, Summary: req.Result.Summary},
+		service.InvocationResult{
+			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
+			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
+			Citations: req.Result.Citations,
+		},
 	); err != nil {
 		s.writeServiceError(w, r, err)
 		return
