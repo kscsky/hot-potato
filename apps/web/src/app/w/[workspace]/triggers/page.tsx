@@ -54,7 +54,8 @@ const emptyDraft: TriggerDraft = {
 
 const intentCopy: Record<TriggerDraft["intent"], string> = {
   answer: "只写一条智能体评论，不改路线。",
-  promote_turn: "当前回合必须由成员待处理；Agent 输出会成为待审核交接。不会自动批准。",
+  promote_turn:
+    "当前回合必须由成员待处理；Agent 输出会成为待审核交接。不会自动批准。",
   create_issue: "用路线模板创建新任务，外部消息正文作为任务说明。",
 };
 
@@ -75,7 +76,9 @@ export default function TriggersPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState<TriggerDraft>(emptyDraft);
-  const [created, setCreated] = useState<CreateTriggerEndpointResponse | null>(null);
+  const [created, setCreated] = useState<CreateTriggerEndpointResponse | null>(
+    null,
+  );
   const [editing, setEditing] = useState<TriggerEndpoint | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -117,7 +120,10 @@ export default function TriggersPage() {
     }
   }
 
-  async function updateEndpoint(endpoint: TriggerEndpoint, patch: Record<string, unknown>) {
+  async function updateEndpoint(
+    endpoint: TriggerEndpoint,
+    patch: Record<string, unknown>,
+  ) {
     setBusy(true);
     setError(null);
     try {
@@ -135,7 +141,8 @@ export default function TriggersPage() {
   }
 
   async function revoke(endpoint: TriggerEndpoint) {
-    if (!window.confirm(`撤销「${endpoint.name}」？外部系统会立即失效。`)) return;
+    if (!window.confirm(`撤销「${endpoint.name}」？外部系统会立即失效。`))
+      return;
     setBusy(true);
     setError(null);
     try {
@@ -213,7 +220,9 @@ export default function TriggersPage() {
               名称
               <input
                 value={draft.name}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, name: event.target.value })
+                }
                 placeholder="例如：CI 发布流水线"
                 className={inputClass}
               />
@@ -222,7 +231,9 @@ export default function TriggersPage() {
               绑定任务
               <select
                 value={draft.issueId}
-                onChange={(event) => setDraft({ ...draft, issueId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, issueId: event.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">选择任务</option>
@@ -237,7 +248,9 @@ export default function TriggersPage() {
               绑定智能体
               <select
                 value={draft.agentId}
-                onChange={(event) => setDraft({ ...draft, agentId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, agentId: event.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">选择智能体</option>
@@ -330,7 +343,10 @@ export default function TriggersPage() {
 
       <div className="mt-6">
         {triggers.isError ? (
-          <ErrorState error={triggers.error} onRetry={() => triggers.refetch()} />
+          <ErrorState
+            error={triggers.error}
+            onRetry={() => triggers.refetch()}
+          />
         ) : (triggers.data?.endpoints ?? []).length === 0 ? (
           <EmptyState
             icon="⌁"
@@ -365,8 +381,20 @@ export default function TriggersPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-[15px]">{endpoint.name}</strong>
-                      <Pill tone={endpoint.revoked_at ? "muted" : endpoint.enabled ? "ok" : "warn"}>
-                        {endpoint.revoked_at ? "已撤销" : endpoint.enabled ? "启用" : "已暂停"}
+                      <Pill
+                        tone={
+                          endpoint.revoked_at
+                            ? "muted"
+                            : endpoint.enabled
+                              ? "ok"
+                              : "warn"
+                        }
+                      >
+                        {endpoint.revoked_at
+                          ? "已撤销"
+                          : endpoint.enabled
+                            ? "启用"
+                            : "已暂停"}
                       </Pill>
                       <Pill tone="info">
                         {endpoint.intent === "promote_turn"
@@ -381,7 +409,9 @@ export default function TriggersPage() {
                       {" · "}
                       {issueTitles.get(endpoint.issue_id) ?? "已解绑任务"}
                       {" · "}
-                      {endpoint.agent_name || agentNames.get(endpoint.agent_id) || "智能体"}
+                      {endpoint.agent_name ||
+                        agentNames.get(endpoint.agent_id) ||
+                        "智能体"}
                     </p>
                     {endpoint.prompt_template ? (
                       <p className="mt-1 line-clamp-1 text-[12px] text-ink-muted">
@@ -409,7 +439,9 @@ export default function TriggersPage() {
                           type="button"
                           className={buttonGhostClass}
                           onClick={() =>
-                            updateEndpoint(endpoint, { enabled: !endpoint.enabled })
+                            updateEndpoint(endpoint, {
+                              enabled: !endpoint.enabled,
+                            })
                           }
                           disabled={busy}
                         >
@@ -445,8 +477,9 @@ export default function TriggersPage() {
       <Card className="mt-4">
         <CardHead title="调用方式" meta="SIGNED POST" />
         <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-          用创建时返回的 token 对 <code>timestamp + &quot;.&quot; + body</code> 做
-          HMAC-SHA256，放进 <code>X-HotPotato-Signature</code>。时间戳超过 5 分钟会被拒绝。
+          用创建时返回的 token 对 <code>timestamp + &quot;.&quot; + body</code>{" "}
+          做 HMAC-SHA256，放进 <code>X-HotPotato-Signature</code>。时间戳超过 5
+          分钟会被拒绝。
         </p>
         <pre className="mt-3 overflow-x-auto rounded-[12px] bg-slate p-4 text-[12px] leading-relaxed text-[#dce9eb]">
           <code>{`curl -X POST \\
@@ -485,7 +518,11 @@ function EditTriggerForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[13px] font-semibold">
           名称
-          <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} />
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className={inputClass}
+          />
         </label>
         <label className="block text-[13px] font-semibold">
           指令模板

@@ -132,7 +132,8 @@ export default function AutopilotsPage() {
             <span className="hp-title-reveal">自动派发。</span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-            按 cron 定时把路线模板派发成任务。配额超限时跳过本次，不会重试，也不会产生失败任务。
+            按 cron
+            定时把路线模板派发成任务。配额超限时跳过本次，不会重试，也不会产生失败任务。
           </p>
         </div>
         {canManage ? (

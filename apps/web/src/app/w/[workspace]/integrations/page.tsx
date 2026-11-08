@@ -123,7 +123,8 @@ export default function IntegrationsPage() {
             <span className="hp-title-reveal">出站通知。</span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-            Slack Incoming Webhook 或通用 Webhook。载荷只包含任务标题、链接、状态和等待原因，不含正文、日志或令牌。
+            Slack Incoming Webhook 或通用
+            Webhook。载荷只包含任务标题、链接、状态和等待原因，不含正文、日志或令牌。
           </p>
         </div>
         {canManage ? (
@@ -276,7 +277,9 @@ export default function IntegrationsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
-                      {endpoint.kind === "slack" ? "Slack 机器人" : "通用 Webhook"}
+                      {endpoint.kind === "slack"
+                        ? "Slack 机器人"
+                        : "通用 Webhook"}
                     </h2>
                     <p className="mt-1 break-all font-mono text-[12px] text-ink-muted">
                       {endpoint.url}

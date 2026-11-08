@@ -5,12 +5,13 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { useMe } from "@/lib/auth/use-me";
 import { useInbox, useNotifications } from "@/lib/hooks/collaboration";
-import {
-  useDashboardIssues,
-  useIssue,
-} from "@/lib/hooks/workspace-data";
+import { useDashboardIssues, useIssue } from "@/lib/hooks/workspace-data";
 import { formatDateTime } from "@/lib/issues";
-import { buttonPrimaryClass, buttonSecondaryClass, FormError } from "@/components/ui/form";
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  FormError,
+} from "@/components/ui/form";
 import { Pill } from "@/components/ui/platform";
 
 type MobileTab = "inbox" | "tasks" | "notifications" | "settings";
@@ -27,13 +28,19 @@ export default function MobilePage() {
   const issue = useIssue(slug, selectedIssue ?? "");
 
   if (me.isPending) {
-    return <PhoneFrame><p className="p-6 text-sm text-ink-muted">正在读取账号…</p></PhoneFrame>;
+    return (
+      <PhoneFrame>
+        <p className="p-6 text-sm text-ink-muted">正在读取账号…</p>
+      </PhoneFrame>
+    );
   }
   if (!me.data) {
     return (
       <PhoneFrame>
         <div className="flex h-full flex-col justify-center p-6">
-          <h1 className="font-display text-3xl font-medium tracking-[-0.04em]">需要先登录。</h1>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.04em]">
+            需要先登录。
+          </h1>
           <p className="mt-2 text-[13px] text-ink-muted">
             移动端复用工作区账号；登录后看轮到你处理的回合。
           </p>
@@ -162,8 +169,12 @@ function MobileInbox({
 }) {
   return (
     <div>
-      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">轮到你。</h1>
-      <p className="mt-1 text-[12px] text-ink-muted">审核、失败和离线都收在这里。</p>
+      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">
+        轮到你。
+      </h1>
+      <p className="mt-1 text-[12px] text-ink-muted">
+        审核、失败和离线都收在这里。
+      </p>
       {loading ? (
         <p className="mt-5 text-sm text-ink-muted">加载中…</p>
       ) : items.length === 0 ? (
@@ -178,9 +189,25 @@ function MobileInbox({
                 className="w-full rounded-[12px] bg-paper-raised p-3 text-left"
               >
                 <span className="flex items-start justify-between gap-2">
-                  <strong className="text-[13px] leading-snug">{item.issue_title}</strong>
-                  <Pill tone={item.kind === "review" ? "warn" : item.kind === "failed" ? "danger" : "info"}>
-                    {item.kind === "review" ? "审核" : item.kind === "failed" ? "失败" : item.kind === "offline" ? "离线" : "我的"}
+                  <strong className="text-[13px] leading-snug">
+                    {item.issue_title}
+                  </strong>
+                  <Pill
+                    tone={
+                      item.kind === "review"
+                        ? "warn"
+                        : item.kind === "failed"
+                          ? "danger"
+                          : "info"
+                    }
+                  >
+                    {item.kind === "review"
+                      ? "审核"
+                      : item.kind === "failed"
+                        ? "失败"
+                        : item.kind === "offline"
+                          ? "离线"
+                          : "我的"}
                   </Pill>
                 </span>
                 <span className="mt-1 block text-[11px] text-ink-muted">
@@ -207,8 +234,13 @@ function MobileTasks({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">任务。</h1>
-        <Link href="/w/new" className="text-[12px] font-semibold text-ember-strong">
+        <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">
+          任务。
+        </h1>
+        <Link
+          href="/w/new"
+          className="text-[12px] font-semibold text-ember-strong"
+        >
           新建
         </Link>
       </div>
@@ -223,7 +255,9 @@ function MobileTasks({
                 onClick={() => onOpen(item.id)}
                 className="w-full rounded-[12px] bg-paper-raised p-3 text-left"
               >
-                <span className="block text-[13px] font-semibold">{item.title}</span>
+                <span className="block text-[13px] font-semibold">
+                  {item.title}
+                </span>
                 <span className="mt-1 block text-[11px] text-ink-muted">
                   {item.done_count}/{item.turn_count} 棒 · {item.status}
                 </span>
@@ -245,7 +279,9 @@ function MobileNotifications({
 }) {
   return (
     <div>
-      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">通知。</h1>
+      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">
+        通知。
+      </h1>
       {loading ? (
         <p className="mt-5 text-sm text-ink-muted">加载中…</p>
       ) : items.length === 0 ? (
@@ -285,7 +321,9 @@ function MobileSettings({
   }
   return (
     <div>
-      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">设置。</h1>
+      <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">
+        设置。
+      </h1>
       <dl className="mt-4 space-y-3 text-[13px]">
         <div className="flex justify-between gap-3 border-b border-line pb-2">
           <dt className="text-ink-muted">账号</dt>
@@ -307,7 +345,11 @@ function MobileSettings({
         <Link href="/mobile/login" className={buttonSecondaryClass}>
           切换账号
         </Link>
-        <button type="button" onClick={signOut} className={buttonSecondaryClass}>
+        <button
+          type="button"
+          onClick={signOut}
+          className={buttonSecondaryClass}
+        >
           退出登录
         </button>
       </div>
@@ -362,7 +404,11 @@ function MobileIssue({
 
   return (
     <div className="min-h-[600px] px-4 pb-6 pt-2">
-      <button type="button" onClick={onBack} className="text-[12px] font-semibold text-ink-muted">
+      <button
+        type="button"
+        onClick={onBack}
+        className="text-[12px] font-semibold text-ink-muted"
+      >
         ← 返回
       </button>
       {loading ? (

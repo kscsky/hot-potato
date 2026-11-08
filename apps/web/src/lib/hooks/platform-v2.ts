@@ -44,15 +44,16 @@ export function useTriggers(slug: string) {
   return useQuery({
     queryKey: ["triggers", slug],
     queryFn: () =>
-      apiFetch<TriggerEndpointsResponse>(workspacePath(slug, "/trigger-endpoints")),
+      apiFetch<TriggerEndpointsResponse>(
+        workspacePath(slug, "/trigger-endpoints"),
+      ),
   });
 }
 
 export function useChannels(slug: string) {
   return useQuery({
     queryKey: ["channels", slug],
-    queryFn: () =>
-      apiFetch<ChannelsResponse>(workspacePath(slug, "/channels")),
+    queryFn: () => apiFetch<ChannelsResponse>(workspacePath(slug, "/channels")),
   });
 }
 
@@ -154,8 +155,7 @@ export function useRepository(slug: string, repositoryId: string) {
 export function useGitHubStatus(slug: string) {
   return useQuery({
     queryKey: ["github", slug],
-    queryFn: () =>
-      apiFetch<GitHubStatus>(workspacePath(slug, "/vcs/github")),
+    queryFn: () => apiFetch<GitHubStatus>(workspacePath(slug, "/vcs/github")),
   });
 }
 
@@ -302,9 +302,7 @@ export function useOrganizationSSO(org: string) {
   return useQuery({
     queryKey: ["organization-sso", org],
     queryFn: () =>
-      apiFetch<OrgSSOStatus>(
-        `/api/orgs/${encodeURIComponent(org)}/sso/oidc`,
-      ),
+      apiFetch<OrgSSOStatus>(`/api/orgs/${encodeURIComponent(org)}/sso/oidc`),
     enabled: Boolean(org),
   });
 }

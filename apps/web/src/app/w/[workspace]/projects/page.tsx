@@ -65,7 +65,9 @@ export default function ProjectsPage() {
   const [busy, setBusy] = useState(false);
 
   const projectList = (projects.data?.projects ?? []).filter((project) =>
-    filter === "active" ? project.status === "active" : project.status === "archived",
+    filter === "active"
+      ? project.status === "active"
+      : project.status === "archived",
   );
   const repositoryName = new Map(
     (repositories.data?.repositories ?? []).map((repository) => [
@@ -89,7 +91,9 @@ export default function ProjectsPage() {
       name: project.name,
       description: project.description,
       playbookId: project.default_playbook_id ?? "",
-      repositoryIds: project.default_repository_id ? [project.default_repository_id] : [],
+      repositoryIds: project.default_repository_id
+        ? [project.default_repository_id]
+        : [],
       defaultRepositoryId: project.default_repository_id ?? "",
     });
     setError(null);
@@ -113,19 +117,18 @@ export default function ProjectsPage() {
         },
       );
       if (draft.repositoryIds.length > 0 || repositoriesDirty || !editing) {
-        await apiFetch(
-          `${base}/${encodeURIComponent(saved.id)}/repositories`,
-          {
-            method: "PUT",
-            body: {
-              repository_ids: draft.repositoryIds,
-              default_repository_id: draft.defaultRepositoryId,
-            },
+        await apiFetch(`${base}/${encodeURIComponent(saved.id)}/repositories`, {
+          method: "PUT",
+          body: {
+            repository_ids: draft.repositoryIds,
+            default_repository_id: draft.defaultRepositoryId,
           },
-        );
+        });
       }
       await queryClient.invalidateQueries({ queryKey: ["projects", slug] });
-      await queryClient.invalidateQueries({ queryKey: ["project", slug, saved.id] });
+      await queryClient.invalidateQueries({
+        queryKey: ["project", slug, saved.id],
+      });
       setEditorOpen(false);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "保存失败，请重试。");
@@ -168,7 +171,11 @@ export default function ProjectsPage() {
         subtitle="把任务、默认仓库和路线模板收进一个长期上下文，成员随时知道现在在推进什么。"
         actions={
           canManage ? (
-            <button type="button" className={buttonPrimaryClass} onClick={openCreate}>
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={openCreate}
+            >
               新建项目
             </button>
           ) : null
@@ -191,7 +198,9 @@ export default function ProjectsPage() {
               名称
               <input
                 value={draft.name}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, name: event.target.value })
+                }
                 className={inputClass}
               />
             </label>
@@ -199,7 +208,9 @@ export default function ProjectsPage() {
               默认路线模板
               <select
                 value={draft.playbookId}
-                onChange={(event) => setDraft({ ...draft, playbookId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, playbookId: event.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">不指定</option>
@@ -214,7 +225,9 @@ export default function ProjectsPage() {
               说明
               <textarea
                 value={draft.description}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, description: event.target.value })
+                }
                 rows={2}
                 className={inputClass}
               />
@@ -228,7 +241,9 @@ export default function ProjectsPage() {
                     <label
                       key={repository.id}
                       className={`flex cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2.5 text-[13px] ${
-                        selected ? "border-ember bg-teal-soft" : "border-line bg-paper"
+                        selected
+                          ? "border-ember bg-teal-soft"
+                          : "border-line bg-paper"
                       }`}
                     >
                       <input
@@ -236,22 +251,30 @@ export default function ProjectsPage() {
                         checked={selected}
                         onChange={() => {
                           const repositoryIds = selected
-                            ? draft.repositoryIds.filter((id) => id !== repository.id)
+                            ? draft.repositoryIds.filter(
+                                (id) => id !== repository.id,
+                              )
                             : [...draft.repositoryIds, repository.id];
                           setRepositoriesDirty(true);
                           setDraft({
                             ...draft,
                             repositoryIds,
-                            defaultRepositoryId: repositoryIds.includes(draft.defaultRepositoryId)
+                            defaultRepositoryId: repositoryIds.includes(
+                              draft.defaultRepositoryId,
+                            )
                               ? draft.defaultRepositoryId
                               : (repositoryIds[0] ?? ""),
                           });
                         }}
                       />
                       <span className="min-w-0 flex-1">
-                        <strong className="block truncate">{repository.name}</strong>
+                        <strong className="block truncate">
+                          {repository.name}
+                        </strong>
                         <span className="text-[11px] text-ink-muted">
-                          {repository.execution_mode === "worktree" ? "worktree" : "直接模式"}
+                          {repository.execution_mode === "worktree"
+                            ? "worktree"
+                            : "直接模式"}
                         </span>
                       </span>
                       {draft.defaultRepositoryId === repository.id ? (
@@ -261,7 +284,10 @@ export default function ProjectsPage() {
                           type="button"
                           onClick={() => {
                             setRepositoriesDirty(true);
-                            setDraft({ ...draft, defaultRepositoryId: repository.id });
+                            setDraft({
+                              ...draft,
+                              defaultRepositoryId: repository.id,
+                            });
                           }}
                           className="text-[11px] font-semibold text-ember-strong"
                         >
@@ -288,7 +314,11 @@ export default function ProjectsPage() {
             >
               {busy ? "保存中…" : editing ? "保存修改" : "创建项目"}
             </button>
-            <button type="button" onClick={() => setEditorOpen(false)} className={buttonGhostClass}>
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className={buttonGhostClass}
+            >
               取消
             </button>
           </div>
@@ -302,7 +332,9 @@ export default function ProjectsPage() {
             type="button"
             onClick={() => setFilter(value)}
             className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${
-              filter === value ? "bg-ember text-white" : "text-ink-muted hover:text-ink"
+              filter === value
+                ? "bg-ember text-white"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             {value === "active" ? "进行中" : "已归档"}
@@ -312,11 +344,16 @@ export default function ProjectsPage() {
 
       <div className="mt-4">
         {projects.isError ? (
-          <ErrorState error={projects.error} onRetry={() => projects.refetch()} />
+          <ErrorState
+            error={projects.error}
+            onRetry={() => projects.refetch()}
+          />
         ) : projectList.length === 0 ? (
           <EmptyState
             icon="▤"
-            title={filter === "active" ? "还没有进行中的项目。" : "没有归档项目。"}
+            title={
+              filter === "active" ? "还没有进行中的项目。" : "没有归档项目。"
+            }
             copy={
               filter === "active"
                 ? "把长期目标收进项目，任务、仓库和模板就有了统一入口。"
@@ -324,7 +361,11 @@ export default function ProjectsPage() {
             }
             action={
               filter === "active" && canManage ? (
-                <button type="button" className={buttonPrimaryClass} onClick={openCreate}>
+                <button
+                  type="button"
+                  className={buttonPrimaryClass}
+                  onClick={openCreate}
+                >
                   新建第一个项目
                 </button>
               ) : undefined
@@ -333,7 +374,10 @@ export default function ProjectsPage() {
         ) : (
           <ul className="grid gap-4 md:grid-cols-2">
             {projectList.map((project) => (
-              <li key={project.id} className="rounded-[18px] bg-paper-raised p-5">
+              <li
+                key={project.id}
+                className="rounded-[18px] bg-paper-raised p-5"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
@@ -353,22 +397,28 @@ export default function ProjectsPage() {
                 <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-[12px]">
                   <div>
                     <dt className="text-ink-muted">进行中</dt>
-                    <dd className="mt-1 font-semibold">{project.issue_counts.active}</dd>
+                    <dd className="mt-1 font-semibold">
+                      {project.issue_counts.active}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-ink-muted">待审核</dt>
-                    <dd className="mt-1 font-semibold">{project.issue_counts.review}</dd>
+                    <dd className="mt-1 font-semibold">
+                      {project.issue_counts.review}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-ink-muted">已完成</dt>
-                    <dd className="mt-1 font-semibold">{project.issue_counts.done}</dd>
+                    <dd className="mt-1 font-semibold">
+                      {project.issue_counts.done}
+                    </dd>
                   </div>
                 </dl>
                 <p className="mt-3 truncate text-[12px] text-ink-muted">
                   默认仓库：
                   {project.default_repository_id
-                    ? repositoryName.get(project.default_repository_id) ??
-                      project.default_repository_name
+                    ? (repositoryName.get(project.default_repository_id) ??
+                      project.default_repository_name)
                     : "未指定"}
                   {" · "}默认模板：{project.default_playbook_name || "未指定"}
                 </p>
@@ -390,7 +440,9 @@ export default function ProjectsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => archive(project, project.status === "archived")}
+                        onClick={() =>
+                          archive(project, project.status === "archived")
+                        }
                         disabled={busy}
                         className={
                           project.status === "archived"

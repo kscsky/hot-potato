@@ -38,7 +38,10 @@ export default function AdaptersPage() {
   if (runtimes.isPending || catalog.isPending) {
     return (
       <div>
-        <PageHeader title="谁能跑哪种 Agent。" subtitle="加载完成前不显示半截诊断。" />
+        <PageHeader
+          title="谁能跑哪种 Agent。"
+          subtitle="加载完成前不显示半截诊断。"
+        />
         <LoadingBlock rows={3} label="正在收集运行时与适配器信息…" />
       </div>
     );
@@ -50,7 +53,11 @@ export default function AdaptersPage() {
         title="谁能跑哪种 Agent。"
         subtitle="适配器由 daemon 本机声明；服务端只派发 ID，不保存 CLI 路径和参数。"
         actions={
-          <button type="button" onClick={refreshAll} className={buttonSecondaryClass}>
+          <button
+            type="button"
+            onClick={refreshAll}
+            className={buttonSecondaryClass}
+          >
             全部重新诊断
           </button>
         }
@@ -130,11 +137,15 @@ function RuntimeAdapterCard({
             {runtime.sandbox_kind === "container" ? (
               <Pill tone="info">sandbox</Pill>
             ) : null}
-            {legacy ? <Pill tone="warn">旧 daemon · 按 claude 兼容</Pill> : null}
+            {legacy ? (
+              <Pill tone="warn">旧 daemon · 按 claude 兼容</Pill>
+            ) : null}
           </div>
           <p className="mt-1 text-[12px] text-ink-muted">
             {runtime.version || "版本未知"} · 最近心跳{" "}
-            {runtime.last_seen_at ? formatDateTime(runtime.last_seen_at) : "从未"}
+            {runtime.last_seen_at
+              ? formatDateTime(runtime.last_seen_at)
+              : "从未"}
           </p>
         </div>
         <button type="button" onClick={onToggle} className={buttonGhostClass}>
@@ -166,7 +177,10 @@ function RuntimeDiagnostics({
   const detail = useRuntimeDetail(slug, runtime.id);
   if (detail.isPending) {
     return (
-      <div className="mt-4 rounded-[12px] bg-paper p-4 text-[13px] text-ink-muted" aria-busy="true">
+      <div
+        className="mt-4 rounded-[12px] bg-paper p-4 text-[13px] text-ink-muted"
+        aria-busy="true"
+      >
         <div className="h-3 w-1/3 animate-pulse rounded bg-line" />
         <div className="mt-2 h-3 w-2/3 animate-pulse rounded bg-line" />
       </div>
@@ -192,7 +206,11 @@ function RuntimeDiagnostics({
           >
             <span className="font-mono">{item.id}</span>
             <span className={item.available ? "text-leaf" : "text-danger"}>
-              {item.available ? "doctor 通过" : item.declared ? "声明但不可用" : "未声明"}
+              {item.available
+                ? "doctor 通过"
+                : item.declared
+                  ? "声明但不可用"
+                  : "未声明"}
             </span>
           </div>
         ))}
@@ -205,11 +223,15 @@ function RuntimeDiagnostics({
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[8px] bg-paper-raised px-2.5 py-2 font-mono">
             <code>{missing.map((item) => item.id).join(" / ")} doctor</code>
-            <CopyButton value={`${missing.map((item) => item.id).join(" ")} doctor`} />
+            <CopyButton
+              value={`${missing.map((item) => item.id).join(" ")} doctor`}
+            />
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-[12px] text-leaf">所有声明的适配器都通过了诊断。</p>
+        <p className="mt-3 text-[12px] text-leaf">
+          所有声明的适配器都通过了诊断。
+        </p>
       )}
     </div>
   );

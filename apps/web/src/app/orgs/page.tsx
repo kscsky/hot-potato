@@ -62,9 +62,15 @@ export default function OrganizationsPage() {
     <div className="product-theme min-h-dvh bg-paper text-ink">
       <header className="border-b border-line bg-paper-raised">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2" aria-label="Hot Potato 首页">
+          <Link
+            href="/"
+            className="flex items-center gap-2"
+            aria-label="Hot Potato 首页"
+          >
             <PotatoMark className="h-7 w-7" />
-            <span className="font-display text-lg font-semibold">Hot Potato</span>
+            <span className="font-display text-lg font-semibold">
+              Hot Potato
+            </span>
           </Link>
           <div className="flex items-center gap-4 text-sm">
             {workspace ? (
@@ -104,7 +110,9 @@ export default function OrganizationsPage() {
 
         {!saasEnabled ? (
           <div className="mt-5 rounded-[14px] bg-paper-raised p-5 text-sm leading-relaxed text-ink-muted">
-            这个部署没有启用 SaaS（HP_SAAS=false）。工作区可以照常使用；组织、企业 SSO 和订阅需要服务端显式开启。
+            这个部署没有启用
+            SaaS（HP_SAAS=false）。工作区可以照常使用；组织、企业 SSO
+            和订阅需要服务端显式开启。
           </div>
         ) : null}
         {error ? <FormError>{error}</FormError> : null}
@@ -114,7 +122,11 @@ export default function OrganizationsPage() {
             <div className="mt-0 grid gap-4">
               <label className="block text-[13px] font-semibold">
                 名称
-                <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} />
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  className={inputClass}
+                />
               </label>
               <label className="block text-[13px] font-semibold">
                 URL 标识
@@ -138,7 +150,11 @@ export default function OrganizationsPage() {
               >
                 {busy ? "创建中…" : "创建组织"}
               </button>
-              <button type="button" onClick={() => setCreateOpen(false)} className={buttonGhostClass}>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className={buttonGhostClass}
+              >
                 取消
               </button>
             </div>
@@ -159,7 +175,11 @@ export default function OrganizationsPage() {
               title="还没有组织。"
               copy="组织用于把多个工作区归到同一张企业账单下。个人项目可以留在工作区层。"
               action={
-                <button type="button" className={buttonPrimaryClass} onClick={() => setCreateOpen(true)}>
+                <button
+                  type="button"
+                  className={buttonPrimaryClass}
+                  onClick={() => setCreateOpen(true)}
+                >
                   创建第一个组织
                 </button>
               }
@@ -183,13 +203,22 @@ export default function OrganizationsPage() {
                     <Pill tone="ok">活跃</Pill>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={`/orgs/${org.id}`} className="text-[13px] font-semibold text-ember-strong">
+                    <Link
+                      href={`/orgs/${org.id}`}
+                      className="text-[13px] font-semibold text-ember-strong"
+                    >
                       打开 →
                     </Link>
-                    <Link href={`/orgs/${org.id}/sso`} className="text-[13px] text-ink-muted hover:text-ink">
+                    <Link
+                      href={`/orgs/${org.id}/sso`}
+                      className="text-[13px] text-ink-muted hover:text-ink"
+                    >
                       SSO
                     </Link>
-                    <Link href={`/orgs/${org.id}/billing`} className="text-[13px] text-ink-muted hover:text-ink">
+                    <Link
+                      href={`/orgs/${org.id}/billing`}
+                      className="text-[13px] text-ink-muted hover:text-ink"
+                    >
                       用量与账单
                     </Link>
                   </div>

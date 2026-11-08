@@ -25,7 +25,8 @@ export default function DesktopLoginPage() {
                 登录桌面端。
               </h1>
               <p className="mt-3 max-w-[340px] text-sm leading-relaxed text-ink-muted">
-                桌面端复用同一套工作区权限。登录后可以审批、看日志、管理本机 daemon；不会额外保存密码。
+                桌面端复用同一套工作区权限。登录后可以审批、看日志、管理本机
+                daemon；不会额外保存密码。
               </p>
             </div>
             <ul className="mt-8 space-y-2 text-[12px] text-ink-muted">
@@ -39,7 +40,9 @@ export default function DesktopLoginPage() {
             <p className="mt-1 text-[12px] text-ink-muted">
               使用工作区账号登录；没有账号可以先创建。
             </p>
-            <Suspense fallback={<p className="mt-6 text-sm text-ink-muted">加载中…</p>}>
+            <Suspense
+              fallback={<p className="mt-6 text-sm text-ink-muted">加载中…</p>}
+            >
               <DeviceLoginForm next="/desktop" />
             </Suspense>
           </div>

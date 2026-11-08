@@ -83,7 +83,11 @@ export default function ChatsPage() {
         subtitle="和智能体直接对话；会话不占用路线名额，也不会推进任务回合。"
         actions={
           canWrite ? (
-            <button type="button" className={buttonPrimaryClass} onClick={() => setCreateOpen(true)}>
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={() => setCreateOpen(true)}
+            >
               新会话
             </button>
           ) : null
@@ -112,7 +116,11 @@ export default function ChatsPage() {
             </label>
             <label className="block text-[13px] font-semibold sm:col-span-2">
               关联任务
-              <select value={issueId} onChange={(event) => setIssueId(event.target.value)} className={inputClass}>
+              <select
+                value={issueId}
+                onChange={(event) => setIssueId(event.target.value)}
+                className={inputClass}
+              >
                 <option value="">不关联</option>
                 {(issues.data?.issues ?? []).map((issue) => (
                   <option key={issue.id} value={issue.id}>
@@ -134,7 +142,11 @@ export default function ChatsPage() {
             >
               {busy ? "创建中…" : "创建会话"}
             </button>
-            <button type="button" onClick={() => setCreateOpen(false)} className={buttonGhostClass}>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className={buttonGhostClass}
+            >
               取消
             </button>
           </div>
@@ -151,7 +163,11 @@ export default function ChatsPage() {
             copy="把问题直接抛给智能体；它不会改变任务路线，也不会产生交接。"
             action={
               canWrite ? (
-                <button type="button" className={buttonPrimaryClass} onClick={() => setCreateOpen(true)}>
+                <button
+                  type="button"
+                  className={buttonPrimaryClass}
+                  onClick={() => setCreateOpen(true)}
+                >
                   开始第一个会话
                 </button>
               ) : undefined
@@ -171,7 +187,9 @@ export default function ChatsPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <strong className="truncate text-[15px]">{session.title}</strong>
+                        <strong className="truncate text-[15px]">
+                          {session.title}
+                        </strong>
                         {session.archived_at ? <Pill>已归档</Pill> : null}
                         {session.unread_count > 0 ? (
                           <Pill tone="info">{session.unread_count} 未读</Pill>
@@ -179,7 +197,7 @@ export default function ChatsPage() {
                       </span>
                       <span className="mt-0.5 block truncate text-[12px] text-ink-muted">
                         {session.issue_id
-                          ? issueTitles.get(session.issue_id) ?? "关联任务"
+                          ? (issueTitles.get(session.issue_id) ?? "关联任务")
                           : "未关联任务"}
                         {" · "}更新于 {formatDateTime(session.updated_at)}
                       </span>

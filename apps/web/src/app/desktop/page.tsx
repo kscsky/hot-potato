@@ -9,7 +9,12 @@ import { usePublicConfig } from "@/lib/api/use-public-config";
 import { useInbox } from "@/lib/hooks/collaboration";
 import { useIssue, useRuntimes } from "@/lib/hooks/workspace-data";
 import { formatDateTime } from "@/lib/issues";
-import { buttonGhostClass, buttonPrimaryClass, buttonSecondaryClass, FormError } from "@/components/ui/form";
+import {
+  buttonGhostClass,
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  FormError,
+} from "@/components/ui/form";
 import { Pill } from "@/components/ui/platform";
 
 type DesktopTab = "inbox" | "review" | "runtimes" | "settings";
@@ -30,13 +35,19 @@ export default function DesktopPage() {
   const reviewIssue = useIssue(slug, reviewItem?.issue_id ?? "");
 
   if (me.isPending) {
-    return <DesktopFrame><p className="p-8 text-sm text-ink-muted">正在读取账号…</p></DesktopFrame>;
+    return (
+      <DesktopFrame>
+        <p className="p-8 text-sm text-ink-muted">正在读取账号…</p>
+      </DesktopFrame>
+    );
   }
   if (!me.data) {
     return (
       <DesktopFrame>
         <div className="flex flex-col items-start gap-4 p-10">
-          <h1 className="font-display text-3xl font-medium">需要先登录桌面端。</h1>
+          <h1 className="font-display text-3xl font-medium">
+            需要先登录桌面端。
+          </h1>
           <p className="max-w-[460px] text-sm leading-relaxed text-ink-muted">
             登录后会复用工作区权限；桌面端不会保存明文密码。
           </p>
@@ -72,7 +83,9 @@ export default function DesktopPage() {
       <div className="grid min-h-[560px] grid-cols-[190px_minmax(0,1fr)]">
         <aside className="border-r border-line bg-paper p-3">
           <div className="rounded-[10px] bg-paper-raised px-3 py-2.5">
-            <p className="text-[13px] font-semibold">{workspace.workspace_name}</p>
+            <p className="text-[13px] font-semibold">
+              {workspace.workspace_name}
+            </p>
             <p className="mt-0.5 text-[11px] text-ink-muted">/w/{slug}</p>
           </div>
           <nav className="mt-3 space-y-1">
@@ -87,12 +100,16 @@ export default function DesktopPage() {
                 type="button"
                 onClick={() => setTab(value as DesktopTab)}
                 className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[12px] font-semibold ${
-                  tab === value ? "bg-teal-soft text-ember-strong" : "text-ink-muted hover:bg-paper-deep"
+                  tab === value
+                    ? "bg-teal-soft text-ember-strong"
+                    : "text-ink-muted hover:bg-paper-deep"
                 }`}
               >
                 {label}
                 {value === "inbox" && items.length > 0 ? (
-                  <span className="rounded-full bg-ember px-1.5 text-[10px] text-white">{items.length}</span>
+                  <span className="rounded-full bg-ember px-1.5 text-[10px] text-white">
+                    {items.length}
+                  </span>
                 ) : null}
               </button>
             ))}
@@ -187,7 +204,9 @@ function InboxView({
 }) {
   return (
     <div>
-      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">轮到你。</h1>
+      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">
+        轮到你。
+      </h1>
       <p className="mt-1 text-[12px] text-ink-muted">
         Inbox 只列需要你处理的回合；完整路线在 Web 或桌面审核页。
       </p>
@@ -208,7 +227,9 @@ function InboxView({
                   {(item.holder_label || "?").slice(0, 1)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{item.issue_title}</span>
+                  <span className="block truncate text-[13px] font-semibold">
+                    {item.issue_title}
+                  </span>
                   <span className="block text-[11px] text-ink-muted">
                     第 {item.position} 棒 · {item.turn_title}
                   </span>
@@ -250,7 +271,12 @@ function ReviewView({
   onOpenInbox,
 }: {
   slug: string;
-  item?: { issue_id: string; issue_title: string; turn_id: string; turn_title: string };
+  item?: {
+    issue_id: string;
+    issue_title: string;
+    turn_id: string;
+    turn_title: string;
+  };
   detail?: import("@/lib/api/types").IssueDetail;
   loading: boolean;
   onRefresh: () => Promise<void>;
@@ -263,9 +289,15 @@ function ReviewView({
   if (!item) {
     return (
       <div>
-        <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">审核。</h1>
+        <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">
+          审核。
+        </h1>
         <p className="mt-3 text-sm text-ink-muted">没有待审核的交接包。</p>
-        <button type="button" onClick={onOpenInbox} className={`${buttonSecondaryClass} mt-4`}>
+        <button
+          type="button"
+          onClick={onOpenInbox}
+          className={`${buttonSecondaryClass} mt-4`}
+        >
           回到收件箱
         </button>
       </div>
@@ -305,7 +337,9 @@ function ReviewView({
         </h1>
         <Pill tone="warn">待审核</Pill>
       </div>
-      <p className="mt-1 text-[12px] text-ink-muted">第 {item.turn_id.slice(0, 8)} · {item.turn_title}</p>
+      <p className="mt-1 text-[12px] text-ink-muted">
+        第 {item.turn_id.slice(0, 8)} · {item.turn_title}
+      </p>
       {error ? <FormError>{error}</FormError> : null}
       {loading ? (
         <p className="mt-4 text-sm text-ink-muted">正在读取交接包…</p>
@@ -342,7 +376,10 @@ function ReviewView({
             >
               打回重做
             </button>
-            <Link href={`/w/${slug}/issues/${item.issue_id}`} className={buttonGhostClass}>
+            <Link
+              href={`/w/${slug}/issues/${item.issue_id}`}
+              className={buttonGhostClass}
+            >
               查看完整日志与 Diff ↗
             </Link>
           </div>
@@ -365,7 +402,9 @@ function RuntimesView({
 }) {
   return (
     <div>
-      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">本机 daemon。</h1>
+      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">
+        本机 daemon。
+      </h1>
       <p className="mt-1 text-[12px] text-ink-muted">
         桌面端只展示服务端心跳；启停 daemon 在本地应用里完成。
       </p>
@@ -376,16 +415,25 @@ function RuntimesView({
       ) : (
         <ul className="mt-4 space-y-2">
           {runtimes.map((runtime) => (
-            <li key={runtime.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-paper px-3 py-2.5">
-              <span className={`h-2 w-2 rounded-full ${runtime.online ? "bg-[#55ad88]" : "bg-[#e47a71]"}`} />
+            <li
+              key={runtime.id}
+              className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-paper px-3 py-2.5"
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${runtime.online ? "bg-[#55ad88]" : "bg-[#e47a71]"}`}
+              />
               <span className="min-w-0 flex-1">
                 <strong className="block text-[13px]">{runtime.name}</strong>
                 <span className="text-[11px] text-ink-muted">
-                  {runtime.version || "版本未知"} · {runtime.online ? "在线" : "离线"} ·{" "}
+                  {runtime.version || "版本未知"} ·{" "}
+                  {runtime.online ? "在线" : "离线"} ·{" "}
                   {runtime.sandbox_kind === "container" ? "sandbox" : "宿主"}
                 </span>
               </span>
-              <Link href={`/w/${slug}/runtimes`} className="text-[11px] font-semibold text-ember-strong">
+              <Link
+                href={`/w/${slug}/runtimes`}
+                className="text-[11px] font-semibold text-ember-strong"
+              >
                 诊断 ↗
               </Link>
             </li>
@@ -417,7 +465,9 @@ function SettingsView({
   }
   return (
     <div>
-      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">设置。</h1>
+      <h1 className="font-display text-[28px] font-medium tracking-[-0.04em]">
+        设置。
+      </h1>
       <dl className="mt-4 space-y-3 text-[13px]">
         <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5">
           <dt className="text-ink-muted">账号</dt>

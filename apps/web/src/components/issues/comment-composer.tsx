@@ -71,7 +71,9 @@ export function CommentComposer({
 
   function insertMention(name: string) {
     setBody((current) =>
-      current.trim().length === 0 ? `@${name} ` : `${current.replace(/\s+$/, "")} @${name} `,
+      current.trim().length === 0
+        ? `@${name} `
+        : `${current.replace(/\s+$/, "")} @${name} `,
     );
     setMentionOpen(false);
   }
@@ -91,7 +93,8 @@ export function CommentComposer({
         className={inputClass}
       />
       <p className="text-[11px] text-ink-muted">
-        @智能体 默认只回答；写「接手这一棒」才会生成待审核交接，写「新建任务」才会按模板开新任务。
+        @智能体
+        默认只回答；写「接手这一棒」才会生成待审核交接，写「新建任务」才会按模板开新任务。
       </p>
       {mentionOpen ? (
         <div className="rounded-[12px] bg-paper-raised p-2.5">
@@ -112,7 +115,8 @@ export function CommentComposer({
                   </span>
                 </button>
               ))}
-            {(agents.data?.agents ?? []).filter((agent) => agent.enabled).length === 0 ? (
+            {(agents.data?.agents ?? []).filter((agent) => agent.enabled)
+              .length === 0 ? (
               <p className="px-1 text-[12px] text-ink-muted">
                 没有启用的智能体。
               </p>

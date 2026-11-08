@@ -9,7 +9,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "contracts:gen": "openapi-typescript ../../packages/contracts/openapi.yaml -o src/lib/api/schema.d.ts",
+    "contracts:gen": "openapi-typescript ../../packages/contracts/openapi.yaml -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts",
     "e2e": "playwright test",
     "lint": "eslint ."
   },

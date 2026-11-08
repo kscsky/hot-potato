@@ -7,7 +7,11 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Invocation } from "@/lib/api/types";
 import { useInvocations } from "@/lib/hooks/platform-v2";
 import { formatDateTime } from "@/lib/issues";
-import { buttonGhostClass, buttonPrimaryClass, FormError } from "@/components/ui/form";
+import {
+  buttonGhostClass,
+  buttonPrimaryClass,
+  FormError,
+} from "@/components/ui/form";
 import { Pill } from "@/components/ui/platform";
 
 type InvocationPanelProps = {
@@ -50,10 +54,15 @@ export function InvocationPanel({
   );
   if (items.length === 0) return null;
 
-  async function promote(invocation: Invocation, intent: "promote_turn" | "create_issue") {
+  async function promote(
+    invocation: Invocation,
+    intent: "promote_turn" | "create_issue",
+  ) {
     if (
       intent === "create_issue" &&
-      !window.confirm("用当前任务的路线模板新建一个任务？外部消息正文会作为任务说明。")
+      !window.confirm(
+        "用当前任务的路线模板新建一个任务？外部消息正文会作为任务说明。",
+      )
     ) {
       return;
     }
@@ -115,7 +124,13 @@ export function InvocationPanel({
                   {invocation.status}
                 </Pill>
                 {promotionLabels[invocation.promotion_status] ? (
-                  <Pill tone={invocation.promotion_status === "rejected" ? "warn" : "muted"}>
+                  <Pill
+                    tone={
+                      invocation.promotion_status === "rejected"
+                        ? "warn"
+                        : "muted"
+                    }
+                  >
                     {promotionLabels[invocation.promotion_status]}
                   </Pill>
                 ) : null}

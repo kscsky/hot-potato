@@ -108,8 +108,12 @@ export default function KnowledgePage() {
         `/api/workspaces/${encodeURIComponent(slug)}/knowledge/reindex`,
         { method: "POST", body: { confirm: true } },
       );
-      setReindexNotice("重建任务已创建，后台会逐条索引；可以继续使用关键词检索。");
-      await queryClient.invalidateQueries({ queryKey: ["knowledge-index", slug] });
+      setReindexNotice(
+        "重建任务已创建，后台会逐条索引；可以继续使用关键词检索。",
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ["knowledge-index", slug],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "重建索引失败。");
     } finally {
@@ -165,11 +169,9 @@ export default function KnowledgePage() {
               </span>
             </p>
             <p className="mt-0.5 text-[12px] text-ink-muted">
-              已索引 {indexStatus.data.indexed} · 待处理 {indexStatus.data.pending} · 失败{" "}
-              {indexStatus.data.failed}
-              {indexStatus.data.failed > 0
-                ? " · 检索会自动回退关键词"
-                : ""}
+              已索引 {indexStatus.data.indexed} · 待处理{" "}
+              {indexStatus.data.pending} · 失败 {indexStatus.data.failed}
+              {indexStatus.data.failed > 0 ? " · 检索会自动回退关键词" : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

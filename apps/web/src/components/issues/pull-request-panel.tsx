@@ -61,7 +61,9 @@ export function PullRequestPanel({
       if (err instanceof ApiError && err.code === "run_not_finished") {
         setError("需要一次成功且已推送分支的运行，才能创建 Pull Request。");
       } else {
-        setError(err instanceof ApiError ? err.message : "创建 PR 失败，请重试。");
+        setError(
+          err instanceof ApiError ? err.message : "创建 PR 失败，请重试。",
+        );
       }
     } finally {
       setPending(false);
@@ -79,7 +81,9 @@ export function PullRequestPanel({
         </div>
         <button
           type="button"
-          onClick={items.length > 0 ? () => void pullRequests.refetch() : create}
+          onClick={
+            items.length > 0 ? () => void pullRequests.refetch() : create
+          }
           disabled={pending || pullRequests.isFetching}
           className={buttonSecondaryClass}
         >

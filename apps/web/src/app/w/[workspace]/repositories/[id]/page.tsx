@@ -40,14 +40,19 @@ export default function RepositoryDetailPage() {
     return (
       <div>
         <PageHeader title="仓库暂时没接上。" />
-        <ErrorState error={repository.error} onRetry={() => repository.refetch()} />
+        <ErrorState
+          error={repository.error}
+          onRetry={() => repository.refetch()}
+        />
       </div>
     );
   }
 
   const data = repository.data;
   const runtimeList = status.data?.runtimes ?? [];
-  const worktreeReady = runtimeList.some((runtime) => runtime.online && runtime.worktree);
+  const worktreeReady = runtimeList.some(
+    (runtime) => runtime.online && runtime.worktree,
+  );
   const gitReady = runtimeList.some((runtime) => runtime.online && runtime.git);
   const configCommand = `hotpotato-daemon --repo-map '{"${data.name}":"/absolute/path/to/${data.name}"}'`;
 
@@ -161,8 +166,8 @@ export default function RepositoryDetailPage() {
             )}
             {data.execution_mode === "worktree" && !worktreeReady ? (
               <div className="mt-3 rounded-[10px] bg-warning-soft p-3 text-[12px] text-warning-ink">
-                worktree 模式需要至少一台在线运行时声明 worktree 能力。否则任务会停在
-                repository_unsupported。
+                worktree 模式需要至少一台在线运行时声明 worktree
+                能力。否则任务会停在 repository_unsupported。
               </div>
             ) : null}
           </Card>
@@ -198,7 +203,9 @@ export default function RepositoryDetailPage() {
             <dl className="mt-2 space-y-2 text-[12px]">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-ink-muted">在线运行时</dt>
-                <dd>{runtimeList.filter((runtime) => runtime.online).length}</dd>
+                <dd>
+                  {runtimeList.filter((runtime) => runtime.online).length}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-ink-muted">总运行时</dt>

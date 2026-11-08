@@ -17,15 +17,27 @@ export default function CLIDocsPage() {
     <div className="product-theme min-h-dvh bg-paper text-ink">
       <header className="border-b border-line bg-paper-raised">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2" aria-label="Hot Potato 首页">
+          <Link
+            href="/"
+            className="flex items-center gap-2"
+            aria-label="Hot Potato 首页"
+          >
             <PotatoMark className="h-7 w-7" />
-            <span className="font-display text-lg font-semibold">Hot Potato</span>
+            <span className="font-display text-lg font-semibold">
+              Hot Potato
+            </span>
           </Link>
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/cli/authorize" className="text-ink-muted hover:text-ink">
+            <Link
+              href="/cli/authorize"
+              className="text-ink-muted hover:text-ink"
+            >
               设备授权
             </Link>
-            <Link href="/account/tokens" className="text-ink-muted hover:text-ink">
+            <Link
+              href="/account/tokens"
+              className="text-ink-muted hover:text-ink"
+            >
               个人令牌
             </Link>
           </div>
@@ -40,7 +52,8 @@ export default function CLIDocsPage() {
           <span className="hp-title-reveal">在终端里用。</span>
         </h1>
         <p className="mt-4 max-w-[660px] text-base leading-[1.7] text-ink-muted">
-          CLI 只走公开 API，token 存在本机配置目录（0600）。它不直接接触运行时或代码，所有动作仍然按工作区权限执行。
+          CLI 只走公开 API，token
+          存在本机配置目录（0600）。它不直接接触运行时或代码，所有动作仍然按工作区权限执行。
         </p>
 
         <section className="mt-8 rounded-[18px] bg-paper-raised p-5">
@@ -65,7 +78,11 @@ brew install hotpotato/tap/hp`}</code>
             </Link>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            运行 <code className="rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[12px]">hp login</code>，终端会显示一个设备码；在浏览器确认后，CLI 自动换取访问令牌。
+            运行{" "}
+            <code className="rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[12px]">
+              hp login
+            </code>
+            ，终端会显示一个设备码；在浏览器确认后，CLI 自动换取访问令牌。
           </p>
           <pre className="mt-3 overflow-x-auto rounded-[12px] bg-slate p-4 text-[13px] text-[#dce9eb]">
             <code>{`$ hp login
@@ -95,7 +112,9 @@ brew install hotpotato/tap/hp`}</code>
         <section className="mt-5 rounded-[18px] bg-warning-soft p-5 text-[13px] leading-relaxed text-warning-ink">
           <p className="font-semibold">安全边界</p>
           <p className="mt-1">
-            CLI 不需要 Runtime token，也不能直接启停 daemon。Runtime token 只存在 daemon 机器的系统钥匙串或本地配置里；需要排障时请在 daemon 机器人上运行 doctor。
+            CLI 不需要 Runtime token，也不能直接启停 daemon。Runtime token
+            只存在 daemon 机器的系统钥匙串或本地配置里；需要排障时请在 daemon
+            机器人上运行 doctor。
           </p>
         </section>
       </main>

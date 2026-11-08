@@ -13,7 +13,11 @@ import {
 } from "@/lib/hooks/platform-v2";
 import { formatDateTime } from "@/lib/issues";
 import { OrgShell } from "@/components/org/org-shell";
-import { FormError, buttonPrimaryClass, buttonSecondaryClass } from "@/components/ui/form";
+import {
+  FormError,
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+} from "@/components/ui/form";
 import {
   Card,
   CardHead,
@@ -119,15 +123,23 @@ export default function OrganizationBillingPage() {
   const workspacesLimit = entitlementList?.workspaces ?? 1;
   const membersLimit = entitlementList?.members ?? 5;
   const runsPct =
-    runsLimit === -1 ? 0 : Math.min(100, Math.round(((usageData?.runs ?? 0) / runsLimit) * 100));
+    runsLimit === -1
+      ? 0
+      : Math.min(100, Math.round(((usageData?.runs ?? 0) / runsLimit) * 100));
   const workspacesPct =
     workspacesLimit === -1
       ? 0
-      : Math.min(100, Math.round(((usageData?.workspaces ?? 0) / workspacesLimit) * 100));
+      : Math.min(
+          100,
+          Math.round(((usageData?.workspaces ?? 0) / workspacesLimit) * 100),
+        );
   const membersPct =
     membersLimit === -1
       ? 0
-      : Math.min(100, Math.round(((usageData?.members ?? 0) / membersLimit) * 100));
+      : Math.min(
+          100,
+          Math.round(((usageData?.members ?? 0) / membersLimit) * 100),
+        );
 
   return (
     <OrgShell org={orgKey} orgName={orgName} role={role}>
@@ -137,10 +149,20 @@ export default function OrganizationBillingPage() {
         actions={
           canManageBilling ? (
             <>
-              <button type="button" onClick={exportUsage} disabled={busy} className={buttonSecondaryClass}>
+              <button
+                type="button"
+                onClick={exportUsage}
+                disabled={busy}
+                className={buttonSecondaryClass}
+              >
                 导出用量 CSV
               </button>
-              <button type="button" onClick={openPortal} disabled={busy} className={buttonPrimaryClass}>
+              <button
+                type="button"
+                onClick={openPortal}
+                disabled={busy}
+                className={buttonPrimaryClass}
+              >
                 {busy ? "处理中…" : "管理订阅"}
               </button>
             </>
@@ -155,7 +177,9 @@ export default function OrganizationBillingPage() {
       ) : null}
       {entitlementList?.read_only ? (
         <div className="mt-5 rounded-[12px] bg-danger-soft px-4 py-3 text-sm text-danger">
-          <strong>当前为只读。</strong> 订阅已取消或欠费超过宽限期；读取和导出仍可用，新运行、成员和 Chat 调用会被拒绝。
+          <strong>当前为只读。</strong>{" "}
+          订阅已取消或欠费超过宽限期；读取和导出仍可用，新运行、成员和 Chat
+          调用会被拒绝。
           {canManageBilling ? (
             <button
               type="button"
@@ -168,7 +192,8 @@ export default function OrganizationBillingPage() {
         </div>
       ) : status === "past_due" ? (
         <div className="mt-5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-          <strong>付款逾期。</strong> 7 天宽限期内仍可运行；宽限期结束后工作区会变为只读。请更新支付方式。
+          <strong>付款逾期。</strong> 7
+          天宽限期内仍可运行；宽限期结束后工作区会变为只读。请更新支付方式。
           {canManageBilling ? (
             <button
               type="button"
@@ -215,23 +240,45 @@ export default function OrganizationBillingPage() {
           <CardHead title="额度使用" meta="CURRENT PERIOD" />
           <div className="mt-4 space-y-4">
             {[
-              { label: "运行", value: usageData?.runs ?? 0, limit: runsLimit, pct: runsPct },
-              { label: "工作区", value: usageData?.workspaces ?? 0, limit: workspacesLimit, pct: workspacesPct },
-              { label: "成员", value: usageData?.members ?? 0, limit: membersLimit, pct: membersPct },
+              {
+                label: "运行",
+                value: usageData?.runs ?? 0,
+                limit: runsLimit,
+                pct: runsPct,
+              },
+              {
+                label: "工作区",
+                value: usageData?.workspaces ?? 0,
+                limit: workspacesLimit,
+                pct: workspacesPct,
+              },
+              {
+                label: "成员",
+                value: usageData?.members ?? 0,
+                limit: membersLimit,
+                pct: membersPct,
+              },
             ].map((item) => (
               <div key={item.label}>
                 <div className="flex items-center justify-between gap-3 text-[13px]">
                   <span className="font-semibold">{item.label}</span>
                   <span className="text-ink-muted">
-                    {item.value} {item.limit === -1 ? "/ 不限" : `/ ${item.limit}`}
+                    {item.value}{" "}
+                    {item.limit === -1 ? "/ 不限" : `/ ${item.limit}`}
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-paper-deep">
                   <div
                     className={`h-full rounded-full ${
-                      item.pct >= 100 ? "bg-danger" : item.pct >= 80 ? "bg-butter" : "bg-ember"
+                      item.pct >= 100
+                        ? "bg-danger"
+                        : item.pct >= 80
+                          ? "bg-butter"
+                          : "bg-ember"
                     }`}
-                    style={{ width: `${item.limit === -1 ? 4 : Math.max(item.pct, 2)}%` }}
+                    style={{
+                      width: `${item.limit === -1 ? 4 : Math.max(item.pct, 2)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -252,7 +299,15 @@ export default function OrganizationBillingPage() {
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ink-muted">状态</dt>
               <dd>
-                <Pill tone={status === "active" ? "ok" : status === "past_due" ? "danger" : "warn"}>
+                <Pill
+                  tone={
+                    status === "active"
+                      ? "ok"
+                      : status === "past_due"
+                        ? "danger"
+                        : "warn"
+                  }
+                >
                   {status}
                 </Pill>
               </dd>
@@ -289,7 +344,8 @@ export default function OrganizationBillingPage() {
             </div>
           ) : null}
           <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-            订阅和发票由 Stripe 托管；本页只展示同步后的状态。未配置 Stripe 时结账按钮会返回明确的未配置错误。
+            订阅和发票由 Stripe 托管；本页只展示同步后的状态。未配置 Stripe
+            时结账按钮会返回明确的未配置错误。
           </p>
         </Card>
       </div>

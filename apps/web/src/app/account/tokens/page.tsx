@@ -26,7 +26,11 @@ import {
 } from "@/components/ui/platform";
 
 const scopeOptions = [
-  { value: "workspace:read", label: "读取工作区", hint: "任务、成员、运行时和产物列表" },
+  {
+    value: "workspace:read",
+    label: "读取工作区",
+    hint: "任务、成员、运行时和产物列表",
+  },
   { value: "issue:read", label: "读取任务", hint: "任务详情、路线和评论" },
   { value: "issue:write", label: "写入任务", hint: "创建任务、评论和交棒" },
   { value: "run:trigger", label: "触发运行", hint: "触发端点和取消调用" },
@@ -46,7 +50,9 @@ export default function PersonalTokensPage() {
     "issue:write",
   ]);
   const [expires, setExpires] = useState(90);
-  const [created, setCreated] = useState<CreatePersonalTokenResponse | null>(null);
+  const [created, setCreated] = useState<CreatePersonalTokenResponse | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -94,9 +100,15 @@ export default function PersonalTokensPage() {
     <div className="product-theme min-h-dvh bg-paper text-ink">
       <header className="border-b border-line bg-paper-raised">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2" aria-label="Hot Potato 首页">
+          <Link
+            href="/"
+            className="flex items-center gap-2"
+            aria-label="Hot Potato 首页"
+          >
             <PotatoMark className="h-7 w-7" />
-            <span className="font-display text-lg font-semibold">Hot Potato</span>
+            <span className="font-display text-lg font-semibold">
+              Hot Potato
+            </span>
           </Link>
           <Link
             href={workspace ? `/w/${workspace.workspace_slug}` : "/w/new"}
@@ -180,7 +192,9 @@ export default function PersonalTokensPage() {
                       <label
                         key={option.value}
                         className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[13px] ${
-                          checked ? "border-ember bg-teal-soft" : "border-line bg-paper"
+                          checked
+                            ? "border-ember bg-teal-soft"
+                            : "border-line bg-paper"
                         }`}
                       >
                         <input
@@ -189,7 +203,9 @@ export default function PersonalTokensPage() {
                           onChange={() =>
                             setScopes(
                               checked
-                                ? scopes.filter((scope) => scope !== option.value)
+                                ? scopes.filter(
+                                    (scope) => scope !== option.value,
+                                  )
                                 : [...scopes, option.value],
                             )
                           }
@@ -215,7 +231,11 @@ export default function PersonalTokensPage() {
               >
                 {busy ? "创建中…" : "创建令牌"}
               </button>
-              <button type="button" onClick={() => setCreateOpen(false)} className={buttonGhostClass}>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className={buttonGhostClass}
+              >
                 取消
               </button>
             </div>
@@ -233,7 +253,11 @@ export default function PersonalTokensPage() {
               title="还没有个人令牌。"
               copy="CLI、脚本或自动化需要一个 Bearer token 时，在这里创建。"
               action={
-                <button type="button" className={buttonPrimaryClass} onClick={() => setCreateOpen(true)}>
+                <button
+                  type="button"
+                  className={buttonPrimaryClass}
+                  onClick={() => setCreateOpen(true)}
+                >
                   新建第一个令牌
                 </button>
               }
@@ -269,9 +293,7 @@ export default function PersonalTokensPage() {
                         </p>
                       </div>
                       <div className="text-right text-[12px] text-ink-muted">
-                        <p>
-                          创建于 {formatDateTime(token.created_at)}
-                        </p>
+                        <p>创建于 {formatDateTime(token.created_at)}</p>
                         <p>
                           {token.expires_at
                             ? `到期 ${formatDateTime(token.expires_at)}`

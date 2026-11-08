@@ -66,7 +66,8 @@ export default function ChatThreadPage() {
     ? issues.data?.issues.find((issue) => issue.id === session.issue_id)?.title
     : null;
   const messageList = [...(messages.data?.messages ?? [])].reverse();
-  const agentOptions = agents.data?.agents.filter((agent) => agent.enabled) ?? [];
+  const agentOptions =
+    agents.data?.agents.filter((agent) => agent.enabled) ?? [];
   const newest = messageList[messageList.length - 1];
   const isAwaiting = awaiting && newest?.author_kind === "user";
 
@@ -161,7 +162,10 @@ export default function ChatThreadPage() {
           {messages.isPending ? (
             <LoadingBlock rows={3} />
           ) : messages.isError ? (
-            <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
+            <ErrorState
+              error={messages.error}
+              onRetry={() => messages.refetch()}
+            />
           ) : messageList.length === 0 ? (
             <div className="py-12 text-center text-sm text-ink-muted">
               还没有消息。先问一个问题，或从任务里发起一次具体讨论。
@@ -193,7 +197,9 @@ export default function ChatThreadPage() {
                   >
                     <div
                       className={`flex flex-wrap items-center gap-2 text-[11px] ${
-                        message.author_kind === "user" ? "text-white/70" : "text-ink-muted"
+                        message.author_kind === "user"
+                          ? "text-white/70"
+                          : "text-ink-muted"
                       }`}
                     >
                       <strong>{message.author_label}</strong>
@@ -205,7 +211,8 @@ export default function ChatThreadPage() {
                     <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">
                       {message.body}
                     </p>
-                    {message.author_kind === "agent" && message.invocation_id ? (
+                    {message.author_kind === "agent" &&
+                    message.invocation_id ? (
                       <p className="mt-2 text-[11px] text-ink-muted">
                         invocation · {message.invocation_id.slice(0, 8)}
                       </p>
@@ -234,14 +241,19 @@ export default function ChatThreadPage() {
 
         <div className="border-t border-line p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="text-[12px] font-semibold text-ink-muted" htmlFor="chat-agent">
+            <label
+              className="text-[12px] font-semibold text-ink-muted"
+              htmlFor="chat-agent"
+            >
               回复智能体
             </label>
             <select
               id="chat-agent"
               value={agentId}
               onChange={(event) => setAgentId(event.target.value)}
-              disabled={!canWrite || Boolean(session.archived_at) || !session.issue_id}
+              disabled={
+                !canWrite || Boolean(session.archived_at) || !session.issue_id
+              }
               className={`${inputClass} mt-0 w-auto min-w-[180px]`}
             >
               <option value="">只发言，不调用智能体</option>

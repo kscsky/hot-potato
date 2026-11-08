@@ -131,9 +131,13 @@ export default function MembersPage() {
       setEditingMember(null);
     } catch (err) {
       if (err instanceof ApiError && err.code === "last_owner") {
-        setMemberNotice("不能移除最后一名所有者。请先把另一位成员提升为所有者。");
+        setMemberNotice(
+          "不能移除最后一名所有者。请先把另一位成员提升为所有者。",
+        );
       } else {
-        setError(err instanceof ApiError ? err.message : "角色修改失败，请重试。");
+        setError(
+          err instanceof ApiError ? err.message : "角色修改失败，请重试。",
+        );
       }
     } finally {
       setMemberBusy(false);
@@ -156,7 +160,9 @@ export default function MembersPage() {
       setEditingMember(null);
     } catch (err) {
       if (err instanceof ApiError && err.code === "last_owner") {
-        setMemberNotice("不能移除最后一名所有者。请先把另一位成员提升为所有者。");
+        setMemberNotice(
+          "不能移除最后一名所有者。请先把另一位成员提升为所有者。",
+        );
       } else {
         setError(err instanceof ApiError ? err.message : "移除失败，请重试。");
       }
@@ -262,7 +268,7 @@ export default function MembersPage() {
             </p>
           ) : null}
           {error ? <FormError>{error}</FormError> : null}
-      {memberNotice ? <NoticeBanner>{memberNotice}</NoticeBanner> : null}
+          {memberNotice ? <NoticeBanner>{memberNotice}</NoticeBanner> : null}
 
           {invitations.isPending ? (
             <div className="mt-4" aria-busy="true">
@@ -270,9 +276,7 @@ export default function MembersPage() {
             </div>
           ) : invitations.isError ? (
             <div className="mt-4">
-              <p className="text-[13px] text-ink-muted">
-                待接受邀请加载失败。
-              </p>
+              <p className="text-[13px] text-ink-muted">待接受邀请加载失败。</p>
               <button
                 type="button"
                 onClick={() => invitations.refetch()}
@@ -444,7 +448,9 @@ export default function MembersPage() {
                         {canManage ? (
                           <button
                             type="button"
-                            onClick={() => beginEdit(member.user_id, member.role)}
+                            onClick={() =>
+                              beginEdit(member.user_id, member.role)
+                            }
                             className="text-[12px] font-semibold text-ink-muted underline decoration-line underline-offset-2 hover:text-ink"
                           >
                             调整角色

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os/exec"
 	"strings"
 	"sync"
@@ -100,9 +99,8 @@ func (a *ClaudeCodeAdapter) Run(
 		return Result{}, err
 	}
 	if err := cmd.Start(); err != nil {
-		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
-			return Result{}, fmt.Errorf("%w: %v", ErrExecutableNotFound, err)
-		}
+		// The executable was already resolved by LookPath above. A start
+		// failure here is a working-directory or process setup failure.
 		return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 

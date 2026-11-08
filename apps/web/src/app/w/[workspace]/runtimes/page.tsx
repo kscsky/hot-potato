@@ -174,7 +174,9 @@ export default function RuntimesPage() {
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <dt className="text-xs text-ink-muted">绑定智能体</dt>
-                    <dd>{boundAgentsLabel(runtime, agents.data?.agents ?? [])}</dd>
+                    <dd>
+                      {boundAgentsLabel(runtime, agents.data?.agents ?? [])}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-ink-muted">最后心跳</dt>

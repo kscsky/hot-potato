@@ -121,10 +121,21 @@ export function Dot({ tone = "muted" }: { tone?: Tone }) {
     info: "bg-ember",
     butter: "bg-butter",
   };
-  return <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${colors[tone]}`} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`h-1.5 w-1.5 rounded-full ${colors[tone]}`}
+    />
+  );
 }
 
-export function LoadingBlock({ rows = 3, label }: { rows?: number; label?: string }) {
+export function LoadingBlock({
+  rows = 3,
+  label,
+}: {
+  rows?: number;
+  label?: string;
+}) {
   return (
     <div aria-busy="true" className="mt-6 space-y-3">
       {label ? <p className="text-sm text-ink-muted">{label}</p> : null}
@@ -164,7 +175,11 @@ export function ErrorState({
         </p>
       ) : null}
       {onRetry ? (
-        <button type="button" onClick={onRetry} className={`${buttonSecondaryClass} mt-4`}>
+        <button
+          type="button"
+          onClick={onRetry}
+          className={`${buttonSecondaryClass} mt-4`}
+        >
           重试
         </button>
       ) : null}
@@ -264,12 +279,20 @@ export function SecretOnce({
   return (
     <div className="rounded-[14px] bg-warning-soft p-4">
       <p className="text-sm font-semibold text-warning-ink">{title}</p>
-      <p className="mt-1 text-[13px] leading-relaxed text-warning-ink">{copy}</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-warning-ink">
+        {copy}
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-paper-raised px-3 py-2.5">
-        <code className="min-w-0 flex-1 break-all font-mono text-xs">{token}</code>
+        <code className="min-w-0 flex-1 break-all font-mono text-xs">
+          {token}
+        </code>
         <CopyButton value={token} />
       </div>
-      <button type="button" onClick={onDone} className={`${buttonPrimaryClass} mt-4`}>
+      <button
+        type="button"
+        onClick={onDone}
+        className={`${buttonPrimaryClass} mt-4`}
+      >
         {doneLabel}
       </button>
     </div>
@@ -292,19 +315,28 @@ export function StatCard({
       <p className="text-[12px] font-medium text-ink-muted">{label}</p>
       <p
         className={`mt-2 font-display text-[28px] font-medium leading-none tracking-[-0.04em] ${
-          tone === "danger" ? "text-danger" : tone === "warn" ? "text-warning-ink" : ""
+          tone === "danger"
+            ? "text-danger"
+            : tone === "warn"
+              ? "text-warning-ink"
+              : ""
         }`}
       >
         {value}
       </p>
-      {detail ? <p className="mt-2 text-[12px] text-ink-muted">{detail}</p> : null}
+      {detail ? (
+        <p className="mt-2 text-[12px] text-ink-muted">{detail}</p>
+      ) : null}
     </div>
   );
 }
 
 export function InlineError({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="mt-4 rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger">
+    <div
+      role="alert"
+      className="mt-4 rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm text-danger"
+    >
       {children}
     </div>
   );

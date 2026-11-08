@@ -129,7 +129,10 @@ export default function RepositoriesPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {canManage ? (
-            <Link href={`/w/${slug}/repositories/import`} className={buttonSecondaryClass}>
+            <Link
+              href={`/w/${slug}/repositories/import`}
+              className={buttonSecondaryClass}
+            >
               从 GitHub 导入
             </Link>
           ) : null}
@@ -414,21 +417,21 @@ function RepositoryCard({
           </Link>
           {canManage ? (
             <>
-            <button
-              type="button"
-              className={buttonSecondaryClass}
-              onClick={onEdit}
-            >
-              修改仓库
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
-              disabled={busy}
-              onClick={onArchive}
-            >
-              归档
-            </button>
+              <button
+                type="button"
+                className={buttonSecondaryClass}
+                onClick={onEdit}
+              >
+                修改仓库
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+                disabled={busy}
+                onClick={onArchive}
+              >
+                归档
+              </button>
             </>
           ) : null}
         </div>
@@ -471,7 +474,8 @@ function RepositoryCard({
             href={`/w/${slug}/issues/${status.data.busy_issue_id}`}
             className="font-semibold text-ember-strong hover:underline"
           >
-            {status.data.busy_issue_title || status.data.busy_issue_id.slice(0, 8)}
+            {status.data.busy_issue_title ||
+              status.data.busy_issue_id.slice(0, 8)}
           </Link>
           <span className="text-ink-muted">
             自 {formatDateTime(status.data.busy_since)} 起

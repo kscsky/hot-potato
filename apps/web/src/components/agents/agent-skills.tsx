@@ -5,7 +5,11 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { SkillsResponse } from "@/lib/api/types";
 import { useAgentSkills, useSkills } from "@/lib/hooks/platform";
-import { buttonPrimaryClass, buttonSecondaryClass, FormError } from "@/components/ui/form";
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  FormError,
+} from "@/components/ui/form";
 
 type AgentSkillsProps = {
   slug: string;

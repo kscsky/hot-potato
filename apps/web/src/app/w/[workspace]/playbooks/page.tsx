@@ -129,9 +129,7 @@ export default function PlaybooksPage() {
 
       {!canManage && membership ? (
         <NoticeBanner>
-          <strong>
-            你是「{roleLabel(membership.role)}」，不能修改模板。
-          </strong>{" "}
+          <strong>你是「{roleLabel(membership.role)}」，不能修改模板。</strong>{" "}
           可以查看步骤和绑定关系；新建、编辑、删除和派发需要所有者或管理员。
         </NoticeBanner>
       ) : null}

@@ -19,9 +19,12 @@ export default function MobileLoginPage() {
             随手审批。
           </h1>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            登录后看轮到你审核的回合，批准或打回；完整运行和 diff 仍在 Web/桌面端。
+            登录后看轮到你审核的回合，批准或打回；完整运行和 diff 仍在
+            Web/桌面端。
           </p>
-          <Suspense fallback={<p className="mt-6 text-sm text-ink-muted">加载中…</p>}>
+          <Suspense
+            fallback={<p className="mt-6 text-sm text-ink-muted">加载中…</p>}
+          >
             <DeviceLoginForm next="/mobile" />
           </Suspense>
         </div>

@@ -7,11 +7,7 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, AgentColor, Skill } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import {
-  useAgent,
-  useMembers,
-  useRuntimes,
-} from "@/lib/hooks/workspace-data";
+import { useAgent, useMembers, useRuntimes } from "@/lib/hooks/workspace-data";
 import { useAgentSkills, useSkills } from "@/lib/hooks/platform";
 import { formatDateTime, roleLabel } from "@/lib/issues";
 import {
@@ -33,13 +29,14 @@ import {
   Pill,
 } from "@/components/ui/platform";
 
-const colorChoices: { value: AgentColor; label: string; className: string }[] = [
-  { value: "potato", label: "土豆", className: "bg-[#d9a066]" },
-  { value: "ember", label: "余烬", className: "bg-ember" },
-  { value: "butter", label: "奶油", className: "bg-butter" },
-  { value: "leaf", label: "苔绿", className: "bg-leaf" },
-  { value: "ink", label: "墨青", className: "bg-slate" },
-];
+const colorChoices: { value: AgentColor; label: string; className: string }[] =
+  [
+    { value: "potato", label: "土豆", className: "bg-[#d9a066]" },
+    { value: "ember", label: "余烬", className: "bg-ember" },
+    { value: "butter", label: "奶油", className: "bg-butter" },
+    { value: "leaf", label: "苔绿", className: "bg-leaf" },
+    { value: "ink", label: "墨青", className: "bg-slate" },
+  ];
 
 export default function AgentEditPage() {
   const params = useParams<{ workspace: string; id: string }>();
@@ -56,7 +53,10 @@ export default function AgentEditPage() {
   if (agent.isPending) {
     return (
       <div>
-        <PageHeader title="正在读取智能体。" subtitle="加载完成前不显示半截表单。" />
+        <PageHeader
+          title="正在读取智能体。"
+          subtitle="加载完成前不显示半截表单。"
+        />
         <LoadingBlock rows={3} label="正在加载，不会闪烁或显示半截内容。" />
       </div>
     );
@@ -101,7 +101,9 @@ function AgentEditForm({
   const [instructions, setInstructions] = useState(agent.instructions);
   const [color, setColor] = useState<AgentColor>(agent.color);
   const [runtimeId, setRuntimeId] = useState(agent.runtime_id ?? "");
-  const [adapterId, setAdapterId] = useState<string>(agent.adapter_id ?? "claude");
+  const [adapterId, setAdapterId] = useState<string>(
+    agent.adapter_id ?? "claude",
+  );
   const [skillIds, setSkillIds] = useState<string[] | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,8 +126,7 @@ function AgentEditForm({
 
   const skillList = skills.data?.skills ?? [];
   const boundIds =
-    skillIds ??
-    (boundSkills.data?.skills.map((skill) => skill.id) ?? []);
+    skillIds ?? boundSkills.data?.skills.map((skill) => skill.id) ?? [];
   const memberNames = new Map(
     (members.data?.members ?? []).map((member) => [
       member.user_id,
@@ -167,7 +168,9 @@ function AgentEditForm({
           { method: "PUT", body: { skill_ids: skillIds } },
         );
       }
-      await queryClient.invalidateQueries({ queryKey: ["agent", slug, agent.id] });
+      await queryClient.invalidateQueries({
+        queryKey: ["agent", slug, agent.id],
+      });
       await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
       await queryClient.invalidateQueries({
         queryKey: ["agent-skills", slug, agent.id],
@@ -193,7 +196,9 @@ function AgentEditForm({
         `/api/workspaces/${encodeURIComponent(slug)}/agents/${encodeURIComponent(agent.id)}`,
         { method: "PATCH", body: { enabled: !agent.enabled } },
       );
-      await queryClient.invalidateQueries({ queryKey: ["agent", slug, agent.id] });
+      await queryClient.invalidateQueries({
+        queryKey: ["agent", slug, agent.id],
+      });
       await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "操作失败，请重试。");
@@ -252,7 +257,8 @@ function AgentEditForm({
 
       {saved ? (
         <div className="mt-5 rounded-[12px] bg-success-soft px-4 py-3 text-sm text-leaf">
-          <strong>已保存。</strong> 下一次派发会立即使用新的归属、运行时和适配器。
+          <strong>已保存。</strong>{" "}
+          下一次派发会立即使用新的归属、运行时和适配器。
         </div>
       ) : null}
       {error ? <FormError>{error}</FormError> : null}
@@ -276,7 +282,9 @@ function AgentEditForm({
                   className={inputClass}
                 />
                 {fieldErrors.name ? (
-                  <span className="mt-1 block text-xs text-danger">{fieldErrors.name}</span>
+                  <span className="mt-1 block text-xs text-danger">
+                    {fieldErrors.name}
+                  </span>
                 ) : null}
               </label>
               <label className="block text-[13px] font-semibold">
@@ -310,7 +318,11 @@ function AgentEditForm({
               </label>
               <div className="sm:col-span-2">
                 <p className="text-[13px] font-semibold">颜色</p>
-                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="智能体颜色">
+                <div
+                  className="mt-2 flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label="智能体颜色"
+                >
                   {colorChoices.map((choice) => (
                     <button
                       key={choice.value}
@@ -325,7 +337,9 @@ function AgentEditForm({
                           : "border-line text-ink-muted"
                       }`}
                     >
-                      <span className={`h-3 w-3 rounded-full ${choice.className}`} />
+                      <span
+                        className={`h-3 w-3 rounded-full ${choice.className}`}
+                      />
                       {choice.label}
                     </button>
                   ))}
@@ -410,7 +424,12 @@ function AgentEditForm({
             </div>
             {canManage ? (
               <div className="mt-4 flex flex-wrap gap-2.5">
-                <button type="button" onClick={save} disabled={busy} className={buttonPrimaryClass}>
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={busy}
+                  className={buttonPrimaryClass}
+                >
                   {busy ? "保存中…" : "保存修改"}
                 </button>
                 <Link href={`/w/${slug}/agents`} className={buttonGhostClass}>
@@ -493,7 +512,12 @@ function AgentEditForm({
           <Card>
             <CardHead title="预览" />
             <div className="mt-3 flex items-center gap-3">
-              <HolderAvatar kind="agent" label={name || agent.name} color={color} size="lg" />
+              <HolderAvatar
+                kind="agent"
+                label={name || agent.name}
+                color={color}
+                size="lg"
+              />
               <div>
                 <p className="font-semibold">{name || agent.name}</p>
                 <p className="text-[12px] text-ink-muted">

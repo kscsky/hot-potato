@@ -46,7 +46,12 @@ export default function OrganizationSSOPage() {
   const isOwner = role === "owner";
   const orgName = org.data?.name ?? "组织";
 
-  if (org.isPending || members.isPending || sso.isPending || domains.isPending) {
+  if (
+    org.isPending ||
+    members.isPending ||
+    sso.isPending ||
+    domains.isPending
+  ) {
     return (
       <OrgShell org={orgKey} orgName={orgName} role={role}>
         <LoadingBlock rows={3} label="正在加载 SSO 配置…" />
@@ -91,7 +96,12 @@ export default function OrganizationSSOPage() {
           <Card>
             <CardHead title="上线前检查" />
             <ul className="mt-3 space-y-2 text-[13px] text-ink-muted">
-              <li>· IdP 回调地址：<code className="break-all font-mono text-[11px]">/api/auth/sso/callback</code></li>
+              <li>
+                · IdP 回调地址：
+                <code className="break-all font-mono text-[11px]">
+                  /api/auth/sso/callback
+                </code>
+              </li>
               <li>· 至少一个组织域名已验证</li>
               <li>· 强制 SSO 前确认所有者可以密码登录</li>
               <li>· 成员邮箱域名必须属于组织</li>
@@ -100,7 +110,8 @@ export default function OrganizationSSOPage() {
           <Card>
             <CardHead title="登录流程" />
             <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-              成员在登录页输入邮箱，系统找到对应组织后跳转 IdP。首次登录会自动加入组织，默认角色是成员。
+              成员在登录页输入邮箱，系统找到对应组织后跳转
+              IdP。首次登录会自动加入组织，默认角色是成员。
             </p>
           </Card>
         </aside>
@@ -169,7 +180,9 @@ function SSOFormInner({
       });
       setClientSecret("");
       setNotice("SSO 配置已保存。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-sso", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-sso", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "保存失败，请重试。");
     } finally {
@@ -186,7 +199,9 @@ function SSOFormInner({
       await apiFetch(`/api/orgs/${encodeURIComponent(orgKey)}/sso/oidc`, {
         method: "DELETE",
       });
-      await queryClient.invalidateQueries({ queryKey: ["organization-sso", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-sso", orgKey],
+      });
       setNotice("SSO 配置已删除。");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "停用失败，请重试。");
@@ -234,7 +249,9 @@ function SSOFormInner({
             value={clientSecret}
             onChange={(event) => setClientSecret(event.target.value)}
             readOnly={!canEdit}
-            placeholder={initial.hasSecret ? "已保存，留空不修改" : "填写 client secret"}
+            placeholder={
+              initial.hasSecret ? "已保存，留空不修改" : "填写 client secret"
+            }
             className={inputClass}
           />
         </label>
@@ -280,7 +297,12 @@ function SSOFormInner({
             {busy ? "保存中…" : "保存配置"}
           </button>
           {initial.hasSecret ? (
-            <button type="button" onClick={disable} disabled={busy} className={buttonSecondaryClass}>
+            <button
+              type="button"
+              onClick={disable}
+              disabled={busy}
+              className={buttonSecondaryClass}
+            >
               停用 SSO
             </button>
           ) : null}
@@ -316,7 +338,9 @@ function DomainsCard({
       });
       setDomain("");
       setNotice("域名已添加。请把 TXT 记录加到 DNS 后再验证。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-domains", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-domains", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "添加失败，请重试。");
     } finally {
@@ -334,7 +358,9 @@ function DomainsCard({
         { method: "POST" },
       );
       setNotice("域名已验证。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-domains", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-domains", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "DNS 记录还没有生效。");
     } finally {
@@ -351,7 +377,9 @@ function DomainsCard({
         `/api/orgs/${encodeURIComponent(orgKey)}/domains/${encodeURIComponent(item.id)}`,
         { method: "DELETE" },
       );
-      await queryClient.invalidateQueries({ queryKey: ["organization-domains", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-domains", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "删除失败，请重试。");
     } finally {
@@ -435,7 +463,8 @@ function DomainsCard({
         </div>
       ) : null}
       <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-        验证失败通常是 DNS 尚未传播；把 TXT 记录值原样加入域名根。未验证域名不能启用 SSO。
+        验证失败通常是 DNS 尚未传播；把 TXT
+        记录值原样加入域名根。未验证域名不能启用 SSO。
       </p>
     </Card>
   );

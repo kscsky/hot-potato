@@ -93,25 +93,22 @@ export default function ChannelsPage() {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(
-        `/api/workspaces/${encodeURIComponent(slug)}/channels`,
-        {
-          method: "POST",
-          body: {
-            provider: draft.provider,
-            external_team_id: draft.teamId,
-            external_channel_id: draft.channelId,
-            default_issue_id: draft.issueId,
-            default_agent_id: draft.agentId,
-            bot_token: draft.botToken,
-            signing_secret: draft.signingSecret,
-            app_id: draft.appId,
-            app_secret: draft.appSecret,
-            verification_token: draft.verificationToken,
-            encrypt_key: draft.encryptKey,
-          },
+      await apiFetch(`/api/workspaces/${encodeURIComponent(slug)}/channels`, {
+        method: "POST",
+        body: {
+          provider: draft.provider,
+          external_team_id: draft.teamId,
+          external_channel_id: draft.channelId,
+          default_issue_id: draft.issueId,
+          default_agent_id: draft.agentId,
+          bot_token: draft.botToken,
+          signing_secret: draft.signingSecret,
+          app_id: draft.appId,
+          app_secret: draft.appSecret,
+          verification_token: draft.verificationToken,
+          encrypt_key: draft.encryptKey,
         },
-      );
+      });
       setConnectOpen(false);
       setDraft(emptyDraft);
       await queryClient.invalidateQueries({ queryKey: ["channels", slug] });
@@ -159,7 +156,9 @@ export default function ChannelsPage() {
         `/api/workspaces/${encodeURIComponent(slug)}/channels/${encodeURIComponent(channel.id)}/test`,
         { method: "POST" },
       );
-      setNotice(`测试消息已送达 ${providerLabels[channel.provider] ?? channel.provider}。`);
+      setNotice(
+        `测试消息已送达 ${providerLabels[channel.provider] ?? channel.provider}。`,
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "测试消息发送失败。");
     } finally {
@@ -168,7 +167,9 @@ export default function ChannelsPage() {
   }
 
   async function disconnect(channel: ChannelConnection) {
-    if (!window.confirm(`断开 ${channel.external_channel_id}？之后不再接收消息。`)) {
+    if (
+      !window.confirm(`断开 ${channel.external_channel_id}？之后不再接收消息。`)
+    ) {
       return;
     }
     setBusy(true);
@@ -190,7 +191,10 @@ export default function ChannelsPage() {
   if (channels.isPending) {
     return (
       <div>
-        <PageHeader title="消息从哪儿进来。" subtitle="加载完成前不显示半截列表。" />
+        <PageHeader
+          title="消息从哪儿进来。"
+          subtitle="加载完成前不显示半截列表。"
+        />
         <LoadingBlock rows={3} label="正在加载，不会闪烁或显示半截内容。" />
       </div>
     );
@@ -205,16 +209,16 @@ export default function ChannelsPage() {
       : draft.provider === "slack"
         ? Boolean(
             draft.teamId.trim() &&
-              draft.channelId.trim() &&
-              draft.botToken.trim() &&
-              draft.signingSecret.trim(),
+            draft.channelId.trim() &&
+            draft.botToken.trim() &&
+            draft.signingSecret.trim(),
           )
         : Boolean(
             draft.teamId.trim() &&
-              draft.channelId.trim() &&
-              draft.appId.trim() &&
-              draft.appSecret.trim() &&
-              draft.verificationToken.trim(),
+            draft.channelId.trim() &&
+            draft.appId.trim() &&
+            draft.appSecret.trim() &&
+            draft.verificationToken.trim(),
           ));
 
   return (
@@ -288,7 +292,9 @@ export default function ChannelsPage() {
               {draft.provider === "lark" ? "Tenant key" : "Team ID"}
               <input
                 value={draft.teamId}
-                onChange={(event) => setDraft({ ...draft, teamId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, teamId: event.target.value })
+                }
                 placeholder={
                   draft.provider === "lark"
                     ? "tenant_key"
@@ -307,7 +313,9 @@ export default function ChannelsPage() {
                   : "Channel ID"}
               <input
                 value={draft.channelId}
-                onChange={(event) => setDraft({ ...draft, channelId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, channelId: event.target.value })
+                }
                 placeholder={
                   draft.provider === "telegram" ? "留空接收所有会话" : "C012345"
                 }
@@ -318,7 +326,9 @@ export default function ChannelsPage() {
               默认任务
               <select
                 value={draft.issueId}
-                onChange={(event) => setDraft({ ...draft, issueId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, issueId: event.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">不指定</option>
@@ -333,7 +343,9 @@ export default function ChannelsPage() {
               默认智能体
               <select
                 value={draft.agentId}
-                onChange={(event) => setDraft({ ...draft, agentId: event.target.value })}
+                onChange={(event) =>
+                  setDraft({ ...draft, agentId: event.target.value })
+                }
                 className={inputClass}
               >
                 <option value="">不指定</option>
@@ -350,7 +362,9 @@ export default function ChannelsPage() {
                   App ID
                   <input
                     value={draft.appId}
-                    onChange={(event) => setDraft({ ...draft, appId: event.target.value })}
+                    onChange={(event) =>
+                      setDraft({ ...draft, appId: event.target.value })
+                    }
                     className={inputClass}
                   />
                 </label>
@@ -359,7 +373,9 @@ export default function ChannelsPage() {
                   <input
                     type="password"
                     value={draft.appSecret}
-                    onChange={(event) => setDraft({ ...draft, appSecret: event.target.value })}
+                    onChange={(event) =>
+                      setDraft({ ...draft, appSecret: event.target.value })
+                    }
                     className={inputClass}
                   />
                 </label>
@@ -369,7 +385,10 @@ export default function ChannelsPage() {
                     type="password"
                     value={draft.verificationToken}
                     onChange={(event) =>
-                      setDraft({ ...draft, verificationToken: event.target.value })
+                      setDraft({
+                        ...draft,
+                        verificationToken: event.target.value,
+                      })
                     }
                     className={inputClass}
                   />
@@ -379,7 +398,9 @@ export default function ChannelsPage() {
                   <input
                     type="password"
                     value={draft.encryptKey}
-                    onChange={(event) => setDraft({ ...draft, encryptKey: event.target.value })}
+                    onChange={(event) =>
+                      setDraft({ ...draft, encryptKey: event.target.value })
+                    }
                     className={inputClass}
                   />
                 </label>
@@ -391,8 +412,12 @@ export default function ChannelsPage() {
                   <input
                     type="password"
                     value={draft.botToken}
-                    onChange={(event) => setDraft({ ...draft, botToken: event.target.value })}
-                    placeholder={draft.provider === "telegram" ? "123456:ABC…" : "xoxb-…"}
+                    onChange={(event) =>
+                      setDraft({ ...draft, botToken: event.target.value })
+                    }
+                    placeholder={
+                      draft.provider === "telegram" ? "123456:ABC…" : "xoxb-…"
+                    }
                     className={inputClass}
                   />
                 </label>
@@ -403,7 +428,10 @@ export default function ChannelsPage() {
                       type="password"
                       value={draft.signingSecret}
                       onChange={(event) =>
-                        setDraft({ ...draft, signingSecret: event.target.value })
+                        setDraft({
+                          ...draft,
+                          signingSecret: event.target.value,
+                        })
                       }
                       className={inputClass}
                     />
@@ -421,7 +449,11 @@ export default function ChannelsPage() {
             >
               {busy ? "连接中…" : "保存连接"}
             </button>
-            <button type="button" onClick={() => setConnectOpen(false)} className={buttonGhostClass}>
+            <button
+              type="button"
+              onClick={() => setConnectOpen(false)}
+              className={buttonGhostClass}
+            >
               取消
             </button>
           </div>
@@ -434,7 +466,11 @@ export default function ChannelsPage() {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHead title="已接入渠道" meta="CHANNELS" actions={<Pill tone="ok">v1</Pill>} />
+          <CardHead
+            title="已接入渠道"
+            meta="CHANNELS"
+            actions={<Pill tone="ok">v1</Pill>}
+          />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
             频道里的消息会进入默认任务，Agent 的回复会回到原线程或原会话。
           </p>
@@ -469,14 +505,20 @@ export default function ChannelsPage() {
                     </Pill>
                   </div>
                   <p className="mt-1 text-[12px] text-ink-muted">
-                    Team {channel.external_team_id} · 创建于 {formatDateTime(channel.created_at)}
+                    Team {channel.external_team_id} · 创建于{" "}
+                    {formatDateTime(channel.created_at)}
                   </p>
                   <p className="mt-1.5 text-[12px] text-ink-muted">
-                    默认任务：{issueTitles.get(channel.default_issue_id ?? "") ?? "未指定"} · 默认智能体：
+                    默认任务：
+                    {issueTitles.get(channel.default_issue_id ?? "") ??
+                      "未指定"}{" "}
+                    · 默认智能体：
                     {agentNames.get(channel.default_agent_id ?? "") ?? "未指定"}
                   </p>
                   {channel.last_error ? (
-                    <p className="mt-1.5 text-[12px] text-danger">{channel.last_error}</p>
+                    <p className="mt-1.5 text-[12px] text-danger">
+                      {channel.last_error}
+                    </p>
                   ) : null}
                   {canManage ? (
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -490,7 +532,11 @@ export default function ChannelsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditing(editing?.id === channel.id ? null : channel)}
+                        onClick={() =>
+                          setEditing(
+                            editing?.id === channel.id ? null : channel,
+                          )
+                        }
                         className={buttonGhostClass}
                       >
                         管理映射
@@ -522,12 +568,21 @@ export default function ChannelsPage() {
         </Card>
 
         <Card>
-          <CardHead title="接入说明" meta="PROVIDERS" actions={<Pill tone="ok">Slack / Telegram / Lark</Pill>} />
+          <CardHead
+            title="接入说明"
+            meta="PROVIDERS"
+            actions={<Pill tone="ok">Slack / Telegram / Lark</Pill>}
+          />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            Telegram 使用 long polling，API 重启后按数据库 offset 继续，不会重复消费同一批消息；多实例通过连接租约互斥。
+            Telegram 使用 long polling，API 重启后按数据库 offset
+            继续，不会重复消费同一批消息；多实例通过连接租约互斥。
           </p>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            Lark 使用事件订阅，回调地址为 <code className="font-mono text-[12px]">/api/channels/lark/events</code>，支持 verification token 与 Encrypt Key 签名。
+            Lark 使用事件订阅，回调地址为{" "}
+            <code className="font-mono text-[12px]">
+              /api/channels/lark/events
+            </code>
+            ，支持 verification token 与 Encrypt Key 签名。
           </p>
           <div className="mt-4 rounded-[12px] border border-dashed border-line p-4 text-[13px] text-ink-muted">
             默认任务与默认智能体必须同时配置，否则消息只记录连接错误，不会创建调用。
@@ -561,7 +616,11 @@ function ChannelMappingForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[12px] font-semibold">
           默认任务
-          <select value={issueId} onChange={(event) => setIssueId(event.target.value)} className={inputClass}>
+          <select
+            value={issueId}
+            onChange={(event) => setIssueId(event.target.value)}
+            className={inputClass}
+          >
             <option value="">不指定</option>
             {issues.map((issue) => (
               <option key={issue.id} value={issue.id}>
@@ -572,7 +631,11 @@ function ChannelMappingForm({
         </label>
         <label className="block text-[12px] font-semibold">
           默认智能体
-          <select value={agentId} onChange={(event) => setAgentId(event.target.value)} className={inputClass}>
+          <select
+            value={agentId}
+            onChange={(event) => setAgentId(event.target.value)}
+            className={inputClass}
+          >
             <option value="">不指定</option>
             {agents.map((agent) => (
               <option key={agent.id} value={agent.id}>
@@ -583,7 +646,11 @@ function ChannelMappingForm({
         </label>
       </div>
       <label className="mt-3 flex items-center gap-2 text-[12px] font-semibold">
-        <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+        />
         启用这个频道
       </label>
       <div className="mt-3 flex gap-2">

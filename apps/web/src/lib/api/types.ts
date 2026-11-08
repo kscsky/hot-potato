@@ -93,7 +93,8 @@ export type ChannelConnection = components["schemas"]["ChannelConnection"];
 export type ChannelsResponse = components["schemas"]["ChannelsResponse"];
 export type Project = components["schemas"]["Project"];
 export type ProjectListResponse = components["schemas"]["ProjectListResponse"];
-export type ProjectRepository = components["schemas"]["ProjectRepositoriesResponse"]["repositories"][number];
+export type ProjectRepository =
+  components["schemas"]["ProjectRepositoriesResponse"]["repositories"][number];
 export type ProjectRepositoriesResponse =
   components["schemas"]["ProjectRepositoriesResponse"];
 export type GitHubStatus = components["schemas"]["GitHubStatus"];
@@ -105,9 +106,11 @@ export type PullRequest = components["schemas"]["PullRequest"];
 export type PullRequestsResponse =
   components["schemas"]["PullRequestsResponse"];
 export type ChatSession = components["schemas"]["ChatSession"];
-export type ChatSessionsResponse = components["schemas"]["ChatSessionsResponse"];
+export type ChatSessionsResponse =
+  components["schemas"]["ChatSessionsResponse"];
 export type ChatMessage = components["schemas"]["ChatMessage"];
-export type ChatMessagesResponse = components["schemas"]["ChatMessagesResponse"];
+export type ChatMessagesResponse =
+  components["schemas"]["ChatMessagesResponse"];
 export type CreateChatMessageResponse =
   components["schemas"]["CreateChatMessageResponse"];
 export type PersonalAccessToken = components["schemas"]["PersonalAccessToken"];

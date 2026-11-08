@@ -54,12 +54,12 @@ const (
 )
 
 type Holder struct {
-	Kind           HolderKind
-	ID             string
-	Exists         bool
-	Deleted        bool
-	Enabled        bool
-	RuntimeBound   bool
+	Kind             HolderKind
+	ID               string
+	Exists           bool
+	Deleted          bool
+	Enabled          bool
+	RuntimeBound     bool
 	RuntimeOnline    bool
 	RuntimeRevoked   bool
 	AdapterID        string

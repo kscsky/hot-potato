@@ -7,7 +7,10 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { RepositoriesResponse } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { useGitHubRepositories, useGitHubStatus } from "@/lib/hooks/platform-v2";
+import {
+  useGitHubRepositories,
+  useGitHubStatus,
+} from "@/lib/hooks/platform-v2";
 import { useRepositories } from "@/lib/hooks/platform";
 import {
   buttonGhostClass,
@@ -38,7 +41,11 @@ export default function RepositoryImportPage() {
     membership?.role === "owner" || membership?.role === "admin";
 
   const [query, setQuery] = useState("");
-  const remote = useGitHubRepositories(slug, query, Boolean(github.data?.connected));
+  const remote = useGitHubRepositories(
+    slug,
+    query,
+    Boolean(github.data?.connected),
+  );
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +53,17 @@ export default function RepositoryImportPage() {
   const [imported, setImported] = useState<string | null>(null);
 
   const importedURLs = new Set(
-    (repositories.data?.repositories ?? []).map((repository) => repository.remote_url),
+    (repositories.data?.repositories ?? []).map(
+      (repository) => repository.remote_url,
+    ),
   );
   const rows = remote.data?.repositories ?? [];
 
   function toggle(id: string) {
     setSelected((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id],
     );
   }
 
@@ -102,7 +113,10 @@ export default function RepositoryImportPage() {
           title="GitHub 还没有连接。"
           copy="连接后可以选择私有或公开仓库；真正的 clone 发生在 daemon 本机。"
           action={
-            <Link href={`/w/${slug}/settings/vcs`} className={buttonPrimaryClass}>
+            <Link
+              href={`/w/${slug}/settings/vcs`}
+              className={buttonPrimaryClass}
+            >
               去连接 GitHub
             </Link>
           }
@@ -165,9 +179,16 @@ export default function RepositoryImportPage() {
             <EmptyState
               icon="⌕"
               title={query ? "没有匹配的仓库。" : "没有可导入的仓库。"}
-              copy={query ? "换一个关键词试试。" : "检查 GitHub 授权范围是否包含 repo。"}
+              copy={
+                query
+                  ? "换一个关键词试试。"
+                  : "检查 GitHub 授权范围是否包含 repo。"
+              }
               action={
-                <Link href={`/w/${slug}/settings/vcs`} className={buttonGhostClass}>
+                <Link
+                  href={`/w/${slug}/settings/vcs`}
+                  className={buttonGhostClass}
+                >
                   检查 GitHub 连接
                 </Link>
               }
@@ -181,7 +202,9 @@ export default function RepositoryImportPage() {
                   <li key={repository.external_id}>
                     <label
                       className={`flex cursor-pointer flex-wrap items-center gap-3 rounded-[12px] border px-3 py-3 ${
-                        checked ? "border-ember bg-teal-soft" : "border-line bg-paper-raised"
+                        checked
+                          ? "border-ember bg-teal-soft"
+                          : "border-line bg-paper-raised"
                       } ${already ? "opacity-60" : ""}`}
                     >
                       <input

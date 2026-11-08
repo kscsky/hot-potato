@@ -76,7 +76,9 @@ export default function OrganizationDetailPage() {
       });
       setInviteEmail("");
       setNotice("成员已加入组织。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-members", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-members", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "邀请失败，请重试。");
     } finally {
@@ -94,7 +96,9 @@ export default function OrganizationDetailPage() {
         { method: "PATCH", body: { role: editRole } },
       );
       setEditingMember(null);
-      await queryClient.invalidateQueries({ queryKey: ["organization-members", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-members", orgKey],
+      });
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === "last_owner"
@@ -118,7 +122,9 @@ export default function OrganizationDetailPage() {
         `/api/orgs/${encodeURIComponent(orgKey)}/members/${encodeURIComponent(userId)}`,
         { method: "DELETE" },
       );
-      await queryClient.invalidateQueries({ queryKey: ["organization-members", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-members", orgKey],
+      });
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === "last_owner"
@@ -144,7 +150,9 @@ export default function OrganizationDetailPage() {
       setWorkspaceName("");
       setWorkspaceSlug("");
       setNotice("工作区已创建并绑定到组织。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-workspaces", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-workspaces", orgKey],
+      });
       await queryClient.invalidateQueries({ queryKey: ["me"] });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "创建工作区失败。");
@@ -165,7 +173,9 @@ export default function OrganizationDetailPage() {
       });
       setBindId("");
       setNotice("工作区已绑定到组织。");
-      await queryClient.invalidateQueries({ queryKey: ["organization-workspaces", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-workspaces", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "绑定失败，请重试。");
     } finally {
@@ -182,7 +192,9 @@ export default function OrganizationDetailPage() {
         `/api/orgs/${encodeURIComponent(orgKey)}/workspaces/${encodeURIComponent(workspaceId)}`,
         { method: "DELETE" },
       );
-      await queryClient.invalidateQueries({ queryKey: ["organization-workspaces", orgKey] });
+      await queryClient.invalidateQueries({
+        queryKey: ["organization-workspaces", orgKey],
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "解绑失败，请重试。");
     } finally {
@@ -212,7 +224,9 @@ export default function OrganizationDetailPage() {
     (membership) => !boundWorkspaceIds.has(membership.workspace_id),
   );
   const memberList = members.data?.members ?? [];
-  const ownerCount = memberList.filter((member) => member.role === "owner").length;
+  const ownerCount = memberList.filter(
+    (member) => member.role === "owner",
+  ).length;
 
   return (
     <OrgShell org={orgKey} orgName={orgName} role={role}>
@@ -249,16 +263,20 @@ export default function OrganizationDetailPage() {
       ) : null}
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="组织成员" value={memberList.length} detail={`${ownerCount} 位所有者`} />
+        <StatCard
+          label="组织成员"
+          value={memberList.length}
+          detail={`${ownerCount} 位所有者`}
+        />
         <StatCard
           label="绑定工作区"
           value={workspaces.data?.workspaces.length ?? "—"}
-          detail={`上限 ${entitlements.data?.workspaces === -1 ? "不限" : entitlements.data?.workspaces ?? "—"}`}
+          detail={`上限 ${entitlements.data?.workspaces === -1 ? "不限" : (entitlements.data?.workspaces ?? "—")}`}
         />
         <StatCard
           label="本月运行"
           value={usage.data?.runs ?? "—"}
-          detail={`上限 ${entitlements.data?.runs_per_month === -1 ? "不限" : entitlements.data?.runs_per_month ?? "—"}`}
+          detail={`上限 ${entitlements.data?.runs_per_month === -1 ? "不限" : (entitlements.data?.runs_per_month ?? "—")}`}
         />
         <StatCard
           label="订阅"
@@ -270,10 +288,16 @@ export default function OrganizationDetailPage() {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
-          <CardHead title="组织成员" actions={<Pill>{memberList.length} 人</Pill>} />
+          <CardHead
+            title="组织成员"
+            actions={<Pill>{memberList.length} 人</Pill>}
+          />
           <ul className="mt-3 divide-y divide-line">
             {memberList.map((member: OrganizationMember) => (
-              <li key={member.user_id} className="flex flex-wrap items-center gap-3 py-3">
+              <li
+                key={member.user_id}
+                className="flex flex-wrap items-center gap-3 py-3"
+              >
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-soft text-[13px] font-semibold text-ember-strong">
                   {member.display_name.slice(0, 1)}
                 </span>
@@ -309,7 +333,9 @@ export default function OrganizationDetailPage() {
                     <button
                       type="button"
                       onClick={() => removeMember(member.user_id)}
-                      disabled={busy || (member.role === "owner" && ownerCount <= 1)}
+                      disabled={
+                        busy || (member.role === "owner" && ownerCount <= 1)
+                      }
                       className="text-[12px] font-semibold text-danger disabled:opacity-40"
                     >
                       移除
@@ -381,14 +407,20 @@ export default function OrganizationDetailPage() {
 
         <aside className="space-y-4">
           <Card>
-            <CardHead title="工作区" actions={<Pill>{workspaces.data?.workspaces.length ?? 0}</Pill>} />
+            <CardHead
+              title="工作区"
+              actions={<Pill>{workspaces.data?.workspaces.length ?? 0}</Pill>}
+            />
             <ul className="mt-2 space-y-1">
               {(workspaces.data?.workspaces ?? []).map((workspace) => (
                 <li
                   key={workspace.id}
                   className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-2 text-[13px]"
                 >
-                  <Link href={`/w/${workspace.slug}`} className="min-w-0 truncate hover:text-ember-strong">
+                  <Link
+                    href={`/w/${workspace.slug}`}
+                    className="min-w-0 truncate hover:text-ember-strong"
+                  >
                     {workspace.name}
                   </Link>
                   {canManage ? (
@@ -404,7 +436,9 @@ export default function OrganizationDetailPage() {
                 </li>
               ))}
               {(workspaces.data?.workspaces ?? []).length === 0 ? (
-                <li className="px-2 py-2 text-[12px] text-ink-muted">还没有绑定工作区。</li>
+                <li className="px-2 py-2 text-[12px] text-ink-muted">
+                  还没有绑定工作区。
+                </li>
               ) : null}
             </ul>
             {canManage ? (
@@ -438,7 +472,10 @@ export default function OrganizationDetailPage() {
                     >
                       <option value="">绑定已有工作区</option>
                       {availableWorkspaces.map((item) => (
-                        <option key={item.workspace_id} value={item.workspace_id}>
+                        <option
+                          key={item.workspace_id}
+                          value={item.workspace_id}
+                        >
                           {item.workspace_name}
                         </option>
                       ))}

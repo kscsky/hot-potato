@@ -30,12 +30,20 @@ export function OrgShell({
       <header className="border-b border-line bg-paper-raised">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/orgs" className="flex items-center gap-2" aria-label="组织列表">
+            <Link
+              href="/orgs"
+              className="flex items-center gap-2"
+              aria-label="组织列表"
+            >
               <PotatoMark className="h-7 w-7" />
-              <span className="font-display text-lg font-semibold">Hot Potato</span>
+              <span className="font-display text-lg font-semibold">
+                Hot Potato
+              </span>
             </Link>
             <span className="text-line">/</span>
-            <span className="min-w-0 truncate text-sm font-semibold">{orgName}</span>
+            <span className="min-w-0 truncate text-sm font-semibold">
+              {orgName}
+            </span>
             {role ? (
               <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
                 {role}
@@ -56,11 +64,15 @@ export function OrgShell({
             ) : null}
           </div>
         </div>
-        <nav className="mx-auto flex w-full max-w-6xl gap-1 px-5 sm:px-8" aria-label="组织导航">
+        <nav
+          className="mx-auto flex w-full max-w-6xl gap-1 px-5 sm:px-8"
+          aria-label="组织导航"
+        >
           {tabs.map((tab) => {
-            const active = tab.href === `/orgs/${org}`
-              ? pathname === tab.href
-              : pathname.startsWith(tab.href);
+            const active =
+              tab.href === `/orgs/${org}`
+                ? pathname === tab.href
+                : pathname.startsWith(tab.href);
             return (
               <Link
                 key={tab.href}
@@ -77,7 +89,9 @@ export function OrgShell({
           })}
         </nav>
       </header>
-      <main className="hp-rise mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">{children}</main>
+      <main className="hp-rise mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+        {children}
+      </main>
     </div>
   );
 }

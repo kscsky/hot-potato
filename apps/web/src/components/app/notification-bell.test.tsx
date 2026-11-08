@@ -118,8 +118,6 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "通知" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "通知" }));
     expect(screen.getByText("暂时没有通知。")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "全部标为已读" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "全部标为已读" })).toBeDisabled();
   });
 });

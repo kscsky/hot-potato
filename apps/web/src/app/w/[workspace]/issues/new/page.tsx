@@ -78,7 +78,9 @@ function buildInitialRows(person: string | undefined, agents: Agent[]): Row[] {
 
 export default function NewIssuePage() {
   return (
-    <Suspense fallback={<p className="mt-8 text-sm text-ink-muted">正在加载…</p>}>
+    <Suspense
+      fallback={<p className="mt-8 text-sm text-ink-muted">正在加载…</p>}
+    >
       <NewIssueForm />
     </Suspense>
   );
@@ -135,7 +137,9 @@ function NewIssueForm() {
   );
   const rows = draftRows ?? initialRows;
   const projectList = projects.data?.projects ?? [];
-  const selectedProject = projectList.find((project) => project.id === projectID);
+  const selectedProject = projectList.find(
+    (project) => project.id === projectID,
+  );
   const effectiveRepositoryID =
     repositoryID || selectedProject?.default_repository_id || "";
   const selectedRepository = (repositories.data?.repositories ?? []).find(

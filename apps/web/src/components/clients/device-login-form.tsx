@@ -45,7 +45,10 @@ export function DeviceLoginForm({ next }: { next: string }) {
   return (
     <form className="mt-6 space-y-3.5" onSubmit={submit} noValidate>
       <div>
-        <label htmlFor="device-instance" className="block text-[12px] font-semibold">
+        <label
+          htmlFor="device-instance"
+          className="block text-[12px] font-semibold"
+        >
           实例地址
         </label>
         <input
@@ -77,7 +80,11 @@ export function DeviceLoginForm({ next }: { next: string }) {
         autoComplete="current-password"
       />
       {error ? <FormError>{error}</FormError> : null}
-      <button type="submit" className={`${buttonPrimaryClass} w-full`} disabled={pending}>
+      <button
+        type="submit"
+        className={`${buttonPrimaryClass} w-full`}
+        disabled={pending}
+      >
         {pending ? "正在登录…" : "登录"}
       </button>
       <div className="flex items-center justify-between text-[12px]">
@@ -96,7 +103,8 @@ export function DeviceLoginForm({ next }: { next: string }) {
         )}
       </div>
       <p className="text-[11px] leading-relaxed text-ink-muted">
-        客户端只保存 session token；Runtime token 只存在 daemon 机器的系统钥匙串。
+        客户端只保存 session token；Runtime token 只存在 daemon
+        机器的系统钥匙串。
       </p>
     </form>
   );

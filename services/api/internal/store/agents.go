@@ -229,12 +229,12 @@ func (s *Store) CreateInjectedRun(
 }
 
 type AgentExecution struct {
-	ID             string
-	WorkspaceID    string
-	RuntimeID      *string
-	RuntimeName    string
-	Enabled        bool
-	Deleted        bool
+	ID              string
+	WorkspaceID     string
+	RuntimeID       *string
+	RuntimeName     string
+	Enabled         bool
+	Deleted         bool
 	RuntimeExists   bool
 	RuntimeRevoked  bool
 	RuntimeOnline   bool

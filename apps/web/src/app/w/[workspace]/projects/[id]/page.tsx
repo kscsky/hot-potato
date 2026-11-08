@@ -151,7 +151,11 @@ export default function ProjectDetailPage() {
           <div className="mt-4 grid gap-4">
             <label className="block text-[13px] font-semibold">
               名称
-              <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} />
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={inputClass}
+              />
             </label>
             <label className="block text-[13px] font-semibold">
               描述
@@ -164,10 +168,19 @@ export default function ProjectDetailPage() {
             </label>
           </div>
           <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={saveInfo} disabled={busy} className={buttonPrimaryClass}>
+            <button
+              type="button"
+              onClick={saveInfo}
+              disabled={busy}
+              className={buttonPrimaryClass}
+            >
               {busy ? "保存中…" : "保存"}
             </button>
-            <button type="button" onClick={() => setEditing(false)} className={buttonGhostClass}>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className={buttonGhostClass}
+            >
               取消
             </button>
           </div>
@@ -180,7 +193,11 @@ export default function ProjectDetailPage() {
           value={data.issue_counts.active}
           detail={`${data.issue_counts.review} 个待审核`}
         />
-        <StatCard label="已完成" value={data.issue_counts.done} detail="整个项目累计" />
+        <StatCard
+          label="已完成"
+          value={data.issue_counts.done}
+          detail="整个项目累计"
+        />
         <StatCard
           label="关联仓库"
           value={repositoryList.length || (data.default_repository_id ? 1 : 0)}
@@ -235,7 +252,9 @@ export default function ProjectDetailPage() {
                     className="flex flex-wrap items-center gap-3 rounded-[10px] px-2 py-3 text-sm hover:bg-paper"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{issue.title}</span>
+                      <span className="block truncate font-semibold">
+                        {issue.title}
+                      </span>
                       <span className="mt-0.5 block text-[12px] text-ink-muted">
                         {issue.done_count}/{issue.turn_count} 棒完成 · 更新于{" "}
                         {formatDateTime(issue.updated_at)}
@@ -277,7 +296,10 @@ export default function ProjectDetailPage() {
             {repositoryList.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {repositoryList.map((repository) => (
-                  <Pill key={repository.repository_id} tone={repository.is_default ? "info" : "muted"}>
+                  <Pill
+                    key={repository.repository_id}
+                    tone={repository.is_default ? "info" : "muted"}
+                  >
                     {repository.name}
                     {repository.is_default ? " · 默认" : ""}
                   </Pill>

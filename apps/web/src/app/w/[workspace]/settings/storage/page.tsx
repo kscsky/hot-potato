@@ -46,9 +46,12 @@ export default function StorageSettingsPage() {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/api/workspaces/${encodeURIComponent(slug)}/storage/verify`, {
-        method: "POST",
-      });
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/storage/verify`,
+        {
+          method: "POST",
+        },
+      );
       setNotice("存储读写校验通过。测试对象已经清理。");
       await storage.refetch();
     } catch (err) {
@@ -137,8 +140,16 @@ export default function StorageSettingsPage() {
           detail={data.healthy ? "健康检查通过" : "健康检查失败"}
           tone={data.healthy ? "ok" : "danger"}
         />
-        <StatCard label="对象数量" value={data.object_count} detail="产物与附件" />
-        <StatCard label="占用空间" value={formatBytes(data.total_bytes)} detail="当前工作区" />
+        <StatCard
+          label="对象数量"
+          value={data.object_count}
+          detail="产物与附件"
+        />
+        <StatCard
+          label="占用空间"
+          value={formatBytes(data.total_bytes)}
+          detail="当前工作区"
+        />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -178,7 +189,8 @@ export default function StorageSettingsPage() {
         <Card>
           <CardHead title="切换到 S3" meta="OPS" />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            配置以下环境变量后重启 API。S3 配置错误时服务会启动失败，不会静默回退到本地磁盘。
+            配置以下环境变量后重启 API。S3
+            配置错误时服务会启动失败，不会静默回退到本地磁盘。
           </p>
           <div className="mt-3 space-y-2">
             <div className="flex items-center gap-2 rounded-[8px] bg-paper px-2.5 py-2 font-mono text-[11px]">
@@ -195,7 +207,8 @@ export default function StorageSettingsPage() {
             </div>
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-            迁移步骤见仓库内 docs/execution/30-semantic-memory-and-s3.md；切换前先停写入任务。
+            迁移步骤见仓库内
+            docs/execution/30-semantic-memory-and-s3.md；切换前先停写入任务。
           </p>
         </Card>
       </div>

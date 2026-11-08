@@ -50,13 +50,19 @@ export default function GitHubSettingsPage() {
       );
       window.location.assign(start.authorize_url);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "无法开始 GitHub 授权。");
+      setError(
+        err instanceof ApiError ? err.message : "无法开始 GitHub 授权。",
+      );
       setBusy(false);
     }
   }
 
   async function disconnect() {
-    if (!window.confirm("断开 GitHub？导入的仓库、分支和 PR 记录会保留，但无法继续同步。")) {
+    if (
+      !window.confirm(
+        "断开 GitHub？导入的仓库、分支和 PR 记录会保留，但无法继续同步。",
+      )
+    ) {
       return;
     }
     setBusy(true);
@@ -104,7 +110,8 @@ export default function GitHubSettingsPage() {
 
       {!canManage ? (
         <PermissionNotice>
-          只有工作区所有者和管理员可以连接或断开 GitHub。你可以查看已连接的账号和导入的仓库。
+          只有工作区所有者和管理员可以连接或断开
+          GitHub。你可以查看已连接的账号和导入的仓库。
         </PermissionNotice>
       ) : null}
       {error ? <FormError>{error}</FormError> : null}
@@ -114,7 +121,8 @@ export default function GitHubSettingsPage() {
           <Card>
             <CardHead title="授权 GitHub" meta="OAUTH" />
             <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-              Hot Potato 只会读取仓库元数据、读取 PR，并在你明确点击时创建 PR。不会在后台推送代码或修改分支。
+              Hot Potato 只会读取仓库元数据、读取 PR，并在你明确点击时创建
+              PR。不会在后台推送代码或修改分支。
             </p>
             <ul className="mt-4 space-y-2 text-[13px]">
               <li className="rounded-[10px] bg-paper px-3 py-2.5">
@@ -124,7 +132,8 @@ export default function GitHubSettingsPage() {
                 <strong>Pull Request 读写</strong> · 创建和同步任务 PR
               </li>
               <li className="rounded-[10px] bg-paper px-3 py-2.5">
-                <strong>只保存元数据</strong> · token 加密保存，不写入日志和交接包
+                <strong>只保存元数据</strong> · token
+                加密保存，不写入日志和交接包
               </li>
             </ul>
             <div className="mt-4">
@@ -138,7 +147,8 @@ export default function GitHubSettingsPage() {
               </button>
               {!data.configured ? (
                 <p className="mt-2 text-[12px] text-danger">
-                  服务端还没有配置 GitHub OAuth（HP_GITHUB_CLIENT_ID / SECRET）。
+                  服务端还没有配置 GitHub OAuth（HP_GITHUB_CLIENT_ID /
+                  SECRET）。
                 </p>
               ) : null}
             </div>
@@ -158,7 +168,11 @@ export default function GitHubSettingsPage() {
             <CardHead
               title="账号"
               meta="CONNECTED"
-              actions={<Pill tone={data.status === "connected" ? "ok" : "danger"}>{data.status}</Pill>}
+              actions={
+                <Pill tone={data.status === "connected" ? "ok" : "danger"}>
+                  {data.status}
+                </Pill>
+              }
             />
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate font-semibold text-white">
@@ -178,7 +192,10 @@ export default function GitHubSettingsPage() {
               >
                 继续导入仓库
               </Link>
-              <Link href={`/w/${slug}/repositories`} className={buttonSecondaryClass}>
+              <Link
+                href={`/w/${slug}/repositories`}
+                className={buttonSecondaryClass}
+              >
                 查看仓库
               </Link>
               {canManage ? (
@@ -204,7 +221,10 @@ export default function GitHubSettingsPage() {
             </div>
           </Card>
           <Card>
-            <CardHead title="已导入" actions={<Pill>{imported.length} 个仓库</Pill>} />
+            <CardHead
+              title="已导入"
+              actions={<Pill>{imported.length} 个仓库</Pill>}
+            />
             <ul className="mt-2 space-y-1.5 text-[13px]">
               {imported.slice(0, 6).map((repository) => (
                 <li key={repository.id}>
@@ -214,7 +234,9 @@ export default function GitHubSettingsPage() {
                   >
                     <span className="truncate">{repository.name}</span>
                     <span className="text-[11px] text-ink-muted">
-                      {repository.execution_mode === "worktree" ? "worktree" : "直接"}
+                      {repository.execution_mode === "worktree"
+                        ? "worktree"
+                        : "直接"}
                     </span>
                   </Link>
                 </li>

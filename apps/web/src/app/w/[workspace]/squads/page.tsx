@@ -75,9 +75,7 @@ export default function SquadsPage() {
 
       {!canManage && membership ? (
         <NoticeBanner>
-          <strong>
-            你是「{roleLabel(membership.role)}」，不能修改小队。
-          </strong>{" "}
+          <strong>你是「{roleLabel(membership.role)}」，不能修改小队。</strong>{" "}
           可以查看成员和借出关系；新建、编辑和删除需要所有者或管理员。
         </NoticeBanner>
       ) : null}

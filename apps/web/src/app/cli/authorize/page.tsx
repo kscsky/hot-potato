@@ -75,7 +75,8 @@ export default function CLIAuthorizePage() {
                 设备已授权。
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                可以回到终端继续。CLI 会在一分钟内拿到访问令牌；如果超时，重新运行登录命令。
+                可以回到终端继续。CLI
+                会在一分钟内拿到访问令牌；如果超时，重新运行登录命令。
               </p>
               <Link
                 href="/cli/docs"
@@ -110,13 +111,16 @@ export default function CLIAuthorizePage() {
             <>
               <div className="flex items-center justify-between gap-3">
                 <Pill tone="info">设备授权</Pill>
-                <span className="text-[12px] text-ink-muted">10 分钟内有效</span>
+                <span className="text-[12px] text-ink-muted">
+                  10 分钟内有效
+                </span>
               </div>
               <h1 className="mt-4 font-display text-[clamp(30px,5vw,42px)] font-medium leading-[1.08] tracking-[-0.04em]">
                 授权这台设备？
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                输入终端显示的设备码。授权后 CLI 可以读取工作区、创建任务和评论、触发运行与发送 Chat 消息。
+                输入终端显示的设备码。授权后 CLI
+                可以读取工作区、创建任务和评论、触发运行与发送 Chat 消息。
               </p>
 
               {!me.data ? (
@@ -136,7 +140,9 @@ export default function CLIAuthorizePage() {
                 设备码
                 <input
                   value={code}
-                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                  onChange={(event) =>
+                    setCode(event.target.value.toUpperCase())
+                  }
                   placeholder="ABCD-EFGH"
                   autoComplete="one-time-code"
                   className={`${inputClass} font-mono text-lg tracking-[0.2em]`}

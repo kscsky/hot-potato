@@ -109,9 +109,15 @@ export default function AgentsPage() {
 
       <section className="mt-7">
         {agents.isPending ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          <div
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+            aria-busy="true"
+          >
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-48 animate-pulse rounded-[20px] bg-paper-raised" />
+              <div
+                key={index}
+                className="h-48 animate-pulse rounded-[20px] bg-paper-raised"
+              />
             ))}
           </div>
         ) : agents.isError ? (
@@ -128,7 +134,16 @@ export default function AgentsPage() {
         ) : agents.data.agents.length === 0 ? (
           <div className="flex flex-col items-center rounded-[24px] bg-paper-raised px-6 py-16 text-center">
             <span className="inline-flex h-16 w-16 items-center justify-center rounded-[20px] bg-teal-soft text-ember-strong">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M9 10a3 3 0 0 1 5.9 1.7l-.8 1.6M17 20h-1M12 14l-2 2m0 0-2-2m2 2v-6" />
                 <path d="M10 11a4 4 0 0 1 4-4h1a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4v-1" />
               </svg>
@@ -173,12 +188,15 @@ export default function AgentsPage() {
                         <p className="mt-0.5 text-[13px] text-ink-muted">
                           归属{" "}
                           {agent.owner_user_id
-                            ? memberNames.get(agent.owner_user_id) ?? "未知成员"
+                            ? (memberNames.get(agent.owner_user_id) ??
+                              "未知成员")
                             : "未指定"}
                         </p>
                       </div>
                     </div>
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${state.className}`}>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${state.className}`}
+                    >
                       {state.label}
                     </span>
                   </div>
@@ -207,7 +225,11 @@ export default function AgentsPage() {
                     <span>被 {agent.usage_count} 条路线使用</span>
                   </div>
 
-                  <AgentSkills slug={slug} agentId={agent.id} canManage={canManage} />
+                  <AgentSkills
+                    slug={slug}
+                    agentId={agent.id}
+                    canManage={canManage}
+                  />
 
                   <div className="mt-auto flex flex-wrap items-center gap-3 pt-5 text-[13px]">
                     <Link
@@ -218,41 +240,41 @@ export default function AgentsPage() {
                     </Link>
                     {canManage ? (
                       <>
-                      <button
-                        type="button"
-                        onClick={() => toggle(agent)}
-                        disabled={busyId === agent.id}
-                        className="font-semibold text-ink hover:text-ember-strong disabled:opacity-60"
-                      >
-                        {agent.enabled ? "停用" : "启用"}
-                      </button>
-                      {confirmDelete === agent.id ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => remove(agent)}
-                            disabled={busyId === agent.id}
-                            className="font-semibold text-danger disabled:opacity-60"
-                          >
-                            确认删除
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(null)}
-                            className="text-ink-muted hover:text-ink"
-                          >
-                            取消
-                          </button>
-                        </>
-                      ) : (
                         <button
                           type="button"
-                          onClick={() => setConfirmDelete(agent.id)}
-                          className="text-danger hover:underline"
+                          onClick={() => toggle(agent)}
+                          disabled={busyId === agent.id}
+                          className="font-semibold text-ink hover:text-ember-strong disabled:opacity-60"
                         >
-                          删除
+                          {agent.enabled ? "停用" : "启用"}
                         </button>
-                      )}
+                        {confirmDelete === agent.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => remove(agent)}
+                              disabled={busyId === agent.id}
+                              className="font-semibold text-danger disabled:opacity-60"
+                            >
+                              确认删除
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDelete(null)}
+                              className="text-ink-muted hover:text-ink"
+                            >
+                              取消
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(agent.id)}
+                            className="text-danger hover:underline"
+                          >
+                            删除
+                          </button>
+                        )}
                       </>
                     ) : null}
                   </div>
