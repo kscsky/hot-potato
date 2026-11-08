@@ -58,6 +58,21 @@ export default function OrganizationBillingPage() {
     }
   }
 
+  async function startCheckout(plan: "team" | "enterprise") {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiFetch<{ url: string }>(
+        `/api/orgs/${encodeURIComponent(orgKey)}/billing/checkout`,
+        { method: "POST", body: { plan } },
+      );
+      window.location.assign(result.url);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "无法创建结账会话。");
+      setBusy(false);
+    }
+  }
+
   async function exportUsage() {
     setBusy(true);
     setError(null);
@@ -138,9 +153,22 @@ export default function OrganizationBillingPage() {
           只有组织所有者和财务角色可以查看订阅和账单门户。你可以查看自己的权限范围。
         </div>
       ) : null}
-      {status === "past_due" ? (
+      {entitlementList?.read_only ? (
+        <div className="mt-5 rounded-[12px] bg-danger-soft px-4 py-3 text-sm text-danger">
+          <strong>当前为只读。</strong> 订阅已取消或欠费超过宽限期；读取和导出仍可用，新运行、成员和 Chat 调用会被拒绝。
+          {canManageBilling ? (
+            <button
+              type="button"
+              onClick={openPortal}
+              className="ml-2 font-semibold underline underline-offset-4"
+            >
+              恢复订阅
+            </button>
+          ) : null}
+        </div>
+      ) : status === "past_due" ? (
         <div className="mt-5 rounded-[12px] bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-          <strong>付款逾期。</strong> 宽限期内仍可运行；宽限期结束后工作区会变为只读。请更新支付方式。
+          <strong>付款逾期。</strong> 7 天宽限期内仍可运行；宽限期结束后工作区会变为只读。请更新支付方式。
           {canManageBilling ? (
             <button
               type="button"
@@ -238,8 +266,30 @@ export default function OrganizationBillingPage() {
               <dd>{membersLimit === -1 ? "不限" : membersLimit}</dd>
             </div>
           </dl>
+          {canManageBilling && plan !== "enterprise" ? (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
+              {plan !== "team" ? (
+                <button
+                  type="button"
+                  onClick={() => startCheckout("team")}
+                  disabled={busy}
+                  className={buttonPrimaryClass}
+                >
+                  升级 Team
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => startCheckout("enterprise")}
+                disabled={busy}
+                className={buttonSecondaryClass}
+              >
+                升级 Enterprise
+              </button>
+            </div>
+          ) : null}
           <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-            订阅和发票由外部账单服务托管；本页只展示同步后的状态。webhook 未配置时不会自动更新。
+            订阅和发票由 Stripe 托管；本页只展示同步后的状态。未配置 Stripe 时结账按钮会返回明确的未配置错误。
           </p>
         </Card>
       </div>

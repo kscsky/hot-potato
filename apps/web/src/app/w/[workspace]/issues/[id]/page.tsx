@@ -18,6 +18,7 @@ import { useIssueEvents } from "@/lib/hooks/use-issue-events";
 import { ArtifactsPanel } from "@/components/issues/artifacts-panel";
 import { CurrentTurnPanel } from "@/components/issues/current-turn-panel";
 import { CommentThread } from "@/components/issues/comment-thread";
+import { InvocationPanel } from "@/components/issues/invocation-panel";
 import { IssueLinks } from "@/components/issues/issue-links";
 import { IssueTabs, type IssueTab } from "@/components/issues/issue-tabs";
 import { KnowledgePanel } from "@/components/issues/knowledge-panel";
@@ -313,6 +314,22 @@ export default function IssueDetailPage() {
           <PullRequestPanel
             slug={slug}
             detail={detail}
+            onRefresh={() => void issue.refetch()}
+          />
+
+          <InvocationPanel
+            slug={slug}
+            issueId={detail.issue.id}
+            canPromote={
+              canManage ||
+              detail.issue.created_by === me.data?.user.id ||
+              (current?.holder_kind === "member" &&
+                current.holder_id === me.data?.user.id)
+            }
+            promotableTurn={
+              current?.state === "ready" && current.holder_kind === "member"
+            }
+            hasPlaybook={Boolean(detail.issue.playbook_id)}
             onRefresh={() => void issue.refetch()}
           />
 

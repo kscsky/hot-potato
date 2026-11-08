@@ -105,6 +105,7 @@ export function CommentThread({
             return (
               <li
                 key={comment.id}
+                id={`comment-${comment.id}`}
                 className={isSystem ? "opacity-80" : undefined}
               >
                 <div className="flex items-start gap-3">

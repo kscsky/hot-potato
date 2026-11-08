@@ -27,21 +27,37 @@ import {
 } from "@/components/ui/platform";
 
 type ChannelDraft = {
+  provider: "slack" | "telegram" | "lark";
   teamId: string;
   channelId: string;
   issueId: string;
   agentId: string;
   botToken: string;
   signingSecret: string;
+  appId: string;
+  appSecret: string;
+  verificationToken: string;
+  encryptKey: string;
 };
 
 const emptyDraft: ChannelDraft = {
+  provider: "slack",
   teamId: "",
   channelId: "",
   issueId: "",
   agentId: "",
   botToken: "",
   signingSecret: "",
+  appId: "",
+  appSecret: "",
+  verificationToken: "",
+  encryptKey: "",
+};
+
+const providerLabels: Record<string, string> = {
+  slack: "Slack",
+  telegram: "Telegram",
+  lark: "Lark",
 };
 
 export default function ChannelsPage() {
@@ -82,20 +98,30 @@ export default function ChannelsPage() {
         {
           method: "POST",
           body: {
-            provider: "slack",
+            provider: draft.provider,
             external_team_id: draft.teamId,
             external_channel_id: draft.channelId,
             default_issue_id: draft.issueId,
             default_agent_id: draft.agentId,
             bot_token: draft.botToken,
             signing_secret: draft.signingSecret,
+            app_id: draft.appId,
+            app_secret: draft.appSecret,
+            verification_token: draft.verificationToken,
+            encrypt_key: draft.encryptKey,
           },
         },
       );
       setConnectOpen(false);
       setDraft(emptyDraft);
       await queryClient.invalidateQueries({ queryKey: ["channels", slug] });
-      setNotice("Slack 已连接。把事件回调地址填到 Slack App 后即可接收消息。");
+      setNotice(
+        draft.provider === "telegram"
+          ? "Telegram 已连接。API 会自动开始 long polling，不需要公网回调。"
+          : draft.provider === "lark"
+            ? "Lark 已连接。把事件订阅地址指向 /api/channels/lark/events。"
+            : "Slack 已连接。把事件回调地址填到 Slack App 后即可接收消息。",
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "连接失败，请重试。");
     } finally {
@@ -133,7 +159,7 @@ export default function ChannelsPage() {
         `/api/workspaces/${encodeURIComponent(slug)}/channels/${encodeURIComponent(channel.id)}/test`,
         { method: "POST" },
       );
-      setNotice("测试消息已送达 Slack。");
+      setNotice(`测试消息已送达 ${providerLabels[channel.provider] ?? channel.provider}。`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "测试消息发送失败。");
     } finally {
@@ -171,12 +197,31 @@ export default function ChannelsPage() {
   }
 
   const channelList = channels.data?.channels ?? [];
+  const mapped = Boolean(draft.issueId && draft.agentId);
+  const canConnect =
+    mapped &&
+    (draft.provider === "telegram"
+      ? Boolean(draft.botToken.trim())
+      : draft.provider === "slack"
+        ? Boolean(
+            draft.teamId.trim() &&
+              draft.channelId.trim() &&
+              draft.botToken.trim() &&
+              draft.signingSecret.trim(),
+          )
+        : Boolean(
+            draft.teamId.trim() &&
+              draft.channelId.trim() &&
+              draft.appId.trim() &&
+              draft.appSecret.trim() &&
+              draft.verificationToken.trim(),
+          ));
 
   return (
     <div className="hp-rise">
       <PageHeader
         title="消息从哪儿进来。"
-        subtitle="把 Slack 频道接到工作区；外部消息会变成一次可控的智能体调用。"
+        subtitle="把 Slack、Telegram 或 Lark 接到工作区；外部消息会变成一次可控的智能体调用，回复回到原线程。"
         actions={
           canManage ? (
             <button
@@ -208,26 +253,64 @@ export default function ChannelsPage() {
 
       {connectOpen ? (
         <Card className="mt-5 max-w-[780px]">
-          <CardHead title="连接 Slack" meta="SLACK" />
+          <CardHead
+            title={`连接 ${providerLabels[draft.provider]}`}
+            meta={draft.provider.toUpperCase()}
+          />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            需要 Slack App 的 Bot Token 与 Signing Secret。凭据服务端加密保存，不会回显。
+            {draft.provider === "telegram"
+              ? "保存后 API 会用数据库租约自动 long polling，不需要公网回调；Bot Token 服务端加密保存。"
+              : draft.provider === "lark"
+                ? "使用事件订阅；把回调地址指向 /api/channels/lark/events。凭据服务端加密保存。"
+                : "需要 Slack App 的 Bot Token 与 Signing Secret。凭据服务端加密保存，不会回显。"}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block text-[13px] font-semibold sm:col-span-2">
+              渠道类型
+              <select
+                value={draft.provider}
+                onChange={(event) =>
+                  setDraft({
+                    ...emptyDraft,
+                    issueId: draft.issueId,
+                    agentId: draft.agentId,
+                    provider: event.target.value as ChannelDraft["provider"],
+                  })
+                }
+                className={inputClass}
+              >
+                <option value="slack">Slack</option>
+                <option value="telegram">Telegram</option>
+                <option value="lark">Lark</option>
+              </select>
+            </label>
             <label className="block text-[13px] font-semibold">
-              Team ID
+              {draft.provider === "lark" ? "Tenant key" : "Team ID"}
               <input
                 value={draft.teamId}
                 onChange={(event) => setDraft({ ...draft, teamId: event.target.value })}
-                placeholder="T012345"
+                placeholder={
+                  draft.provider === "lark"
+                    ? "tenant_key"
+                    : draft.provider === "telegram"
+                      ? "可留空，自动读取 Bot 用户名"
+                      : "T012345"
+                }
                 className={inputClass}
               />
             </label>
             <label className="block text-[13px] font-semibold">
-              Channel ID
+              {draft.provider === "lark"
+                ? "Chat ID"
+                : draft.provider === "telegram"
+                  ? "指定 Chat ID（可选）"
+                  : "Channel ID"}
               <input
                 value={draft.channelId}
                 onChange={(event) => setDraft({ ...draft, channelId: event.target.value })}
-                placeholder="C012345"
+                placeholder={
+                  draft.provider === "telegram" ? "留空接收所有会话" : "C012345"
+                }
                 className={inputClass}
               />
             </label>
@@ -261,39 +344,79 @@ export default function ChannelsPage() {
                 ))}
               </select>
             </label>
-            <label className="block text-[13px] font-semibold">
-              Bot Token
-              <input
-                type="password"
-                value={draft.botToken}
-                onChange={(event) => setDraft({ ...draft, botToken: event.target.value })}
-                placeholder="xoxb-…"
-                className={inputClass}
-              />
-            </label>
-            <label className="block text-[13px] font-semibold">
-              Signing Secret
-              <input
-                type="password"
-                value={draft.signingSecret}
-                onChange={(event) =>
-                  setDraft({ ...draft, signingSecret: event.target.value })
-                }
-                className={inputClass}
-              />
-            </label>
+            {draft.provider === "lark" ? (
+              <>
+                <label className="block text-[13px] font-semibold">
+                  App ID
+                  <input
+                    value={draft.appId}
+                    onChange={(event) => setDraft({ ...draft, appId: event.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block text-[13px] font-semibold">
+                  App Secret
+                  <input
+                    type="password"
+                    value={draft.appSecret}
+                    onChange={(event) => setDraft({ ...draft, appSecret: event.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block text-[13px] font-semibold">
+                  Verification Token
+                  <input
+                    type="password"
+                    value={draft.verificationToken}
+                    onChange={(event) =>
+                      setDraft({ ...draft, verificationToken: event.target.value })
+                    }
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block text-[13px] font-semibold">
+                  Encrypt Key（可选）
+                  <input
+                    type="password"
+                    value={draft.encryptKey}
+                    onChange={(event) => setDraft({ ...draft, encryptKey: event.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="block text-[13px] font-semibold">
+                  Bot Token
+                  <input
+                    type="password"
+                    value={draft.botToken}
+                    onChange={(event) => setDraft({ ...draft, botToken: event.target.value })}
+                    placeholder={draft.provider === "telegram" ? "123456:ABC…" : "xoxb-…"}
+                    className={inputClass}
+                  />
+                </label>
+                {draft.provider === "slack" ? (
+                  <label className="block text-[13px] font-semibold">
+                    Signing Secret
+                    <input
+                      type="password"
+                      value={draft.signingSecret}
+                      onChange={(event) =>
+                        setDraft({ ...draft, signingSecret: event.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                ) : null}
+              </>
+            )}
           </div>
           <div className="mt-4 flex gap-2.5">
             <button
               type="button"
               onClick={connect}
-              disabled={
-                busy ||
-                !draft.teamId.trim() ||
-                !draft.channelId.trim() ||
-                !draft.botToken.trim() ||
-                !draft.signingSecret.trim()
-              }
+              disabled={busy || !canConnect}
               className={buttonPrimaryClass}
             >
               {busy ? "连接中…" : "保存连接"}
@@ -311,13 +434,13 @@ export default function ChannelsPage() {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHead title="Slack" meta="已接入" actions={<Pill tone="ok">v1</Pill>} />
+          <CardHead title="已接入渠道" meta="CHANNELS" actions={<Pill tone="ok">v1</Pill>} />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            频道里 @ 或指定消息会进入默认任务，Agent 的回复会回到原线程。
+            频道里的消息会进入默认任务，Agent 的回复会回到原线程或原会话。
           </p>
           {channelList.length === 0 ? (
             <div className="mt-4 rounded-[12px] bg-paper p-4 text-sm text-ink-muted">
-              还没有连接任何 Slack 频道。
+              还没有连接任何渠道。
             </div>
           ) : (
             <div className="mt-3 space-y-2">
@@ -325,7 +448,9 @@ export default function ChannelsPage() {
                 <div key={channel.id} className="rounded-[12px] bg-paper p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-[14px]">
-                      {channel.external_channel_id}
+                      {providerLabels[channel.provider] ?? channel.provider}
+                      {" · "}
+                      {channel.external_channel_id || "全部会话"}
                     </strong>
                     <Pill
                       tone={
@@ -397,12 +522,15 @@ export default function ChannelsPage() {
         </Card>
 
         <Card>
-          <CardHead title="Telegram / Lark" meta="后续" actions={<Pill tone="muted">未连接</Pill>} />
+          <CardHead title="接入说明" meta="PROVIDERS" actions={<Pill tone="ok">Slack / Telegram / Lark</Pill>} />
           <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-            当前版本只启用 Slack。Telegram 与 Lark 的签名校验和线程映射接口已经预留，渠道页会在 provider 上线后自动增加连接入口。
+            Telegram 使用 long polling，API 重启后按数据库 offset 继续，不会重复消费同一批消息；多实例通过连接租约互斥。
+          </p>
+          <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
+            Lark 使用事件订阅，回调地址为 <code className="font-mono text-[12px]">/api/channels/lark/events</code>，支持 verification token 与 Encrypt Key 签名。
           </p>
           <div className="mt-4 rounded-[12px] border border-dashed border-line p-4 text-[13px] text-ink-muted">
-            需要的权限：读取频道消息、发送线程回复、读取工作区成员。
+            默认任务与默认智能体必须同时配置，否则消息只记录连接错误，不会创建调用。
           </div>
         </Card>
       </div>

@@ -11,6 +11,7 @@ import type {
 import { useMe } from "@/lib/auth/use-me";
 import { useDashboardIssues, useAgents } from "@/lib/hooks/workspace-data";
 import { useTriggers } from "@/lib/hooks/platform-v2";
+import { usePlaybooks } from "@/lib/hooks/platform";
 import { formatDateTime } from "@/lib/issues";
 import {
   buttonGhostClass,
@@ -38,6 +39,8 @@ type TriggerDraft = {
   issueId: string;
   agentId: string;
   promptTemplate: string;
+  intent: "answer" | "promote_turn" | "create_issue";
+  playbookId: string;
 };
 
 const emptyDraft: TriggerDraft = {
@@ -45,6 +48,14 @@ const emptyDraft: TriggerDraft = {
   issueId: "",
   agentId: "",
   promptTemplate: "",
+  intent: "answer",
+  playbookId: "",
+};
+
+const intentCopy: Record<TriggerDraft["intent"], string> = {
+  answer: "只写一条智能体评论，不改路线。",
+  promote_turn: "当前回合必须由成员待处理；Agent 输出会成为待审核交接。不会自动批准。",
+  create_issue: "用路线模板创建新任务，外部消息正文作为任务说明。",
 };
 
 export default function TriggersPage() {
@@ -54,6 +65,7 @@ export default function TriggersPage() {
   const triggers = useTriggers(slug);
   const issues = useDashboardIssues(slug);
   const agents = useAgents(slug);
+  const playbooks = usePlaybooks(slug);
   const queryClient = useQueryClient();
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -88,6 +100,9 @@ export default function TriggersPage() {
             issue_id: draft.issueId,
             agent_id: draft.agentId,
             prompt_template: draft.promptTemplate,
+            intent: draft.intent,
+            playbook_id:
+              draft.intent === "create_issue" ? draft.playbookId : undefined,
           },
         },
       );
@@ -233,6 +248,47 @@ export default function TriggersPage() {
                 ))}
               </select>
             </label>
+            <label className="block text-[13px] font-semibold">
+              触发之后
+              <select
+                value={draft.intent}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    intent: event.target.value as TriggerDraft["intent"],
+                  })
+                }
+                className={inputClass}
+              >
+                <option value="answer">只回答，不改路线</option>
+                <option value="promote_turn">接手当前回合（待审核）</option>
+                <option value="create_issue">按模板新建任务</option>
+              </select>
+            </label>
+            {draft.intent === "create_issue" ? (
+              <label className="block text-[13px] font-semibold">
+                路线模板
+                <select
+                  value={draft.playbookId}
+                  onChange={(event) =>
+                    setDraft({ ...draft, playbookId: event.target.value })
+                  }
+                  className={inputClass}
+                >
+                  <option value="">选择模板</option>
+                  {(playbooks.data?.playbooks ?? []).map((playbook) => (
+                    <option key={playbook.id} value={playbook.id}>
+                      {playbook.name} · v{playbook.version}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <div className="hidden sm:block" aria-hidden="true" />
+            )}
+            <p className="text-[12px] leading-relaxed text-ink-muted sm:col-span-2">
+              {intentCopy[draft.intent]}
+            </p>
             <label className="block text-[13px] font-semibold sm:col-span-2">
               指令模板
               <textarea
@@ -250,7 +306,13 @@ export default function TriggersPage() {
             <button
               type="button"
               onClick={create}
-              disabled={busy || !draft.name.trim() || !draft.issueId || !draft.agentId}
+              disabled={
+                busy ||
+                !draft.name.trim() ||
+                !draft.issueId ||
+                !draft.agentId ||
+                (draft.intent === "create_issue" && !draft.playbookId)
+              }
               className={buttonPrimaryClass}
             >
               {busy ? "创建中…" : "创建并生成 token"}
@@ -305,6 +367,13 @@ export default function TriggersPage() {
                       <strong className="text-[15px]">{endpoint.name}</strong>
                       <Pill tone={endpoint.revoked_at ? "muted" : endpoint.enabled ? "ok" : "warn"}>
                         {endpoint.revoked_at ? "已撤销" : endpoint.enabled ? "启用" : "已暂停"}
+                      </Pill>
+                      <Pill tone="info">
+                        {endpoint.intent === "promote_turn"
+                          ? "接手回合"
+                          : endpoint.intent === "create_issue"
+                            ? "新建任务"
+                            : "只回答"}
                       </Pill>
                     </div>
                     <p className="mt-1 text-[12px] text-ink-muted">

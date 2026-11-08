@@ -90,6 +90,9 @@ export function CommentComposer({
         placeholder="写下这一棒的上下文、问题或下一步。"
         className={inputClass}
       />
+      <p className="text-[11px] text-ink-muted">
+        @智能体 默认只回答；写「接手这一棒」才会生成待审核交接，写「新建任务」才会按模板开新任务。
+      </p>
       {mentionOpen ? (
         <div className="rounded-[12px] bg-paper-raised p-2.5">
           <p className="px-1 pb-1.5 text-[12px] font-semibold">提及智能体</p>
