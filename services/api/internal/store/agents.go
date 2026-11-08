@@ -12,13 +12,13 @@ import (
 const agentSelectColumns = `
 	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
 	a.enabled, a.runtime_id::text, COALESCE(a.created_by::text, ''),
-	COALESCE(a.owner_user_id::text, ''), a.created_at, a.updated_at, a.deleted_at
+	COALESCE(a.owner_user_id::text, ''), a.adapter_id, a.created_at, a.updated_at, a.deleted_at
 `
 
 const agentReturningColumns = `
 	id::text, workspace_id::text, name, color, initials, instructions,
 	enabled, runtime_id::text, COALESCE(created_by::text, ''),
-	COALESCE(owner_user_id::text, ''), created_at, updated_at, deleted_at
+	COALESCE(owner_user_id::text, ''), adapter_id, created_at, updated_at, deleted_at
 `
 
 func scanAgent(row interface {
@@ -27,7 +27,7 @@ func scanAgent(row interface {
 	return row.Scan(
 		&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 		&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
-		&agent.OwnerUserID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
+		&agent.OwnerUserID, &agent.AdapterID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
 	)
 }
 
@@ -36,14 +36,14 @@ func (s *Store) CreateAgent(
 	db DB,
 	workspaceID, name, color, initials, instructions string,
 	runtimeID *string,
-	createdBy, ownerUserID string,
+	createdBy, ownerUserID, adapterID string,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
-		INSERT INTO agents (workspace_id, name, color, initials, instructions, runtime_id, created_by, owner_user_id)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7::uuid, $8::uuid)
+		INSERT INTO agents (workspace_id, name, color, initials, instructions, runtime_id, created_by, owner_user_id, adapter_id)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7::uuid, $8::uuid, $9)
 		RETURNING `+agentReturningColumns,
-		workspaceID, name, color, initials, instructions, runtimeID, createdBy, ownerUserID,
+		workspaceID, name, color, initials, instructions, runtimeID, createdBy, ownerUserID, adapterID,
 	), &agent)
 	return agent, err
 }
@@ -69,7 +69,7 @@ func (s *Store) ListAgents(ctx context.Context, db DB, workspaceID string) ([]do
 		if err := rows.Scan(
 			&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 			&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
-			&agent.OwnerUserID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
+			&agent.OwnerUserID, &agent.AdapterID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
 		); err != nil {
 			return nil, err
 		}
@@ -123,16 +123,17 @@ func (s *Store) UpdateAgent(
 	agentID, name, color, initials, instructions string,
 	enabled bool,
 	runtimeID *string,
-	ownerUserID string,
+	ownerUserID, adapterID string,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
 		UPDATE agents
 		SET name = $2, color = $3, initials = $4, instructions = $5,
-		    enabled = $6, runtime_id = $7::uuid, owner_user_id = $8::uuid, updated_at = now()
+		    enabled = $6, runtime_id = $7::uuid, owner_user_id = $8::uuid,
+		    adapter_id = $9, updated_at = now()
 		WHERE id = $1::uuid AND deleted_at IS NULL
 		RETURNING `+agentReturningColumns,
-		agentID, name, color, initials, instructions, enabled, runtimeID, ownerUserID,
+		agentID, name, color, initials, instructions, enabled, runtimeID, ownerUserID, adapterID,
 	), &agent)
 	return agent, err
 }
@@ -234,9 +235,11 @@ type AgentExecution struct {
 	RuntimeName    string
 	Enabled        bool
 	Deleted        bool
-	RuntimeExists  bool
-	RuntimeRevoked bool
-	RuntimeOnline  bool
+	RuntimeExists   bool
+	RuntimeRevoked  bool
+	RuntimeOnline   bool
+	AdapterID       string
+	RuntimeAdapters []string
 }
 
 // AgentExecution resolves everything the state machine needs to decide whether
@@ -251,7 +254,8 @@ func (s *Store) AgentExecution(ctx context.Context, db DB, workspaceID, agentID 
 		       COALESCE(
 		           r.status = 'online' AND r.revoked_at IS NULL AND r.last_seen_at > now() - interval '30 seconds',
 		           false
-		       )
+		       ),
+		       a.adapter_id, COALESCE(r.adapters, '{}')
 		FROM agents a
 		LEFT JOIN runtimes r ON r.id = a.runtime_id
 		WHERE a.id = $1::uuid AND a.workspace_id = $2::uuid
@@ -259,6 +263,7 @@ func (s *Store) AgentExecution(ctx context.Context, db DB, workspaceID, agentID 
 		&info.ID, &info.WorkspaceID, &info.RuntimeID, &info.RuntimeName,
 		&info.Enabled, &info.Deleted, &info.RuntimeExists,
 		&info.RuntimeRevoked, &info.RuntimeOnline,
+		&info.AdapterID, &info.RuntimeAdapters,
 	)
 	return info, err
 }

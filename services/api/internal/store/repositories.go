@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"hotpotato/api/internal/domain"
 )
@@ -105,6 +106,51 @@ func (s *Store) ArchiveRepository(ctx context.Context, db DB, workspaceID, repos
 		return false, err
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+type RepositoryOccupation struct {
+	IssueID    string
+	IssueTitle string
+	Since      *time.Time
+	Queued     int
+}
+
+func (s *Store) RepositoryOccupation(
+	ctx context.Context, db DB, repositoryID string,
+) (RepositoryOccupation, error) {
+	var occupation RepositoryOccupation
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE((
+		            SELECT i.id::text
+		            FROM runs r JOIN issues i ON i.id = r.issue_id
+		            WHERE i.repository_id = $1::uuid AND r.status = 'running'
+		            ORDER BY r.started_at ASC NULLS LAST
+		            LIMIT 1
+		        ), ''),
+		       COALESCE((
+		            SELECT i.title
+		            FROM runs r JOIN issues i ON i.id = r.issue_id
+		            WHERE i.repository_id = $1::uuid AND r.status = 'running'
+		            ORDER BY r.started_at ASC NULLS LAST
+		            LIMIT 1
+		        ), ''),
+		       (
+		            SELECT r.started_at
+		            FROM runs r JOIN issues i ON i.id = r.issue_id
+		            WHERE i.repository_id = $1::uuid AND r.status = 'running'
+		            ORDER BY r.started_at ASC NULLS LAST
+		            LIMIT 1
+		       ),
+		       (
+		            SELECT count(*)::int
+		            FROM runs r JOIN issues i ON i.id = r.issue_id
+		            WHERE i.repository_id = $1::uuid AND r.status = 'queued'
+		       )
+	`, repositoryID).Scan(
+		&occupation.IssueID, &occupation.IssueTitle,
+		&occupation.Since, &occupation.Queued,
+	)
+	return occupation, err
 }
 
 func (s *Store) SetIssueRepository(

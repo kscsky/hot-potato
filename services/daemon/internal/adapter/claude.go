@@ -25,6 +25,7 @@ const (
 )
 
 type ClaudeCodeAdapter struct {
+	ID             string
 	CLIPath        string
 	Args           []string
 	Timeout        time.Duration
@@ -32,10 +33,22 @@ type ClaudeCodeAdapter struct {
 }
 
 func NewClaudeCodeAdapter(cliPath string, args []string, timeout time.Duration) *ClaudeCodeAdapter {
-	return &ClaudeCodeAdapter{CLIPath: cliPath, Args: args, Timeout: timeout}
+	return NewCLIAdapter("claude", cliPath, args, timeout)
+}
+
+func NewCLIAdapter(
+	id, cliPath string, args []string, timeout time.Duration,
+) *ClaudeCodeAdapter {
+	if id == "" {
+		id = "claude"
+	}
+	return &ClaudeCodeAdapter{ID: id, CLIPath: cliPath, Args: args, Timeout: timeout}
 }
 
 func (a *ClaudeCodeAdapter) Name() string {
+	if a.ID != "" {
+		return a.ID
+	}
 	return "claude"
 }
 

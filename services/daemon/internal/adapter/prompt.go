@@ -6,6 +6,9 @@ import (
 )
 
 func buildPrompt(inv Invocation) string {
+	if inv.Mode == "invocation" {
+		return buildInvocationPrompt(inv)
+	}
 	var builder strings.Builder
 	builder.WriteString("你是 Hot Potato 接力工作区中的智能体「")
 	builder.WriteString(inv.AgentName)
@@ -67,5 +70,41 @@ func buildPrompt(inv Invocation) string {
 	} else {
 		builder.WriteString("这是最后一棒，next_brief 可以为空字符串。\n")
 	}
+	return builder.String()
+}
+
+func buildInvocationPrompt(inv Invocation) string {
+	var builder strings.Builder
+	builder.WriteString("你是 Hot Potato 工作区中的智能体「")
+	builder.WriteString(inv.AgentName)
+	builder.WriteString("」。有人直接向你发起了一次调用，不需要交接，也不会推进接力。\n\n")
+	builder.WriteString("关联任务：")
+	builder.WriteString(inv.IssueTitle)
+	builder.WriteString("\n")
+	if strings.TrimSpace(inv.IssueDescription) != "" {
+		builder.WriteString("任务说明：")
+		builder.WriteString(inv.IssueDescription)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.AgentInstructions) != "" {
+		builder.WriteString("你的职责：")
+		builder.WriteString(inv.AgentInstructions)
+		builder.WriteString("\n")
+	}
+	builder.WriteString("\n调用内容：\n")
+	builder.WriteString(inv.TurnBrief)
+	builder.WriteString("\n\n")
+	if strings.TrimSpace(inv.SkillsNote) != "" {
+		builder.WriteString(inv.SkillsNote)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.KnowledgeNote) != "" {
+		builder.WriteString(inv.KnowledgeNote)
+		builder.WriteString("\n")
+	}
+	builder.WriteString("\n请用中文直接回答问题；只有需要交付文件时才修改当前运行目录。\n")
+	builder.WriteString("输出唯一一个 JSON 对象，不要输出其他内容：\n")
+	builder.WriteString(`{"delivered":"完整回复内容","summary":"一句话摘要","next_brief":"","open_questions":[],"citations":[]}`)
+	builder.WriteString("\n")
 	return builder.String()
 }

@@ -25,11 +25,18 @@ const (
 )
 
 type Knowledge struct {
-	Store *store.Store
+	Store  *store.Store
+	Memory *MemoryIndex
 }
 
 func NewKnowledge(st *store.Store) *Knowledge {
 	return &Knowledge{Store: st}
+}
+
+type KnowledgeListResult struct {
+	Entries         []domain.KnowledgeEntry
+	RetrievalMode   string
+	EmbeddingStatus string
 }
 
 type KnowledgeInput struct {
@@ -45,31 +52,61 @@ type DepositInput struct {
 }
 
 func (k *Knowledge) List(
-	ctx context.Context, workspaceID, query string, limit int,
-) ([]domain.KnowledgeEntry, error) {
+	ctx context.Context, workspaceID, query string, limit int, mode string,
+) (KnowledgeListResult, error) {
 	if limit <= 0 {
 		limit = 50
 	}
 	if limit > 100 {
 		limit = 100
 	}
+	mode = strings.TrimSpace(mode)
+	if mode == "" {
+		mode = "hybrid"
+	}
+	if mode != "keyword" && mode != "semantic" && mode != "hybrid" {
+		return KnowledgeListResult{}, apperr.Validation(map[string]string{
+			"mode": "mode 只能是 keyword、semantic 或 hybrid。",
+		})
+	}
 	query = strings.TrimSpace(query)
 	if query == "" {
 		entries, err := k.Store.ListKnowledgeEntries(ctx, k.Store.Pool, workspaceID, limit)
 		if err != nil {
-			return nil, apperr.Cause(err)
+			return KnowledgeListResult{}, apperr.Cause(err)
 		}
-		return entries, nil
+		return KnowledgeListResult{
+			Entries: entries, RetrievalMode: "browse", EmbeddingStatus: k.embeddingStatus(ctx, workspaceID),
+		}, nil
+	}
+	embeddingStatus := k.embeddingStatus(ctx, workspaceID)
+	if mode != "keyword" && k.Memory != nil && embeddingStatus == "ready" {
+		entries, err := k.Memory.Search(ctx, workspaceID, query, limit)
+		if err != nil {
+			return KnowledgeListResult{}, err
+		}
+		if len(entries) > 0 || mode == "semantic" {
+			retrieval := "semantic"
+			if mode == "hybrid" {
+				retrieval = "hybrid"
+			}
+			return KnowledgeListResult{
+				Entries: entries, RetrievalMode: retrieval, EmbeddingStatus: embeddingStatus,
+			}, nil
+		}
 	}
 	searchQuery := knowledgeSearchQuery(query)
 	if searchQuery == "" {
-		return []domain.KnowledgeEntry{}, nil
+		return KnowledgeListResult{
+			Entries: []domain.KnowledgeEntry{}, RetrievalMode: "keyword",
+			EmbeddingStatus: embeddingStatus,
+		}, nil
 	}
 	hits, err := k.Store.SearchKnowledgeChunks(
 		ctx, k.Store.Pool, workspaceID, searchQuery, limit,
 	)
 	if err != nil {
-		return nil, apperr.Cause(err)
+		return KnowledgeListResult{}, apperr.Cause(err)
 	}
 	seen := map[string]bool{}
 	entries := []domain.KnowledgeEntry{}
@@ -83,11 +120,31 @@ func (k *Knowledge) List(
 			if store.IsNotFound(err) {
 				continue
 			}
-			return nil, apperr.Cause(err)
+			return KnowledgeListResult{}, apperr.Cause(err)
 		}
 		entries = append(entries, entry)
 	}
-	return entries, nil
+	return KnowledgeListResult{
+		Entries: entries, RetrievalMode: "keyword", EmbeddingStatus: embeddingStatus,
+	}, nil
+}
+
+func (k *Knowledge) embeddingStatus(ctx context.Context, workspaceID string) string {
+	if k.Memory == nil {
+		return "disabled"
+	}
+	status, err := k.Memory.Status(ctx, workspaceID)
+	if err != nil {
+		return "unknown"
+	}
+	switch {
+	case status.Indexed > 0:
+		return "ready"
+	case status.Pending > 0:
+		return "pending"
+	default:
+		return "empty"
+	}
 }
 
 func (k *Knowledge) Get(ctx context.Context, workspaceID, entryID string) (domain.KnowledgeEntry, error) {
@@ -132,6 +189,9 @@ func (k *Knowledge) Create(
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.KnowledgeEntry{}, apperr.Internal()
+	}
+	if k.Memory != nil {
+		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
 	}
 	return k.Get(ctx, workspaceID, entry.ID)
 }
@@ -254,6 +314,9 @@ func (k *Knowledge) Deposit(
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.KnowledgeEntry{}, apperr.Internal()
+	}
+	if k.Memory != nil {
+		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
 	}
 	return k.Get(ctx, workspaceID, entry.ID)
 }

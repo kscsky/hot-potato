@@ -46,7 +46,7 @@ func newFixture(t *testing.T) fixture {
 	if err := db.CreateMembership(ctx, db.Pool, workspace.ID, user.ID, "owner"); err != nil {
 		t.Fatalf("create membership: %v", err)
 	}
-	agent, err := db.CreateAgent(ctx, db.Pool, workspace.ID, "Mash", "potato", "", "", nil, user.ID, user.ID)
+	agent, err := db.CreateAgent(ctx, db.Pool, workspace.ID, "Mash", "potato", "", "", nil, user.ID, user.ID, "claude")
 	if err != nil {
 		t.Fatalf("create agent: %v", err)
 	}

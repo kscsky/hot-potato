@@ -87,6 +87,8 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	}
 	artifacts := service.NewArtifacts(db, objectStorage)
 	issues := service.NewIssues(db, true)
+	knowledgeService := service.NewKnowledge(db)
+	knowledgeService.Memory = service.NewMemoryIndex(db)
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
 	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
@@ -102,10 +104,11 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		Issues:       issues,
 		Squads:       service.NewSquads(db),
 		Playbooks:    playbooks,
+		Projects:     service.NewProjects(db),
 		Autopilots:   autopilots,
 		Integrations: integrations,
 		IssueLinks:   service.NewIssueLinks(db),
-		Knowledge:    service.NewKnowledge(db),
+		Knowledge:    knowledgeService,
 		Skills:       service.NewSkills(db),
 		Repositories: service.NewRepositories(db),
 		Artifacts:    artifacts,
@@ -113,6 +116,27 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	execution := service.NewExecution(db)
 	deps.Runtimes = service.NewRuntimes(db)
 	deps.Execution = execution
+	invocations := service.NewInvocations(db)
+	deps.Invocations = invocations
+	deps.Triggers = service.NewTriggerEndpoints(db, invocations, cfg.SessionSecret)
+	channels := service.NewChannels(db, invocations, cfg.SessionSecret)
+	deps.Channels = channels
+	tokens := service.NewTokens(db)
+	deps.Tokens = tokens
+	deps.CLI = service.NewCLI(db, tokens, cfg.WebOrigin)
+	deps.Devices = service.NewDevices(db)
+	deps.Storage = service.NewStorageService(db, "local", objectStorage)
+	deps.VCS = service.NewVCS(
+		db, cfg.SessionSecret, cfg.GitHubClientID, cfg.GitHubClientSecret,
+		cfg.GitHubWebhookSecret, cfg.GitHubAPIBase, cfg.GitHubOAuthBase,
+		cfg.PublicURL, cfg.WebOrigin,
+	)
+	deps.SaaS = service.NewOrganizations(
+		db, service.NewWorkspaces(db), auth, cfg.SessionSecret,
+		cfg.PublicURL, cfg.WebOrigin, cfg.BillingPortalURL, cfg.BillingWebhookSecret,
+	)
+	deps.Chat = service.NewChat(db, invocations)
+	execution.Replier = channels
 	deps.Comments = service.NewComments(db)
 	deps.Inbox = service.NewInbox(db)
 	deps.Notifications = service.NewNotifications(db)

@@ -110,7 +110,16 @@ func run() error {
 	invitations := service.NewInvitations(db)
 	invitations.Email = emailer
 
-	objectStorage, err := storage.New(cfg.StorageBackend, cfg.StorageDir)
+	var objectStorage storage.Store
+	if cfg.StorageBackend == "s3" {
+		objectStorage, err = storage.NewS3(startCtx, storage.S3Config{
+			Bucket: cfg.S3Bucket, Region: cfg.S3Region, Endpoint: cfg.S3Endpoint,
+			AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey,
+			ForcePathStyle: cfg.S3ForcePathStyle,
+		})
+	} else {
+		objectStorage, err = storage.New(cfg.StorageBackend, cfg.StorageDir)
+	}
 	if err != nil {
 		return err
 	}
@@ -136,27 +145,57 @@ func run() error {
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
 	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)
+	knowledgeService := service.NewKnowledge(db)
+	knowledgeService.Memory = service.NewMemoryIndex(db)
+	invocations := service.NewInvocations(db)
+	triggers := service.NewTriggerEndpoints(db, invocations, cfg.SessionSecret)
+	channels := service.NewChannels(db, invocations, cfg.SessionSecret)
+	tokens := service.NewTokens(db)
+	execution.Replier = channels
+	workspacesService := service.NewWorkspaces(db)
+	var saas *service.Organizations
+	if cfg.SaaSEnabled {
+		saas = service.NewOrganizations(
+			db, workspacesService, auth, cfg.SessionSecret,
+			cfg.PublicURL, cfg.WebOrigin, cfg.BillingPortalURL, cfg.BillingWebhookSecret,
+		)
+	}
 	deps := httpapi.Dependencies{
-		DB:            db,
-		Store:         db,
-		Hub:           hub,
-		Auth:          auth,
-		Accounts:      accounts,
-		Invitations:   invitations,
-		Workspaces:    service.NewWorkspaces(db),
-		Agents:        service.NewAgents(db),
-		Issues:        issues,
-		Squads:        service.NewSquads(db),
-		Playbooks:     playbooks,
-		Autopilots:    autopilots,
-		Integrations:  integrations,
-		Repositories:  service.NewRepositories(db),
-		Artifacts:     artifacts,
-		IssueLinks:    service.NewIssueLinks(db),
-		Knowledge:     service.NewKnowledge(db),
-		Skills:        service.NewSkills(db),
-		Runtimes:      service.NewRuntimes(db),
-		Execution:     execution,
+		DB:           db,
+		Store:        db,
+		Hub:          hub,
+		Auth:         auth,
+		Accounts:     accounts,
+		Invitations:  invitations,
+		Workspaces:   workspacesService,
+		Agents:       service.NewAgents(db),
+		Issues:       issues,
+		Squads:       service.NewSquads(db),
+		Playbooks:    playbooks,
+		Projects:     service.NewProjects(db),
+		Autopilots:   autopilots,
+		Integrations: integrations,
+		Repositories: service.NewRepositories(db),
+		Artifacts:    artifacts,
+		IssueLinks:   service.NewIssueLinks(db),
+		Knowledge:    knowledgeService,
+		Skills:       service.NewSkills(db),
+		Runtimes:     service.NewRuntimes(db),
+		Execution:    execution,
+		Invocations:  invocations,
+		Triggers:     triggers,
+		Channels:     channels,
+		Chat:         service.NewChat(db, invocations),
+		Tokens:       tokens,
+		CLI:          service.NewCLI(db, tokens, cfg.WebOrigin),
+		Devices:      service.NewDevices(db),
+		Storage:      service.NewStorageService(db, cfg.StorageBackend, objectStorage),
+		VCS: service.NewVCS(
+			db, cfg.SessionSecret, cfg.GitHubClientID, cfg.GitHubClientSecret,
+			cfg.GitHubWebhookSecret, cfg.GitHubAPIBase, cfg.GitHubOAuthBase,
+			cfg.PublicURL, cfg.WebOrigin,
+		),
+		SaaS:          saas,
 		Comments:      service.NewComments(db),
 		Inbox:         service.NewInbox(db),
 		Notifications: service.NewNotifications(db),

@@ -22,6 +22,7 @@ type DaemonRunContext struct {
 	IssueDescription     string
 	TurnPosition         int
 	AgentInstructions    string
+	AgentAdapterID       string
 	RuntimeName          string
 	LeaseID              string
 	LeaseExpiresAt       time.Time
@@ -48,7 +49,7 @@ func (s *Store) ClaimDaemonRun(
 		           SELECT 1 FROM turns later
 		           WHERE later.issue_id = t.issue_id AND later.position > t.position
 		       ),
-		       i.title, i.description, t.position, a.instructions,
+		       i.title, i.description, t.position, a.instructions, a.adapter_id,
 		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.execution_mode, ''),
 		       COALESCE(repo.default_branch, ''), COALESCE(i.repository_branch, ''),
 		       COALESCE(i.repository_baseline, '')
@@ -78,7 +79,8 @@ func (s *Store) ClaimDaemonRun(
 		&rc.AgentID, &rc.RuntimeID, &rc.RuntimeName, &rc.AgentName,
 		&rc.TurnTitle, &rc.TurnBrief, &rc.Attempt, &rc.MaxAttempts, &rc.KnowledgeNote,
 		&rc.SkillsNote, &rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
-		&rc.AgentInstructions, &rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
+		&rc.AgentInstructions, &rc.AgentAdapterID,
+		&rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
 		&rc.RepositoryBaseBranch, &rc.RepositoryBranch, &rc.RepositoryBaseline,
 	)
 	if err != nil {
@@ -349,16 +351,34 @@ type RuntimeTurn struct {
 	Position    int
 	Title       string
 	AgentID     string
+	AdapterID   string
 }
 
 func (s *Store) WaitingTurnsForRuntime(ctx context.Context, db DB, runtimeID string) ([]RuntimeTurn, error) {
 	rows, err := db.Query(ctx, `
-		SELECT t.id::text, t.issue_id::text, i.workspace_id::text, t.position, t.title, t.holder_id::text
+		SELECT t.id::text, t.issue_id::text, i.workspace_id::text, t.position, t.title,
+		       t.holder_id::text, a.adapter_id
 		FROM turns t
 		JOIN agents a ON a.id = t.holder_id
 		JOIN issues i ON i.id = t.issue_id
 		WHERE t.state = 'waiting'
-		  AND t.waiting_reason = 'runtime_offline'
+		  AND (
+		      t.waiting_reason = 'runtime_offline'
+		      OR (
+		          t.waiting_reason = 'adapter_unavailable'
+		          AND (
+		              a.adapter_id = ANY(COALESCE(
+		                  (SELECT r.adapters FROM runtimes r WHERE r.id = $1::uuid), '{}'
+		              ))
+		              OR (
+		                  a.adapter_id = 'claude'
+		                  AND COALESCE((
+		                      SELECT cardinality(r.adapters) FROM runtimes r WHERE r.id = $1::uuid
+		                  ), 0) = 0
+		              )
+		          )
+		      )
+		  )
 		  AND a.runtime_id = $1::uuid
 		  AND a.enabled
 		  AND a.deleted_at IS NULL
@@ -374,7 +394,7 @@ func (s *Store) WaitingTurnsForRuntime(ctx context.Context, db DB, runtimeID str
 		var turn RuntimeTurn
 		if err := rows.Scan(
 			&turn.TurnID, &turn.IssueID, &turn.WorkspaceID,
-			&turn.Position, &turn.Title, &turn.AgentID,
+			&turn.Position, &turn.Title, &turn.AgentID, &turn.AdapterID,
 		); err != nil {
 			return nil, err
 		}

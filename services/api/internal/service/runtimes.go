@@ -90,6 +90,17 @@ func (r *Runtimes) List(ctx context.Context, workspaceID string) ([]domain.Runti
 	return runtimes, nil
 }
 
+func (r *Runtimes) Get(ctx context.Context, workspaceID, runtimeID string) (domain.Runtime, error) {
+	runtime, err := r.Store.RuntimeByID(ctx, r.Store.Pool, workspaceID, runtimeID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.Runtime{}, apperr.NotFound("runtime_not_found", "找不到运行时")
+		}
+		return domain.Runtime{}, apperr.Cause(err)
+	}
+	return runtime, nil
+}
+
 func (r *Runtimes) Revoke(ctx context.Context, workspaceID, runtimeID string, actor Actor) error {
 	tx, err := r.Store.Pool.Begin(ctx)
 	if err != nil {

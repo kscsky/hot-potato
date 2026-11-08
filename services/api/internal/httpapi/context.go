@@ -13,6 +13,7 @@ const (
 	workspaceKey  ctxKey = "workspace"
 	membershipKey ctxKey = "membership"
 	runtimeKey    ctxKey = "runtime"
+	patScopesKey  ctxKey = "pat_scopes"
 )
 
 func userFrom(ctx context.Context) (domain.User, bool) {
@@ -40,6 +41,15 @@ func withWorkspace(ctx context.Context, workspace domain.Workspace) context.Cont
 
 func withMembership(ctx context.Context, membership domain.Membership) context.Context {
 	return context.WithValue(ctx, membershipKey, membership)
+}
+
+func withPATScopes(ctx context.Context, scopes []string) context.Context {
+	return context.WithValue(ctx, patScopesKey, scopes)
+}
+
+func patScopesFrom(ctx context.Context) ([]string, bool) {
+	scopes, ok := ctx.Value(patScopesKey).([]string)
+	return scopes, ok
 }
 
 func runtimeFrom(ctx context.Context) (domain.Runtime, bool) {

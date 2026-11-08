@@ -55,6 +55,15 @@ func (s *Store) UserByEmail(ctx context.Context, db DB, email string) (domain.Us
 	return scanUser(row)
 }
 
+func (s *Store) UserByID(ctx context.Context, db DB, userID string) (domain.User, error) {
+	row := db.QueryRow(ctx, `
+		SELECT `+userColumns+`
+		FROM users
+		WHERE id = $1::uuid
+	`, userID)
+	return scanUser(row)
+}
+
 func (s *Store) LockUser(ctx context.Context, db DB, userID string) error {
 	var id string
 	return db.QueryRow(ctx, `SELECT id::text FROM users WHERE id = $1::uuid FOR UPDATE`, userID).Scan(&id)

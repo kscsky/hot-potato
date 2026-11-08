@@ -48,8 +48,12 @@ func (s *Store) CheckRunQuota(ctx context.Context, db DB, workspaceID, agentID s
 
 	var active int
 	if err := db.QueryRow(ctx, `
-		SELECT count(*)::int FROM runs
-		WHERE workspace_id = $1::uuid AND status IN ('queued', 'running')
+		SELECT (
+		    (SELECT count(*) FROM runs
+		     WHERE workspace_id = $1::uuid AND status IN ('queued', 'running'))
+		    + (SELECT count(*) FROM agent_invocations
+		       WHERE workspace_id = $1::uuid AND status IN ('queued', 'running'))
+		)::int
 	`, workspaceID).Scan(&active); err != nil {
 		return err
 	}
@@ -59,8 +63,11 @@ func (s *Store) CheckRunQuota(ctx context.Context, db DB, workspaceID, agentID s
 
 	var agentRunning int
 	if err := db.QueryRow(ctx, `
-		SELECT count(*)::int FROM runs
-		WHERE agent_id = $1::uuid AND status = 'running'
+		SELECT (
+		    (SELECT count(*) FROM runs WHERE agent_id = $1::uuid AND status = 'running')
+		    + (SELECT count(*) FROM agent_invocations
+		       WHERE agent_id = $1::uuid AND status = 'running')
+		)::int
 	`, agentID).Scan(&agentRunning); err != nil {
 		return err
 	}
@@ -70,9 +77,14 @@ func (s *Store) CheckRunQuota(ctx context.Context, db DB, workspaceID, agentID s
 
 	var daily int
 	if err := db.QueryRow(ctx, `
-		SELECT count(*)::int FROM runs
-		WHERE workspace_id = $1::uuid
-		  AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+		SELECT (
+		    (SELECT count(*) FROM runs
+		     WHERE workspace_id = $1::uuid
+		       AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+		    + (SELECT count(*) FROM agent_invocations
+		       WHERE workspace_id = $1::uuid
+		         AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+		)::int
 	`, workspaceID).Scan(&daily); err != nil {
 		return err
 	}

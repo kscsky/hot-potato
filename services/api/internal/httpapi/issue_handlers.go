@@ -29,6 +29,8 @@ type issueDTO struct {
 	PlaybookVersion     int        `json:"playbook_version,omitempty"`
 	SquadName           string     `json:"squad_name,omitempty"`
 	PlaybookName        string     `json:"playbook_name,omitempty"`
+	ProjectID           *string    `json:"project_id,omitempty"`
+	ProjectName         string     `json:"project_name,omitempty"`
 	RepositoryID        *string    `json:"repository_id,omitempty"`
 	RepositoryBranch    string     `json:"repository_branch,omitempty"`
 	RepositoryBaseline  string     `json:"repository_baseline,omitempty"`
@@ -101,6 +103,8 @@ type issueSummaryDTO struct {
 	ID          string          `json:"id"`
 	Title       string          `json:"title"`
 	Status      string          `json:"status"`
+	ProjectID   *string         `json:"project_id,omitempty"`
+	ProjectName string          `json:"project_name,omitempty"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
 	TurnCount   int             `json:"turn_count"`
@@ -123,6 +127,7 @@ type createTurnRequest struct {
 type createIssueRequest struct {
 	Title        string              `json:"title"`
 	Description  string              `json:"description"`
+	ProjectID    string              `json:"project_id"`
 	RepositoryID string              `json:"repository_id"`
 	Turns        []createTurnRequest `json:"turns"`
 }
@@ -171,6 +176,8 @@ func toIssueDTO(issue domain.Issue) issueDTO {
 		PlaybookVersion:     issue.PlaybookVersion,
 		SquadName:           issue.SquadName,
 		PlaybookName:        issue.PlaybookName,
+		ProjectID:           issue.ProjectID,
+		ProjectName:         issue.ProjectName,
 		RepositoryID:        issue.RepositoryID,
 		RepositoryBranch:    issue.RepositoryBranch,
 		RepositoryBaseline:  issue.RepositoryBaseline,
@@ -296,6 +303,8 @@ func toIssueSummaryDTO(summary domain.IssueSummary) issueSummaryDTO {
 		ID:          summary.ID,
 		Title:       summary.Title,
 		Status:      summary.Status,
+		ProjectID:   summary.ProjectID,
+		ProjectName: summary.ProjectName,
 		CreatedAt:   summary.CreatedAt,
 		UpdatedAt:   summary.UpdatedAt,
 		TurnCount:   summary.TurnCount,
@@ -358,6 +367,7 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 	issueID, err := s.issues.Create(r.Context(), workspace.ID, actor, service.CreateIssueInput{
 		Title:        req.Title,
 		Description:  req.Description,
+		ProjectID:    req.ProjectID,
 		RepositoryID: req.RepositoryID,
 		Turns:        turns,
 	})
@@ -400,7 +410,9 @@ func (s *Server) handleListIssues(w http.ResponseWriter, r *http.Request) {
 		before = cursor
 	}
 
-	issues, hasMore, err := s.issues.List(r.Context(), workspace.ID, limit, before)
+	issues, hasMore, err := s.issues.List(
+		r.Context(), workspace.ID, r.URL.Query().Get("project_id"), limit, before,
+	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return

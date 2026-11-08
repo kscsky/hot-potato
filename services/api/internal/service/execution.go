@@ -20,10 +20,15 @@ const (
 	defaultRunEventMaxBytes = 1 << 20
 )
 
+type InvocationReplier interface {
+	Reply(ctx context.Context, invocation domain.Invocation, text string) error
+}
+
 type Execution struct {
 	Store              *store.Store
 	Notifier           *Notifications
 	Injections         *Injections
+	Replier            InvocationReplier
 	EventMaxBytes      int64
 	EventRetentionDays int
 	lastCleanup        time.Time

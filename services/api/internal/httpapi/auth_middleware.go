@@ -19,17 +19,77 @@ func (s *Server) withSession(next http.Handler) http.Handler {
 			return
 		}
 		token := sessionTokenFrom(r)
-		if token == "" {
-			next.ServeHTTP(w, r)
-			return
+		if token != "" {
+			user, err := s.auth.Authenticate(r.Context(), token)
+			if err == nil {
+				next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
+				return
+			}
 		}
-		user, err := s.auth.Authenticate(r.Context(), token)
-		if err != nil {
-			next.ServeHTTP(w, r)
-			return
+		if s.tokens != nil {
+			bearer := bearerToken(r)
+			if strings.HasPrefix(bearer, "hp_pat_") {
+				user, pat, err := s.tokens.Authenticate(r.Context(), bearer)
+				if err == nil {
+					if !patAllows(r, pat.Scopes) {
+						s.writeServiceError(w, r, apperr.Forbidden(
+							"pat_scope_denied", "这个访问令牌没有执行该操作的权限。",
+						))
+						return
+					}
+					ctx := withUser(r.Context(), user)
+					ctx = withPATScopes(ctx, pat.Scopes)
+					next.ServeHTTP(w, r.WithContext(ctx))
+					return
+				}
+			}
 		}
-		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
+		next.ServeHTTP(w, r)
 	})
+}
+
+func bearerToken(r *http.Request) string {
+	header := r.Header.Get("Authorization")
+	if !strings.HasPrefix(header, "Bearer ") {
+		return ""
+	}
+	return strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+}
+
+func patAllows(r *http.Request, scopes []string) bool {
+	for _, scope := range scopes {
+		if scope == "admin" {
+			return true
+		}
+	}
+	has := func(scope string) bool {
+		for _, value := range scopes {
+			if value == scope {
+				return true
+			}
+		}
+		return false
+	}
+	path := r.URL.Path
+	if strings.HasPrefix(path, "/api/me") {
+		return true
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		if strings.Contains(path, "/issues") {
+			return has("issue:read") || has("workspace:read")
+		}
+		return has("workspace:read")
+	}
+	if strings.Contains(path, "/chats") {
+		return has("chat:write")
+	}
+	if strings.Contains(path, "/invocations/") && strings.HasSuffix(path, "/cancel") {
+		return has("run:trigger")
+	}
+	if strings.Contains(path, "/issues") || strings.Contains(path, "/comments") {
+		return has("issue:write")
+	}
+	return false
 }
 
 func (s *Server) withCSRF(next http.Handler) http.Handler {
@@ -38,9 +98,18 @@ func (s *Server) withCSRF(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if _, ok := patScopesFrom(r.Context()); ok {
+			next.ServeHTTP(w, r)
+			return
+		}
 		switch r.URL.Path {
 		case "/api/auth/login", "/api/auth/register",
-			"/api/auth/verify-email", "/api/auth/password/forgot", "/api/auth/password/reset":
+			"/api/auth/verify-email", "/api/auth/password/forgot", "/api/auth/password/reset",
+			"/api/cli/device", "/api/cli/token", "/api/channels/slack/events":
+			next.ServeHTTP(w, r)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/triggers/") {
 			next.ServeHTTP(w, r)
 			return
 		}

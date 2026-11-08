@@ -49,7 +49,11 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces"},
 		{http.MethodPost, "/api/workspaces"},
 		{http.MethodGet, "/api/workspaces/{ws}"},
+		{http.MethodPatch, "/api/workspaces/{ws}"},
+		{http.MethodDelete, "/api/workspaces/{ws}"},
 		{http.MethodGet, "/api/workspaces/{ws}/members"},
+		{http.MethodPatch, "/api/workspaces/{ws}/members/{userID}"},
+		{http.MethodDelete, "/api/workspaces/{ws}/members/{userID}"},
 		{http.MethodGet, "/api/workspaces/{ws}/invitations"},
 		{http.MethodPost, "/api/workspaces/{ws}/invitations"},
 		{http.MethodDelete, "/api/workspaces/{ws}/invitations/{id}"},
@@ -66,7 +70,10 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/events"},
+		{http.MethodGet, "/api/adapters"},
+		{http.MethodGet, "/api/workspaces/{ws}/adapters"},
 		{http.MethodGet, "/api/workspaces/{ws}/runtimes"},
+		{http.MethodGet, "/api/workspaces/{ws}/runtimes/{runtimeID}"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/revoke"},
@@ -91,6 +98,93 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPut, "/api/workspaces/{ws}/playbooks/{id}"},
 		{http.MethodDelete, "/api/workspaces/{ws}/playbooks/{id}"},
 		{http.MethodPost, "/api/workspaces/{ws}/playbooks/{id}/dispatch"},
+		{http.MethodPost, "/api/triggers/{endpointID}"},
+		{http.MethodPost, "/api/channels/slack/events"},
+		{http.MethodGet, "/api/vcs/github/callback"},
+		{http.MethodPost, "/api/vcs/github/webhook"},
+		{http.MethodGet, "/api/auth/sso/{org}/start"},
+		{http.MethodGet, "/api/auth/sso/callback"},
+		{http.MethodPost, "/api/billing/webhook"},
+		{http.MethodGet, "/api/orgs"},
+		{http.MethodPost, "/api/orgs"},
+		{http.MethodGet, "/api/orgs/{org}"},
+		{http.MethodPatch, "/api/orgs/{org}"},
+		{http.MethodDelete, "/api/orgs/{org}"},
+		{http.MethodGet, "/api/orgs/{org}/members"},
+		{http.MethodPost, "/api/orgs/{org}/members"},
+		{http.MethodPatch, "/api/orgs/{org}/members/{userID}"},
+		{http.MethodDelete, "/api/orgs/{org}/members/{userID}"},
+		{http.MethodGet, "/api/orgs/{org}/workspaces"},
+		{http.MethodPost, "/api/orgs/{org}/workspaces"},
+		{http.MethodDelete, "/api/orgs/{org}/workspaces/{ws}"},
+		{http.MethodGet, "/api/orgs/{org}/sso/oidc"},
+		{http.MethodPut, "/api/orgs/{org}/sso/oidc"},
+		{http.MethodDelete, "/api/orgs/{org}/sso/oidc"},
+		{http.MethodGet, "/api/orgs/{org}/domains"},
+		{http.MethodPost, "/api/orgs/{org}/domains"},
+		{http.MethodPost, "/api/orgs/{org}/domains/{id}/verify"},
+		{http.MethodDelete, "/api/orgs/{org}/domains/{id}"},
+		{http.MethodGet, "/api/orgs/{org}/subscription"},
+		{http.MethodGet, "/api/orgs/{org}/entitlements"},
+		{http.MethodGet, "/api/orgs/{org}/usage"},
+		{http.MethodGet, "/api/orgs/{org}/usage/export"},
+		{http.MethodPost, "/api/orgs/{org}/billing/portal"},
+		{http.MethodGet, "/api/workspaces/{ws}/vcs/github"},
+		{http.MethodDelete, "/api/workspaces/{ws}/vcs/github"},
+		{http.MethodGet, "/api/workspaces/{ws}/vcs/github/start"},
+		{http.MethodGet, "/api/workspaces/{ws}/vcs/github/repositories"},
+		{http.MethodPost, "/api/workspaces/{ws}/vcs/github/repositories/import"},
+		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}/pull-requests"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/pull-requests"},
+		{http.MethodGet, "/api/workspaces/{ws}/pull-requests/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/storage"},
+		{http.MethodPost, "/api/workspaces/{ws}/storage/verify"},
+		{http.MethodGet, "/api/workspaces/{ws}/knowledge/index-status"},
+		{http.MethodPost, "/api/workspaces/{ws}/knowledge/reindex"},
+		{http.MethodGet, "/api/workspaces/{ws}/knowledge/reindex/{jobID}"},
+		{http.MethodGet, "/api/me/devices"},
+		{http.MethodDelete, "/api/me/devices/{id}"},
+		{http.MethodPost, "/api/me/push-tokens"},
+		{http.MethodDelete, "/api/me/push-tokens/{id}"},
+		{http.MethodGet, "/api/me/tokens"},
+		{http.MethodPost, "/api/me/tokens"},
+		{http.MethodDelete, "/api/me/tokens/{id}"},
+		{http.MethodPost, "/api/cli/device"},
+		{http.MethodPost, "/api/cli/token"},
+		{http.MethodPost, "/api/cli/authorize"},
+		{http.MethodPost, "/api/cli/deny"},
+		{http.MethodGet, "/api/workspaces/{ws}/chats"},
+		{http.MethodPost, "/api/workspaces/{ws}/chats"},
+		{http.MethodGet, "/api/workspaces/{ws}/chats/{id}"},
+		{http.MethodPatch, "/api/workspaces/{ws}/chats/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/chats/{id}/messages"},
+		{http.MethodPost, "/api/workspaces/{ws}/chats/{id}/messages"},
+		{http.MethodGet, "/api/workspaces/{ws}/chats/{id}/events"},
+		{http.MethodGet, "/api/workspaces/{ws}/invocations"},
+		{http.MethodGet, "/api/workspaces/{ws}/invocations/{id}"},
+		{http.MethodPost, "/api/workspaces/{ws}/invocations/{id}/cancel"},
+		{http.MethodGet, "/api/workspaces/{ws}/trigger-endpoints"},
+		{http.MethodPost, "/api/workspaces/{ws}/trigger-endpoints"},
+		{http.MethodGet, "/api/workspaces/{ws}/trigger-endpoints/{id}"},
+		{http.MethodPatch, "/api/workspaces/{ws}/trigger-endpoints/{id}"},
+		{http.MethodDelete, "/api/workspaces/{ws}/trigger-endpoints/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/channels"},
+		{http.MethodPost, "/api/workspaces/{ws}/channels"},
+		{http.MethodPatch, "/api/workspaces/{ws}/channels/{id}"},
+		{http.MethodDelete, "/api/workspaces/{ws}/channels/{id}"},
+		{http.MethodPost, "/api/workspaces/{ws}/channels/{id}/test"},
+		{http.MethodPost, "/api/daemon/invocations/{invocationID}/heartbeat"},
+		{http.MethodPost, "/api/daemon/invocations/{invocationID}/complete"},
+		{http.MethodPost, "/api/daemon/invocations/{invocationID}/fail"},
+		{http.MethodGet, "/api/workspaces/{ws}/projects"},
+		{http.MethodPost, "/api/workspaces/{ws}/projects"},
+		{http.MethodGet, "/api/workspaces/{ws}/projects/{id}"},
+		{http.MethodPatch, "/api/workspaces/{ws}/projects/{id}"},
+		{http.MethodPost, "/api/workspaces/{ws}/projects/{id}/archive"},
+		{http.MethodPost, "/api/workspaces/{ws}/projects/{id}/restore"},
+		{http.MethodGet, "/api/workspaces/{ws}/projects/{id}/repositories"},
+		{http.MethodPut, "/api/workspaces/{ws}/projects/{id}/repositories"},
+		{http.MethodGet, "/api/workspaces/{ws}/projects/{id}/issues"},
 		{http.MethodGet, "/api/workspaces/{ws}/knowledge"},
 		{http.MethodPost, "/api/workspaces/{ws}/knowledge"},
 		{http.MethodGet, "/api/workspaces/{ws}/knowledge/{id}"},
@@ -211,12 +305,25 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	validate("Agent", agentDTO{
 		ID: "a1", Name: "Mash", Color: "potato", Initials: "M", Instructions: "",
 		Enabled: true, RuntimeID: nil, RuntimeName: "", RuntimeOnline: false,
-		ExecutionMode: "mock", OwnerUserID: &ownerID, UsageCount: 0,
+		ExecutionMode: "mock", OwnerUserID: &ownerID, AdapterID: "claude", UsageCount: 0,
 		CreatedAt: now, UpdatedAt: now,
 	})
 	validate("Runtime", runtimeDTO{
 		ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
 		CreatedAt: now, AgentCount: 1, Capabilities: map[string]bool{},
+		Adapters: []string{"claude"},
+	})
+	validate("Adapter", adapterCatalog[0])
+	validate("RuntimeDetail", runtimeDetailDTO{
+		runtimeDTO: runtimeDTO{
+			ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
+			CreatedAt: now, AgentCount: 1, Capabilities: map[string]bool{},
+			Adapters: []string{"claude"},
+		},
+		Legacy: false,
+		AdapterStatus: []runtimeAdapterDTO{{
+			ID: "claude", Declared: true, Available: true,
+		}},
 	})
 	agentID := "a1"
 	validate("Squad", squadDTO{
@@ -234,6 +341,99 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 		Steps: []playbookStepDTO{{
 			ID: "ps1", Position: 1, Title: "起草", Brief: "",
 			AssigneeKind: "agent", AssigneeID: "a1", AssigneeName: "Mash",
+		}},
+	})
+	validate("PersonalAccessToken", toPersonalTokenDTO(domain.PersonalAccessToken{
+		ID: "pat1", UserID: "u1", Name: "CLI", TokenPrefix: "hp_pat_…",
+		Scopes: []string{"workspace:read"}, CreatedAt: now,
+	}))
+	validate("PersonalTokensResponse", personalTokensResponse{
+		Tokens: []personalTokenDTO{toPersonalTokenDTO(domain.PersonalAccessToken{
+			ID: "pat1", UserID: "u1", Name: "CLI", TokenPrefix: "hp_pat_…",
+			Scopes: []string{"workspace:read"}, CreatedAt: now,
+		})},
+	})
+	validate("DeviceAuthorization", deviceAuthorizationDTO{
+		DeviceCode: "dev", UserCode: "ABCD-EFGH",
+		VerificationURI: "http://localhost:3000/device", ExpiresIn: 600, Interval: 5,
+	})
+	validate("ChatSession", toChatSessionDTO(domain.ChatSession{
+		ID: "chat1", WorkspaceID: "w1", Title: "讨论",
+		CreatedBy: "u1", CreatedAt: now, UpdatedAt: now,
+	}))
+	validate("ChatSessionsResponse", chatSessionsResponse{
+		Sessions: []chatSessionDTO{toChatSessionDTO(domain.ChatSession{
+			ID: "chat1", WorkspaceID: "w1", Title: "讨论",
+			CreatedBy: "u1", CreatedAt: now, UpdatedAt: now,
+		})},
+	})
+	validate("ChatMessagesResponse", chatMessagesResponse{
+		Messages: []chatMessageDTO{toChatMessageDTO(domain.ChatMessage{
+			ID: "msg1", SessionID: "chat1", AuthorKind: "user",
+			AuthorID: "u1", AuthorLabel: "Ada", Body: "你好", CreatedAt: now,
+		})},
+		NextBefore: nil,
+	})
+	validate("CreateChatMessageResponse", createChatMessageResponse{
+		Message: toChatMessageDTO(domain.ChatMessage{
+			ID: "msg1", SessionID: "chat1", AuthorKind: "user",
+			AuthorID: "u1", AuthorLabel: "Ada", Body: "你好", CreatedAt: now,
+		}),
+	})
+	validate("Invocation", toInvocationDTO(domain.Invocation{
+		ID: "inv1", WorkspaceID: "w1", IssueID: "i1", AgentID: "a1",
+		AgentName: "Mash", Source: "comment", SourceRef: "c1", Prompt: "请总结",
+		Status: "queued", CreatedAt: now,
+	}))
+	validate("InvocationsResponse", invocationsResponse{
+		Invocations: []invocationDTO{toInvocationDTO(domain.Invocation{
+			ID: "inv1", WorkspaceID: "w1", IssueID: "i1", AgentID: "a1",
+			AgentName: "Mash", Source: "comment", Prompt: "请总结",
+			Status: "queued", CreatedAt: now,
+		})},
+		NextCursor: nil,
+	})
+	validate("TriggerEndpoint", toTriggerEndpointDTO(domain.TriggerEndpoint{
+		ID: "tr1", WorkspaceID: "w1", IssueID: "i1", AgentID: "a1",
+		AgentName: "Mash", Name: "外部告警", TokenPrefix: "hp_tr_…",
+		Enabled: true, CreatedAt: now,
+	}))
+	validate("TriggerEndpointsResponse", triggerEndpointsResponse{
+		Endpoints: []triggerEndpointDTO{toTriggerEndpointDTO(domain.TriggerEndpoint{
+			ID: "tr1", WorkspaceID: "w1", IssueID: "i1", AgentID: "a1",
+			AgentName: "Mash", Name: "外部告警", TokenPrefix: "hp_tr_…",
+			Enabled: true, CreatedAt: now,
+		})},
+	})
+	validate("ChannelConnection", toChannelConnectionDTO(domain.ChannelConnection{
+		ID: "ch1", WorkspaceID: "w1", Provider: "slack",
+		ExternalTeamID: "T1", ExternalChannelID: "C1",
+		Enabled: true, Status: "connected", CreatedAt: now,
+	}))
+	validate("ChannelsResponse", channelsResponse{
+		Channels: []channelConnectionDTO{toChannelConnectionDTO(domain.ChannelConnection{
+			ID: "ch1", WorkspaceID: "w1", Provider: "slack",
+			ExternalTeamID: "T1", ExternalChannelID: "C1",
+			Enabled: true, Status: "connected", CreatedAt: now,
+		})},
+	})
+	validate("Project", projectDTO{
+		ID: "pj1", WorkspaceID: "w1", Name: "发布项目", Description: "",
+		Status: "active", DefaultPlaybookID: nil, DefaultPlaybookName: "",
+		DefaultRepositoryID: nil, DefaultRepositoryName: "",
+		IssueCounts: projectIssueCountsDTO{Active: 1, Review: 0, Done: 2},
+		CreatedAt:   now, UpdatedAt: now, ArchivedAt: nil,
+	})
+	validate("ProjectListResponse", projectsResponse{
+		Projects: []projectDTO{{
+			ID: "pj1", WorkspaceID: "w1", Name: "发布项目", Description: "",
+			Status: "active", CreatedAt: now, UpdatedAt: now,
+		}},
+		NextCursor: nil,
+	})
+	validate("ProjectRepositoriesResponse", projectRepositoriesResponse{
+		Repositories: []projectRepositoryDTO{{
+			RepositoryID: "repo1", Name: "hot-potato", Mode: "worktree", IsDefault: true,
 		}},
 	})
 	validate("Repository", toRepositoryDTO(domain.Repository{

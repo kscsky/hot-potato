@@ -40,6 +40,7 @@ type CreateTurnInput struct {
 type CreateIssueInput struct {
 	Title        string
 	Description  string
+	ProjectID    string
 	RepositoryID string
 	Turns        []CreateTurnInput
 }
@@ -83,29 +84,33 @@ func NewIssues(st *store.Store, mockEnabled bool) *Issues {
 }
 
 type holderLookup struct {
-	Kind           relay.HolderKind
-	ID             string
-	Label          string
-	Color          string
-	Exists         bool
-	Deleted        bool
-	Enabled        bool
-	RuntimeID      *string
-	RuntimeBound   bool
-	RuntimeOnline  bool
-	RuntimeRevoked bool
+	Kind             relay.HolderKind
+	ID               string
+	Label            string
+	Color            string
+	Exists           bool
+	Deleted          bool
+	Enabled          bool
+	RuntimeID        *string
+	RuntimeBound     bool
+	RuntimeOnline    bool
+	RuntimeRevoked   bool
+	AdapterID        string
+	AdapterAvailable bool
 }
 
 func (h holderLookup) relayHolder() relay.Holder {
 	return relay.Holder{
-		Kind:           h.Kind,
-		ID:             h.ID,
-		Exists:         h.Exists,
-		Deleted:        h.Deleted,
-		Enabled:        h.Enabled,
-		RuntimeBound:   h.RuntimeBound,
-		RuntimeOnline:  h.RuntimeOnline,
-		RuntimeRevoked: h.RuntimeRevoked,
+		Kind:             h.Kind,
+		ID:               h.ID,
+		Exists:           h.Exists,
+		Deleted:          h.Deleted,
+		Enabled:          h.Enabled,
+		RuntimeBound:     h.RuntimeBound,
+		RuntimeOnline:    h.RuntimeOnline,
+		RuntimeRevoked:   h.RuntimeRevoked,
+		AdapterID:        h.AdapterID,
+		AdapterAvailable: h.AdapterAvailable,
 	}
 }
 
@@ -162,8 +167,33 @@ func (s *Issues) CreateWithSource(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if input.RepositoryID = strings.TrimSpace(input.RepositoryID); input.RepositoryID != "" {
-		if _, err := s.Store.RepositoryByID(ctx, tx, workspaceID, input.RepositoryID); err != nil {
+	repositoryID := strings.TrimSpace(input.RepositoryID)
+	if projectID := strings.TrimSpace(input.ProjectID); projectID != "" {
+		project, err := s.Store.ProjectByID(ctx, tx, workspaceID, projectID)
+		if err != nil {
+			if store.IsNotFound(err) {
+				return "", apperr.Validation(map[string]string{
+					"project_id": "请选择当前工作区的项目。",
+				})
+			}
+			return "", apperr.Internal()
+		}
+		if project.Status != "active" {
+			return "", apperr.Conflict("project_archived", "归档项目不能新建任务。")
+		}
+		source.ProjectID = &projectID
+		if repositoryID == "" {
+			defaultID, err := s.Store.ProjectDefaultRepository(ctx, tx, projectID)
+			if err != nil {
+				return "", apperr.Cause(err)
+			}
+			if defaultID != nil {
+				repositoryID = *defaultID
+			}
+		}
+	}
+	if repositoryID != "" {
+		if _, err := s.Store.RepositoryByID(ctx, tx, workspaceID, repositoryID); err != nil {
 			if store.IsNotFound(err) {
 				return "", apperr.Validation(map[string]string{
 					"repository_id": "请选择当前工作区的仓库。",
@@ -171,7 +201,7 @@ func (s *Issues) CreateWithSource(
 			}
 			return "", apperr.Internal()
 		}
-		source.RepositoryID = &input.RepositoryID
+		source.RepositoryID = &repositoryID
 	}
 	issue, err := s.Store.CreateIssue(
 		ctx, tx, workspaceID, title, description, actor.UserID, source,
@@ -297,6 +327,38 @@ func (s *Issues) Get(ctx context.Context, workspaceID, issueID string) (IssueDet
 	return detail, nil
 }
 
+func (s *Issues) SetProject(
+	ctx context.Context, workspaceID, issueID, projectID string,
+) error {
+	projectID = strings.TrimSpace(projectID)
+	var projectPtr *string
+	if projectID != "" {
+		project, err := s.Store.ProjectByID(ctx, s.Store.Pool, workspaceID, projectID)
+		if err != nil {
+			if store.IsNotFound(err) {
+				return apperr.Validation(map[string]string{
+					"project_id": "请选择当前工作区的项目。",
+				})
+			}
+			return apperr.Internal()
+		}
+		if project.Status != "active" {
+			return apperr.Conflict("project_archived", "归档项目不能接收任务。")
+		}
+		projectPtr = &projectID
+	}
+	if _, err := s.Store.IssueByID(ctx, s.Store.Pool, workspaceID, issueID); err != nil {
+		if store.IsNotFound(err) {
+			return apperr.NotFound("issue_not_found", "找不到任务")
+		}
+		return apperr.Internal()
+	}
+	if err := s.Store.SetIssueProject(ctx, s.Store.Pool, issueID, projectPtr); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
 func (s *Issues) SetRepository(
 	ctx context.Context, workspaceID, issueID, repositoryID string,
 ) error {
@@ -343,14 +405,17 @@ func (s *Issues) SetKnowledgeDisabled(
 	return nil
 }
 
-func (s *Issues) List(ctx context.Context, workspaceID string, limit int, before *store.IssueCursor) ([]domain.IssueSummary, bool, error) {
+func (s *Issues) List(
+	ctx context.Context, workspaceID, projectID string,
+	limit int, before *store.IssueCursor,
+) ([]domain.IssueSummary, bool, error) {
 	if limit <= 0 {
 		limit = 20
 	}
 	if limit > 50 {
 		limit = 50
 	}
-	rows, err := s.Store.ListIssues(ctx, s.Store.Pool, workspaceID, limit+1, before)
+	rows, err := s.Store.ListIssues(ctx, s.Store.Pool, workspaceID, limit+1, before, projectID)
 	if err != nil {
 		return nil, false, apperr.Internal()
 	}
@@ -778,6 +843,8 @@ func (s *Issues) resolveHolderForAssignment(
 		Exists: true, Enabled: true,
 		RuntimeID: execution.RuntimeID, RuntimeBound: execution.RuntimeID != nil,
 		RuntimeOnline: execution.RuntimeOnline, RuntimeRevoked: execution.RuntimeRevoked,
+		AdapterID:        execution.AdapterID,
+		AdapterAvailable: adapterAvailable(execution.AdapterID, execution.RuntimeAdapters),
 	}, nil
 }
 
@@ -820,7 +887,25 @@ func (s *Issues) holderForActivation(
 	holder.RuntimeBound = execution.RuntimeID != nil
 	holder.RuntimeOnline = execution.RuntimeOnline
 	holder.RuntimeRevoked = execution.RuntimeRevoked
+	holder.AdapterID = execution.AdapterID
+	holder.AdapterAvailable = adapterAvailable(execution.AdapterID, execution.RuntimeAdapters)
 	return holder, nil
+}
+
+func adapterAvailable(adapterID string, runtimeAdapters []string) bool {
+	if adapterID == "" {
+		return true
+	}
+	if len(runtimeAdapters) == 0 {
+		// Old daemons did not report adapters; retain claude compatibility.
+		return adapterID == "claude"
+	}
+	for _, candidate := range runtimeAdapters {
+		if candidate == adapterID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Issues) applyActivation(

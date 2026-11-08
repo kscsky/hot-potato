@@ -15,6 +15,8 @@ const issueColumns = `
 	COALESCE(i.playbook_id::text, ''), COALESCE(i.playbook_version, 0),
 	COALESCE((SELECT s.name FROM squads s WHERE s.id = i.squad_id), ''),
 	COALESCE((SELECT p.name FROM playbooks p WHERE p.id = i.playbook_id), ''),
+	COALESCE(i.project_id::text, ''),
+	COALESCE((SELECT pj.name FROM projects pj WHERE pj.id = i.project_id), ''),
 	COALESCE(i.repository_id::text, ''), COALESCE(i.repository_branch, ''),
 	COALESCE(i.repository_baseline, ''),
 	i.knowledge_disabled, i.knowledge_injected_at,
@@ -34,11 +36,11 @@ const turnReturningColumns = `
 `
 
 func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) error {
-	var squadID, playbookID, repositoryID string
+	var squadID, playbookID, projectID, repositoryID string
 	err := row.Scan(
 		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
 		&issue.CreatedBy, &squadID, &playbookID, &issue.PlaybookVersion,
-		&issue.SquadName, &issue.PlaybookName, &repositoryID,
+		&issue.SquadName, &issue.PlaybookName, &projectID, &issue.ProjectName, &repositoryID,
 		&issue.RepositoryBranch, &issue.RepositoryBaseline, &issue.KnowledgeDisabled,
 		&issue.KnowledgeInjectedAt, &issue.CreatedAt, &issue.UpdatedAt,
 	)
@@ -50,6 +52,9 @@ func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) er
 	}
 	if playbookID != "" {
 		issue.PlaybookID = &playbookID
+	}
+	if projectID != "" {
+		issue.ProjectID = &projectID
 	}
 	if repositoryID != "" {
 		issue.RepositoryID = &repositoryID
@@ -70,6 +75,7 @@ type IssueSource struct {
 	SquadID            *string
 	PlaybookID         *string
 	PlaybookVersion    int
+	ProjectID          *string
 	RepositoryID       *string
 	RepositoryBranch   string
 	RepositoryBaseline string
@@ -84,15 +90,15 @@ func (s *Store) CreateIssue(
 	err := db.QueryRow(ctx, `
 		INSERT INTO issues (
 			workspace_id, title, description, status, created_by,
-			squad_id, playbook_id, playbook_version, repository_id,
+			squad_id, playbook_id, playbook_version, project_id, repository_id,
 			repository_branch, repository_baseline
 		)
 		VALUES ($1::uuid, $2, $3, 'active', $4::uuid, $5::uuid, $6::uuid, $7,
-		        $8::uuid, $9, $10)
+		        $8::uuid, $9::uuid, $10, $11)
 		RETURNING id::text
 	`, workspaceID, title, description, createdBy,
 		source.SquadID, source.PlaybookID, nullIfZero(source.PlaybookVersion),
-		source.RepositoryID, nullString(source.RepositoryBranch),
+		source.ProjectID, source.RepositoryID, nullString(source.RepositoryBranch),
 		nullString(source.RepositoryBaseline),
 	).Scan(&issueID)
 	if err != nil {
@@ -275,6 +281,14 @@ func (s *Store) ReassignTurn(
 	return err
 }
 
+func (s *Store) SetIssueProject(ctx context.Context, db DB, issueID string, projectID *string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE issues SET project_id = $2::uuid, updated_at = now()
+		WHERE id = $1::uuid
+	`, issueID, projectID)
+	return err
+}
+
 func (s *Store) CompleteIssue(ctx context.Context, db DB, issueID string) error {
 	_, err := db.Exec(ctx, `
 		UPDATE issues SET status = 'done', updated_at = now()
@@ -406,12 +420,19 @@ func (s *Store) ListIssues(
 	workspaceID string,
 	limit int,
 	before *IssueCursor,
+	projectID string,
 ) ([]domain.IssueSummary, error) {
 	var rows pgx.Rows
 	var err error
+	var projectFilter *string
+	if projectID != "" {
+		projectFilter = &projectID
+	}
 	baseQuery := `
 		SELECT i.id::text, i.workspace_id::text, i.title, i.description, i.status,
 		       COALESCE(i.created_by::text, ''), i.created_at, i.updated_at,
+		       COALESCE(i.project_id::text, ''),
+		       COALESCE((SELECT pj.name FROM projects pj WHERE pj.id = i.project_id), ''),
 		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id)::int AS turn_count,
 		       (SELECT count(*) FROM turns t WHERE t.issue_id = i.id AND t.state = 'done')::int AS done_count,
 		       ct.id::text, ct.position, ct.title, ct.holder_kind, COALESCE(ct.holder_id::text, ''),
@@ -424,18 +445,19 @@ func (s *Store) ListIssues(
 			LIMIT 1
 		) ct ON true
 		WHERE i.workspace_id = $1::uuid
+		  AND ($2::uuid IS NULL OR i.project_id = $2::uuid)
 	`
 	if before != nil {
 		rows, err = db.Query(ctx, baseQuery+`
-			AND (i.created_at, i.id) < ($2::timestamptz, $3::uuid)
+			AND (i.created_at, i.id) < ($3::timestamptz, $4::uuid)
 			ORDER BY i.created_at DESC, i.id DESC
-			LIMIT $4
-		`, workspaceID, before.CreatedAt, before.ID, limit)
+			LIMIT $5
+		`, workspaceID, projectFilter, before.CreatedAt, before.ID, limit)
 	} else {
 		rows, err = db.Query(ctx, baseQuery+`
 			ORDER BY i.created_at DESC, i.id DESC
-			LIMIT $2
-		`, workspaceID, limit)
+			LIMIT $3
+		`, workspaceID, projectFilter, limit)
 	}
 	if err != nil {
 		return nil, err
@@ -448,14 +470,19 @@ func (s *Store) ListIssues(
 		var currentID, currentTitle, currentHolderKind, currentHolderID, currentHolderLabel, currentHolderColor, currentState *string
 		var currentPosition *int
 		var currentReason *string
+		var projectID string
 		if err := rows.Scan(
 			&summary.ID, &summary.WorkspaceID, &summary.Title, &summary.Description, &summary.Status,
 			&summary.CreatedBy, &summary.CreatedAt, &summary.UpdatedAt,
+			&projectID, &summary.ProjectName,
 			&summary.TurnCount, &summary.DoneCount,
 			&currentID, &currentPosition, &currentTitle, &currentHolderKind, &currentHolderID,
 			&currentHolderLabel, &currentHolderColor, &currentState, &currentReason,
 		); err != nil {
 			return nil, err
+		}
+		if projectID != "" {
+			summary.ProjectID = &projectID
 		}
 		if currentID != nil {
 			summary.Current = &domain.TurnSummary{

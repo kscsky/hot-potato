@@ -31,6 +31,7 @@ type Client struct {
 	SandboxKind  string
 	SandboxRef   string
 	Capabilities map[string]bool
+	Adapters     []string
 }
 
 func New(baseURL, token string) *Client {
@@ -113,6 +114,9 @@ func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatRespon
 	if len(c.Capabilities) > 0 {
 		body["capabilities"] = c.Capabilities
 	}
+	if len(c.Adapters) > 0 {
+		body["adapters"] = c.Adapters
+	}
 	if c.SandboxKind != "" {
 		body["sandbox_kind"] = c.SandboxKind
 		body["sandbox_ref"] = c.SandboxRef
@@ -137,7 +141,10 @@ type ClaimRepository struct {
 }
 
 type Claim struct {
+	Mode           string           `json:"mode"`
 	RunID          string           `json:"run_id"`
+	InvocationID   *string          `json:"invocation_id"`
+	Prompt         string           `json:"prompt"`
 	WorkspaceID    string           `json:"workspace_id"`
 	Repository     *ClaimRepository `json:"repository"`
 	LeaseID        string           `json:"lease_id"`
@@ -160,6 +167,7 @@ type Claim struct {
 		ID           string `json:"id"`
 		Name         string `json:"name"`
 		Instructions string `json:"instructions"`
+		AdapterID    string `json:"adapter_id"`
 	} `json:"agent"`
 	Runtime struct {
 		ID   string `json:"id"`
@@ -180,10 +188,49 @@ func (c *Client) Claim(ctx context.Context, wait time.Duration) (*Claim, error) 
 		}
 		return nil, err
 	}
-	if out.RunID == "" {
+	if out.RunID == "" && (out.InvocationID == nil || *out.InvocationID == "") {
 		return nil, nil
 	}
+	if out.Mode == "" {
+		out.Mode = "turn"
+	}
 	return &out, nil
+}
+
+func (c *Client) InvocationHeartbeat(
+	ctx context.Context, invocationID, leaseID string,
+) (RunHeartbeatResponse, error) {
+	var out RunHeartbeatResponse
+	err := c.do(ctx, http.MethodPost,
+		"/api/daemon/invocations/"+invocationID+"/heartbeat",
+		map[string]string{"lease_id": leaseID}, &out)
+	return out, err
+}
+
+type InvocationResult struct {
+	Delivered string `json:"delivered"`
+	Summary   string `json:"summary"`
+}
+
+func (c *Client) CompleteInvocation(
+	ctx context.Context, invocationID, leaseID string, result InvocationResult,
+) error {
+	return c.do(ctx, http.MethodPost,
+		"/api/daemon/invocations/"+invocationID+"/complete",
+		map[string]any{"lease_id": leaseID, "result": result}, nil)
+}
+
+func (c *Client) FailInvocation(
+	ctx context.Context, invocationID, leaseID, code, message, outcome string,
+) error {
+	body := map[string]any{
+		"lease_id": leaseID, "error_code": code, "error_message": message,
+	}
+	if outcome != "" {
+		body["outcome"] = outcome
+	}
+	return c.do(ctx, http.MethodPost,
+		"/api/daemon/invocations/"+invocationID+"/fail", body, nil)
 }
 
 type RunHeartbeatResponse struct {

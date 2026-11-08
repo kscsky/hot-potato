@@ -18,6 +18,7 @@ type runtimeDTO struct {
 	CreatedAt     time.Time       `json:"created_at"`
 	AgentCount    int             `json:"agent_count"`
 	Capabilities  map[string]bool `json:"capabilities"`
+	Adapters      []string        `json:"adapters"`
 	SandboxKind   string          `json:"sandbox_kind"`
 	SandboxRef    string          `json:"sandbox_ref"`
 }
@@ -87,13 +88,17 @@ func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
 	if capabilities == nil {
 		capabilities = map[string]bool{}
 	}
+	adapters := runtime.Adapters
+	if adapters == nil {
+		adapters = []string{}
+	}
 	return runtimeDTO{
 		ID: runtime.ID, Name: runtime.Name, Status: status, Online: online,
 		Version: runtime.Version, TokenPrefix: runtime.TokenPrefix,
 		LastSeenAt: runtime.LastSeenAt, LastRotatedAt: runtime.LastRotatedAt,
 		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
-		Capabilities: capabilities,
-		SandboxKind:  runtime.SandboxKind, SandboxRef: runtime.SandboxRef,
+		Capabilities: capabilities, Adapters: adapters,
+		SandboxKind: runtime.SandboxKind, SandboxRef: runtime.SandboxRef,
 	}
 }
 

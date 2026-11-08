@@ -36,6 +36,7 @@ type AgentCreateInput struct {
 	Instructions string
 	RuntimeID    string
 	OwnerUserID  string
+	AdapterID    string
 }
 
 type AgentPatch struct {
@@ -46,6 +47,24 @@ type AgentPatch struct {
 	Enabled      *bool
 	RuntimeID    *string
 	OwnerUserID  *string
+	AdapterID    *string
+}
+
+var agentAdapters = map[string]struct{}{
+	"claude": {},
+	"codex":  {},
+	"gemini": {},
+}
+
+func normalizeAdapter(raw string) (string, bool) {
+	raw = strings.ToLower(strings.TrimSpace(raw))
+	if raw == "" {
+		return "claude", true
+	}
+	if _, ok := agentAdapters[raw]; !ok {
+		return "", false
+	}
+	return raw, true
 }
 
 func (a *Agents) List(ctx context.Context, workspaceID string) ([]domain.Agent, error) {
@@ -116,6 +135,10 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 		Initials:     input.Initials,
 		Instructions: input.Instructions,
 	})
+	adapterID, ok := normalizeAdapter(input.AdapterID)
+	if !ok {
+		fields["adapter_id"] = "adapter_id 只能是 claude、codex 或 gemini。"
+	}
 	if len(fields) > 0 {
 		return domain.Agent{}, apperr.Validation(fields)
 	}
@@ -131,7 +154,7 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 	created, err := a.Store.CreateAgent(
 		ctx, a.Store.Pool,
 		workspaceID, agent.Name, agent.Color, agent.Initials, agent.Instructions, runtimeID,
-		actorID, ownerID,
+		actorID, ownerID, adapterID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -210,11 +233,21 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 			return domain.Agent{}, appErr
 		}
 	}
+	adapterRaw := existing.AdapterID
+	if patch.AdapterID != nil {
+		adapterRaw = *patch.AdapterID
+	}
+	adapterID, ok := normalizeAdapter(adapterRaw)
+	if !ok {
+		return domain.Agent{}, apperr.Validation(map[string]string{
+			"adapter_id": "adapter_id 只能是 claude、codex 或 gemini。",
+		})
+	}
 
 	updated, err := a.Store.UpdateAgent(
 		ctx, tx, agentID,
 		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions,
-		enabled, runtimeID, ownerID,
+		enabled, runtimeID, ownerID, adapterID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {

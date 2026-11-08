@@ -11,16 +11,18 @@ import (
 )
 
 type commentDTO struct {
-	ID          string     `json:"id"`
-	IssueID     string     `json:"issue_id"`
-	AuthorKind  string     `json:"author_kind"`
-	AuthorID    string     `json:"author_id"`
-	AuthorLabel string     `json:"author_label"`
-	AuthorColor string     `json:"author_color"`
-	Body        string     `json:"body"`
-	CreatedAt   time.Time  `json:"created_at"`
-	EditedAt    *time.Time `json:"edited_at"`
-	DeletedAt   *time.Time `json:"deleted_at"`
+	ID              string                 `json:"id"`
+	IssueID         string                 `json:"issue_id"`
+	AuthorKind      string                 `json:"author_kind"`
+	AuthorID        string                 `json:"author_id"`
+	AuthorLabel     string                 `json:"author_label"`
+	AuthorColor     string                 `json:"author_color"`
+	Body            string                 `json:"body"`
+	CreatedAt       time.Time              `json:"created_at"`
+	EditedAt        *time.Time             `json:"edited_at"`
+	DeletedAt       *time.Time             `json:"deleted_at"`
+	Invocations     []mentionInvocationDTO `json:"invocations,omitempty"`
+	MentionWarnings []mentionWarningDTO    `json:"mention_warnings,omitempty"`
 }
 
 type commentsResponse struct {
@@ -162,7 +164,24 @@ func (s *Server) handleCreateComment(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, err)
 		return
 	}
-	writeData(w, http.StatusCreated, toCommentDTO(comment))
+	view := toCommentDTO(comment)
+	if s.invocations != nil {
+		invocations, warnings := s.invocations.MentionAgents(
+			r.Context(), workspace.ID, comment.IssueID, comment.ID, comment.Body, actor.UserID,
+		)
+		for _, invocation := range invocations {
+			view.Invocations = append(view.Invocations, mentionInvocationDTO{
+				ID: invocation.ID, AgentID: invocation.AgentID,
+				AgentName: invocation.AgentName, Status: invocation.Status,
+			})
+		}
+		for _, warning := range warnings {
+			view.MentionWarnings = append(view.MentionWarnings, mentionWarningDTO{
+				AgentName: warning.AgentName, Code: warning.Code,
+			})
+		}
+	}
+	writeData(w, http.StatusCreated, view)
 }
 
 func (s *Server) handleUpdateComment(w http.ResponseWriter, r *http.Request) {

@@ -13,7 +13,7 @@ import (
 
 func (e *Execution) Heartbeat(
 	ctx context.Context, runtime domain.Runtime, version string,
-	capabilities map[string]bool, sandboxKind, sandboxRef string,
+	capabilities map[string]bool, adapters []string, sandboxKind, sandboxRef string,
 ) (int, error) {
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
@@ -32,7 +32,7 @@ func (e *Execution) Heartbeat(
 		return 0, invalidRuntimeToken()
 	}
 	if err := e.Store.SetRuntimeOnline(
-		ctx, tx, runtime.ID, version, time.Now(), capabilities, sandboxKind, sandboxRef,
+		ctx, tx, runtime.ID, version, time.Now(), capabilities, adapters, sandboxKind, sandboxRef,
 	); err != nil {
 		return 0, apperr.Cause(err)
 	}
@@ -41,7 +41,31 @@ func (e *Execution) Heartbeat(
 	if err != nil {
 		return 0, apperr.Cause(err)
 	}
+	reactivated := 0
 	for _, turn := range turns {
+		if !adapterAvailable(turn.AdapterID, adapters) {
+			reason := string(relay.ReasonAdapterUnavailable)
+			if err := e.Store.SetWaitingTurnReason(ctx, tx, turn.TurnID, reason); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			payload := map[string]any{
+				"turn_id":     turn.TurnID,
+				"runtime_id":  runtime.ID,
+				"reason":      reason,
+				"actor_label": runtime.Name + " 缺少适配器",
+			}
+			if err := e.Store.InsertActivity(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "system", nil, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			if err := e.Store.InsertOutboxEvent(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			continue
+		}
 		maxAttempt, err := e.Store.MaxAttemptForTurn(ctx, tx, turn.TurnID)
 		if err != nil {
 			return 0, apperr.Cause(err)
@@ -95,12 +119,13 @@ func (e *Execution) Heartbeat(
 		); err != nil {
 			return 0, apperr.Cause(err)
 		}
+		reactivated++
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return 0, apperr.Cause(err)
 	}
-	return len(turns), nil
+	return reactivated, nil
 }
 
 func (e *Execution) Claim(
@@ -118,6 +143,19 @@ func (e *Execution) Claim(
 		return nil, nil, apperr.Cause(err)
 	}
 	if runCtx == nil {
+		return nil, nil, nil
+	}
+	if !adapterAvailable(runCtx.AgentAdapterID, runtime.Adapters) {
+		if err := tx.Commit(ctx); err != nil {
+			return nil, nil, apperr.Cause(err)
+		}
+		if err := e.Fail(ctx, runtime, runCtx.RunID, runCtx.LeaseID, FailInput{
+			Code:    "adapter_unavailable",
+			Message: "运行时没有声明这个智能体需要的适配器。",
+			Outcome: "failed",
+		}); err != nil {
+			return nil, nil, err
+		}
 		return nil, nil, nil
 	}
 	if code, message := repositoryCapabilityFailure(runtime, runCtx); code != "" {

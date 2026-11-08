@@ -16,6 +16,8 @@ import (
 type Store interface {
 	Save(ctx context.Context, workspaceID, kind, name string, data []byte) (string, error)
 	Open(ctx context.Context, key string) (io.ReadCloser, error)
+	Delete(ctx context.Context, key string) error
+	Health(ctx context.Context) error
 	CleanupOrphans(ctx context.Context, referenced map[string]bool, olderThan time.Time) (int, error)
 }
 
@@ -65,6 +67,28 @@ func (l *Local) Open(_ context.Context, key string) (io.ReadCloser, error) {
 		return nil, err
 	}
 	return os.Open(path)
+}
+
+func (l *Local) Delete(_ context.Context, key string) error {
+	path, err := l.resolve(key)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+func (l *Local) Health(_ context.Context) error {
+	info, err := os.Stat(l.Root)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return errors.New("storage root is not a directory")
+	}
+	return nil
 }
 
 func (l *Local) CleanupOrphans(

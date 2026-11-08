@@ -41,8 +41,12 @@ type repositoryRuntimeDTO struct {
 }
 
 type repositoryStatusResponse struct {
-	Repository repositoryDTO          `json:"repository"`
-	Runtimes   []repositoryRuntimeDTO `json:"runtimes"`
+	Repository     repositoryDTO          `json:"repository"`
+	Runtimes       []repositoryRuntimeDTO `json:"runtimes"`
+	BusyIssueID    *string                `json:"busy_issue_id"`
+	BusyIssueTitle string                 `json:"busy_issue_title"`
+	BusySince      *time.Time             `json:"busy_since"`
+	QueuedRuns     int                    `json:"queued_runs"`
 }
 
 func toRepositoryDTO(repository domain.Repository) repositoryDTO {
@@ -174,5 +178,7 @@ func (s *Server) handleRepositoryStatus(w http.ResponseWriter, r *http.Request) 
 	}
 	writeData(w, http.StatusOK, repositoryStatusResponse{
 		Repository: toRepositoryDTO(status.Repository), Runtimes: runtimes,
+		BusyIssueID: status.BusyIssueID, BusyIssueTitle: status.BusyIssueTitle,
+		BusySince: status.BusySince, QueuedRuns: status.QueuedRuns,
 	})
 }

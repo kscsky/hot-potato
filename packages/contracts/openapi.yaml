@@ -360,6 +360,74 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateWorkspace
+      summary: Rename a workspace
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Workspace updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteWorkspace
+      summary: Delete a workspace after typed confirmation
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm_slug]
+              properties:
+                confirm_slug:
+                  type: string
+      responses:
+        '200':
+          description: Workspace deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/workspaces/{ws}/members:
     get:
@@ -384,6 +452,85 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/members/{userID}:
+    patch:
+      operationId: updateWorkspaceMemberRole
+      summary: Change a workspace member role
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: userID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [owner, admin, member, viewer]
+      responses:
+        '200':
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: removeWorkspaceMember
+      summary: Remove a workspace member
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: userID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Member removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/workspaces/{ws}/invitations:
     get:
@@ -911,7 +1058,78 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/adapters:
+    get:
+      operationId: listAdapters
+      summary: 静态适配器目录
+      responses:
+        '200':
+          description: 适配器目录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdaptersResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/workspaces/{ws}/adapters:
+    get:
+      operationId: listWorkspaceAdapters
+      summary: 在线运行时声明的适配器汇总
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 适配器汇总
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkspaceAdaptersResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/runtimes/{runtimeID}:
+    get:
+      operationId: getRuntime
+      summary: 运行时详情与适配器诊断
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 运行时详情
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuntimeDetail'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
       operationId: revokeRuntime
       summary: 撤销运行时并下线
@@ -1894,6 +2112,2674 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/triggers/{endpointID}:
+    post:
+      operationId: triggerEndpoint
+      summary: 外部系统通过 HMAC 签名触发一次智能体调用
+      parameters:
+        - name: endpointID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-HotPotato-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-HotPotato-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  maxLength: 20000
+                idempotency_key:
+                  type: string
+      responses:
+        '202':
+          description: 调用已排队
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [invocation_id, status]
+                    properties:
+                      invocation_id:
+                        type: string
+                      status:
+                        type: string
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/channels/slack/events:
+    post:
+      operationId: slackEvents
+      summary: Slack Events API 入站回调
+      parameters:
+        - name: X-Slack-Request-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Slack-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 已接收
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/invocations:
+    get:
+      operationId: listInvocations
+      summary: 非回合调用列表
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: issue_id
+          in: query
+          schema:
+            type: string
+        - name: agent_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [queued, running, done, failed, cancelled]
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 调用列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InvocationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/invocations/{id}:
+    get:
+      operationId: getInvocation
+      summary: 单条调用状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 调用状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invocation'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/invocations/{id}/cancel:
+    post:
+      operationId: cancelInvocation
+      summary: 取消调用
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 调用已取消或已请求取消
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invocation'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/trigger-endpoints:
+    get:
+      operationId: listTriggerEndpoints
+      summary: 触发端点列表
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 触发端点列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TriggerEndpointsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTriggerEndpoint
+      summary: 创建触发端点，token 只返回一次
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTriggerEndpointRequest'
+      responses:
+        '201':
+          description: 触发端点已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateTriggerEndpointResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/trigger-endpoints/{id}:
+    get:
+      operationId: getTriggerEndpoint
+      summary: 触发端点详情
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 触发端点
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TriggerEndpoint'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTriggerEndpoint
+      summary: 修改触发端点
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                prompt_template:
+                  type: string
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: 触发端点已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TriggerEndpoint'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteTriggerEndpoint
+      summary: 软撤销触发端点
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/channels:
+    get:
+      operationId: listChannels
+      summary: 频道连接列表
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 频道连接
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChannelsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createChannel
+      summary: 保存频道凭据
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChannelRequest'
+      responses:
+        '201':
+          description: 频道已连接
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChannelConnection'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/channels/{id}:
+    patch:
+      operationId: updateChannel
+      summary: 修改频道映射与凭据
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                default_issue_id:
+                  type: string
+                default_agent_id:
+                  type: string
+                enabled:
+                  type: boolean
+                bot_token:
+                  type: string
+                signing_secret:
+                  type: string
+      responses:
+        '200':
+          description: 频道已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChannelConnection'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteChannel
+      summary: 断开频道
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已断开
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/channels/{id}/test:
+    post:
+      operationId: testChannel
+      summary: 发送测试消息
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 测试消息已发送
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/daemon/invocations/{invocationID}/heartbeat:
+    post:
+      operationId: daemonInvocationHeartbeat
+      summary: 非回合调用租约心跳
+      parameters:
+        - name: invocationID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonLeaseRequest'
+      responses:
+        '200':
+          description: 心跳成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonRunHeartbeatResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/invocations/{invocationID}/complete:
+    post:
+      operationId: daemonInvocationComplete
+      summary: 提交非回合调用结果
+      parameters:
+        - name: invocationID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lease_id, result]
+              properties:
+                lease_id:
+                  type: string
+                result:
+                  type: object
+                  required: [delivered, summary]
+                  properties:
+                    delivered:
+                      type: string
+                    summary:
+                      type: string
+      responses:
+        '200':
+          description: 已提交
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/invocations/{invocationID}/fail:
+    post:
+      operationId: daemonInvocationFail
+      summary: 上报非回合调用失败
+      parameters:
+        - name: invocationID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lease_id, error_code, error_message]
+              properties:
+                lease_id:
+                  type: string
+                error_code:
+                  type: string
+                error_message:
+                  type: string
+                outcome:
+                  type: string
+                  enum: [failed, cancelled]
+      responses:
+        '200':
+          description: 已上报
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/vcs/github/callback:
+    get:
+      operationId: githubOAuthCallback
+      summary: GitHub OAuth 回调
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        '302':
+          description: 回到设置页
+
+  /api/vcs/github/webhook:
+    post:
+      operationId: githubWebhook
+      summary: GitHub webhook 回调
+      parameters:
+        - name: X-GitHub-Event
+          in: header
+          schema:
+            type: string
+        - name: X-Hub-Signature-256
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 已接收
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/workspaces/{ws}/vcs/github:
+    get:
+      operationId: getGitHubConnection
+      summary: GitHub 连接状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 连接状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GitHubStatus'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: disconnectGitHub
+      summary: 断开 GitHub
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已断开
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/vcs/github/start:
+    get:
+      operationId: startGitHubOAuth
+      summary: 获取 GitHub 授权地址
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 授权地址
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GitHubStart'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/vcs/github/repositories:
+    get:
+      operationId: listGitHubRepositories
+      summary: 可导入的 GitHub 仓库
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: query
+          in: query
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 仓库列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GitHubRepositoriesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/vcs/github/repositories/import:
+    post:
+      operationId: importGitHubRepositories
+      summary: 导入 GitHub 仓库
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [external_ids]
+              properties:
+                external_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 已导入
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RepositoriesResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/workspaces/{ws}/issues/{id}/pull-requests:
+    get:
+      operationId: listPullRequests
+      summary: 任务的 Pull Request 列表
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Pull Request 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PullRequestsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createPullRequest
+      summary: 为任务创建或复用 Pull Request
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '201':
+          description: Pull Request 已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PullRequest'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/pull-requests/{id}:
+    get:
+      operationId: getPullRequest
+      summary: Pull Request 详情
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Pull Request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PullRequest'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/storage:
+    get:
+      operationId: getStorageStatus
+      summary: 对象存储状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 存储状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StorageStatus'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/storage/verify:
+    post:
+      operationId: verifyStorage
+      summary: 对象存储读写校验
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 校验通过
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: 存储不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/workspaces/{ws}/knowledge/index-status:
+    get:
+      operationId: getKnowledgeIndexStatus
+      summary: 语义索引状态
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: 索引状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmbeddingStatus'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge/reindex:
+    post:
+      operationId: startKnowledgeReindex
+      summary: 启动语义索引重建
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entry_ids:
+                  type: array
+                  items:
+                    type: string
+                confirm:
+                  type: boolean
+      responses:
+        '202':
+          description: 重建任务已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReindexJob'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/workspaces/{ws}/knowledge/reindex/{jobID}:
+    get:
+      operationId: getKnowledgeReindexJob
+      summary: 重建任务进度
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: jobID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 任务进度
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReindexJob'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/me/devices:
+    get:
+      operationId: listDevices
+      summary: 登录设备列表
+      responses:
+        '200':
+          description: 设备列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DeviceSessionsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/me/devices/{id}:
+    delete:
+      operationId: revokeDevice
+      summary: 撤销设备会话
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/me/push-tokens:
+    post:
+      operationId: registerPushToken
+      summary: 注册推送 token
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, token, platform]
+              properties:
+                provider:
+                  type: string
+                  enum: [expo, apns, fcm]
+                token:
+                  type: string
+                platform:
+                  type: string
+                app_version:
+                  type: string
+                workspace_id:
+                  type: string
+      responses:
+        '201':
+          description: 已注册
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PushToken'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/me/push-tokens/{id}:
+    delete:
+      operationId: deletePushToken
+      summary: 注销推送 token
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已注销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/me/tokens:
+    get:
+      operationId: listPersonalTokens
+      summary: 个人访问令牌列表，不返回明文
+      responses:
+        '200':
+          description: 令牌列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PersonalTokensResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createPersonalToken
+      summary: 创建个人访问令牌，明文只返回一次
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePersonalTokenRequest'
+      responses:
+        '201':
+          description: 令牌已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreatePersonalTokenResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/me/tokens/{id}:
+    delete:
+      operationId: revokePersonalToken
+      summary: 立即撤销个人访问令牌
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/cli/device:
+    post:
+      operationId: startCLIDeviceAuthorization
+      summary: 启动 CLI 设备授权
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_name:
+                  type: string
+      responses:
+        '200':
+          description: 设备码
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DeviceAuthorization'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/cli/token:
+    post:
+      operationId: pollCLIDeviceToken
+      summary: 轮询 CLI 设备授权并换取访问令牌
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_code]
+              properties:
+                device_code:
+                  type: string
+      responses:
+        '200':
+          description: 访问令牌
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [access_token, token_type]
+                    properties:
+                      access_token:
+                        type: string
+                      token_type:
+                        type: string
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/cli/authorize:
+    post:
+      operationId: authorizeCLIDevice
+      summary: 登录用户确认设备码
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_code, workspace_id]
+              properties:
+                user_code:
+                  type: string
+                workspace_id:
+                  type: string
+      responses:
+        '200':
+          description: 已授权
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/cli/deny:
+    post:
+      operationId: denyCLIDevice
+      summary: 登录用户拒绝设备码
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_code]
+              properties:
+                user_code:
+                  type: string
+      responses:
+        '200':
+          description: 已拒绝
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/sso/{org}/start:
+    get:
+      operationId: startSSO
+      summary: 获取组织 OIDC 授权地址
+      parameters:
+        - name: org
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 授权地址
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [authorize_url]
+                    properties:
+                      authorize_url:
+                        type: string
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/auth/sso/callback:
+    get:
+      operationId: ssoCallback
+      summary: OIDC 登录回调
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        '302':
+          description: 回到工作区或登录页
+
+  /api/billing/webhook:
+    post:
+      operationId: billingWebhook
+      summary: 账单服务 webhook
+      parameters:
+        - name: X-HotPotato-Signature
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, org_id, plan, status]
+              properties:
+                id:
+                  type: string
+                org_id:
+                  type: string
+                plan:
+                  type: string
+                status:
+                  type: string
+                external_id:
+                  type: string
+                current_period_end:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: 已处理
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/orgs:
+    get:
+      operationId: listOrganizations
+      summary: 当前用户的组织
+      responses:
+        '200':
+          description: 组织列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrganizationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createOrganization
+      summary: 创建组织
+      parameters:
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+      responses:
+        '201':
+          description: 组织已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Organization'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}:
+    get:
+      operationId: getOrganization
+      summary: 组织详情
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 组织详情
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Organization'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateOrganization
+      summary: 修改组织名称
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Organization'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteOrganization
+      summary: 软删除组织
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}/members:
+    get:
+      operationId: listOrganizationMembers
+      summary: 组织成员
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 成员列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrganizationMembersResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addOrganizationMember
+      summary: 添加组织成员
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  enum: [owner, admin, billing, member]
+      responses:
+        '201':
+          description: 已添加
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/orgs/{org}/members/{userID}:
+    patch:
+      operationId: updateOrganizationMemberRole
+      summary: 修改组织成员角色
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - name: userID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [owner, admin, billing, member]
+      responses:
+        '200':
+          description: 已修改
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: removeOrganizationMember
+      summary: 移除组织成员
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - name: userID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已移除
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}/workspaces:
+    get:
+      operationId: listOrganizationWorkspaces
+      summary: 组织绑定的工作区
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 工作区列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkspacesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createOrBindOrganizationWorkspace
+      summary: 创建或绑定工作区
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                workspace_id:
+                  type: string
+      responses:
+        '201':
+          description: 工作区已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Workspace'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/orgs/{org}/workspaces/{ws}:
+    delete:
+      operationId: unbindOrganizationWorkspace
+      summary: 解绑工作区
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已解绑
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/orgs/{org}/sso/oidc:
+    get:
+      operationId: getOrganizationSSO
+      summary: SSO 配置摘要
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: SSO 配置
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgSSOStatus'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: configureOrganizationSSO
+      summary: 配置 OIDC
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issuer, client_id]
+              properties:
+                issuer:
+                  type: string
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                enabled:
+                  type: boolean
+                enforce:
+                  type: boolean
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      operationId: deleteOrganizationSSO
+      summary: 删除 OIDC 配置
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}/domains:
+    get:
+      operationId: listOrganizationDomains
+      summary: 组织域名
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 域名列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgDomainsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: addOrganizationDomain
+      summary: 添加域名并返回 TXT 验证值
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain:
+                  type: string
+      responses:
+        '201':
+          description: 域名已添加
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgDomain'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}/domains/{id}/verify:
+    post:
+      operationId: verifyOrganizationDomain
+      summary: 验证域名 DNS TXT
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已验证
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/orgs/{org}/domains/{id}:
+    delete:
+      operationId: deleteOrganizationDomain
+      summary: 删除域名
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/orgs/{org}/subscription:
+    get:
+      operationId: getOrganizationSubscription
+      summary: 组织订阅
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 订阅
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgSubscription'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/orgs/{org}/entitlements:
+    get:
+      operationId: getOrganizationEntitlements
+      summary: 组织权益与限额
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 权益
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgEntitlements'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/orgs/{org}/usage:
+    get:
+      operationId: getOrganizationUsage
+      summary: 当前周期用量
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: 用量
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OrgUsage'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/orgs/{org}/usage/export:
+    get:
+      operationId: exportOrganizationUsage
+      summary: 用量 CSV 导出
+      parameters:
+        - $ref: '#/components/parameters/Org'
+      responses:
+        '200':
+          description: CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/orgs/{org}/billing/portal:
+    post:
+      operationId: openBillingPortal
+      summary: 获取账单门户链接
+      parameters:
+        - $ref: '#/components/parameters/Org'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 门户链接
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [url]
+                    properties:
+                      url:
+                        type: string
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: 未配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/workspaces/{ws}/chats:
+    get:
+      operationId: listChats
+      summary: 会话列表
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: include_archived
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: 会话列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSessionsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createChat
+      summary: 创建会话
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                issue_id:
+                  type: string
+      responses:
+        '201':
+          description: 会话已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSession'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/chats/{id}:
+    get:
+      operationId: getChat
+      summary: 会话详情
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 会话详情
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSession'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateChat
+      summary: 修改标题或归档会话
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          description: 会话已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSession'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/chats/{id}/messages:
+    get:
+      operationId: listChatMessages
+      summary: 会话消息，倒序游标
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: before
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 消息列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatMessagesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createChatMessage
+      summary: 发送消息，可同时触发一次智能体调用
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  maxLength: 8000
+                agent_id:
+                  type: string
+      responses:
+        '201':
+          description: 消息已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateChatMessageResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: 发送过快
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/workspaces/{ws}/chats/{id}/events:
+    get:
+      operationId: chatEvents
+      summary: 会话消息 SSE
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 事件流
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/projects:
+    get:
+      operationId: listProjects
+      summary: 项目列表与任务计数
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, archived]
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: 项目列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectListResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createProject
+      summary: 创建项目
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateRequest'
+      responses:
+        '201':
+          description: 项目已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Project'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/projects/{id}:
+    get:
+      operationId: getProject
+      summary: 项目详情
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 项目详情
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Project'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProject
+      summary: 修改项目基本信息与默认模板
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectPatchRequest'
+      responses:
+        '200':
+          description: 项目已更新
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Project'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/projects/{id}/archive:
+    post:
+      operationId: archiveProject
+      summary: 归档项目，不删除任务
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 项目已归档
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Project'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/projects/{id}/restore:
+    post:
+      operationId: restoreProject
+      summary: 恢复归档项目
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: 项目已恢复
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Project'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/projects/{id}/repositories:
+    get:
+      operationId: listProjectRepositories
+      summary: 项目绑定的仓库
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 项目仓库
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectRepositoriesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceProjectRepositories
+      summary: 整体替换项目仓库与默认仓库
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [repository_ids]
+              properties:
+                repository_ids:
+                  type: array
+                  items:
+                    type: string
+                default_repository_id:
+                  type: string
+      responses:
+        '200':
+          description: 仓库绑定已替换
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectRepositoriesResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/projects/{id}/issues:
+    get:
+      operationId: listProjectIssues
+      summary: 项目内任务
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: 项目内任务
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IssueListResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -3006,6 +5892,13 @@ components:
       description: Workspace slug or UUID
       schema:
         type: string
+    Org:
+      name: org
+      in: path
+      required: true
+      description: Organization slug or UUID
+      schema:
+        type: string
     Id:
       name: id
       in: path
@@ -3158,7 +6051,7 @@ components:
       enum: [pending, ready, running, review, waiting, done, skipped]
     WaitingReason:
       type: [string, 'null']
-      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, repository_missing, repository_busy, repository_unsupported, null]
+      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, repository_missing, repository_busy, repository_unsupported, adapter_unavailable, null]
     IssueStatus:
       type: string
       enum: [draft, active, done, cancelled]
@@ -3170,7 +6063,7 @@ components:
 
     PublicConfig:
       type: object
-      required: [demo_mode, support_email, release]
+      required: [demo_mode, support_email, release, features]
       properties:
         demo_mode:
           type: boolean
@@ -3178,6 +6071,36 @@ components:
           type: string
         release:
           type: string
+        features:
+          type: object
+          required: [triggers, channels, adapters, projects, vcs, chat, pat, semantic_memory, storage, saas]
+          properties:
+            triggers:
+              type: boolean
+            channels:
+              type: array
+              items:
+                type: string
+            adapters:
+              type: array
+              items:
+                type: string
+            projects:
+              type: boolean
+            vcs:
+              type: array
+              items:
+                type: string
+            chat:
+              type: boolean
+            pat:
+              type: boolean
+            semantic_memory:
+              type: boolean
+            storage:
+              type: string
+            saas:
+              type: boolean
 
     Statusz:
       type: object
@@ -3498,6 +6421,30 @@ components:
           $ref: '#/components/schemas/NullableTime'
         deleted_at:
           $ref: '#/components/schemas/NullableTime'
+        invocations:
+          type: array
+          items:
+            type: object
+            required: [id, agent_id, agent_name, status]
+            properties:
+              id:
+                type: string
+              agent_id:
+                type: string
+              agent_name:
+                type: string
+              status:
+                type: string
+        mention_warnings:
+          type: array
+          items:
+            type: object
+            required: [agent_name, code]
+            properties:
+              agent_name:
+                type: string
+              code:
+                type: string
     CommentsResponse:
       type: object
       required: [comments, next_before]
@@ -3673,6 +6620,10 @@ components:
           type: string
         owner_user_id:
           type: string
+        adapter_id:
+          type: string
+          enum: [claude, codex, gemini]
+          default: claude
     UpdateAgentRequest:
       type: object
       properties:
@@ -3690,9 +6641,12 @@ components:
           type: string
         owner_user_id:
           type: string
+        adapter_id:
+          type: string
+          enum: [claude, codex, gemini]
     Agent:
       type: object
-      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, usage_count, created_at, updated_at]
+      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, usage_count, created_at, updated_at]
       properties:
         id:
           type: string
@@ -3717,6 +6671,9 @@ components:
           enum: [mock, runtime]
         owner_user_id:
           $ref: '#/components/schemas/NullableString'
+        adapter_id:
+          type: string
+          enum: [claude, codex, gemini]
         usage_count:
           type: integer
         created_at:
@@ -3755,6 +6712,9 @@ components:
           type: string
         description:
           type: string
+        project_id:
+          type: string
+          description: Optional project; archives reject new issues and the default repository is inherited
         repository_id:
           type: string
           description: Optional workspace repository; binds a hotpotato/<issue> branch
@@ -3988,6 +6948,774 @@ components:
           items:
             $ref: '#/components/schemas/PlaybookStep'
 
+    Organization:
+      type: object
+      required: [id, name, slug, created_at, deleted_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        deleted_at:
+          $ref: '#/components/schemas/NullableTime'
+
+    OrganizationsResponse:
+      type: object
+      required: [organizations]
+      properties:
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Organization'
+
+    OrganizationMember:
+      type: object
+      required: [user_id, display_name, email, role, created_at]
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, billing, member]
+        created_at:
+          type: string
+          format: date-time
+
+    OrganizationMembersResponse:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationMember'
+
+    OrgSSOStatus:
+      type: object
+      required: [issuer, client_id, enabled, enforce, has_secret]
+      properties:
+        issuer:
+          type: string
+        client_id:
+          type: string
+        enabled:
+          type: boolean
+        enforce:
+          type: boolean
+        has_secret:
+          type: boolean
+
+    OrgDomain:
+      type: object
+      required: [id, domain, verify_token, verified_at, created_at]
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        verify_token:
+          type: string
+        verified_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+
+    OrgDomainsResponse:
+      type: object
+      required: [domains]
+      properties:
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgDomain'
+
+    OrgSubscription:
+      type: object
+      required: [plan, status, current_period_end]
+      properties:
+        plan:
+          type: string
+          enum: [free, team, enterprise]
+        status:
+          type: string
+          enum: [active, trialing, past_due, canceled]
+        current_period_end:
+          $ref: '#/components/schemas/NullableTime'
+
+    OrgEntitlements:
+      type: object
+      required: [plan, status, workspaces, members, runs_per_month]
+      properties:
+        plan:
+          type: string
+        status:
+          type: string
+        workspaces:
+          type: integer
+        members:
+          type: integer
+        runs_per_month:
+          type: integer
+
+    OrgUsage:
+      type: object
+      required: [runs, issues, members, workspaces]
+      properties:
+        runs:
+          type: integer
+        issues:
+          type: integer
+        members:
+          type: integer
+        workspaces:
+          type: integer
+
+    GitHubStatus:
+      type: object
+      required: [configured, connected, account_login, scopes, status]
+      properties:
+        configured:
+          type: boolean
+        connected:
+          type: boolean
+        account_login:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+
+    GitHubStart:
+      type: object
+      required: [authorize_url, state_expires_at]
+      properties:
+        authorize_url:
+          type: string
+        state_expires_at:
+          type: string
+          format: date-time
+
+    GitHubRepository:
+      type: object
+      required: [external_id, full_name, owner, name, clone_url, default_branch, private]
+      properties:
+        external_id:
+          type: string
+        full_name:
+          type: string
+        owner:
+          type: string
+        name:
+          type: string
+        clone_url:
+          type: string
+        default_branch:
+          type: string
+        private:
+          type: boolean
+
+    GitHubRepositoriesResponse:
+      type: object
+      required: [repositories]
+      properties:
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/GitHubRepository'
+
+    PullRequest:
+      type: object
+      required: [id, issue_id, repository_id, external_id, number, url, title, state, head_branch, base_branch, checks_state, merged_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        issue_id:
+          type: string
+        repository_id:
+          type: string
+        external_id:
+          type: string
+        number:
+          type: integer
+        url:
+          type: string
+        title:
+          type: string
+        state:
+          type: string
+          enum: [open, closed, merged]
+        head_branch:
+          type: string
+        base_branch:
+          type: string
+        checks_state:
+          type: string
+          enum: [unknown, pending, success, failure]
+        merged_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PullRequestsResponse:
+      type: object
+      required: [pull_requests]
+      properties:
+        pull_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/PullRequest'
+
+    StorageStatus:
+      type: object
+      required: [backend, healthy, object_count, total_bytes, retention_days]
+      properties:
+        backend:
+          type: string
+        healthy:
+          type: boolean
+        object_count:
+          type: integer
+        total_bytes:
+          type: integer
+        retention_days:
+          type: integer
+
+    EmbeddingStatus:
+      type: object
+      required: [indexed, pending, failed, model, dims]
+      properties:
+        indexed:
+          type: integer
+        pending:
+          type: integer
+        failed:
+          type: integer
+        model:
+          type: string
+        dims:
+          type: integer
+
+    ReindexJob:
+      type: object
+      required: [id, workspace_id, status, total, processed, failed, model, error, created_at, finished_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, done, failed]
+        total:
+          type: integer
+        processed:
+          type: integer
+        failed:
+          type: integer
+        model:
+          type: string
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          $ref: '#/components/schemas/NullableTime'
+
+    DeviceSession:
+      type: object
+      required: [id, device_name, platform, app_version, last_ip, last_seen_at, created_at, current]
+      properties:
+        id:
+          type: string
+        device_name:
+          type: string
+        platform:
+          type: string
+        app_version:
+          type: string
+        last_ip:
+          type: string
+        last_seen_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+
+    DeviceSessionsResponse:
+      type: object
+      required: [devices]
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceSession'
+
+    PushToken:
+      type: object
+      required: [id, provider, platform, app_version, workspace_id, created_at]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [expo, apns, fcm]
+        platform:
+          type: string
+        app_version:
+          type: string
+        workspace_id:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+
+    PersonalAccessToken:
+      type: object
+      required: [id, name, token_prefix, scopes, expires_at, last_used_at, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        token_prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        expires_at:
+          $ref: '#/components/schemas/NullableTime'
+        last_used_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_at:
+          type: string
+          format: date-time
+
+    PersonalTokensResponse:
+      type: object
+      required: [tokens]
+      properties:
+        tokens:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalAccessToken'
+
+    CreatePersonalTokenRequest:
+      type: object
+      required: [name, scopes]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        scopes:
+          type: array
+          items:
+            type: string
+            enum: [workspace:read, issue:read, issue:write, run:trigger, chat:write, admin]
+        expires_in_days:
+          type: integer
+          minimum: 0
+          maximum: 365
+
+    CreatePersonalTokenResponse:
+      type: object
+      required: [token, access_token]
+      properties:
+        token:
+          type: string
+        access_token:
+          $ref: '#/components/schemas/PersonalAccessToken'
+
+    DeviceAuthorization:
+      type: object
+      required: [device_code, user_code, verification_uri, expires_in, interval]
+      properties:
+        device_code:
+          type: string
+        user_code:
+          type: string
+        verification_uri:
+          type: string
+        expires_in:
+          type: integer
+        interval:
+          type: integer
+
+    ChatSession:
+      type: object
+      required: [id, workspace_id, title, issue_id, archived_at, created_by, created_at, updated_at, unread_count]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        title:
+          type: string
+        issue_id:
+          $ref: '#/components/schemas/NullableString'
+        archived_at:
+          $ref: '#/components/schemas/NullableTime'
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        unread_count:
+          type: integer
+
+    ChatSessionsResponse:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatSession'
+
+    ChatMessage:
+      type: object
+      required: [id, session_id, author_kind, author_id, author_label, body, invocation_id, created_at]
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        author_kind:
+          type: string
+          enum: [user, agent, system]
+        author_id:
+          type: string
+        author_label:
+          type: string
+        body:
+          type: string
+        invocation_id:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+
+    ChatMessagesResponse:
+      type: object
+      required: [messages, next_before]
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        next_before:
+          $ref: '#/components/schemas/NullableString'
+
+    CreateChatMessageResponse:
+      type: object
+      required: [message, invocation]
+      properties:
+        message:
+          $ref: '#/components/schemas/ChatMessage'
+        invocation:
+          oneOf:
+            - $ref: '#/components/schemas/Invocation'
+            - type: 'null'
+        warning:
+          type: string
+
+    Invocation:
+      type: object
+      required: [id, workspace_id, issue_id, agent_id, agent_name, source, source_ref, prompt, status, result_comment_id, error_code, error_message, created_by, created_at, finished_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        issue_id:
+          type: string
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        source:
+          type: string
+          enum: [comment, webhook, slack, telegram, lark, chat]
+        source_ref:
+          type: string
+        prompt:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, done, failed, cancelled]
+        run_id:
+          $ref: '#/components/schemas/NullableString'
+        result_comment_id:
+          $ref: '#/components/schemas/NullableString'
+        error_code:
+          $ref: '#/components/schemas/NullableString'
+        error_message:
+          $ref: '#/components/schemas/NullableString'
+        created_by:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          $ref: '#/components/schemas/NullableTime'
+
+    InvocationsResponse:
+      type: object
+      required: [invocations, next_cursor]
+      properties:
+        invocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invocation'
+        next_cursor:
+          $ref: '#/components/schemas/NullableString'
+
+    TriggerEndpoint:
+      type: object
+      required: [id, workspace_id, issue_id, agent_id, agent_name, name, token_prefix, prompt_template, enabled, created_by, created_at, revoked_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        issue_id:
+          type: string
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        name:
+          type: string
+        token_prefix:
+          type: string
+        prompt_template:
+          type: string
+        enabled:
+          type: boolean
+        created_by:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          $ref: '#/components/schemas/NullableTime'
+
+    TriggerEndpointsResponse:
+      type: object
+      required: [endpoints]
+      properties:
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/TriggerEndpoint'
+
+    CreateTriggerEndpointRequest:
+      type: object
+      required: [name, issue_id, agent_id]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        issue_id:
+          type: string
+        agent_id:
+          type: string
+        prompt_template:
+          type: string
+          maxLength: 4000
+
+    CreateTriggerEndpointResponse:
+      type: object
+      required: [endpoint, token]
+      properties:
+        endpoint:
+          $ref: '#/components/schemas/TriggerEndpoint'
+        token:
+          type: string
+
+    ChannelConnection:
+      type: object
+      required: [id, workspace_id, provider, external_team_id, external_channel_id, default_issue_id, default_agent_id, enabled, status, last_error, created_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        provider:
+          type: string
+          enum: [slack, telegram, lark]
+        external_team_id:
+          type: string
+        external_channel_id:
+          type: string
+        default_issue_id:
+          $ref: '#/components/schemas/NullableString'
+        default_agent_id:
+          $ref: '#/components/schemas/NullableString'
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [connected, invalid, disabled]
+        last_error:
+          $ref: '#/components/schemas/NullableString'
+        created_at:
+          type: string
+          format: date-time
+
+    ChannelsResponse:
+      type: object
+      required: [channels]
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelConnection'
+
+    CreateChannelRequest:
+      type: object
+      required: [provider, external_team_id, external_channel_id, bot_token, signing_secret]
+      properties:
+        provider:
+          type: string
+          enum: [slack]
+        external_team_id:
+          type: string
+        external_channel_id:
+          type: string
+        default_issue_id:
+          type: string
+        default_agent_id:
+          type: string
+        bot_token:
+          type: string
+        signing_secret:
+          type: string
+
+    ProjectIssueCounts:
+      type: object
+      required: [active, review, done]
+      properties:
+        active:
+          type: integer
+        review:
+          type: integer
+        done:
+          type: integer
+
+    Project:
+      type: object
+      required: [id, workspace_id, name, description, status, default_playbook_id, default_playbook_name, default_repository_id, default_repository_name, issue_counts, created_at, updated_at, archived_at]
+      properties:
+        id:
+          type: string
+        workspace_id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, archived]
+        default_playbook_id:
+          $ref: '#/components/schemas/NullableString'
+        default_playbook_name:
+          type: string
+        default_repository_id:
+          $ref: '#/components/schemas/NullableString'
+        default_repository_name:
+          type: string
+        issue_counts:
+          $ref: '#/components/schemas/ProjectIssueCounts'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        archived_at:
+          $ref: '#/components/schemas/NullableTime'
+
+    ProjectListResponse:
+      type: object
+      required: [projects, next_cursor]
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        next_cursor:
+          $ref: '#/components/schemas/NullableString'
+
+    ProjectCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        default_playbook_id:
+          type: string
+
+    ProjectPatchRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        default_playbook_id:
+          type: string
+
+    ProjectRepositoriesResponse:
+      type: object
+      required: [repositories]
+      properties:
+        repositories:
+          type: array
+          items:
+            type: object
+            required: [repository_id, name, mode, is_default]
+            properties:
+              repository_id:
+                type: string
+              name:
+                type: string
+              mode:
+                type: string
+                enum: [worktree, direct]
+              is_default:
+                type: boolean
+
     PlaybooksResponse:
       type: object
       required: [playbooks]
@@ -4085,12 +7813,16 @@ components:
 
     KnowledgeResponse:
       type: object
-      required: [entries]
+      required: [entries, retrieval_mode, embedding_status]
       properties:
         entries:
           type: array
           items:
             $ref: '#/components/schemas/KnowledgeEntry'
+        retrieval_mode:
+          type: string
+        embedding_status:
+          type: string
 
     KnowledgeRequest:
       type: object
@@ -4148,6 +7880,10 @@ components:
       properties:
         knowledge_disabled:
           type: boolean
+        repository_id:
+          type: string
+        project_id:
+          type: string
 
     IntegrationEndpoint:
       type: object
@@ -4416,6 +8152,10 @@ components:
           type: string
         playbook_name:
           type: string
+        project_id:
+          type: [string, 'null']
+        project_name:
+          type: string
         knowledge_disabled:
           type: boolean
         knowledge_injected_at:
@@ -4508,6 +8248,10 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/IssueStatus'
+        project_id:
+          type: [string, 'null']
+        project_name:
+          type: string
         created_at:
           type: string
           format: date-time
@@ -4613,6 +8357,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RepositoryRuntime'
+        busy_issue_id:
+          $ref: '#/components/schemas/NullableString'
+        busy_issue_title:
+          type: string
+        busy_since:
+          $ref: '#/components/schemas/NullableTime'
+        queued_runs:
+          type: integer
 
     Artifact:
       type: object
@@ -4738,7 +8490,7 @@ components:
 
     Runtime:
       type: object
-      required: [id, name, status, online, version, token_prefix, created_at, agent_count]
+      required: [id, name, status, online, version, token_prefix, created_at, agent_count, capabilities, adapters, sandbox_kind, sandbox_ref]
       properties:
         id:
           type: string
@@ -4766,6 +8518,11 @@ components:
           type: object
           additionalProperties:
             type: boolean
+        adapters:
+          type: array
+          items:
+            type: string
+          description: daemon 声明的适配器 ID；旧 daemon 为空数组，按 claude 兼容。
         sandbox_kind:
           type: string
         sandbox_ref:
@@ -4778,6 +8535,63 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Runtime'
+    Adapter:
+      type: object
+      required: [id, name, capabilities]
+      properties:
+        id:
+          type: string
+          enum: [claude, codex, gemini]
+        name:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+    AdaptersResponse:
+      type: object
+      required: [adapters]
+      properties:
+        adapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adapter'
+    WorkspaceAdaptersResponse:
+      type: object
+      required: [adapters]
+      properties:
+        adapters:
+          type: array
+          items:
+            type: object
+            required: [id, runtime_ids]
+            properties:
+              id:
+                type: string
+              runtime_ids:
+                type: array
+                items:
+                  type: string
+    RuntimeDetail:
+      allOf:
+        - $ref: '#/components/schemas/Runtime'
+        - type: object
+          required: [legacy, adapter_status]
+          properties:
+            legacy:
+              type: boolean
+            adapter_status:
+              type: array
+              items:
+                type: object
+                required: [id, declared, available]
+                properties:
+                  id:
+                    type: string
+                  declared:
+                    type: boolean
+                  available:
+                    type: boolean
     CreateRuntimeRequest:
       type: object
       required: [name]
@@ -4912,6 +8726,13 @@ components:
       type: object
       required: [run_id, lease_id, lease_expires_at, attempt, max_attempts, has_next, issue, turn, agent, runtime]
       properties:
+        mode:
+          type: string
+          enum: [turn, invocation]
+        invocation_id:
+          $ref: '#/components/schemas/NullableString'
+        prompt:
+          type: string
         run_id:
           type: string
         lease_id:

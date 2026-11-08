@@ -13,6 +13,7 @@ import (
 type daemonHeartbeatRequest struct {
 	Version      string          `json:"version"`
 	Capabilities map[string]bool `json:"capabilities"`
+	Adapters     []string        `json:"adapters"`
 	SandboxKind  string          `json:"sandbox_kind"`
 	SandboxRef   string          `json:"sandbox_ref"`
 }
@@ -40,6 +41,7 @@ type daemonRepository struct {
 }
 
 type daemonClaimResponse struct {
+	Mode            string                 `json:"mode"`
 	RunID           string                 `json:"run_id"`
 	WorkspaceID     string                 `json:"workspace_id"`
 	LeaseID         string                 `json:"lease_id"`
@@ -55,6 +57,8 @@ type daemonClaimResponse struct {
 	SkillsNote      string                 `json:"skills_note"`
 	Repository      *daemonRepository      `json:"repository"`
 	PreviousHandoff *daemonPreviousHandoff `json:"previous_handoff"`
+	InvocationID    *string                `json:"invocation_id"`
+	Prompt          string                 `json:"prompt"`
 }
 
 type daemonIssue struct {
@@ -74,6 +78,7 @@ type daemonAgent struct {
 	ID           string `json:"id"`
 	Name         string `json:"name"`
 	Instructions string `json:"instructions"`
+	AdapterID    string `json:"adapter_id"`
 }
 
 type daemonRuntime struct {
@@ -171,7 +176,7 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reactivated, err := s.execution.Heartbeat(
-		r.Context(), runtime, req.Version, req.Capabilities,
+		r.Context(), runtime, req.Version, req.Capabilities, req.Adapters,
 		req.SandboxKind, req.SandboxRef,
 	)
 	if err != nil {
@@ -208,6 +213,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		if runCtx != nil {
 			response := daemonClaimResponse{
+				Mode:  "turn",
 				RunID: runCtx.RunID, WorkspaceID: runCtx.WorkspaceID, LeaseID: runCtx.LeaseID,
 				LeaseExpiresAt: runCtx.LeaseExpiresAt,
 				Attempt:        runCtx.Attempt, MaxAttempts: runCtx.MaxAttempts,
@@ -223,6 +229,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				Agent: daemonAgent{
 					ID: runCtx.AgentID, Name: runCtx.AgentName,
 					Instructions: runCtx.AgentInstructions,
+					AdapterID:    runCtx.AgentAdapterID,
 				},
 				Runtime:       daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
 				KnowledgeNote: runCtx.KnowledgeNote,
@@ -242,6 +249,31 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			writeData(w, http.StatusOK, response)
+			return
+		}
+		invocation, err := s.execution.ClaimInvocation(r.Context(), runtime)
+		if err != nil {
+			s.writeServiceError(w, r, err)
+			return
+		}
+		if invocation != nil {
+			invocationID := invocation.InvocationID
+			writeData(w, http.StatusOK, daemonClaimResponse{
+				Mode: "invocation", InvocationID: &invocationID,
+				WorkspaceID: invocation.WorkspaceID, LeaseID: invocation.LeaseID,
+				LeaseExpiresAt: invocation.LeaseExpiresAt,
+				Issue: daemonIssue{
+					ID: invocation.IssueID, Title: invocation.IssueTitle,
+					Description: invocation.IssueDescription,
+				},
+				Agent: daemonAgent{
+					ID: invocation.AgentID, Name: invocation.AgentName,
+					Instructions: invocation.AgentInstructions,
+					AdapterID:    invocation.AdapterID,
+				},
+				Runtime: daemonRuntime{ID: runtime.ID, Name: runtime.Name},
+				Prompt:  invocation.Prompt,
+			})
 			return
 		}
 		if time.Now().After(deadline) {
@@ -350,6 +382,86 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 	if err := s.execution.Fail(
 		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
 		service.FailInput{Code: req.ErrorCode, Message: req.ErrorMessage, Outcome: req.Outcome},
+	); err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonStatusResponse{Status: "failed"})
+}
+
+type daemonInvocationCompleteRequest struct {
+	LeaseID string `json:"lease_id"`
+	Result  struct {
+		Delivered string `json:"delivered"`
+		Summary   string `json:"summary"`
+	} `json:"result"`
+}
+
+type daemonInvocationFailRequest struct {
+	LeaseID      string `json:"lease_id"`
+	ErrorCode    string `json:"error_code"`
+	ErrorMessage string `json:"error_message"`
+	Outcome      string `json:"outcome"`
+}
+
+func (s *Server) handleDaemonInvocationHeartbeat(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonRunHeartbeatRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	cancelRequested, expiresAt, err := s.execution.InvocationHeartbeat(
+		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonRunHeartbeatResponse{
+		CancelRequested: cancelRequested, LeaseExpiresAt: expiresAt,
+	})
+}
+
+func (s *Server) handleDaemonInvocationComplete(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonInvocationCompleteRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	if err := s.execution.CompleteInvocation(
+		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID,
+		service.InvocationResult{Delivered: req.Result.Delivered, Summary: req.Result.Summary},
+	); err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonStatusResponse{Status: "done"})
+}
+
+func (s *Server) handleDaemonInvocationFail(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonInvocationFailRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	if err := s.execution.FailInvocation(
+		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID,
+		req.ErrorCode, req.ErrorMessage, req.Outcome,
 	); err != nil {
 		s.writeServiceError(w, r, err)
 		return

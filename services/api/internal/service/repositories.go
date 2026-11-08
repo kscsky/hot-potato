@@ -29,8 +29,12 @@ type RepositoryInput struct {
 }
 
 type RepositoryStatus struct {
-	Repository domain.Repository   `json:"repository"`
-	Runtimes   []RepositoryRuntime `json:"runtimes"`
+	Repository     domain.Repository   `json:"repository"`
+	Runtimes       []RepositoryRuntime `json:"runtimes"`
+	BusyIssueID    *string             `json:"busy_issue_id"`
+	BusyIssueTitle string              `json:"busy_issue_title"`
+	BusySince      *time.Time          `json:"busy_since"`
+	QueuedRuns     int                 `json:"queued_runs"`
 }
 
 type RepositoryRuntime struct {
@@ -124,7 +128,19 @@ func (r *Repositories) Status(ctx context.Context, workspaceID, repositoryID str
 	if err != nil {
 		return RepositoryStatus{}, apperr.Cause(err)
 	}
-	status := RepositoryStatus{Repository: repository, Runtimes: []RepositoryRuntime{}}
+	occupation, err := r.Store.RepositoryOccupation(ctx, r.Store.Pool, repositoryID)
+	if err != nil {
+		return RepositoryStatus{}, apperr.Cause(err)
+	}
+	status := RepositoryStatus{
+		Repository: repository, Runtimes: []RepositoryRuntime{},
+		BusyIssueTitle: occupation.IssueTitle,
+		BusySince:      occupation.Since,
+		QueuedRuns:     occupation.Queued,
+	}
+	if occupation.IssueID != "" {
+		status.BusyIssueID = &occupation.IssueID
+	}
 	for _, runtime := range runtimes {
 		if runtime.RevokedAt != nil {
 			continue

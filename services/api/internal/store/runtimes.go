@@ -11,13 +11,13 @@ import (
 const runtimeColumns = `
 	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.token_prefix, r.status, r.version,
 	r.last_seen_at, r.last_rotated_at, COALESCE(r.created_by::text, ''), r.revoked_at,
-	r.created_at, r.updated_at, r.capabilities, r.sandbox_kind, r.sandbox_ref
+	r.created_at, r.updated_at, r.capabilities, r.adapters, r.sandbox_kind, r.sandbox_ref
 `
 
 const runtimeReturningColumns = `
 	id::text, workspace_id::text, name, token_hash, token_prefix, status, version,
 	last_seen_at, last_rotated_at, COALESCE(created_by::text, ''), revoked_at,
-	created_at, updated_at, capabilities, sandbox_kind, sandbox_ref
+	created_at, updated_at, capabilities, adapters, sandbox_kind, sandbox_ref
 `
 
 func scanRuntime(row interface {
@@ -28,7 +28,7 @@ func scanRuntime(row interface {
 		&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
 		&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
 		&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
-		&runtime.UpdatedAt, &capabilities, &runtime.SandboxKind, &runtime.SandboxRef,
+		&runtime.UpdatedAt, &capabilities, &runtime.Adapters, &runtime.SandboxKind, &runtime.SandboxRef,
 	)
 	if err != nil {
 		return err
@@ -92,7 +92,8 @@ func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]
 			&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
 			&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
 			&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
-			&runtime.UpdatedAt, &capabilities, &runtime.SandboxKind, &runtime.SandboxRef,
+			&runtime.UpdatedAt, &capabilities, &runtime.Adapters,
+			&runtime.SandboxKind, &runtime.SandboxRef,
 			&runtime.AgentCount,
 		); err != nil {
 			return nil, err
@@ -126,19 +127,22 @@ func (s *Store) RuntimeByTokenHash(ctx context.Context, db DB, tokenHash string)
 
 func (s *Store) SetRuntimeOnline(
 	ctx context.Context, db DB, runtimeID, version string, seenAt time.Time,
-	capabilities map[string]bool, sandboxKind, sandboxRef string,
+	capabilities map[string]bool, adapters []string, sandboxKind, sandboxRef string,
 ) error {
 	raw, err := json.Marshal(capabilities)
 	if err != nil {
 		return err
 	}
+	if adapters == nil {
+		adapters = []string{}
+	}
 	_, err = db.Exec(ctx, `
 		UPDATE runtimes
 		SET status = 'online', version = $2, last_seen_at = $3,
-		    capabilities = $4::jsonb, sandbox_kind = $5, sandbox_ref = $6,
+		    capabilities = $4::jsonb, adapters = $5, sandbox_kind = $6, sandbox_ref = $7,
 		    updated_at = now()
 		WHERE id = $1::uuid AND revoked_at IS NULL
-	`, runtimeID, version, seenAt, string(raw), sandboxKind, sandboxRef)
+	`, runtimeID, version, seenAt, string(raw), adapters, sandboxKind, sandboxRef)
 	return err
 }
 

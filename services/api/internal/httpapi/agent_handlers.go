@@ -21,6 +21,7 @@ type agentDTO struct {
 	RuntimeOnline bool      `json:"runtime_online"`
 	ExecutionMode string    `json:"execution_mode"`
 	OwnerUserID   *string   `json:"owner_user_id"`
+	AdapterID     string    `json:"adapter_id"`
 	UsageCount    int       `json:"usage_count"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
@@ -37,6 +38,7 @@ type createAgentRequest struct {
 	Instructions string `json:"instructions"`
 	RuntimeID    string `json:"runtime_id"`
 	OwnerUserID  string `json:"owner_user_id"`
+	AdapterID    string `json:"adapter_id"`
 }
 
 type updateAgentRequest struct {
@@ -47,6 +49,7 @@ type updateAgentRequest struct {
 	Enabled      *bool   `json:"enabled"`
 	RuntimeID    *string `json:"runtime_id"`
 	OwnerUserID  *string `json:"owner_user_id"`
+	AdapterID    *string `json:"adapter_id"`
 }
 
 func toAgentDTO(agent domain.Agent) agentDTO {
@@ -66,6 +69,7 @@ func toAgentDTO(agent domain.Agent) agentDTO {
 		RuntimeOnline: agent.RuntimeOnline,
 		ExecutionMode: agent.ExecutionMode,
 		OwnerUserID:   owner,
+		AdapterID:     agent.AdapterID,
 		UsageCount:    agent.UsageCount,
 		CreatedAt:     agent.CreatedAt,
 		UpdatedAt:     agent.UpdatedAt,
@@ -125,6 +129,7 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 		Instructions: req.Instructions,
 		RuntimeID:    req.RuntimeID,
 		OwnerUserID:  req.OwnerUserID,
+		AdapterID:    req.AdapterID,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -169,6 +174,7 @@ func (s *Server) handleUpdateAgent(w http.ResponseWriter, r *http.Request) {
 		Enabled:      req.Enabled,
 		RuntimeID:    req.RuntimeID,
 		OwnerUserID:  req.OwnerUserID,
+		AdapterID:    req.AdapterID,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)

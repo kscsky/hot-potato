@@ -50,6 +50,7 @@ const (
 	ReasonRepositoryMissing     WaitingReason = "repository_missing"
 	ReasonRepositoryBusy        WaitingReason = "repository_busy"
 	ReasonRepositoryUnsupported WaitingReason = "repository_unsupported"
+	ReasonAdapterUnavailable    WaitingReason = "adapter_unavailable"
 )
 
 type Holder struct {
@@ -59,8 +60,10 @@ type Holder struct {
 	Deleted        bool
 	Enabled        bool
 	RuntimeBound   bool
-	RuntimeOnline  bool
-	RuntimeRevoked bool
+	RuntimeOnline    bool
+	RuntimeRevoked   bool
+	AdapterID        string
+	AdapterAvailable bool
 }
 
 type Options struct {
@@ -97,6 +100,8 @@ func Activate(holder Holder, opts Options) Activation {
 		return Activation{State: StateWaiting, Reason: ReasonAgentDisabled}
 	case holder.RuntimeBound && (holder.RuntimeRevoked || !holder.RuntimeOnline):
 		return Activation{State: StateWaiting, Reason: ReasonRuntimeOffline}
+	case holder.RuntimeBound && holder.AdapterID != "" && !holder.AdapterAvailable:
+		return Activation{State: StateWaiting, Reason: ReasonAdapterUnavailable}
 	case !holder.RuntimeBound && !opts.MockEnabled:
 		return Activation{State: StateWaiting, Reason: ReasonNoRuntime}
 	default:
@@ -231,7 +236,8 @@ func ValidWaitingReason(reason WaitingReason) bool {
 	switch reason {
 	case ReasonNoAgent, ReasonAgentDisabled, ReasonAgentDeleted, ReasonAgentFailed,
 		ReasonNoHolder, ReasonRuntimeOffline, ReasonNoRuntime,
-		ReasonRepositoryMissing, ReasonRepositoryBusy, ReasonRepositoryUnsupported:
+		ReasonRepositoryMissing, ReasonRepositoryBusy, ReasonRepositoryUnsupported,
+		ReasonAdapterUnavailable:
 		return true
 	default:
 		return false

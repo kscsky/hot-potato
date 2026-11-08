@@ -77,6 +77,51 @@ func (s *Store) MembershipsForUser(ctx context.Context, db DB, userID string) ([
 	return memberships, rows.Err()
 }
 
+func (s *Store) UpdateWorkspaceName(
+	ctx context.Context, db DB, workspaceID, name string,
+) (domain.Workspace, error) {
+	var workspace domain.Workspace
+	err := db.QueryRow(ctx, `
+		UPDATE workspaces SET name = $2
+		WHERE id = $1::uuid
+		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at
+	`, workspaceID, name).Scan(
+		&workspace.ID, &workspace.Name, &workspace.Slug,
+		&workspace.CreatedBy, &workspace.CreatedAt,
+	)
+	return workspace, err
+}
+
+func (s *Store) UpdateMembershipRole(
+	ctx context.Context, db DB, workspaceID, userID, role string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE memberships SET role = $3
+		WHERE workspace_id = $1::uuid AND user_id = $2::uuid
+	`, workspaceID, userID, role)
+	return err
+}
+
+func (s *Store) DeleteMembership(
+	ctx context.Context, db DB, workspaceID, userID string,
+) error {
+	_, err := db.Exec(ctx, `
+		DELETE FROM memberships WHERE workspace_id = $1::uuid AND user_id = $2::uuid
+	`, workspaceID, userID)
+	return err
+}
+
+func (s *Store) CountWorkspaceOwners(
+	ctx context.Context, db DB, workspaceID string,
+) (int, error) {
+	var count int
+	err := db.QueryRow(ctx, `
+		SELECT count(*)::int FROM memberships
+		WHERE workspace_id = $1::uuid AND role = 'owner'
+	`, workspaceID).Scan(&count)
+	return count, err
+}
+
 func (s *Store) DeleteWorkspaceBySlug(ctx context.Context, slug string) error {
 	_, err := s.Pool.Exec(ctx, `DELETE FROM workspaces WHERE slug = $1`, slug)
 	return err

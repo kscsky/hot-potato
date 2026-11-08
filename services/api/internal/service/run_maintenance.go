@@ -42,6 +42,7 @@ func (e *Execution) RunMaintenanceOnce(ctx context.Context, logger *slog.Logger)
 
 func (e *Execution) runMaintenanceTick(ctx context.Context, logger *slog.Logger) {
 	e.RecoverExpiredLeases(ctx, logger)
+	e.RecoverExpiredInvocations(ctx)
 	e.MarkStaleRuntimesOffline(ctx, logger)
 	if e.EventRetentionDays > 0 && (e.lastCleanup.IsZero() || time.Since(e.lastCleanup) >= time.Hour) {
 		e.CleanupRunEvents(ctx, logger)

@@ -22,6 +22,7 @@ var Version = "dev"
 type Loop struct {
 	Client     *client.Client
 	Adapter    adapter.Adapter
+	Adapters   map[string]adapter.Adapter
 	Config     config.Config
 	Logger     *slog.Logger
 	Redactor   *redact.Redactor
@@ -66,6 +67,10 @@ func (l *Loop) Run(ctx context.Context) {
 			continue
 		}
 		if claim == nil {
+			continue
+		}
+		if claim.Mode == "invocation" {
+			l.executeInvocation(loopCtx, claim)
 			continue
 		}
 		l.execute(loopCtx, claim)
@@ -113,7 +118,155 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 	}
 }
 
+func (l *Loop) selectAdapter(id string) (adapter.Adapter, bool) {
+	if id == "" {
+		id = "claude"
+	}
+	if l.Adapters != nil {
+		if agent, ok := l.Adapters[id]; ok {
+			return agent, true
+		}
+	}
+	if l.Adapter != nil && (l.Adapters == nil || l.Adapter.Name() == id) {
+		return l.Adapter, true
+	}
+	return nil, false
+}
+
+func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
+	if claim.InvocationID == nil || *claim.InvocationID == "" {
+		l.Logger.Warn("invocation claim 缺少 id")
+		return
+	}
+	invocationID := *claim.InvocationID
+	agent, ok := l.selectAdapter(claim.Agent.AdapterID)
+	if !ok {
+		l.Logger.Warn("本地没有配置该适配器", "invocation_id", invocationID,
+			"adapter", claim.Agent.AdapterID)
+		l.reportInvocationFail(context.Background(), claim, "adapter_not_configured",
+			"daemon 本地没有配置这个智能体需要的适配器。", "failed")
+		return
+	}
+	invocation := adapter.Invocation{
+		Mode:              "invocation",
+		RunID:             invocationID,
+		WorkspaceID:       claim.WorkspaceID,
+		IssueTitle:        claim.Issue.Title,
+		IssueDescription:  claim.Issue.Description,
+		TurnTitle:         "直接调用",
+		TurnBrief:         claim.Prompt,
+		TurnPosition:      1,
+		AgentName:         claim.Agent.Name,
+		AgentInstructions: claim.Agent.Instructions,
+	}
+	dir, err := workdir.Prepare(l.Config.WorkRoot, invocation)
+	if err != nil {
+		l.Logger.Error("创建调用目录失败", "invocation_id", invocationID, "error", err)
+		l.reportInvocationFail(context.Background(), claim, "workdir_error",
+			"无法创建运行目录。", "failed")
+		return
+	}
+	invocation.WorkDir = dir
+
+	runCtx, cancelRun := context.WithTimeout(parent, l.Config.RunTimeout)
+	defer cancelRun()
+	var cancelled atomic.Bool
+	heartbeatCtx, stopHeartbeat := context.WithCancel(parent)
+	var heartbeatWG sync.WaitGroup
+	heartbeatWG.Add(1)
+	go func() {
+		defer heartbeatWG.Done()
+		ticker := time.NewTicker(5 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-heartbeatCtx.Done():
+				return
+			case <-ticker.C:
+				beatCtx, cancel := context.WithTimeout(heartbeatCtx, 10*time.Second)
+				response, err := l.Client.InvocationHeartbeat(beatCtx, invocationID, claim.LeaseID)
+				cancel()
+				if err != nil {
+					var apiErr *client.APIError
+					if errors.As(err, &apiErr) &&
+						(apiErr.Code == "stale_lease" || apiErr.Code == "lease_expired") {
+						cancelRun()
+						return
+					}
+					continue
+				}
+				if response.CancelRequested {
+					cancelled.Store(true)
+					cancelRun()
+					return
+				}
+			}
+		}
+	}()
+
+	result, runErr := agent.Run(runCtx, invocation, func(adapter.Event) error { return nil })
+	stopHeartbeat()
+	heartbeatWG.Wait()
+	if err := workdir.RemoveSkills(dir); err != nil {
+		l.Logger.Warn("清理技能文件失败", "invocation_id", invocationID, "error", err)
+	}
+
+	finishCtx, cancelFinish := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancelFinish()
+	switch {
+	case cancelled.Load():
+		l.reportInvocationFail(finishCtx, claim, "cancelled", "用户取消了这次调用。", "cancelled")
+	case runErr != nil:
+		code, message, outcome := l.classifyRunError(runErr)
+		if parent.Err() != nil {
+			code = "daemon_shutdown"
+			message = "daemon 正在退出。"
+			outcome = "failed"
+		}
+		l.reportInvocationFail(finishCtx, claim, code, message, outcome)
+	default:
+		result.Delivered = l.Redactor.Redact(result.Delivered)
+		result.Summary = l.Redactor.Redact(result.Summary)
+		err := l.Client.CompleteInvocation(finishCtx, invocationID, claim.LeaseID,
+			client.InvocationResult{
+				Delivered: result.Delivered, Summary: result.Summary,
+			})
+		if err != nil {
+			l.Logger.Error("提交调用结果失败", "invocation_id", invocationID, "error", err)
+		}
+	}
+}
+
+func (l *Loop) reportInvocationFail(
+	ctx context.Context, claim *client.Claim, code, message, outcome string,
+) {
+	if claim.InvocationID == nil {
+		return
+	}
+	for attempt := 0; attempt < 5; attempt++ {
+		err := l.Client.FailInvocation(
+			ctx, *claim.InvocationID, claim.LeaseID, code, message, outcome,
+		)
+		if err == nil {
+			return
+		}
+		var apiErr *client.APIError
+		if errors.As(err, &apiErr) {
+			return
+		}
+		sleep(ctx, 500*time.Millisecond)
+	}
+}
+
 func (l *Loop) execute(parent context.Context, claim *client.Claim) {
+	agent, ok := l.selectAdapter(claim.Agent.AdapterID)
+	if !ok {
+		l.Logger.Warn("本地没有配置该适配器", "run_id", claim.RunID,
+			"adapter", claim.Agent.AdapterID)
+		l.reportFail(context.Background(), claim, "adapter_not_configured",
+			"daemon 本地没有配置这个智能体需要的适配器。", "failed")
+		return
+	}
 	invocation := adapter.Invocation{
 		RunID:             claim.RunID,
 		WorkspaceID:       claim.WorkspaceID,
@@ -227,7 +380,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		}
 	}()
 
-	result, runErr := l.Adapter.Run(runCtx, invocation, func(event adapter.Event) error {
+	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
 		events.add(client.Event{
 			Kind: event.Kind, Content: l.Redactor.Redact(event.Content),
 		})

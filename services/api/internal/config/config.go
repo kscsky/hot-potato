@@ -39,6 +39,20 @@ type Config struct {
 	RateLimitBackend      string
 	StorageBackend        string
 	StorageDir            string
+	S3Bucket              string
+	S3Region              string
+	S3Endpoint            string
+	S3AccessKey           string
+	S3SecretKey           string
+	S3ForcePathStyle      bool
+	GitHubClientID        string
+	GitHubClientSecret    string
+	GitHubWebhookSecret   string
+	GitHubAPIBase         string
+	GitHubOAuthBase       string
+	SaaSEnabled           bool
+	BillingPortalURL      string
+	BillingWebhookSecret  string
 }
 
 func Load() (Config, error) {
@@ -68,6 +82,20 @@ func Load() (Config, error) {
 		RateLimitBackend:      strings.ToLower(strings.TrimSpace(envOr("HP_RATE_LIMIT_BACKEND", "memory"))),
 		StorageBackend:        strings.ToLower(strings.TrimSpace(envOr("HP_STORAGE", "local"))),
 		StorageDir:            strings.TrimSpace(envOr("HP_STORAGE_DIR", "data/storage")),
+		S3Bucket:              strings.TrimSpace(os.Getenv("HP_S3_BUCKET")),
+		S3Region:              strings.TrimSpace(envOr("HP_S3_REGION", "us-east-1")),
+		S3Endpoint:            strings.TrimSpace(os.Getenv("HP_S3_ENDPOINT")),
+		S3AccessKey:           strings.TrimSpace(os.Getenv("HP_S3_ACCESS_KEY")),
+		S3SecretKey:           os.Getenv("HP_S3_SECRET_KEY"),
+		S3ForcePathStyle:      boolEnv("HP_S3_FORCE_PATH_STYLE", false),
+		GitHubClientID:        strings.TrimSpace(os.Getenv("HP_GITHUB_CLIENT_ID")),
+		GitHubClientSecret:    os.Getenv("HP_GITHUB_CLIENT_SECRET"),
+		GitHubWebhookSecret:   os.Getenv("HP_GITHUB_WEBHOOK_SECRET"),
+		GitHubAPIBase:         strings.TrimRight(envOr("HP_GITHUB_API_BASE", "https://api.github.com"), "/"),
+		GitHubOAuthBase:       strings.TrimRight(envOr("HP_GITHUB_OAUTH_BASE", "https://github.com"), "/"),
+		SaaSEnabled:           boolEnv("HP_SAAS", false),
+		BillingPortalURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("HP_BILLING_PORTAL_URL")), "/"),
+		BillingWebhookSecret:  os.Getenv("HP_BILLING_WEBHOOK_SECRET"),
 	}
 
 	switch cfg.Env {
@@ -108,6 +136,9 @@ func Load() (Config, error) {
 	}
 	if cfg.StorageBackend == "local" && cfg.StorageDir == "" {
 		return Config{}, errors.New("HP_STORAGE_DIR is required for local storage")
+	}
+	if cfg.StorageBackend == "s3" && cfg.S3Bucket == "" {
+		return Config{}, errors.New("HP_S3_BUCKET is required for s3 storage")
 	}
 	cfg.PublicURL = strings.TrimSpace(envOr("HP_PUBLIC_URL", cfg.WebOrigin))
 

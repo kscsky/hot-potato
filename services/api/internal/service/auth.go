@@ -33,12 +33,20 @@ type RegisterInput struct {
 	Email       string
 	Password    string
 	DisplayName string
+	DeviceName  string
+	Platform    string
+	AppVersion  string
+	IP          string
 }
 
 type LoginInput struct {
 	Email         string
 	Password      string
 	PreviousToken string
+	DeviceName    string
+	Platform      string
+	AppVersion    string
+	IP            string
 }
 
 type AuthResult struct {
@@ -102,6 +110,16 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 		return AuthResult{}, apperr.Internal()
 	}
 	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	platform := strings.TrimSpace(input.Platform)
+	if platform == "" {
+		platform = "web"
+	}
+	if err := a.Store.SetSessionDeviceByHash(
+		ctx, tx, tokenHash, truncateRunes(strings.TrimSpace(input.DeviceName), 200),
+		platform, truncateRunes(strings.TrimSpace(input.AppVersion), 40), input.IP,
+	); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
 	if err := a.Store.CreateEmailVerificationToken(
@@ -179,6 +197,16 @@ func (a *Auth) Login(ctx context.Context, input LoginInput) (AuthResult, error) 
 	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
+	platform := strings.TrimSpace(input.Platform)
+	if platform == "" {
+		platform = "web"
+	}
+	if err := a.Store.SetSessionDeviceByHash(
+		ctx, tx, tokenHash, truncateRunes(strings.TrimSpace(input.DeviceName), 200),
+		platform, truncateRunes(strings.TrimSpace(input.AppVersion), 40), input.IP,
+	); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
 	if input.PreviousToken != "" && input.PreviousToken != rawToken {
 		if err := a.Store.DeleteSessionByHash(ctx, tx, auth.HashToken(input.PreviousToken)); err != nil {
 			return AuthResult{}, apperr.Internal()
@@ -198,6 +226,25 @@ func (a *Auth) Login(ctx context.Context, input LoginInput) (AuthResult, error) 
 		SessionToken: rawToken,
 		CSRFToken:    csrfToken,
 	}, nil
+}
+
+func (a *Auth) IssueSession(
+	ctx context.Context, user domain.User,
+) (sessionToken, csrfToken string, err error) {
+	rawToken, tokenHash, err := auth.NewSessionToken()
+	if err != nil {
+		return "", "", err
+	}
+	csrfToken, err = auth.NewCSRFToken(a.Secret)
+	if err != nil {
+		return "", "", err
+	}
+	if _, err := a.Store.CreateSession(
+		ctx, a.Store.Pool, user.ID, tokenHash, time.Now().Add(a.SessionTTL),
+	); err != nil {
+		return "", "", err
+	}
+	return rawToken, csrfToken, nil
 }
 
 func (a *Auth) Logout(ctx context.Context, rawToken string) error {

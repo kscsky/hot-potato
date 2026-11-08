@@ -21,6 +21,7 @@ type Config struct {
 	CLIPath            string
 	CLIArgs            []string
 	Adapter            string
+	AdapterSpecs       map[string]AdapterSpec
 	AllowDangerousArgs bool
 	RunTimeout         time.Duration
 	InstanceID         string
@@ -38,27 +39,33 @@ type Config struct {
 	ExecutionMode      string
 }
 
+type AdapterSpec struct {
+	CLI  string   `json:"cli"`
+	Args []string `json:"args"`
+}
+
 type fileConfig struct {
-	ServerURL          string   `json:"server_url"`
-	RuntimeToken       string   `json:"runtime_token"`
-	WorkRoot           string   `json:"work_root"`
-	CLIPath            string   `json:"cli_path"`
-	CLIArgs            []string `json:"cli_args"`
-	Adapter            string   `json:"adapter"`
-	AllowDangerousArgs bool     `json:"allow_dangerous_args"`
-	InstanceID         string   `json:"instance_id"`
-	SandboxMode        string   `json:"sandbox"`
-	SandboxRuntime     string   `json:"sandbox_runtime"`
-	SandboxImage       string   `json:"sandbox_image"`
-	SandboxNetwork     string   `json:"sandbox_network"`
-	SandboxMemory      string   `json:"sandbox_memory"`
-	SandboxCPUs        string   `json:"sandbox_cpus"`
-	SandboxPIDs        string   `json:"sandbox_pids"`
-	SandboxTimeout     string   `json:"sandbox_timeout"`
-	RepoMap            string   `json:"repo_map"`
-	RepoCacheDir       string   `json:"repo_cache_dir"`
-	WorktreeRoot       string   `json:"worktree_root"`
-	ExecutionMode      string   `json:"execution_mode"`
+	ServerURL          string                 `json:"server_url"`
+	RuntimeToken       string                 `json:"runtime_token"`
+	WorkRoot           string                 `json:"work_root"`
+	CLIPath            string                 `json:"cli_path"`
+	CLIArgs            []string               `json:"cli_args"`
+	Adapter            string                 `json:"adapter"`
+	Adapters           map[string]AdapterSpec `json:"adapters"`
+	AllowDangerousArgs bool                   `json:"allow_dangerous_args"`
+	InstanceID         string                 `json:"instance_id"`
+	SandboxMode        string                 `json:"sandbox"`
+	SandboxRuntime     string                 `json:"sandbox_runtime"`
+	SandboxImage       string                 `json:"sandbox_image"`
+	SandboxNetwork     string                 `json:"sandbox_network"`
+	SandboxMemory      string                 `json:"sandbox_memory"`
+	SandboxCPUs        string                 `json:"sandbox_cpus"`
+	SandboxPIDs        string                 `json:"sandbox_pids"`
+	SandboxTimeout     string                 `json:"sandbox_timeout"`
+	RepoMap            string                 `json:"repo_map"`
+	RepoCacheDir       string                 `json:"repo_cache_dir"`
+	WorktreeRoot       string                 `json:"worktree_root"`
+	ExecutionMode      string                 `json:"execution_mode"`
 }
 
 func Load(args []string) (Config, error) {
@@ -77,6 +84,7 @@ func Load(args []string) (Config, error) {
 	cliPath := fs.String("cli", "", "Agent CLI 路径")
 	cliArgsJSON := fs.String("cli-args", "", "CLI 参数 JSON 数组，例如 [\"-p\"]")
 	adapterName := fs.String("adapter", "", "适配器：claude 或 fake")
+	adaptersJSON := fs.String("adapters", "", `多适配器映射 JSON，例如 {"claude":{"cli":"claude","args":["-p"]}}`)
 	allowDangerous := fs.Bool("allow-dangerous-args", false, "允许包含危险自动批准参数的 CLI 配置")
 	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 30m")
 	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
@@ -155,6 +163,13 @@ func Load(args []string) (Config, error) {
 	if v := strings.TrimSpace(os.Getenv("HP_AGENT_ADAPTER")); v != "" {
 		cfg.Adapter = v
 	}
+	if v := strings.TrimSpace(os.Getenv("HP_ADAPTERS")); v != "" {
+		specs, err := parseAdapterSpecs(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("HP_ADAPTERS 无效: %w", err)
+		}
+		cfg.AdapterSpecs = specs
+	}
 	if v := strings.TrimSpace(os.Getenv("HP_INSTANCE_ID")); v != "" {
 		cfg.InstanceID = v
 	}
@@ -221,6 +236,13 @@ func Load(args []string) (Config, error) {
 	if *adapterName != "" {
 		cfg.Adapter = *adapterName
 	}
+	if *adaptersJSON != "" {
+		specs, err := parseAdapterSpecs(*adaptersJSON)
+		if err != nil {
+			return Config{}, fmt.Errorf("-adapters 无效: %w", err)
+		}
+		cfg.AdapterSpecs = specs
+	}
 	if *allowDangerous {
 		cfg.AllowDangerousArgs = true
 	}
@@ -279,8 +301,21 @@ func Load(args []string) (Config, error) {
 	default:
 		return Config{}, errors.New("适配器只能是 claude 或 fake")
 	}
-	if cfg.Adapter == "claude" && hasDangerousArgs(cfg.CLIArgs) && !cfg.AllowDangerousArgs {
-		return Config{}, errors.New("CLI 参数包含自动批准权限选项；确认风险后使用 --allow-dangerous-args")
+	if len(cfg.AdapterSpecs) == 0 {
+		cfg.AdapterSpecs = map[string]AdapterSpec{
+			cfg.Adapter: {CLI: cfg.CLIPath, Args: cfg.CLIArgs},
+		}
+	}
+	for id, spec := range cfg.AdapterSpecs {
+		if strings.TrimSpace(id) == "" {
+			return Config{}, errors.New("适配器 ID 不能为空")
+		}
+		if id != "fake" && strings.TrimSpace(spec.CLI) == "" {
+			return Config{}, fmt.Errorf("适配器 %s 缺少 cli", id)
+		}
+		if hasDangerousArgs(spec.Args) && !cfg.AllowDangerousArgs {
+			return Config{}, fmt.Errorf("适配器 %s 的 CLI 参数包含自动批准权限选项；确认风险后使用 --allow-dangerous-args", id)
+		}
 	}
 	if cfg.SandboxMode != "none" && cfg.SandboxMode != "container" {
 		return Config{}, errors.New("--sandbox 只能是 none 或 container")
@@ -338,6 +373,9 @@ func applyFile(cfg *Config, file fileConfig) {
 	if file.Adapter != "" {
 		cfg.Adapter = file.Adapter
 	}
+	if file.Adapters != nil {
+		cfg.AdapterSpecs = file.Adapters
+	}
 	if file.AllowDangerousArgs {
 		cfg.AllowDangerousArgs = true
 	}
@@ -382,6 +420,17 @@ func applyFile(cfg *Config, file fileConfig) {
 	if file.ExecutionMode != "" {
 		cfg.ExecutionMode = file.ExecutionMode
 	}
+}
+
+func parseAdapterSpecs(raw string) (map[string]AdapterSpec, error) {
+	var specs map[string]AdapterSpec
+	if err := json.Unmarshal([]byte(raw), &specs); err != nil {
+		return nil, err
+	}
+	if len(specs) == 0 {
+		return nil, errors.New("至少配置一个适配器")
+	}
+	return specs, nil
 }
 
 func hasDangerousArgs(args []string) bool {

@@ -3,6 +3,7 @@ package adapter
 import "context"
 
 type Invocation struct {
+	Mode              string
 	RunID             string
 	WorkspaceID       string
 	IssueTitle        string

@@ -31,6 +31,7 @@ type Dependencies struct {
 	Issues        *service.Issues
 	Squads        *service.Squads
 	Playbooks     *service.Playbooks
+	Projects      *service.Projects
 	Knowledge     *service.Knowledge
 	Skills        *service.Skills
 	Autopilots    *service.Autopilots
@@ -40,6 +41,16 @@ type Dependencies struct {
 	IssueLinks    *service.IssueLinks
 	Runtimes      *service.Runtimes
 	Execution     *service.Execution
+	Invocations   *service.Invocations
+	Triggers      *service.TriggerEndpoints
+	Channels      *service.Channels
+	Chat          *service.Chat
+	Tokens        *service.Tokens
+	CLI           *service.CLI
+	Devices       *service.Devices
+	Storage       *service.StorageService
+	VCS           *service.VCS
+	SaaS          *service.Organizations
 	Comments      *service.Comments
 	Inbox         *service.Inbox
 	Notifications *service.Notifications
@@ -63,6 +74,7 @@ type Server struct {
 	issues        *service.Issues
 	squads        *service.Squads
 	playbooks     *service.Playbooks
+	projects      *service.Projects
 	knowledge     *service.Knowledge
 	skills        *service.Skills
 	autopilots    *service.Autopilots
@@ -72,6 +84,16 @@ type Server struct {
 	issueLinks    *service.IssueLinks
 	runtimes      *service.Runtimes
 	execution     *service.Execution
+	invocations   *service.Invocations
+	triggers      *service.TriggerEndpoints
+	channels      *service.Channels
+	chat          *service.Chat
+	tokens        *service.Tokens
+	cli           *service.CLI
+	devices       *service.Devices
+	storage       *service.StorageService
+	vcs           *service.VCS
+	saas          *service.Organizations
 	comments      *service.Comments
 	inbox         *service.Inbox
 	notifications *service.Notifications
@@ -97,6 +119,7 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		issues:        deps.Issues,
 		squads:        deps.Squads,
 		playbooks:     deps.Playbooks,
+		projects:      deps.Projects,
 		knowledge:     deps.Knowledge,
 		skills:        deps.Skills,
 		autopilots:    deps.Autopilots,
@@ -106,6 +129,16 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		issueLinks:    deps.IssueLinks,
 		runtimes:      deps.Runtimes,
 		execution:     deps.Execution,
+		invocations:   deps.Invocations,
+		triggers:      deps.Triggers,
+		channels:      deps.Channels,
+		chat:          deps.Chat,
+		tokens:        deps.Tokens,
+		cli:           deps.CLI,
+		devices:       deps.Devices,
+		storage:       deps.Storage,
+		vcs:           deps.VCS,
+		saas:          deps.SaaS,
 		comments:      deps.Comments,
 		inbox:         deps.Inbox,
 		notifications: deps.Notifications,
@@ -130,6 +163,71 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.HandleFunc("GET /statusz", s.handleStatus)
 	mux.HandleFunc("GET /api/public-config", s.handlePublicConfig)
+	if s.triggers != nil {
+		mux.HandleFunc("POST /api/triggers/{endpointID}", s.handleTriggerDelivery)
+	}
+	if s.channels != nil {
+		mux.HandleFunc("POST /api/channels/slack/events", s.handleSlackEvents)
+	}
+	if s.vcs != nil {
+		mux.HandleFunc("GET /api/vcs/github/callback", s.handleGitHubCallback)
+		mux.HandleFunc("POST /api/vcs/github/webhook", s.handleGitHubWebhook)
+	}
+	if s.saas != nil {
+		mux.HandleFunc("GET /api/auth/sso/{org}/start", s.handleSSOStart)
+		mux.HandleFunc("GET /api/auth/sso/callback", s.handleSSOCallback)
+		mux.HandleFunc("POST /api/billing/webhook", s.handleBillingWebhook)
+	}
+	if s.cli != nil {
+		mux.HandleFunc("POST /api/cli/device", s.handleCLIDevice)
+		mux.HandleFunc("POST /api/cli/token", s.handleCLIToken)
+		mux.Handle("POST /api/cli/authorize", s.requireUser(http.HandlerFunc(s.handleCLIAuthorize)))
+		mux.Handle("POST /api/cli/deny", s.requireUser(http.HandlerFunc(s.handleCLIDeny)))
+	}
+	if s.tokens != nil {
+		mux.Handle("GET /api/me/tokens", s.requireUser(http.HandlerFunc(s.handleListPersonalTokens)))
+		mux.Handle("POST /api/me/tokens", s.requireUser(http.HandlerFunc(s.handleCreatePersonalToken)))
+		mux.Handle("DELETE /api/me/tokens/{id}", s.requireUser(http.HandlerFunc(s.handleRevokePersonalToken)))
+	}
+	if s.saas != nil {
+		orgRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(http.HandlerFunc(h))
+		}
+		mux.Handle("GET /api/orgs", orgRoute(s.handleListOrganizations))
+		mux.Handle("POST /api/orgs", orgRoute(s.handleCreateOrganization))
+		mux.Handle("GET /api/orgs/{org}", orgRoute(s.handleGetOrganization))
+		mux.Handle("PATCH /api/orgs/{org}", orgRoute(s.handleUpdateOrganization))
+		mux.Handle("DELETE /api/orgs/{org}", orgRoute(s.handleDeleteOrganization))
+		mux.Handle("GET /api/orgs/{org}/members", orgRoute(s.handleOrganizationMembers))
+		mux.Handle("POST /api/orgs/{org}/members", orgRoute(s.handleAddOrganizationMember))
+		mux.Handle("PATCH /api/orgs/{org}/members/{userID}", orgRoute(s.handleUpdateOrganizationMember))
+		mux.Handle("DELETE /api/orgs/{org}/members/{userID}", orgRoute(s.handleRemoveOrganizationMember))
+		mux.Handle("GET /api/orgs/{org}/workspaces", orgRoute(s.handleOrganizationWorkspaces))
+		mux.Handle("POST /api/orgs/{org}/workspaces", orgRoute(s.handleOrganizationCreateWorkspace))
+		mux.Handle("DELETE /api/orgs/{org}/workspaces/{ws}",
+			orgRoute(s.handleOrganizationUnbindWorkspace))
+		mux.Handle("GET /api/orgs/{org}/sso/oidc", orgRoute(s.handleOrganizationSSO))
+		mux.Handle("PUT /api/orgs/{org}/sso/oidc", orgRoute(s.handleConfigureOrganizationSSO))
+		mux.Handle("DELETE /api/orgs/{org}/sso/oidc", orgRoute(s.handleDeleteOrganizationSSO))
+		mux.Handle("GET /api/orgs/{org}/domains", orgRoute(s.handleOrganizationDomains))
+		mux.Handle("POST /api/orgs/{org}/domains", orgRoute(s.handleAddOrganizationDomain))
+		mux.Handle("POST /api/orgs/{org}/domains/{id}/verify",
+			orgRoute(s.handleVerifyOrganizationDomain))
+		mux.Handle("DELETE /api/orgs/{org}/domains/{id}",
+			orgRoute(s.handleDeleteOrganizationDomain))
+		mux.Handle("GET /api/orgs/{org}/subscription", orgRoute(s.handleOrganizationSubscription))
+		mux.Handle("GET /api/orgs/{org}/entitlements", orgRoute(s.handleOrganizationEntitlements))
+		mux.Handle("GET /api/orgs/{org}/usage", orgRoute(s.handleOrganizationUsage))
+		mux.Handle("GET /api/orgs/{org}/usage/export", orgRoute(s.handleOrganizationUsageExport))
+		mux.Handle("POST /api/orgs/{org}/billing/portal", orgRoute(s.handleBillingPortal))
+	}
+
+	if s.devices != nil {
+		mux.Handle("GET /api/me/devices", s.requireUser(http.HandlerFunc(s.handleListDevices)))
+		mux.Handle("DELETE /api/me/devices/{id}", s.requireUser(http.HandlerFunc(s.handleRevokeDevice)))
+		mux.Handle("POST /api/me/push-tokens", s.requireUser(http.HandlerFunc(s.handleRegisterPushToken)))
+		mux.Handle("DELETE /api/me/push-tokens/{id}", s.requireUser(http.HandlerFunc(s.handleDeletePushToken)))
+	}
 
 	if s.auth != nil && s.workspaces != nil {
 		mux.Handle("POST /api/auth/register", s.notInDemo(http.HandlerFunc(s.handleRegister)))
@@ -144,8 +242,20 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}", s.requireUser(
 			s.requireWorkspace(http.HandlerFunc(s.handleGetWorkspace)),
 		))
+		mux.Handle("PATCH /api/workspaces/{ws}", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleUpdateWorkspace)),
+		))
+		mux.Handle("DELETE /api/workspaces/{ws}", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleDeleteWorkspace)),
+		))
 		mux.Handle("GET /api/workspaces/{ws}/members", s.requireUser(
 			s.requireWorkspace(http.HandlerFunc(s.handleMembers)),
+		))
+		mux.Handle("PATCH /api/workspaces/{ws}/members/{userID}", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleUpdateMemberRole)),
+		))
+		mux.Handle("DELETE /api/workspaces/{ws}/members/{userID}", s.requireUser(
+			s.requireWorkspace(http.HandlerFunc(s.handleRemoveMember)),
 		))
 	}
 
@@ -244,6 +354,14 @@ func (s *Server) Handler() http.Handler {
 			repositoryRoute(s.handleRepositoryStatus))
 	}
 
+	if s.storage != nil {
+		storageRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/storage", storageRoute(s.handleStorageStatus))
+		mux.Handle("POST /api/workspaces/{ws}/storage/verify", storageRoute(s.handleVerifyStorage))
+	}
+
 	if s.artifacts != nil {
 		artifactRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
@@ -288,6 +406,98 @@ func (s *Server) Handler() http.Handler {
 			playbookRoute(s.handleDispatchPlaybook))
 	}
 
+	if s.vcs != nil {
+		vcsRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/vcs/github", vcsRoute(s.handleGitHubStatus))
+		mux.Handle("GET /api/workspaces/{ws}/vcs/github/start", vcsRoute(s.handleGitHubStart))
+		mux.Handle("DELETE /api/workspaces/{ws}/vcs/github", vcsRoute(s.handleGitHubDisconnect))
+		mux.Handle("GET /api/workspaces/{ws}/vcs/github/repositories",
+			vcsRoute(s.handleGitHubRepositories))
+		mux.Handle("POST /api/workspaces/{ws}/vcs/github/repositories/import",
+			vcsRoute(s.handleGitHubImport))
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/pull-requests",
+			vcsRoute(s.handleListPullRequests))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/pull-requests",
+			vcsRoute(s.handleCreatePullRequest))
+		mux.Handle("GET /api/workspaces/{ws}/pull-requests/{id}",
+			vcsRoute(s.handleGetPullRequest))
+	}
+
+	if s.invocations != nil {
+		invocationRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/invocations",
+			invocationRoute(s.handleListInvocations))
+		mux.Handle("GET /api/workspaces/{ws}/invocations/{id}",
+			invocationRoute(s.handleGetInvocation))
+		mux.Handle("POST /api/workspaces/{ws}/invocations/{id}/cancel",
+			invocationRoute(s.handleCancelInvocation))
+	}
+
+	if s.triggers != nil {
+		triggerRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/trigger-endpoints",
+			triggerRoute(s.handleListTriggerEndpoints))
+		mux.Handle("POST /api/workspaces/{ws}/trigger-endpoints",
+			triggerRoute(s.handleCreateTriggerEndpoint))
+		mux.Handle("GET /api/workspaces/{ws}/trigger-endpoints/{id}",
+			triggerRoute(s.handleGetTriggerEndpoint))
+		mux.Handle("PATCH /api/workspaces/{ws}/trigger-endpoints/{id}",
+			triggerRoute(s.handleUpdateTriggerEndpoint))
+		mux.Handle("DELETE /api/workspaces/{ws}/trigger-endpoints/{id}",
+			triggerRoute(s.handleDeleteTriggerEndpoint))
+	}
+
+	if s.channels != nil {
+		channelRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/channels", channelRoute(s.handleListChannels))
+		mux.Handle("POST /api/workspaces/{ws}/channels", channelRoute(s.handleCreateChannel))
+		mux.Handle("PATCH /api/workspaces/{ws}/channels/{id}", channelRoute(s.handleUpdateChannel))
+		mux.Handle("DELETE /api/workspaces/{ws}/channels/{id}", channelRoute(s.handleDeleteChannel))
+		mux.Handle("POST /api/workspaces/{ws}/channels/{id}/test", channelRoute(s.handleTestChannel))
+	}
+
+	if s.chat != nil {
+		chatRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/chats", chatRoute(s.handleListChats))
+		mux.Handle("POST /api/workspaces/{ws}/chats", chatRoute(s.handleCreateChat))
+		mux.Handle("GET /api/workspaces/{ws}/chats/{id}", chatRoute(s.handleGetChat))
+		mux.Handle("PATCH /api/workspaces/{ws}/chats/{id}", chatRoute(s.handleUpdateChat))
+		mux.Handle("GET /api/workspaces/{ws}/chats/{id}/messages", chatRoute(s.handleListChatMessages))
+		mux.Handle("POST /api/workspaces/{ws}/chats/{id}/messages", chatRoute(s.handleCreateChatMessage))
+		mux.Handle("GET /api/workspaces/{ws}/chats/{id}/events", chatRoute(s.handleChatEvents))
+	}
+
+	if s.projects != nil {
+		projectRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/projects", projectRoute(s.handleListProjects))
+		mux.Handle("POST /api/workspaces/{ws}/projects",
+			s.notInDemo(s.requireVerified(projectRoute(s.handleCreateProject))))
+		mux.Handle("GET /api/workspaces/{ws}/projects/{id}", projectRoute(s.handleGetProject))
+		mux.Handle("PATCH /api/workspaces/{ws}/projects/{id}", projectRoute(s.handleUpdateProject))
+		mux.Handle("POST /api/workspaces/{ws}/projects/{id}/archive",
+			projectRoute(s.handleArchiveProject))
+		mux.Handle("POST /api/workspaces/{ws}/projects/{id}/restore",
+			projectRoute(s.handleRestoreProject))
+		mux.Handle("GET /api/workspaces/{ws}/projects/{id}/repositories",
+			projectRoute(s.handleListProjectRepositories))
+		mux.Handle("PUT /api/workspaces/{ws}/projects/{id}/repositories",
+			projectRoute(s.handleReplaceProjectRepositories))
+		mux.Handle("GET /api/workspaces/{ws}/projects/{id}/issues",
+			projectRoute(s.handleListProjectIssues))
+	}
+
 	if s.knowledge != nil {
 		knowledgeRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
@@ -295,6 +505,12 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/knowledge", knowledgeRoute(s.handleListKnowledge))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge",
 			s.notInDemo(s.requireVerified(knowledgeRoute(s.handleCreateKnowledge))))
+		mux.Handle("GET /api/workspaces/{ws}/knowledge/index-status",
+			knowledgeRoute(s.handleKnowledgeIndexStatus))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/reindex",
+			knowledgeRoute(s.handleKnowledgeReindex))
+		mux.Handle("GET /api/workspaces/{ws}/knowledge/reindex/{jobID}",
+			knowledgeRoute(s.handleKnowledgeReindexStatus))
 		mux.Handle("GET /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleGetKnowledge))
 		mux.Handle("PATCH /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleUpdateKnowledge))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge/{id}/archive",
@@ -367,7 +583,11 @@ func (s *Server) Handler() http.Handler {
 		runtimeRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
 		}
+		mux.Handle("GET /api/adapters",
+			s.requireUser(http.HandlerFunc(s.handleListAdapters)))
+		mux.Handle("GET /api/workspaces/{ws}/adapters", runtimeRoute(s.handleListWorkspaceAdapters))
 		mux.Handle("GET /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleListRuntimes))
+		mux.Handle("GET /api/workspaces/{ws}/runtimes/{runtimeID}", runtimeRoute(s.handleGetRuntime))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes",
 			s.notInDemo(s.requireVerified(runtimeRoute(s.handleCreateRuntime))))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/rotate",
@@ -389,6 +609,12 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/daemon/runs/{runID}/complete", daemon(s.handleDaemonComplete))
 		mux.Handle("POST /api/daemon/runs/{runID}/fail", daemon(s.handleDaemonFail))
 		mux.Handle("POST /api/daemon/runs/{runID}/comments", daemon(s.handleDaemonComment))
+		mux.Handle("POST /api/daemon/invocations/{invocationID}/heartbeat",
+			daemon(s.handleDaemonInvocationHeartbeat))
+		mux.Handle("POST /api/daemon/invocations/{invocationID}/complete",
+			daemon(s.handleDaemonInvocationComplete))
+		mux.Handle("POST /api/daemon/invocations/{invocationID}/fail",
+			daemon(s.handleDaemonInvocationFail))
 		if s.artifacts != nil {
 			mux.Handle("POST /api/daemon/runs/{runID}/artifacts", daemon(s.handleDaemonArtifact))
 		}

@@ -2,10 +2,18 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/service"
 )
+
+func truncateHeader(value string, limit int) string {
+	if len(value) <= limit {
+		return value
+	}
+	return value[:limit]
+}
 
 type registerRequest struct {
 	Email       string `json:"email"`
@@ -46,10 +54,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	deviceName := strings.TrimSpace(r.Header.Get("X-HotPotato-Device-Name"))
+	if deviceName == "" {
+		deviceName = truncateHeader(r.UserAgent(), 200)
+	}
 	result, err := s.auth.Login(r.Context(), service.LoginInput{
 		Email:         req.Email,
 		Password:      req.Password,
 		PreviousToken: sessionTokenFrom(r),
+		DeviceName:    deviceName,
+		Platform:      r.Header.Get("X-HotPotato-Platform"),
+		AppVersion:    r.Header.Get("X-HotPotato-App-Version"),
+		IP:            clientIP(r),
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)

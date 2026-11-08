@@ -86,7 +86,7 @@ func run(reset bool) error {
 		UserID: user.ID, DisplayName: user.DisplayName, CanManage: true,
 	}
 
-	summary, err := db.ListIssues(ctx, db.Pool, workspace.ID, 50, nil)
+	summary, err := db.ListIssues(ctx, db.Pool, workspace.ID, 50, nil, "")
 	if err != nil {
 		return err
 	}
@@ -271,7 +271,7 @@ func ensureAgent(ctx context.Context, db *store.Store, workspaceID, userID, name
 			return agent.ID, nil
 		}
 	}
-	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", nil, userID, userID)
+	created, err := db.CreateAgent(ctx, db.Pool, workspaceID, name, color, "", "", nil, userID, userID, "claude")
 	if err != nil {
 		if store.IsUniqueViolation(err) {
 			return "", nil

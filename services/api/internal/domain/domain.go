@@ -83,6 +83,7 @@ type Agent struct {
 	RuntimeName   string
 	RuntimeOnline bool
 	ExecutionMode string
+	AdapterID     string
 	CreatedBy     string
 	OwnerUserID   string
 	CreatedAt     time.Time
@@ -107,6 +108,7 @@ type Runtime struct {
 	UpdatedAt     time.Time
 	AgentCount    int
 	Capabilities  map[string]bool
+	Adapters      []string
 	SandboxKind   string
 	SandboxRef    string
 }
@@ -173,6 +175,8 @@ type Issue struct {
 	PlaybookVersion     int
 	SquadName           string
 	PlaybookName        string
+	ProjectID           *string
+	ProjectName         string
 	RepositoryID        *string
 	RepositoryBranch    string
 	RepositoryBaseline  string
@@ -320,6 +324,33 @@ type KnowledgeEntry struct {
 	CitationCount int
 }
 
+type EmbeddingStatus struct {
+	Indexed int
+	Pending int
+	Failed  int
+	Model   string
+	Dims    int
+}
+
+type ReindexJob struct {
+	ID          string
+	WorkspaceID string
+	Status      string
+	Total       int
+	Processed   int
+	Failed      int
+	Model       string
+	Error       string
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
+}
+
+type KnowledgeSearchResult struct {
+	Entries         []KnowledgeEntry
+	RetrievalMode   string
+	EmbeddingStatus string
+}
+
 type KnowledgeHit struct {
 	EntryID   string
 	ChunkID   string
@@ -359,6 +390,241 @@ type SquadMember struct {
 	AgentName   string
 	AgentColor  string
 	CreatedAt   time.Time
+}
+
+type Organization struct {
+	ID        string
+	Name      string
+	Slug      string
+	CreatedBy string
+	CreatedAt time.Time
+	DeletedAt *time.Time
+}
+
+type OrganizationMember struct {
+	OrgID       string
+	UserID      string
+	DisplayName string
+	Email       string
+	Role        string
+	CreatedAt   time.Time
+}
+
+type OrgDomain struct {
+	ID          string
+	OrgID       string
+	Domain      string
+	VerifyToken string
+	VerifiedAt  *time.Time
+	CreatedAt   time.Time
+}
+
+type OrgSubscription struct {
+	OrgID            string
+	Plan             string
+	Status           string
+	ExternalID       string
+	CurrentPeriodEnd *time.Time
+	UpdatedAt        time.Time
+}
+
+type OrgEntitlements struct {
+	Plan         string
+	Status       string
+	Workspaces   int
+	Members      int
+	RunsPerMonth int
+}
+
+type OrgUsage struct {
+	Runs       int
+	Issues     int
+	Members    int
+	Workspaces int
+}
+
+type VCSConnection struct {
+	ID           string
+	WorkspaceID  string
+	Provider     string
+	AccountLogin string
+	AccessToken  string
+	Scopes       []string
+	Status       string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type RepositoryVCS struct {
+	RepositoryID string
+	ConnectionID string
+	ExternalID   string
+	Owner        string
+	Name         string
+	CloneURL     string
+}
+
+type PullRequest struct {
+	ID           string
+	WorkspaceID  string
+	IssueID      string
+	RepositoryID string
+	ExternalID   string
+	Number       int
+	URL          string
+	Title        string
+	State        string
+	HeadBranch   string
+	BaseBranch   string
+	ChecksState  string
+	MergedAt     *time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type DeviceSession struct {
+	ID         string
+	DeviceName string
+	Platform   string
+	AppVersion string
+	LastIP     string
+	LastSeenAt time.Time
+	CreatedAt  time.Time
+	Current    bool
+}
+
+type PushToken struct {
+	ID          string
+	UserID      string
+	WorkspaceID *string
+	Provider    string
+	Token       string
+	Platform    string
+	AppVersion  string
+	CreatedAt   time.Time
+}
+
+type PersonalAccessToken struct {
+	ID          string
+	UserID      string
+	Name        string
+	TokenHash   string
+	TokenPrefix string
+	Scopes      []string
+	ExpiresAt   *time.Time
+	LastUsedAt  *time.Time
+	RevokedAt   *time.Time
+	CreatedAt   time.Time
+}
+
+type ChatSession struct {
+	ID          string
+	WorkspaceID string
+	Title       string
+	IssueID     *string
+	CreatedBy   string
+	ArchivedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	UnreadCount int
+}
+
+type ChatMessage struct {
+	ID           string
+	SessionID    string
+	AuthorKind   string
+	AuthorID     string
+	AuthorLabel  string
+	Body         string
+	InvocationID *string
+	CreatedAt    time.Time
+}
+
+type Invocation struct {
+	ID                  string
+	WorkspaceID         string
+	IssueID             string
+	AgentID             string
+	AgentName           string
+	Source              string
+	SourceRef           string
+	TriggerEndpointID   *string
+	ChannelConnectionID *string
+	ReplyRef            string
+	Prompt              string
+	Status              string
+	RuntimeID           *string
+	LeaseID             *string
+	LeaseExpiresAt      *time.Time
+	CancelRequestedAt   *time.Time
+	ResultCommentID     *string
+	ErrorCode           string
+	ErrorMessage        string
+	CreatedBy           *string
+	CreatedAt           time.Time
+	FinishedAt          *time.Time
+}
+
+type TriggerEndpoint struct {
+	ID             string
+	WorkspaceID    string
+	IssueID        string
+	AgentID        string
+	AgentName      string
+	Name           string
+	Secret         string
+	TokenPrefix    string
+	PromptTemplate string
+	Enabled        bool
+	CreatedBy      *string
+	CreatedAt      time.Time
+	RevokedAt      *time.Time
+}
+
+type ChannelConnection struct {
+	ID                string
+	WorkspaceID       string
+	Provider          string
+	ExternalTeamID    string
+	ExternalChannelID string
+	DefaultIssueID    *string
+	DefaultAgentID    *string
+	Credentials       string
+	Enabled           bool
+	Status            string
+	LastError         string
+	CreatedAt         time.Time
+}
+
+type Project struct {
+	ID                    string
+	WorkspaceID           string
+	Name                  string
+	Description           string
+	Status                string
+	DefaultPlaybookID     *string
+	DefaultPlaybookName   string
+	DefaultRepositoryID   *string
+	DefaultRepositoryName string
+	IssueCounts           ProjectIssueCounts
+	CreatedBy             string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+	ArchivedAt            *time.Time
+}
+
+type ProjectIssueCounts struct {
+	Active int
+	Review int
+	Done   int
+}
+
+type ProjectRepository struct {
+	ProjectID    string
+	RepositoryID string
+	Name         string
+	Mode         string
+	IsDefault    bool
 }
 
 type Playbook struct {

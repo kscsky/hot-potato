@@ -106,3 +106,99 @@ func (w *Workspaces) Members(ctx context.Context, workspaceID string) ([]domain.
 	}
 	return members, nil
 }
+
+func (w *Workspaces) Rename(
+	ctx context.Context, workspaceID, name string,
+) (domain.Workspace, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > 80 {
+		return domain.Workspace{}, apperr.Validation(map[string]string{
+			"name": "名称必须在 1 到 80 个字符之间。",
+		})
+	}
+	workspace, err := w.Store.UpdateWorkspaceName(ctx, w.Store.Pool, workspaceID, name)
+	if err != nil {
+		return domain.Workspace{}, apperr.Cause(err)
+	}
+	return workspace, nil
+}
+
+func (w *Workspaces) Delete(
+	ctx context.Context, workspaceID, confirmSlug string,
+) error {
+	workspace, err := w.Store.WorkspaceByIdentifier(ctx, w.Store.Pool, workspaceID)
+	if err != nil {
+		return apperr.WorkspaceNotFound()
+	}
+	if strings.TrimSpace(confirmSlug) != workspace.Slug {
+		return apperr.Validation(map[string]string{
+			"confirm_slug": "请输入工作区标识以确认删除。",
+		})
+	}
+	if err := w.Store.DeleteWorkspaceByID(ctx, w.Store.Pool, workspaceID); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+var workspaceRoles = map[string]bool{
+	"owner": true, "admin": true, "member": true, "viewer": true,
+}
+
+func (w *Workspaces) UpdateMemberRole(
+	ctx context.Context, workspaceID, targetUserID, role string,
+) error {
+	role = strings.TrimSpace(role)
+	if !workspaceRoles[role] {
+		return apperr.Validation(map[string]string{"role": "未知成员角色。"})
+	}
+	target, err := w.Store.WorkspaceMemberByID(ctx, w.Store.Pool, workspaceID, targetUserID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.NotFound("member_not_found", "找不到成员")
+		}
+		return apperr.Cause(err)
+	}
+	if target.Role == "owner" && role != "owner" {
+		owners, err := w.Store.CountWorkspaceOwners(ctx, w.Store.Pool, workspaceID)
+		if err != nil {
+			return apperr.Cause(err)
+		}
+		if owners <= 1 {
+			return apperr.Conflict("last_owner", "工作区必须至少保留一名所有者。")
+		}
+	}
+	if err := w.Store.UpdateMembershipRole(
+		ctx, w.Store.Pool, workspaceID, targetUserID, role,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (w *Workspaces) RemoveMember(
+	ctx context.Context, workspaceID, targetUserID string,
+) error {
+	target, err := w.Store.WorkspaceMemberByID(ctx, w.Store.Pool, workspaceID, targetUserID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.NotFound("member_not_found", "找不到成员")
+		}
+		return apperr.Cause(err)
+	}
+	if target.Role == "owner" {
+		owners, err := w.Store.CountWorkspaceOwners(ctx, w.Store.Pool, workspaceID)
+		if err != nil {
+			return apperr.Cause(err)
+		}
+		if owners <= 1 {
+			return apperr.Conflict("last_owner", "工作区必须至少保留一名所有者。")
+		}
+	}
+	if err := w.Store.DeleteMembership(
+		ctx, w.Store.Pool, workspaceID, targetUserID,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}

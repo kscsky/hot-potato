@@ -177,14 +177,15 @@ type FailInput struct {
 }
 
 var nonRetryableRunFailures = map[string]bool{
-	"cli_not_found":    true,
-	"cli_start_failed": true,
-	"cli_exit":         true,
-	"invalid_handoff":  true,
-	"invalid_output":   true,
-	"workdir_error":    true,
-	"cancelled":        true,
-	"timeout":          true,
+	"cli_not_found":       true,
+	"cli_start_failed":    true,
+	"cli_exit":            true,
+	"invalid_handoff":     true,
+	"invalid_output":      true,
+	"workdir_error":       true,
+	"cancelled":           true,
+	"timeout":             true,
+	"adapter_unavailable": true,
 }
 
 func (e *Execution) Fail(
@@ -270,7 +271,8 @@ func (e *Execution) Fail(
 	if turn.State == "running" {
 		waitingReason := string(relay.ReasonAgentFailed)
 		switch input.Code {
-		case "repository_missing", "repository_busy", "repository_unsupported":
+		case "repository_missing", "repository_busy", "repository_unsupported",
+			"adapter_unavailable":
 			waitingReason = input.Code
 		}
 		switch {
