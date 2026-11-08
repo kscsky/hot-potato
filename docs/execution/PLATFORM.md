@@ -75,14 +75,14 @@ Hot Potato 不复制 QuickWork 的代码和品牌，只保留这条产品逻辑�
 | M11 | 仓库与产物 | [23](./23-repository-and-artifacts.md) | 分支、diff、附件与对象存储 |
 | M12 | 水平扩容 | [22](./22-multi-instance.md) | 多 API 实例共享事件与限流（按需） |
 | M6.0 | 结构准备 | [16](./16-next-phase-refactor.md) R1/R2 | `execution.go` 拆分、测试库隔离 |
-| M13 | 接入与触发 | [25](./25-access-and-triggers.md) | @Agent、Webhook、Slack/Telegram/Lark |
-| M14 | 多适配器 | [26](./26-multi-adapter.md) | Claude/Codex/Gemini 等 |
-| M15 | Projects | [27](./27-projects-and-resources.md) | 项目分组与默认资源 |
-| M16 | VCS | [28](./28-vcs-github.md) | GitHub OAuth、clone、PR |
-| M17 | Chat/PAT/CLI | [29](./29-chat-pat-cli.md) | 对话与外部入口 |
-| M18 | 语义记忆与 S3 | [30](./30-semantic-memory-and-s3.md) | 向量检索与对象存储 |
-| M19 | 客户端 | [31](./31-desktop-and-mobile.md) | 桌面与移动 |
-| M20 | SaaS | [32](./32-saas-org-sso-billing.md) | 组织、SSO、计费 |
+| M13 | 接入与触发 | [25](./25-access-and-triggers.md) | @Agent、Webhook、Slack（API 已实现，Slack 入站/回复） |
+| M14 | 多适配器 | [26](./26-multi-adapter.md) | Claude/Codex/Gemini（API 与 daemon 已实现） |
+| M15 | Projects | [27](./27-projects-and-resources.md) | 项目分组与默认资源（API 已实现） |
+| M16 | VCS | [28](./28-vcs-github.md) | GitHub OAuth、导入、PR、webhook（已实现） |
+| M17 | Chat/PAT/CLI | [29](./29-chat-pat-cli.md) | 对话、PAT、CLI 设备授权（已实现） |
+| M18 | 语义记忆与 S3 | [30](./30-semantic-memory-and-s3.md) | 本地向量索引 + S3（已实现） |
+| M19 | 客户端 | [31](./31-desktop-and-mobile.md) | 设备会话与推送 token（服务端已实现） |
+| M20 | SaaS | [32](./32-saas-org-sso-billing.md) | 组织、SSO、计费（`HP_SAAS=true` 时挂载） |
 
 建议顺序：**16 R1/R2 → 17 → 18 → 19 → 20 → 21 → 23 → 25 → 26 → 27 → 28 → 29 → 30**；22 只在决定公共托管或需要多副本时启动，31/32 在其后。
 

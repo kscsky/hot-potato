@@ -49,7 +49,7 @@ QuickWork（只读，不复制）：
 
 Agent 增加 `adapter_id`，默认 `claude`；Runtime 心跳上报 `adapters: ["claude","codex"]`。
 
-迁移 `0019_agent_adapters.sql`：
+迁移 `0017_agent_adapters.sql`：
 
 ```sql
 ALTER TABLE agents ADD COLUMN adapter_id text NOT NULL DEFAULT 'claude';
@@ -64,7 +64,7 @@ ALTER TABLE runtimes ADD COLUMN adapters text[] NOT NULL DEFAULT '{}';
 
 ### 2. daemon 本地映射
 
-daemon 新增：
+daemon 已支持 `--adapters` 参数、`HP_ADAPTERS` 环境变量或 daemon.json 的 `adapters` 字段：
 
 ```text
 --adapters='{
@@ -72,6 +72,8 @@ daemon 新增：
   "codex":  {"cli": "codex",  "args": ["exec", "--json"]}
 }'
 ```
+
+未配置映射时回退到旧的 `--adapter` / `--cli` / `--cli-args` 单适配器配置。
 
 规则：
 

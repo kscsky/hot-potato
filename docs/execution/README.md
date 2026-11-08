@@ -42,15 +42,16 @@ Hot Potato 是一个“人和 Agent 按路线接力完成同一件事”的工�
 | 22 | [多 API 实例](./22-multi-instance.md) | 13、17、20 | 待实施（按需） | 多副本下事件、限流、调度不重复 |
 | 23 | [仓库与产物层](./23-repository-and-artifacts.md) | 21 | 待实施 | worktree、分支、diff、附件与对象存储 |
 | 24 | [UI 设计系统](./24-ui-design-system.md) | 21–23 | 待实施 | 成品 HTML 先验收，再实现平台界面 |
-| 25 | [接入与触发](./25-access-and-triggers.md) | 10、17、20 | 待实施 | @Agent、Webhook、Slack/Telegram/Lark 触发 |
-| 26 | [多 Agent 适配器](./26-multi-adapter.md) | 10、12、21 | 待实施 | Agent 可选 Claude/Codex/Gemini 等本地 CLI |
-| 27 | [Projects 与项目资源](./27-projects-and-resources.md) | 4、18、23 | 待实施 | 项目分组、默认仓库与路线 |
-| 28 | [VCS 完整链路](./28-vcs-github.md) | 23、25 | 待实施 | GitHub OAuth、clone、PR、状态回写 |
-| 29 | [Chat、PAT 与 CLI](./29-chat-pat-cli.md) | 17、25 | 待实施 | 对话、个人 token、命令行入口 |
-| 30 | [语义记忆与 S3](./30-semantic-memory-and-s3.md) | 19、23 | 待实施 | 向量检索、对象存储 |
-| 31 | [桌面端与移动端](./31-desktop-and-mobile.md) | 29 | 待实施 | 桌面执行管理、移动审核 |
-| 32 | [SaaS 组织、SSO 与计费](./32-saas-org-sso-billing.md) | 21、22、30 | 待实施（按需） | 组织、企业登录、订阅与用量 |
+| 25 | [接入与触发](./25-access-and-triggers.md) | 10、17、20 | 服务端已实现 | @Agent、Webhook、Slack 触发 |
+| 26 | [多 Agent 适配器](./26-multi-adapter.md) | 10、12、21 | 已实现 | Agent 可选 Claude/Codex/Gemini 等本地 CLI |
+| 27 | [Projects 与项目资源](./27-projects-and-resources.md) | 4、18、23 | 服务端已实现 | 项目分组、默认仓库与路线 |
+| 28 | [VCS 完整链路](./28-vcs-github.md) | 23、25 | 服务端已实现 | GitHub OAuth、clone、PR、状态回写 |
+| 29 | [Chat、PAT 与 CLI](./29-chat-pat-cli.md) | 17、25 | 服务端已实现 | 对话、个人 token、命令行入口 |
+| 30 | [语义记忆与 S3](./30-semantic-memory-and-s3.md) | 19、23 | 服务端已实现 | 本地向量检索、S3 对象存储 |
+| 31 | [桌面端与移动端](./31-desktop-and-mobile.md) | 29 | 服务端已实现（客户端待建） | 桌面执行管理、移动审核 |
+| 32 | [SaaS 组织、SSO 与计费](./32-saas-org-sso-billing.md) | 21、22、30 | 服务端已实现（按需） | 组织、企业登录、订阅与用量 |
 | 33 | [UI 页面清单](./33-ui-page-inventory.md) | 25–32 | 清单 | 后续功能对应的页面、路由与状态 |
+| 34 | [平台 API 契约](./34-api-contracts.md) | 25–32 | 服务端已实现 | 前后端可并行开发的接口、权限、错误与事件契约 |
 
 ## 当前验收结果
 
