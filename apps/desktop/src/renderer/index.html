@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">HOT POTATO · DESKTOP</p>
+          <h1>接住再走，别让它掉。</h1>
+          <p class="sub">
+            桌面壳负责系统通知、深链和本机 daemon；工作区仍在浏览器安全上下文里运行。
+          </p>
+        </div>
+        <div id="statusPill" class="pill muted">daemon 未启动</div>
+      </header>
+
+      <section class="grid">
+        <article class="card">
+          <h2>本机 daemon</h2>
+          <p class="hint">
+            Runtime token 只加密保存在系统安全存储，启动时通过环境变量传给 daemon，不会返回给页面。
+          </p>
+          <label class="field">
+            <span>Runtime token</span>
+            <input id="token" type="password" autocomplete="off" placeholder="粘贴运行时 token" />
+          </label>
+          <div class="row">
+            <button id="saveToken" class="primary">保存 token</button>
+            <button id="clearToken" class="ghost">清除</button>
+            <span id="tokenState" class="state"></span>
+          </div>
+          <div class="row spaced">
+            <button id="start">启动</button>
+            <button id="stop" class="ghost">停止</button>
+            <button id="restart" class="ghost">重启</button>
+          </div>
+          <dl class="facts">
+            <div><dt>进程</dt><dd id="pid">—</dd></div>
+            <div><dt>启动时间</dt><dd id="startedAt">—</dd></div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <h2>工作区</h2>
+          <p class="hint">
+            登录后 cookie 与桌面壳共享同一个持久会话。深链格式：
+            <code>hotpotato://w/&lt;slug&gt;/issues/&lt;id&gt;</code>
+          </p>
+          <label class="field">
+            <span>打开路径</span>
+            <input id="workspacePath" value="/" autocomplete="off" />
+          </label>
+          <div class="row">
+            <button id="openWorkspace" class="primary">打开工作区</button>
+            <button id="testNotification" class="ghost">测试通知</button>
+          </div>
+          <p id="deepLink" class="state"></p>
+        </article>
+      </section>
+
+      <section class="card logs">
+        <div class="logsHead">
+          <h2>daemon 日志</h2>
+          <button id="refreshLogs" class="ghost">刷新</button>
+        </div>
+        <pre id="log"></pre>
+      </section>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

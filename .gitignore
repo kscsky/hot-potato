@@ -21,7 +21,13 @@ services/api/*.exe
 services/api/data/
 services/daemon/hotpotato-daemon
 services/daemon/hotpotato-daemon.exe
+apps/desktop/resources/daemon/
+apps/mobile/.expo/
+apps/mobile/.expo-export/
 .DS_Store
 Thumbs.db
 
 *.tsbuildinfo
+
+# Local agent settings
+.claude/

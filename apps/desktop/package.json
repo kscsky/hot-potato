@@ -1,0 +1,51 @@
+{
+  "name": "@hot-potato/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hot Potato desktop shell with local daemon management",
+  "main": "src/main/main.cjs",
+  "scripts": {
+    "start": "node scripts/start-electron.cjs",
+    "test": "node --test test/*.test.cjs",
+    "build:daemon": "node scripts/build-daemon.mjs",
+    "pack": "node scripts/build-daemon.mjs && electron-builder --dir",
+    "dist": "node scripts/build-daemon.mjs && electron-builder"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "39.8.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "dev.hotpotato.desktop",
+    "productName": "Hot Potato",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/daemon",
+        "to": "daemon",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": ["dmg", "zip"],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://updates.example.com/hot-potato/desktop"
+    }
+  }
+}

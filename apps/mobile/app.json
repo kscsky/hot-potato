@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Hot Potato",
+    "slug": "hot-potato",
+    "version": "0.1.0",
+    "scheme": "hotpotato",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "dev.hotpotato.mobile",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "dev.hotpotato.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#faf7f2"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#e46d45"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  }
+}
