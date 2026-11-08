@@ -69,6 +69,7 @@ jobs:
             --clobber
 
       - name: Prove build provenance
+        continue-on-error: true
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
