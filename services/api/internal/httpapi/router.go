@@ -601,6 +601,8 @@ func (s *Server) Handler() http.Handler {
 			s.notInDemo(runtimeRoute(s.handleRotateRuntime)))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/default",
 			s.notInDemo(runtimeRoute(s.handleSetDefaultRuntime)))
+		mux.Handle("PUT /api/workspaces/{ws}/runtimes/{runtimeID}/adapters",
+			s.notInDemo(runtimeRoute(s.handleSetRuntimeAdapters)))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/revoke",
 			s.notInDemo(runtimeRoute(s.handleRevokeRuntime)))
 		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}",

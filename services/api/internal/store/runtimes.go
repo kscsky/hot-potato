@@ -5,36 +5,44 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"hotpotato/api/internal/domain"
 )
 
 const runtimeColumns = `
 	r.id::text, r.workspace_id::text, r.name, r.token_hash, r.token_prefix, r.status, r.version,
 	r.last_seen_at, r.last_rotated_at, COALESCE(r.created_by::text, ''), r.revoked_at,
-	r.created_at, r.updated_at, r.capabilities, r.adapters, r.sandbox_kind, r.sandbox_ref
+	r.created_at, r.updated_at, r.capabilities, r.adapters, r.adapter_versions,
+	r.disabled_adapters, r.sandbox_kind, r.sandbox_ref
 `
 
 const runtimeReturningColumns = `
 	id::text, workspace_id::text, name, token_hash, token_prefix, status, version,
 	last_seen_at, last_rotated_at, COALESCE(created_by::text, ''), revoked_at,
-	created_at, updated_at, capabilities, adapters, sandbox_kind, sandbox_ref
+	created_at, updated_at, capabilities, adapters, adapter_versions,
+	disabled_adapters, sandbox_kind, sandbox_ref
 `
 
 func scanRuntime(row interface {
 	Scan(dest ...any) error
 }, runtime *domain.Runtime) error {
 	var capabilities []byte
+	var adapterVersions []byte
 	err := row.Scan(
 		&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
 		&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
 		&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
-		&runtime.UpdatedAt, &capabilities, &runtime.Adapters, &runtime.SandboxKind, &runtime.SandboxRef,
+		&runtime.UpdatedAt, &capabilities, &runtime.Adapters, &adapterVersions,
+		&runtime.DisabledAdapters, &runtime.SandboxKind, &runtime.SandboxRef,
 	)
 	if err != nil {
 		return err
 	}
 	runtime.Capabilities = map[string]bool{}
 	_ = json.Unmarshal(capabilities, &runtime.Capabilities)
+	runtime.AdapterVersions = map[string]string{}
+	_ = json.Unmarshal(adapterVersions, &runtime.AdapterVersions)
 	return nil
 }
 
@@ -92,18 +100,21 @@ func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]
 	for rows.Next() {
 		var runtime domain.Runtime
 		var capabilities []byte
+		var adapterVersions []byte
 		if err := rows.Scan(
 			&runtime.ID, &runtime.WorkspaceID, &runtime.Name, &runtime.TokenHash,
 			&runtime.TokenPrefix, &runtime.Status, &runtime.Version, &runtime.LastSeenAt,
 			&runtime.LastRotatedAt, &runtime.CreatedBy, &runtime.RevokedAt, &runtime.CreatedAt,
-			&runtime.UpdatedAt, &capabilities, &runtime.Adapters,
-			&runtime.SandboxKind, &runtime.SandboxRef,
+			&runtime.UpdatedAt, &capabilities, &runtime.Adapters, &adapterVersions,
+			&runtime.DisabledAdapters, &runtime.SandboxKind, &runtime.SandboxRef,
 			&runtime.AgentCount,
 		); err != nil {
 			return nil, err
 		}
 		runtime.Capabilities = map[string]bool{}
 		_ = json.Unmarshal(capabilities, &runtime.Capabilities)
+		runtime.AdapterVersions = map[string]string{}
+		_ = json.Unmarshal(adapterVersions, &runtime.AdapterVersions)
 		runtime.IsDefault = defaultID != nil && *defaultID == runtime.ID
 		runtimes = append(runtimes, runtime)
 	}
@@ -189,9 +200,17 @@ func (s *Store) RuntimeByTokenHash(ctx context.Context, db DB, tokenHash string)
 
 func (s *Store) SetRuntimeOnline(
 	ctx context.Context, db DB, runtimeID, version string, seenAt time.Time,
-	capabilities map[string]bool, adapters []string, sandboxKind, sandboxRef string,
+	capabilities map[string]bool, adapters []string, adapterVersions map[string]string,
+	sandboxKind, sandboxRef string,
 ) error {
 	raw, err := json.Marshal(capabilities)
+	if err != nil {
+		return err
+	}
+	if adapterVersions == nil {
+		adapterVersions = map[string]string{}
+	}
+	versions, err := json.Marshal(adapterVersions)
 	if err != nil {
 		return err
 	}
@@ -201,11 +220,32 @@ func (s *Store) SetRuntimeOnline(
 	_, err = db.Exec(ctx, `
 		UPDATE runtimes
 		SET status = 'online', version = $2, last_seen_at = $3,
-		    capabilities = $4::jsonb, adapters = $5, sandbox_kind = $6, sandbox_ref = $7,
+		    capabilities = $4::jsonb, adapters = $5, adapter_versions = $6::jsonb,
+		    sandbox_kind = $7, sandbox_ref = $8,
 		    updated_at = now()
 		WHERE id = $1::uuid AND revoked_at IS NULL
-	`, runtimeID, version, seenAt, string(raw), adapters, sandboxKind, sandboxRef)
+	`, runtimeID, version, seenAt, string(raw), adapters, string(versions), sandboxKind, sandboxRef)
 	return err
+}
+
+func (s *Store) SetRuntimeDisabledAdapters(
+	ctx context.Context, db DB, workspaceID, runtimeID string, disabled []string,
+) error {
+	if disabled == nil {
+		disabled = []string{}
+	}
+	tag, err := db.Exec(ctx, `
+		UPDATE runtimes
+		SET disabled_adapters = $3, updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND revoked_at IS NULL
+	`, runtimeID, workspaceID, disabled)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 func (s *Store) TouchRuntime(ctx context.Context, db DB, runtimeID string) error {

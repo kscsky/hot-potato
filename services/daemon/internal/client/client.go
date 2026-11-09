@@ -25,13 +25,14 @@ func (e *APIError) Error() string {
 }
 
 type Client struct {
-	baseURL      string
-	token        string
-	http         *http.Client
-	SandboxKind  string
-	SandboxRef   string
-	Capabilities map[string]bool
-	Adapters     []string
+	baseURL         string
+	token           string
+	http            *http.Client
+	SandboxKind     string
+	SandboxRef      string
+	Capabilities    map[string]bool
+	Adapters        []string
+	AdapterVersions map[string]string
 }
 
 func New(baseURL, token string) *Client {
@@ -116,6 +117,9 @@ func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatRespon
 	}
 	if len(c.Adapters) > 0 {
 		body["adapters"] = c.Adapters
+	}
+	if len(c.AdapterVersions) > 0 {
+		body["adapter_versions"] = c.AdapterVersions
 	}
 	if c.SandboxKind != "" {
 		body["sandbox_kind"] = c.SandboxKind

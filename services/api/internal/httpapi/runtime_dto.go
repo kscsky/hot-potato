@@ -7,21 +7,23 @@ import (
 )
 
 type runtimeDTO struct {
-	ID            string          `json:"id"`
-	Name          string          `json:"name"`
-	Status        string          `json:"status"`
-	Online        bool            `json:"online"`
-	Version       string          `json:"version"`
-	TokenPrefix   string          `json:"token_prefix"`
-	LastSeenAt    *time.Time      `json:"last_seen_at"`
-	LastRotatedAt *time.Time      `json:"last_rotated_at"`
-	CreatedAt     time.Time       `json:"created_at"`
-	AgentCount    int             `json:"agent_count"`
-	Capabilities  map[string]bool `json:"capabilities"`
-	Adapters      []string        `json:"adapters"`
-	SandboxKind   string          `json:"sandbox_kind"`
-	SandboxRef    string          `json:"sandbox_ref"`
-	IsDefault     bool            `json:"is_default"`
+	ID               string            `json:"id"`
+	Name             string            `json:"name"`
+	Status           string            `json:"status"`
+	Online           bool              `json:"online"`
+	Version          string            `json:"version"`
+	TokenPrefix      string            `json:"token_prefix"`
+	LastSeenAt       *time.Time        `json:"last_seen_at"`
+	LastRotatedAt    *time.Time        `json:"last_rotated_at"`
+	CreatedAt        time.Time         `json:"created_at"`
+	AgentCount       int               `json:"agent_count"`
+	Capabilities     map[string]bool   `json:"capabilities"`
+	Adapters         []string          `json:"adapters"`
+	AdapterVersions  map[string]string `json:"adapter_versions"`
+	DisabledAdapters []string          `json:"disabled_adapters"`
+	SandboxKind      string            `json:"sandbox_kind"`
+	SandboxRef       string            `json:"sandbox_ref"`
+	IsDefault        bool              `json:"is_default"`
 }
 
 type runtimesResponse struct {
@@ -97,12 +99,21 @@ func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
 	if adapters == nil {
 		adapters = []string{}
 	}
+	adapterVersions := runtime.AdapterVersions
+	if adapterVersions == nil {
+		adapterVersions = map[string]string{}
+	}
+	disabledAdapters := runtime.DisabledAdapters
+	if disabledAdapters == nil {
+		disabledAdapters = []string{}
+	}
 	return runtimeDTO{
 		ID: runtime.ID, Name: runtime.Name, Status: status, Online: online,
 		Version: runtime.Version, TokenPrefix: runtime.TokenPrefix,
 		LastSeenAt: runtime.LastSeenAt, LastRotatedAt: runtime.LastRotatedAt,
 		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
 		Capabilities: capabilities, Adapters: adapters,
+		AdapterVersions: adapterVersions, DisabledAdapters: disabledAdapters,
 		SandboxKind: runtime.SandboxKind, SandboxRef: runtime.SandboxRef,
 		IsDefault: runtime.IsDefault,
 	}

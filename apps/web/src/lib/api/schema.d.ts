@@ -597,6 +597,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/runtimes/{runtimeID}/adapters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose which detected adapters are shown when creating agents */
+    put: operations["setRuntimeAdapters"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/runtimes/{runtimeID}/default": {
     parameters: {
       query?: never;
@@ -3934,6 +3951,12 @@ export interface components {
       };
       /** @description daemon 声明的适配器 ID；旧 daemon 为空数组，按 claude 兼容。 */
       adapters: string[];
+      /** @description daemon 探测到的适配器版本。 */
+      adapter_versions: {
+        [key: string]: string;
+      };
+      /** @description 创建智能体时不展示的适配器 ID。 */
+      disabled_adapters: string[];
       sandbox_kind: string;
       sandbox_ref: string;
       is_default: boolean;
@@ -4021,6 +4044,15 @@ export interface components {
     };
     DaemonHeartbeatRequest: {
       version?: string;
+      capabilities?: {
+        [key: string]: boolean;
+      };
+      adapters?: string[];
+      adapter_versions?: {
+        [key: string]: string;
+      };
+      sandbox_kind?: string;
+      sandbox_ref?: string;
     };
     DaemonHeartbeatResponse: {
       runtime_id: string;
@@ -5614,6 +5646,46 @@ export interface operations {
           };
         };
       };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setRuntimeAdapters: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runtimeID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          disabled_adapters: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description Adapter visibility updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RuntimeResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

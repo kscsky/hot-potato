@@ -1,13 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, CreateRuntimeResponse, Runtime } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents, useRuntimes } from "@/lib/hooks/workspace-data";
-import { CreateRuntimeDialog } from "@/components/runtimes/create-runtime-dialog";
 import { RotatedTokenDialog } from "@/components/runtimes/rotated-token-dialog";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
@@ -37,7 +37,6 @@ export default function RuntimesPage() {
   const canManage =
     membership?.role === "owner" || membership?.role === "admin";
 
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
   const [confirmRotate, setConfirmRotate] = useState<string | null>(null);
@@ -113,13 +112,9 @@ export default function RuntimesPage() {
           </p>
         </div>
         {canManage ? (
-          <button
-            type="button"
-            className={buttonPrimaryClass}
-            onClick={() => setDialogOpen(true)}
-          >
+          <Link href={`/w/${slug}/runtimes/new`} className={buttonPrimaryClass}>
             接入运行时
-          </button>
+          </Link>
         ) : null}
       </div>
 
@@ -152,13 +147,12 @@ export default function RuntimesPage() {
               上线后，绑定它的智能体才能领取任务。
             </p>
             {canManage ? (
-              <button
-                type="button"
+              <Link
+                href={`/w/${slug}/runtimes/new`}
                 className={`${buttonPrimaryClass} mt-5`}
-                onClick={() => setDialogOpen(true)}
               >
                 接入第一台运行时
-              </button>
+              </Link>
             ) : null}
           </div>
         ) : (
@@ -320,14 +314,6 @@ export default function RuntimesPage() {
           </ul>
         )}
       </section>
-
-      {canManage ? (
-        <CreateRuntimeDialog
-          slug={slug}
-          open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
-        />
-      ) : null}
 
       <RotatedTokenDialog
         runtimeName={rotated?.runtimeName ?? ""}

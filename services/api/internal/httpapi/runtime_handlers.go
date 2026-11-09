@@ -70,6 +70,34 @@ func (s *Server) handleRotateRuntime(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+type setRuntimeAdaptersRequest struct {
+	DisabledAdapters []string `json:"disabled_adapters"`
+}
+
+func (s *Server) handleSetRuntimeAdapters(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以调整适配器展示。"))
+		return
+	}
+	var req setRuntimeAdaptersRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	runtime, err := s.runtimes.SetDisabledAdapters(
+		r.Context(), workspace.ID, r.PathValue("runtimeID"), req.DisabledAdapters,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, runtimeResponse{Runtime: toRuntimeDTO(runtime)})
+}
+
 func (s *Server) handleSetDefaultRuntime(w http.ResponseWriter, r *http.Request) {
 	workspace, membership, ok := s.agentContext(w, r)
 	if !ok {

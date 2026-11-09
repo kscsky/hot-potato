@@ -74,7 +74,11 @@ export function useWorkspaceAdapters(slug: string) {
   });
 }
 
-export function useRuntimeDetail(slug: string, runtimeId: string | null) {
+export function useRuntimeDetail(
+  slug: string,
+  runtimeId: string | null,
+  refetchInterval = 15_000,
+) {
   return useQuery({
     queryKey: ["runtime", slug, runtimeId],
     queryFn: () =>
@@ -82,7 +86,7 @@ export function useRuntimeDetail(slug: string, runtimeId: string | null) {
         workspacePath(slug, `/runtimes/${encodeURIComponent(runtimeId ?? "")}`),
       ),
     enabled: Boolean(runtimeId),
-    refetchInterval: 15_000,
+    refetchInterval,
   });
 }
 

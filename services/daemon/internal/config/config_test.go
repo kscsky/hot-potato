@@ -46,6 +46,24 @@ func TestLoadAcceptsExplicitDangerousOptIn(t *testing.T) {
 	}
 }
 
+func TestLoadAutoAdapters(t *testing.T) {
+	cfg, err := Load([]string{
+		"-config", "missing.json",
+		"-server", "http://localhost:18080",
+		"-token", "token",
+		"-adapters", "auto",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.AutoAdapters {
+		t.Fatal("auto adapters flag not applied")
+	}
+	if len(cfg.AdapterSpecs) != 0 {
+		t.Fatalf("auto adapters must defer specs to startup: %+v", cfg.AdapterSpecs)
+	}
+}
+
 func TestLoadPerAdapterSandboxImages(t *testing.T) {
 	cfg, err := Load([]string{
 		"-config", "missing.json",

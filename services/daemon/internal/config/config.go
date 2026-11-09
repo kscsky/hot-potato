@@ -22,6 +22,7 @@ type Config struct {
 	CLIArgs            []string
 	Adapter            string
 	AdapterSpecs       map[string]AdapterSpec
+	AutoAdapters       bool
 	AllowDangerousArgs bool
 	RunTimeout         time.Duration
 	InstanceID         string
@@ -168,11 +169,16 @@ func Load(args []string) (Config, error) {
 		cfg.Adapter = v
 	}
 	if v := strings.TrimSpace(os.Getenv("HP_ADAPTERS")); v != "" {
-		specs, err := parseAdapterSpecs(v)
-		if err != nil {
-			return Config{}, fmt.Errorf("HP_ADAPTERS 无效: %w", err)
+		if strings.EqualFold(v, "auto") {
+			cfg.AutoAdapters = true
+			cfg.AdapterSpecs = nil
+		} else {
+			specs, err := parseAdapterSpecs(v)
+			if err != nil {
+				return Config{}, fmt.Errorf("HP_ADAPTERS 无效: %w", err)
+			}
+			cfg.AdapterSpecs = specs
 		}
-		cfg.AdapterSpecs = specs
 	}
 	if v := strings.TrimSpace(os.Getenv("HP_INSTANCE_ID")); v != "" {
 		cfg.InstanceID = v
@@ -248,11 +254,16 @@ func Load(args []string) (Config, error) {
 		cfg.Adapter = *adapterName
 	}
 	if *adaptersJSON != "" {
-		specs, err := parseAdapterSpecs(*adaptersJSON)
-		if err != nil {
-			return Config{}, fmt.Errorf("-adapters 无效: %w", err)
+		if strings.EqualFold(strings.TrimSpace(*adaptersJSON), "auto") {
+			cfg.AutoAdapters = true
+			cfg.AdapterSpecs = nil
+		} else {
+			specs, err := parseAdapterSpecs(*adaptersJSON)
+			if err != nil {
+				return Config{}, fmt.Errorf("-adapters 无效: %w", err)
+			}
+			cfg.AdapterSpecs = specs
 		}
-		cfg.AdapterSpecs = specs
 	}
 	if *allowDangerous {
 		cfg.AllowDangerousArgs = true
@@ -319,7 +330,7 @@ func Load(args []string) (Config, error) {
 	default:
 		return Config{}, errors.New("适配器只能是 claude、codex 或 fake")
 	}
-	if len(cfg.AdapterSpecs) == 0 {
+	if len(cfg.AdapterSpecs) == 0 && !cfg.AutoAdapters {
 		cfg.AdapterSpecs = map[string]AdapterSpec{
 			cfg.Adapter: {CLI: cfg.CLIPath, Args: cfg.CLIArgs},
 		}

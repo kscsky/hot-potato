@@ -85,6 +85,42 @@ func (r *Runtimes) Rotate(ctx context.Context, workspaceID, runtimeID string) (R
 	return RuntimeCreation{Runtime: runtime, Token: raw}, nil
 }
 
+func (r *Runtimes) SetDisabledAdapters(
+	ctx context.Context, workspaceID, runtimeID string, disabled []string,
+) (domain.Runtime, error) {
+	runtime, err := r.Get(ctx, workspaceID, runtimeID)
+	if err != nil {
+		return domain.Runtime{}, err
+	}
+	detected := map[string]bool{}
+	for _, id := range runtime.Adapters {
+		detected[id] = true
+	}
+	cleaned := make([]string, 0, len(disabled))
+	seen := map[string]bool{}
+	for _, raw := range disabled {
+		id := strings.TrimSpace(raw)
+		if id == "" || seen[id] {
+			continue
+		}
+		if !detected[id] {
+			return domain.Runtime{}, apperr.Validation(map[string]string{
+				"disabled_adapters": "只能调整已经探测到的适配器。",
+			})
+		}
+		seen[id] = true
+		cleaned = append(cleaned, id)
+	}
+	if err := r.Store.SetRuntimeDisabledAdapters(ctx, r.Store.Pool, workspaceID, runtime.ID, cleaned); err != nil {
+		if store.IsNotFound(err) {
+			return domain.Runtime{}, apperr.NotFound("runtime_not_found", "找不到运行时")
+		}
+		return domain.Runtime{}, apperr.Cause(err)
+	}
+	runtime.DisabledAdapters = cleaned
+	return runtime, nil
+}
+
 func (r *Runtimes) SetDefault(ctx context.Context, workspaceID, runtimeID string) (domain.Runtime, error) {
 	runtime, err := r.Get(ctx, workspaceID, runtimeID)
 	if err != nil {

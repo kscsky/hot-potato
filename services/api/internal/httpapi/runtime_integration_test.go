@@ -181,6 +181,43 @@ func TestDefaultRuntimeAndStartTurnWithRuntime(t *testing.T) {
 	}
 }
 
+func TestRuntimeAdapterVisibility(t *testing.T) {
+	env := newTestEnv(t)
+	client := env.client()
+	client.register("adapter-visibility@example.com")
+	workspace := client.createWorkspace("Adapter Visibility", "adapter-visibility-lab")
+	runtime := client.createRuntime(workspace.ID, "Adapter Host")
+	client.daemonJSON("POST", "/api/daemon/heartbeat", runtime.Token, map[string]any{
+		"version":          "adapter-host",
+		"capabilities":     map[string]bool{},
+		"adapters":         []string{"claude", "codex"},
+		"adapter_versions": map[string]string{"claude": "2.1.4", "codex": "0.153.4"},
+	}, http.StatusOK, nil)
+
+	var list runtimesResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/runtimes",
+		nil, "", nil, http.StatusOK, &list)
+	if len(list.Runtimes) != 1 {
+		t.Fatalf("runtimes = %+v", list.Runtimes)
+	}
+	got := list.Runtimes[0]
+	if len(got.Adapters) != 2 || got.AdapterVersions["codex"] != "0.153.4" {
+		t.Fatalf("adapter metadata = %+v", got)
+	}
+
+	var updated runtimeResponse
+	client.do("PUT", "/api/workspaces/"+workspace.ID+"/runtimes/"+runtime.Runtime.ID+"/adapters",
+		map[string]any{"disabled_adapters": []string{"codex"}},
+		client.csrf, nil, http.StatusOK, &updated)
+	if len(updated.Runtime.DisabledAdapters) != 1 || updated.Runtime.DisabledAdapters[0] != "codex" {
+		t.Fatalf("disabled adapters = %+v", updated.Runtime.DisabledAdapters)
+	}
+
+	client.do("PUT", "/api/workspaces/"+workspace.ID+"/runtimes/"+runtime.Runtime.ID+"/adapters",
+		map[string]any{"disabled_adapters": []string{"fake"}},
+		client.csrf, nil, http.StatusBadRequest, nil)
+}
+
 func TestRuntimeDaemonProtocol(t *testing.T) {
 	env := newTestEnv(t)
 	client := env.client()

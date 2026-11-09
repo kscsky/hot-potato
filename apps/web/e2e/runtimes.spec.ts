@@ -97,16 +97,15 @@ test("runtime page creates a runtime and shows offline waiting", async ({
   await loginDemo(page);
   await page.goto("/w/spud-lab/runtimes");
 
-  await page.getByRole("button", { name: "接入运行时" }).click();
+  await page.getByRole("link", { name: "接入运行时" }).click();
+  await page.waitForURL(/\/runtimes\/new$/);
   const runtimeName = uniqueTitle("E2E 离线运行时");
-  await page.getByLabel("运行时名称").fill(runtimeName);
-  await page.getByRole("button", { name: "创建运行时" }).click();
-  await expect(
-    page.getByText("这台运行时的 token 只显示这一次。"),
-  ).toBeVisible();
+  await page.getByLabel("名称").fill(runtimeName);
+  await page.getByRole("button", { name: "创建并获取启动命令" }).click();
+  await expect(page.getByText("一次性 token")).toBeVisible();
   await expect(page.getByText(/hotpotato-daemon --server/)).toBeVisible();
-  await page.getByRole("button", { name: "知道了" }).click();
-  await expect(page.getByText(/E2E 离线运行时/).first()).toBeVisible();
+  await page.goto("/w/spud-lab/runtimes");
+  await expect(page.getByText(runtimeName).first()).toBeVisible();
   await expect(page.getByText("离线").first()).toBeVisible();
 
   // Bind an agent to the offline runtime through the UI.

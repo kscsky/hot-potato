@@ -1227,6 +1227,52 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/runtimes/{runtimeID}/adapters:
+    put:
+      operationId: setRuntimeAdapters
+      summary: Choose which detected adapters are shown when creating agents
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disabled_adapters]
+              properties:
+                disabled_adapters:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Adapter visibility updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuntimeResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/runtimes/{runtimeID}/default:
     post:
       operationId: setDefaultRuntime
@@ -8766,7 +8812,7 @@ components:
 
     Runtime:
       type: object
-      required: [id, name, status, online, version, token_prefix, created_at, agent_count, capabilities, adapters, sandbox_kind, sandbox_ref, is_default]
+      required: [id, name, status, online, version, token_prefix, created_at, agent_count, capabilities, adapters, adapter_versions, disabled_adapters, sandbox_kind, sandbox_ref, is_default]
       properties:
         id:
           type: string
@@ -8799,6 +8845,16 @@ components:
           items:
             type: string
           description: daemon 声明的适配器 ID；旧 daemon 为空数组，按 claude 兼容。
+        adapter_versions:
+          type: object
+          additionalProperties:
+            type: string
+          description: daemon 探测到的适配器版本。
+        disabled_adapters:
+          type: array
+          items:
+            type: string
+          description: 创建智能体时不展示的适配器 ID。
         sandbox_kind:
           type: string
         sandbox_ref:
@@ -8980,6 +9036,22 @@ components:
       type: object
       properties:
         version:
+          type: string
+        capabilities:
+          type: object
+          additionalProperties:
+            type: boolean
+        adapters:
+          type: array
+          items:
+            type: string
+        adapter_versions:
+          type: object
+          additionalProperties:
+            type: string
+        sandbox_kind:
+          type: string
+        sandbox_ref:
           type: string
     DaemonHeartbeatResponse:
       type: object

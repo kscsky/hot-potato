@@ -93,25 +93,27 @@ type Agent struct {
 }
 
 type Runtime struct {
-	ID            string
-	WorkspaceID   string
-	Name          string
-	TokenHash     string
-	TokenPrefix   string
-	Status        string
-	Version       string
-	LastSeenAt    *time.Time
-	LastRotatedAt *time.Time
-	CreatedBy     string
-	RevokedAt     *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	AgentCount    int
-	Capabilities  map[string]bool
-	Adapters      []string
-	SandboxKind   string
-	SandboxRef    string
-	IsDefault     bool
+	ID               string
+	WorkspaceID      string
+	Name             string
+	TokenHash        string
+	TokenPrefix      string
+	Status           string
+	Version          string
+	LastSeenAt       *time.Time
+	LastRotatedAt    *time.Time
+	CreatedBy        string
+	RevokedAt        *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	AgentCount       int
+	Capabilities     map[string]bool
+	Adapters         []string
+	AdapterVersions  map[string]string
+	DisabledAdapters []string
+	SandboxKind      string
+	SandboxRef       string
+	IsDefault        bool
 }
 
 const RuntimeOfflineAfter = 30 * time.Second

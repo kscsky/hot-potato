@@ -57,6 +57,51 @@ func main() {
 		}
 	}
 
+	adapterVersions := map[string]string{}
+	if cfg.AutoAdapters {
+		probeCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		detected := adapter.DetectAutoAdapters(probeCtx)
+		cancel()
+		cfg.AdapterSpecs = map[string]config.AdapterSpec{}
+		detectedIDs := make([]string, 0, len(detected))
+		for _, item := range detected {
+			cfg.AdapterSpecs[item.ID] = config.AdapterSpec{CLI: item.CLI, Args: item.Args}
+			adapterVersions[item.ID] = item.Version
+			detectedIDs = append(detectedIDs, item.ID)
+		}
+		logger.Info("自动探测适配器", "detected", strings.Join(detectedIDs, ","))
+	} else {
+		for id, spec := range cfg.AdapterSpecs {
+			if id == "fake" || spec.CLI == "fake" {
+				adapterVersions[id] = "fake"
+				continue
+			}
+			probeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if version, err := adapter.ProbeVersion(probeCtx, spec.CLI); err == nil {
+				adapterVersions[id] = version
+			}
+			cancel()
+		}
+	}
+
+	if cfg.AutoAdapters && cfg.SandboxMode == sandbox.ModeContainer && launcher != nil {
+		if cfg.SandboxImages == nil {
+			cfg.SandboxImages = map[string]string{}
+		}
+		for id := range cfg.AdapterSpecs {
+			if id != "fake" && strings.TrimSpace(cfg.SandboxImageFor(id)) == "" {
+				cfg.SandboxImages[id] = "hotpotato-sandbox:" + id
+			}
+		}
+		validateCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		if err := launcher.ValidateImages(validateCtx, cfg.SandboxImageList()); err != nil {
+			cancel()
+			logger.Error("自动探测到的适配器缺少沙箱镜像", "error", err)
+			os.Exit(1)
+		}
+		cancel()
+	}
+
 	adapters := make(map[string]adapter.Adapter, len(cfg.AdapterSpecs))
 	adapterIDs := make([]string, 0, len(cfg.AdapterSpecs))
 	for id, spec := range cfg.AdapterSpecs {
@@ -110,6 +155,7 @@ func main() {
 	api := client.New(cfg.ServerURL, cfg.RuntimeToken)
 	api.Capabilities = repositories.Capabilities()
 	api.Adapters = adapterIDs
+	api.AdapterVersions = adapterVersions
 	if cfg.SandboxMode == sandbox.ModeContainer {
 		api.SandboxKind = sandbox.ModeContainer
 		if images := cfg.SandboxImageList(); len(images) > 0 {

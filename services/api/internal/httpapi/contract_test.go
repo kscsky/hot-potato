@@ -75,6 +75,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces/{ws}/adapters"},
 		{http.MethodGet, "/api/workspaces/{ws}/runtimes"},
 		{http.MethodGet, "/api/workspaces/{ws}/runtimes/{runtimeID}"},
+		{http.MethodPut, "/api/workspaces/{ws}/runtimes/{runtimeID}/adapters"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/rotate"},
 		{http.MethodPost, "/api/workspaces/{ws}/runtimes/{runtimeID}/default"},
@@ -317,14 +318,17 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 	validate("Runtime", runtimeDTO{
 		ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
 		CreatedAt: now, AgentCount: 1, Capabilities: map[string]bool{},
-		Adapters: []string{"claude"},
+		Adapters: []string{"claude"}, AdapterVersions: map[string]string{"claude": "test"},
+		DisabledAdapters: []string{},
 	})
 	validate("Adapter", adapterCatalog[0])
 	validate("RuntimeDetail", runtimeDetailDTO{
 		runtimeDTO: runtimeDTO{
 			ID: "rt1", Name: "本机", Status: "online", Online: true, Version: "test",
 			CreatedAt: now, AgentCount: 1, Capabilities: map[string]bool{},
-			Adapters: []string{"claude"},
+			Adapters:         []string{"claude"},
+			AdapterVersions:  map[string]string{"claude": "test"},
+			DisabledAdapters: []string{},
 		},
 		Legacy: false,
 		AdapterStatus: []runtimeAdapterDTO{{

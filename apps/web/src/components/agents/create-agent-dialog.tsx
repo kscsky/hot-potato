@@ -40,11 +40,30 @@ export function CreateAgentDialog({
   const [name, setName] = useState("");
   const [color, setColor] = useState<AgentColorName>("potato");
   const [runtimeID, setRuntimeID] = useState("");
+  const [adapterID, setAdapterID] = useState("");
   const [ownerUserID, setOwnerUserID] = useState("");
   const [instructions, setInstructions] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
+
+  const selectedRuntime = runtimes.data?.runtimes.find(
+    (runtime) => runtime.id === runtimeID,
+  );
+  const detectedAdapters = selectedRuntime?.adapters.length
+    ? selectedRuntime.adapters
+    : selectedRuntime
+      ? ["claude"]
+      : [];
+  const disabledAdapters = selectedRuntime?.disabled_adapters ?? [];
+  const adapterOptions = detectedAdapters.filter(
+    (id) => !disabledAdapters.includes(id),
+  );
+  const adapterLabels: Record<string, string> = {
+    claude: "Claude Code",
+    codex: "Codex CLI",
+    fake: "Fake",
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -60,6 +79,7 @@ export function CreateAgentDialog({
     setName("");
     setColor("potato");
     setRuntimeID("");
+    setAdapterID("");
     setOwnerUserID("");
     setInstructions("");
     onClose();
@@ -80,6 +100,7 @@ export function CreateAgentDialog({
             color,
             instructions,
             runtime_id: runtimeID,
+            adapter_id: adapterID,
             owner_user_id: ownerUserID,
           },
         },
@@ -184,7 +205,22 @@ export function CreateAgentDialog({
           <select
             id="agent-runtime"
             value={runtimeID}
-            onChange={(event) => setRuntimeID(event.target.value)}
+            onChange={(event) => {
+              const nextID = event.target.value;
+              setRuntimeID(nextID);
+              const runtime = runtimes.data?.runtimes.find(
+                (item) => item.id === nextID,
+              );
+              const detected = runtime?.adapters.length
+                ? runtime.adapters
+                : runtime
+                  ? ["claude"]
+                  : [];
+              const available = detected.filter(
+                (id) => !(runtime?.disabled_adapters ?? []).includes(id),
+              );
+              setAdapterID(available[0] ?? "");
+            }}
             className={inputClass}
           >
             <option value="">Mock（仅演示）</option>
@@ -204,6 +240,42 @@ export function CreateAgentDialog({
             </p>
           )}
         </div>
+
+        {runtimeID ? (
+          <div>
+            <label
+              htmlFor="agent-adapter"
+              className="block text-sm font-medium"
+            >
+              适配器
+            </label>
+            <select
+              id="agent-adapter"
+              value={adapterID}
+              onChange={(event) => setAdapterID(event.target.value)}
+              className={inputClass}
+            >
+              {adapterOptions.length === 0 ? (
+                <option value="">这个运行时没有可展示的适配器</option>
+              ) : (
+                adapterOptions.map((id) => (
+                  <option key={id} value={id}>
+                    {adapterLabels[id] ?? id}
+                  </option>
+                ))
+              )}
+            </select>
+            {fieldErrors.adapter_id ? (
+              <p className="mt-1.5 text-sm text-danger">
+                {fieldErrors.adapter_id}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-ink-muted">
+                只列出运行时探测通过且被允许展示的适配器。
+              </p>
+            )}
+          </div>
+        ) : null}
 
         <div>
           <label htmlFor="agent-owner" className="block text-sm font-medium">
@@ -269,7 +341,7 @@ export function CreateAgentDialog({
           <button
             type="submit"
             className={buttonPrimaryClass}
-            disabled={pending}
+            disabled={pending || (runtimeID !== "" && !adapterID)}
           >
             {pending ? "正在添加…" : "确认添加"}
           </button>

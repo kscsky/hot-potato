@@ -11,11 +11,12 @@ import (
 )
 
 type daemonHeartbeatRequest struct {
-	Version      string          `json:"version"`
-	Capabilities map[string]bool `json:"capabilities"`
-	Adapters     []string        `json:"adapters"`
-	SandboxKind  string          `json:"sandbox_kind"`
-	SandboxRef   string          `json:"sandbox_ref"`
+	Version         string            `json:"version"`
+	Capabilities    map[string]bool   `json:"capabilities"`
+	Adapters        []string          `json:"adapters"`
+	AdapterVersions map[string]string `json:"adapter_versions"`
+	SandboxKind     string            `json:"sandbox_kind"`
+	SandboxRef      string            `json:"sandbox_ref"`
 }
 
 type daemonHeartbeatResponse struct {
@@ -177,7 +178,7 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 	reactivated, err := s.execution.Heartbeat(
 		r.Context(), runtime, req.Version, req.Capabilities, req.Adapters,
-		req.SandboxKind, req.SandboxRef,
+		req.AdapterVersions, req.SandboxKind, req.SandboxRef,
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)

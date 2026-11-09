@@ -13,7 +13,8 @@ import (
 
 func (e *Execution) Heartbeat(
 	ctx context.Context, runtime domain.Runtime, version string,
-	capabilities map[string]bool, adapters []string, sandboxKind, sandboxRef string,
+	capabilities map[string]bool, adapters []string, adapterVersions map[string]string,
+	sandboxKind, sandboxRef string,
 ) (int, error) {
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
@@ -32,7 +33,8 @@ func (e *Execution) Heartbeat(
 		return 0, invalidRuntimeToken()
 	}
 	if err := e.Store.SetRuntimeOnline(
-		ctx, tx, runtime.ID, version, time.Now(), capabilities, adapters, sandboxKind, sandboxRef,
+		ctx, tx, runtime.ID, version, time.Now(), capabilities, adapters,
+		adapterVersions, sandboxKind, sandboxRef,
 	); err != nil {
 		return 0, apperr.Cause(err)
 	}
