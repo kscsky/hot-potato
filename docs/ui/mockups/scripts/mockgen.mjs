@@ -609,6 +609,116 @@ hotpotato-daemon doctor --adapter codex</code></pre>
   ]
 });
 
+def({
+  file: "runtime-new.html",
+  title: "新建运行时",
+  crumb: "运行时 / 新建",
+  current: "runtimes.html",
+  states: [
+    ["form", "填写", `
+  <nav aria-label="面包屑" style="font-size:13px;color:var(--ink-muted)"><a class="text-link" href="runtimes.html">← 运行时</a></nav>
+  <div class="page-head" style="margin-top:14px">
+    <div><h1 class="page-title"><span class="title-reveal">接入一台新机器。</span></h1><p class="page-subtitle">创建后得到一次性 token 和启动命令；daemon 启动时会探测本机可用的适配器并随心跳上报。</p></div>
+  </div>
+  <div class="edit-layout" style="margin-top:22px">
+    <div>
+      <section class="edit-card" data-ui>
+        <div class="card-head"><h2 class="card-title">基本</h2><span class="card-meta">PROFILE</span></div>
+        <div class="form-grid" style="margin-top:16px">
+          <div class="field"><label class="field-label" for="rn-name">名称</label><input id="rn-name" class="input" value="本机" /><p class="field-hint">给这台机器一个好认的名字，任务日志里会显示。</p></div>
+          <div class="field"><label class="field-label" for="rn-sandbox">沙箱模式</label><select id="rn-sandbox" class="select"><option>容器 · 推荐</option><option>宿主直接执行</option></select><p class="field-hint">容器模式需要本机有 Docker；宿主模式直接在你的环境里跑。</p></div>
+        </div>
+      </section>
+      <section class="edit-card" style="margin-top:16px" data-ui>
+        <div class="card-head"><h2 class="card-title">适配器声明</h2><span class="card-meta">ADAPTERS</span></div>
+        <div class="section-stack" style="margin-top:14px">
+          <label class="check-row"><input type="radio" name="rn-mode" id="rn-auto" checked /> <span><strong>自动探测 · 推荐</strong><span class="field-hint" style="display:block">daemon 启动时扫描 PATH 里可用的 CLI，只声明探测通过的适配器。装了多少报多少，不会多报。</span></span></label>
+          <label class="check-row"><input type="radio" name="rn-mode" id="rn-manual" /> <span><strong>手动指定</strong><span class="field-hint" style="display:block">按下面勾选生成 --adapters 参数；daemon 仍会逐个探测，没装的不上报。</span></span></label>
+        </div>
+        <div class="section-stack" id="adapter-picker" style="margin-top:14px">
+          <label class="check-row"><input type="checkbox" data-adapter value="claude" checked /> <span><strong>Claude Code</strong><span class="field-hint" style="display:block">cli: claude · 本机已装 v2.1.4</span></span></label>
+          <label class="check-row"><input type="checkbox" data-adapter value="codex" checked /> <span><strong>Codex CLI</strong><span class="field-hint" style="display:block">cli: codex · 本机已装 v0.153.4</span></span></label>
+          <label class="check-row"><input type="checkbox" data-adapter value="fake" /> <span><strong>Fake</strong><span class="field-hint" style="display:block">内置调试适配器，不产生真实输出，用来验收链路。</span></span></label>
+        </div>
+        <p class="field-hint" style="margin-top:12px">版本号来自这台机器上一次的探测结果；换一台机器接入时以它的探测为准。</p>
+      </section>
+      <div class="form-actions" style="margin-top:18px"><button class="btn btn-primary" type="button">创建并获取启动命令</button></div>
+    </div>
+    <div>
+      <section class="edit-card" data-ui>
+        <div class="card-head"><h2 class="card-title">启动命令预览</h2><span class="card-meta">LIVE</span></div>
+        <div class="log" style="margin-top:12px" aria-label="启动命令预览">
+          <div class="log-line"><span class="log-text" id="cmd-text"></span></div>
+        </div>
+        <p class="field-hint" style="margin-top:12px">命令随上面的选择实时变化。token 在点「创建」后才生成，只显示一次。</p>
+      </section>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-adapter]"));
+    var auto = document.getElementById("rn-auto");
+    var picker = document.getElementById("adapter-picker");
+    var cmd = document.getElementById("cmd-text");
+    function render(){
+      if (auto.checked) {
+        picker.style.opacity = "0.55";
+        boxes.forEach(function(b){ b.disabled = true; });
+        cmd.textContent = "hotpotato-daemon --server https://hp.example.com --token <创建后生成> --adapters auto";
+        return;
+      }
+      picker.style.opacity = "";
+      boxes.forEach(function(b){ b.disabled = false; });
+      var sel = boxes.filter(function(b){ return b.checked; }).map(function(b){ return '"' + b.value + '":{"cli":"' + b.value + '"}'; });
+      cmd.textContent = "hotpotato-daemon --server https://hp.example.com --token <创建后生成> --adapters '{" + sel.join(",") + "}'";
+    }
+    document.querySelectorAll('input[name="rn-mode"]').forEach(function(r){ r.addEventListener("change", render); });
+    boxes.forEach(function(b){ b.addEventListener("change", render); });
+    render();
+  })();
+  </script>`],
+    ["token", "启动命令", `
+  <div class="banner success" data-ui style="animation: rise-in 420ms ease-out both"><span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span><p><strong>运行时「本机」已创建。</strong>把下面的命令拿到那台机器上执行；token 只显示这一次。</p></div>
+  <section class="card card-pad" style="margin-top:18px; animation: rise-in 420ms 90ms ease-out both" data-ui>
+    <div class="card-head"><h2 class="card-title">一次性 token</h2><span class="card-meta">SECRET</span></div>
+    <div class="secret-row" style="margin-top:12px; animation: rise-in 420ms 140ms ease-out both"><span class="mono">hp_rt_9b0d4ee1c2f74a58b6d3</span><button class="text-link" type="button">复制</button></div>
+    <p class="field-hint" style="margin-top:10px; animation: rise-in 420ms 180ms ease-out both">泄露了就回运行时页撤销，机器会立即下线。</p>
+  </section>
+  <section class="card card-pad" style="margin-top:16px; animation: rise-in 420ms 180ms ease-out both" data-ui>
+    <div class="card-head"><h2 class="card-title">启动命令</h2><span class="card-meta">RUN</span></div>
+    <div class="log" style="margin-top:12px; animation: rise-in 420ms 230ms ease-out both" aria-label="启动命令">
+      <div class="log-line"><span class="log-text">hotpotato-daemon --server https://hp.example.com --token hp_rt_9b0d… --adapters '{"claude":{"cli":"claude"},"codex":{"cli":"codex"}}'</span></div>
+    </div>
+    <p class="field-hint" style="margin-top:12px; animation: rise-in 420ms 270ms ease-out both">daemon 启动时会逐个探测声明的适配器：装了的报版本号，没装的不上报，结果随第一次心跳到达。</p>
+    <div class="card-actions" style="margin-top:12px; animation: rise-in 420ms 310ms ease-out both"><button class="btn btn-primary" type="button">复制命令</button><button class="text-link" type="button">下一步：查看探测结果</button></div>
+  </section>`],
+    ["detecting", "等待探测", `
+  <div class="page-head"><div><h1 class="page-title">正在等待 daemon 首次心跳。</h1><p class="page-subtitle">通常 10 秒内出现；超过 1 分钟请检查命令里的 --server 地址能否从那台机器访问。</p></div></div>
+  <section class="card card-pad" style="margin-top:22px" aria-busy="true" data-ui>
+    <div class="skeleton skeleton-line" style="width:44%"></div>
+    <div class="skeleton skeleton-line" style="width:66%;margin-top:12px"></div>
+    <div class="skeleton skeleton-line" style="width:58%;margin-top:12px"></div>
+    <div class="skeleton skeleton-line" style="width:71%;margin-top:12px"></div>
+    <div class="skeleton skeleton-line" style="width:52%;margin-top:12px"></div>
+    <p class="text-muted" style="margin-top:14px;font-size:13px">已等待 8 秒 · 每 5 秒自动刷新</p>
+  </section>`],
+    ["detected", "探测结果", `
+  <div class="banner success" data-ui><span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span><p><strong>「本机」已上线，探测完成。</strong>声明 2 个适配器，2 个通过；没通过探测的不会出现在创建智能体的下拉里。</p></div>
+  <section class="card card-pad" style="margin-top:18px" data-ui>
+    <div class="card-head"><h2 class="card-title">探测结果</h2><span class="card-meta">DOCTOR</span></div>
+    <div class="section-stack" style="margin-top:14px">
+      <label class="check-row"><input type="checkbox" checked /> <span><strong>Claude Code</strong><span class="field-hint" style="display:block">v2.1.4 · 登录有效 · 容器网络正常</span></span><span class="pill ok">可用</span></label>
+      <label class="check-row"><input type="checkbox" checked /> <span><strong>Codex CLI</strong><span class="field-hint" style="display:block">v0.153.4 · 登录有效</span></span><span class="pill ok">可用</span></label>
+      <label class="check-row"><input type="checkbox" disabled /> <span><strong>Fake</strong><span class="field-hint" style="display:block">未声明 · 需要时在运行时设置里补</span></span><span class="pill">未声明</span></label>
+    </div>
+    <p class="field-hint" style="margin-top:12px">取消勾选只是不在创建智能体时展示，不会改动 daemon 的声明；下次心跳后生效。</p>
+    <div class="card-actions" style="margin-top:12px"><a class="btn btn-primary" href="agents.html">去创建智能体</a><a class="text-link" href="runtimes.html">返回运行时</a></div>
+  </section>`],
+    ["loading", "加载", loadingView("正在创建运行时…").replace(/<\/?section[^>]*>/g, "")],
+    ["error", "错误", errorView("运行时创建失败。", "token 配额或网络问题；已创建的运行时不受影响，可以重试。").replace(/<\/?section[^>]*>/g, "")],
+  ]
+});
+
 // ================= 批次 4：Projects =================
 
 def({
