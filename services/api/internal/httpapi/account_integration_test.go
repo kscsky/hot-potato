@@ -5,8 +5,33 @@ import (
 	"net/http"
 	"testing"
 
+	"hotpotato/api/internal/config"
 	"hotpotato/api/internal/service"
 )
+
+func TestAutoVerifyEmailsSkipsVerification(t *testing.T) {
+	env := newTestEnvWithConfig(t, func(cfg *config.Config) {
+		cfg.AutoVerifyEmails = true
+	})
+	client := env.client()
+	me := client.registerUnverified("auto-verify@example.com")
+	if !me.User.EmailVerified {
+		t.Fatal("auto-verified registration should return verified email")
+	}
+	if me.DevVerificationURL != "" {
+		t.Fatal("auto-verified registration must not expose a verification link")
+	}
+
+	workspace := client.createWorkspace("Auto Lab", "auto-lab")
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/agents", map[string]any{
+		"name": "Allowed",
+	}, client.csrf, nil, http.StatusCreated, nil)
+
+	resent := client.do("POST", "/api/me/email-verification/resend", nil, client.csrf, nil, http.StatusConflict, nil)
+	if resent == nil || resent.Code != "already_verified" {
+		t.Fatalf("resend after auto verification = %+v", resent)
+	}
+}
 
 func TestEmailVerificationGateAndTokenReplay(t *testing.T) {
 	env := newTestEnv(t)

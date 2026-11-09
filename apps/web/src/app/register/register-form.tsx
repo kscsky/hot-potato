@@ -91,6 +91,28 @@ export function RegisterForm() {
     );
   }
 
+  if (created?.user.email_verified) {
+    return (
+      <StatePanel
+        icon="check"
+        title="账号已创建。"
+        actions={
+          <>
+            <Link href="/w/new" className={buttonPrimaryClass}>
+              创建工作区
+            </Link>
+            <Link href="/login" className={buttonSecondaryClass}>
+              去登录
+            </Link>
+          </>
+        }
+        note="当前调试环境会自动验证邮箱，不会发送验证邮件。"
+      >
+        现在可以直接创建或加入工作区，不需要等待收信。
+      </StatePanel>
+    );
+  }
+
   if (created) {
     return (
       <StatePanel

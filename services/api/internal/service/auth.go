@@ -19,10 +19,11 @@ const (
 )
 
 type Auth struct {
-	Store      *store.Store
-	Secret     []byte
-	SessionTTL time.Duration
-	Email      Emailer
+	Store           *store.Store
+	Secret          []byte
+	SessionTTL      time.Duration
+	Email           Emailer
+	AutoVerifyEmail bool
 }
 
 func NewAuth(st *store.Store, secret []byte) *Auth {
@@ -91,9 +92,12 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	if err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
-	verifyRaw, verifyHash, err := auth.NewSessionToken()
-	if err != nil {
-		return AuthResult{}, apperr.Internal()
+	var verifyRaw, verifyHash string
+	if !a.AutoVerifyEmail {
+		verifyRaw, verifyHash, err = auth.NewSessionToken()
+		if err != nil {
+			return AuthResult{}, apperr.Internal()
+		}
 	}
 
 	tx, err := a.Store.Pool.Begin(ctx)
@@ -122,7 +126,11 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
-	if err := a.Store.CreateEmailVerificationToken(
+	if a.AutoVerifyEmail {
+		if err := a.Store.MarkEmailVerified(ctx, tx, user.ID); err != nil {
+			return AuthResult{}, apperr.Internal()
+		}
+	} else if err := a.Store.CreateEmailVerificationToken(
 		ctx, tx, user.ID, verifyHash, time.Now().Add(EmailVerifyTokenTTL),
 	); err != nil {
 		return AuthResult{}, apperr.Internal()
@@ -131,17 +139,21 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 		return AuthResult{}, apperr.Internal()
 	}
 
-	verifyURL := a.Email.link("/verify-email", verifyRaw)
-	a.Email.send(ctx, user.Email, "验证你的 Hot Potato 邮箱", verificationEmailBody(user.DisplayName, verifyURL))
-
 	result := AuthResult{
 		User:         user,
 		Memberships:  []domain.MeMembership{},
 		SessionToken: rawToken,
 		CSRFToken:    csrfToken,
 	}
-	if a.Email.ExposeDevLinks {
-		result.DevVerificationURL = verifyURL
+	if a.AutoVerifyEmail {
+		now := time.Now()
+		result.User.EmailVerifiedAt = &now
+	} else {
+		verifyURL := a.Email.link("/verify-email", verifyRaw)
+		a.Email.send(ctx, user.Email, "验证你的 Hot Potato 邮箱", verificationEmailBody(user.DisplayName, verifyURL))
+		if a.Email.ExposeDevLinks {
+			result.DevVerificationURL = verifyURL
+		}
 	}
 	return result, nil
 }

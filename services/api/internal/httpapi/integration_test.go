@@ -78,6 +78,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	}
 	auth := service.NewAuth(db, cfg.SessionSecret)
 	auth.Email = emailer
+	auth.AutoVerifyEmail = cfg.AutoVerifyEmails
 	accounts := service.NewAccounts(db)
 	accounts.Email = emailer
 	invitations := service.NewInvitations(db)

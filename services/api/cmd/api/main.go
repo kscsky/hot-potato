@@ -105,6 +105,7 @@ func run() error {
 	}
 	auth := service.NewAuth(db, cfg.SessionSecret)
 	auth.Email = emailer
+	auth.AutoVerifyEmail = cfg.AutoVerifyEmails
 	accounts := service.NewAccounts(db)
 	accounts.Email = emailer
 	invitations := service.NewInvitations(db)
