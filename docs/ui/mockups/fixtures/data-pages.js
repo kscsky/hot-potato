@@ -214,6 +214,7 @@ window.HP_MOCKUP_PAGES = {
     list: [
       {
         name: "本机",
+        isDefault: true,
         online: true,
         version: "daemon v0.9.2",
         capabilities: ["git", "worktree"],

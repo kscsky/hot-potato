@@ -117,7 +117,7 @@
         <main class="content" id="main">
           <section data-view="normal">
   <div class="page-head">
-    <div><h1 class="page-title"><span class="title-reveal">机器账本。</span></h1><p class="page-subtitle">每台运行时上报什么能力、绑定哪些智能体、令牌是否安全，都要看得见。</p></div>
+    <div><h1 class="page-title"><span class="title-reveal">机器账本。</span></h1><p class="page-subtitle">每台运行时上报什么能力、绑定哪些智能体、令牌是否安全，都要看得见。开始执行任务时优先使用默认运行时。</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">添加运行时</button></div>
   </div>
   <div id="runtime-list" class="section-stack"></div>
@@ -165,7 +165,9 @@
     var head = el("div", "card-head");
     head.appendChild(el("h2", "card-title", m.name));
     var badge = el("span", "badge " + (m.online ? "leaf" : "danger"), m.online ? "在线" : "离线");
-    head.appendChild(badge); card.appendChild(head);
+    head.appendChild(badge);
+    if (m.isDefault) head.appendChild(el("span", "pill ok", "默认"));
+    card.appendChild(head);
     var body = el("div", ""); body.style.marginTop = "12px";
     body.appendChild(el("p", "field-hint", m.version + " · " + m.heartbeat));
     var cap = el("div", "pill-row");
@@ -184,6 +186,7 @@
     else ag.appendChild(el("span", "pill warn", "未绑定智能体"));
     card.appendChild(ag);
     var actions = el("div", "card-actions");
+    if (!m.isDefault) actions.appendChild(el("button", "text-link", "设为默认"));
     actions.appendChild(el("button", "text-link", m.online ? "查看日志" : "诊断离线"));
     actions.appendChild(el("button", "text-link danger", "移除"));
     card.appendChild(actions);

@@ -350,6 +350,52 @@
                   </div>
                 </section>
 
+                <section data-setup-guide hidden data-ui class="card card-pad" aria-label="绑定运行时引导" style="margin-top: 16px">
+                  <div class="card-head"><h2 class="card-title">三步让这个任务跑起来</h2><span class="card-meta">SETUP</span></div>
+                  <div class="list-card" style="margin-top: 12px">
+                    <div class="line-row">
+                      <div class="line-main"><strong>1 · 创建运行时，复制一次性 token</strong><span class="issue-row-meta">运行时 → 添加运行时 · token 只显示一次</span></div>
+                      <a class="btn btn-sm btn-secondary" href="runtimes.html">打开运行时</a>
+                    </div>
+                    <div class="line-row">
+                      <div class="line-main"><strong>2 · 在本机启动 daemon</strong><span class="issue-row-meta">启动后运行时卡片会显示在线</span></div>
+                    </div>
+                    <div class="line-row">
+                      <div class="line-main"><strong>3 · 创建智能体并绑定运行时</strong><span class="issue-row-meta">选择刚上线的运行时和 Claude 适配器</span></div>
+                      <a class="btn btn-sm btn-secondary" href="agents.html">打开智能体</a>
+                    </div>
+                  </div>
+                  <div class="log" style="margin-top: 12px" aria-label="daemon 启动命令">
+                    <div class="log-line"><span class="log-text">go run ./services/daemon/cmd/hotpotato-daemon --server http://127.0.0.1:18085 --token &lt;一次性 token&gt; --adapter claude</span></div>
+                  </div>
+                  <p class="log-note">daemon 上线后回到这里，点「指派承接人」选择智能体即可自动创建 run；实时日志会出现在下方「运行日志」页签。</p>
+                </section>
+
+                <section data-pick-runtime hidden data-ui class="card card-pad" aria-label="选择运行时" style="margin-top: 16px">
+                  <div class="card-head"><h2 class="card-title">选择一台运行时开始执行</h2><span class="card-meta">RUNTIME</span></div>
+                  <div class="list-card" role="radiogroup" aria-label="选择运行时" style="margin-top: 12px">
+                    <label class="line-row">
+                      <input type="radio" name="rt" checked />
+                      <div class="line-main"><strong>本机 <span class="pill ok">默认</span></strong><span class="issue-row-meta">在线 · worktree · 容器沙箱 · 已绑定 拿铁、薯条</span></div>
+                      <span class="pill ok">推荐</span>
+                    </label>
+                    <label class="line-row">
+                      <input type="radio" name="rt" />
+                      <div class="line-main"><strong>备用机</strong><span class="issue-row-meta">在线 · 仅 git · 宿主直接执行</span></div>
+                    </label>
+                    <label class="line-row" style="opacity: 0.55">
+                      <input type="radio" name="rt" disabled />
+                      <div class="line-main"><strong>预览机</strong><span class="issue-row-meta">离线 10 分钟 · 不可选择</span></div>
+                      <span class="pill">离线</span>
+                    </label>
+                  </div>
+                  <div class="card-actions" style="margin-top: 12px">
+                    <button class="btn btn-primary" type="button">开始执行</button>
+                    <button class="text-link" type="button">把所选设为默认</button>
+                  </div>
+                  <p class="log-note">有默认运行时时会预选它；没有默认时需要每次手动选择。默认运行时可在「运行时」页随时更换。</p>
+                </section>
+
                 <section data-ui class="card comments-card" aria-labelledby="comments-title">
                   <div class="card-head">
                     <h2 class="card-title" id="comments-title">讨论</h2>
@@ -571,6 +617,9 @@
       <button class="demo-chip" type="button" data-demo-state="review" aria-pressed="true">待审核</button>
       <button class="demo-chip" type="button" data-demo-state="running" aria-pressed="false">运行中</button>
       <button class="demo-chip" type="button" data-demo-state="no_agent" aria-pressed="false">未绑定</button>
+      <button class="demo-chip" type="button" data-demo-state="no_runtime" aria-pressed="false">无运行时</button>
+      <button class="demo-chip" type="button" data-demo-state="pick_runtime" aria-pressed="false">选运行时</button>
+      <button class="demo-chip" type="button" data-demo-state="starting" aria-pressed="false">启动中</button>
       <button class="demo-chip" type="button" data-demo-state="agent_failed" aria-pressed="false">执行失败</button>
       <button class="demo-chip" type="button" data-demo-state="runtime_offline" aria-pressed="false">机器离线</button>
       <button class="demo-chip" type="button" data-demo-state="repository_busy" aria-pressed="false">仓库忙</button>
@@ -780,10 +829,12 @@
             row.appendChild(text);
             logList.appendChild(row);
           });
-          if (mode === "running") {
+          if (mode === "running" || mode === "starting") {
             var cursor = document.createElement("div");
             cursor.className = "log-line";
-            cursor.innerHTML = '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待事件…</span>';
+            cursor.innerHTML = mode === "starting"
+              ? '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待第一行日志… daemon 认领 run 后会实时出现在这里</span>'
+              : '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待事件…</span>';
             logList.appendChild(cursor);
           }
         }
@@ -792,7 +843,7 @@
           var branch = data.issue.branch;
           var baseline = data.issue.baseline;
           var head = data.issue.head;
-          if (state === "no_agent" || state === "repository_busy" || state === "runtime_offline") {
+          if (state === "no_agent" || state === "no_runtime" || state === "pick_runtime" || state === "repository_busy" || state === "runtime_offline") {
             head = "—";
           }
           setText('[data-field="repo-branch"]', branch);
@@ -838,6 +889,9 @@
             review: [["12 项通过", "leaf"], ["重试 2 次", ""]],
             done: [["12 项通过", "leaf"], ["最终交付", "leaf"]],
             running: [["实时日志", "ember"], ["剩余 18 秒", ""]],
+            starting: [["run 已创建", "ember"], ["等待第一行日志", ""]],
+            pick_runtime: [["3 台运行时", ""], ["默认：本机", "leaf"]],
+            no_runtime: [["0 台运行时", "butter"], ["0 个智能体", "butter"]],
             agent_failed: [["2 次尝试", "danger"], ["cli_exit 1", "danger"]],
           };
           var items = map[state];
@@ -860,7 +914,7 @@
           turnTitle.textContent = config.turn.title;
           turnBrief.textContent = config.turn.brief;
           holderNote.textContent = config.turn.holderNote;
-          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "review" || state === "permission" ? "2 小时" : "已停 18 分钟";
+          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "starting" ? "8 秒" : state === "review" || state === "permission" ? "2 小时" : state === "pick_runtime" ? "刚刚" : "已停 18 分钟";
           renderTurnChips(state);
 
           route3.className = "route-item " + (config.route3.state === "running" || config.route3.state === "review" ? "active" : config.route3.state === "waiting" ? "waiting" : config.route3.state);
@@ -948,6 +1002,10 @@
           if (mentionPop) mentionPop.hidden = state !== "mention";
           var prPanel = document.querySelector("[data-pr-panel]");
           if (prPanel) prPanel.hidden = state !== "pr";
+          var setupGuide = document.querySelector("[data-setup-guide]");
+          if (setupGuide) setupGuide.hidden = state !== "no_runtime";
+          var pickRuntime = document.querySelector("[data-pick-runtime]");
+          if (pickRuntime) pickRuntime.hidden = state !== "pick_runtime";
         }
 
         document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
