@@ -7,11 +7,15 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
+import { useAgents, useMembers, useRuntimes } from "@/lib/hooks/workspace-data";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { AgentSkills } from "@/components/agents/agent-skills";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
-import { buttonPrimaryClass, FormError } from "@/components/ui/form";
+import {
+  buttonPrimaryClass,
+  FormError,
+  inputClass,
+} from "@/components/ui/form";
 
 function agentState(agent: Agent) {
   if (!agent.enabled) {
@@ -31,6 +35,7 @@ export default function AgentsPage() {
   const me = useMe();
   const agents = useAgents(slug);
   const members = useMembers(slug);
+  const runtimes = useRuntimes(slug);
   const queryClient = useQueryClient();
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -42,6 +47,13 @@ export default function AgentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [defaultSelection, setDefaultSelection] = useState("");
+  const [defaultSaving, setDefaultSaving] = useState(false);
+  const [defaultNotice, setDefaultNotice] = useState<string | null>(null);
+
+  const runtimeList = runtimes.data?.runtimes ?? [];
+  const defaultRuntime = runtimeList.find((runtime) => runtime.is_default);
+  const selectedDefault = defaultSelection || defaultRuntime?.id || "";
 
   const memberNames = new Map(
     (members.data?.members ?? []).map((member) => [
@@ -83,6 +95,25 @@ export default function AgentsPage() {
     }
   }
 
+  async function saveDefault() {
+    if (!selectedDefault) return;
+    setDefaultSaving(true);
+    setError(null);
+    setDefaultNotice(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(selectedDefault)}/default`,
+        { method: "POST" },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["runtimes", slug] });
+      setDefaultSelection("");
+      setDefaultNotice("默认运行时已更新。");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "保存默认运行时失败。");
+    }
+    setDefaultSaving(false);
+  }
+
   return (
     <div className="hp-rise">
       <div className="flex flex-wrap items-end justify-between gap-7">
@@ -106,6 +137,84 @@ export default function AgentsPage() {
       </div>
 
       {error ? <FormError>{error}</FormError> : null}
+
+      <section
+        aria-label="默认运行时配置"
+        className="mt-5 rounded-[18px] bg-paper-raised p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">默认运行时</h2>
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            DEFAULT
+          </span>
+        </div>
+        <p className="mt-2.5 max-w-[720px] text-sm leading-relaxed text-ink-muted">
+          新建任务指派给智能体时，run
+          优先在默认运行时上创建。默认运行时离线时会提示你重新选择，不会静默换到别的机器。
+        </p>
+        <div className="mt-4 max-w-[520px]">
+          <label
+            htmlFor="default-runtime"
+            className="block text-sm font-medium"
+          >
+            默认运行时
+          </label>
+          <select
+            id="default-runtime"
+            value={selectedDefault}
+            onChange={(event) => setDefaultSelection(event.target.value)}
+            disabled={!canManage || runtimes.isPending}
+            className={inputClass}
+          >
+            <option value="">未设置 · 每次开始任务前手动选择</option>
+            {runtimeList.map((runtime) => (
+              <option
+                key={runtime.id}
+                value={runtime.id}
+                disabled={!runtime.online}
+              >
+                {runtime.name}
+                {runtime.online ? " · 在线" : " · 离线"}
+                {runtime.is_default ? " · 当前默认" : ""}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-[13px] text-ink-muted">
+            离线运行时不可选；可在「运行时」页查看每台机器的能力。
+          </p>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={saveDefault}
+            disabled={
+              !canManage ||
+              !selectedDefault ||
+              defaultSaving ||
+              !runtimeList.find(
+                (runtime) => runtime.id === selectedDefault && runtime.online,
+              )
+            }
+            className={buttonPrimaryClass}
+          >
+            {defaultSaving ? "正在保存…" : "保存默认"}
+          </button>
+          <Link
+            href={`/w/${slug}/runtimes`}
+            className="text-[13px] font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+          >
+            管理运行时
+          </Link>
+        </div>
+        {defaultNotice ? (
+          <div
+            role="status"
+            className="mt-3 rounded-[10px] bg-success-soft px-3 py-2.5 text-sm text-leaf"
+          >
+            {defaultNotice}
+          </div>
+        ) : null}
+      </section>
 
       <section className="mt-7">
         {agents.isPending ? (
@@ -219,6 +328,10 @@ export default function AgentsPage() {
                       {agent.execution_mode === "runtime"
                         ? `${agent.runtime_name || "未命名运行时"} · ${
                             agent.runtime_online ? "在线" : "离线"
+                          }${
+                            defaultRuntime?.id === agent.runtime_id
+                              ? " · 默认"
+                              : ""
                           }`
                         : "演示模式，不执行真实 CLI"}
                     </span>
