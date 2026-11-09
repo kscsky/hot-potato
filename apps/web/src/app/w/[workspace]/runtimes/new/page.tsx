@@ -314,7 +314,7 @@ function FormStep({
   onSubmit: () => void;
 }) {
   return (
-    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <section className="rounded-[18px] bg-paper-raised p-5">
           <h2 className="text-base font-semibold">基本</h2>
@@ -428,9 +428,9 @@ function FormStep({
         </button>
       </div>
 
-      <section className="h-fit rounded-[18px] bg-paper-raised p-5">
+      <section className="h-fit min-w-0 rounded-[18px] bg-paper-raised p-5">
         <h2 className="text-base font-semibold">启动命令预览</h2>
-        <pre className="mt-3 overflow-x-auto rounded-[12px] bg-[#14262d] p-4 text-[12px] leading-relaxed text-[#d7e4e6]">
+        <pre className="mt-3 min-w-0 overflow-x-auto rounded-[12px] bg-[#14262d] p-4 text-[12px] leading-relaxed text-[#d7e4e6]">
           <code>{command}</code>
         </pre>
         <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
@@ -475,7 +475,7 @@ function TokenStep({
       </section>
       <section className="rounded-[18px] bg-paper-raised p-5">
         <h2 className="text-base font-semibold">启动命令</h2>
-        <pre className="mt-3 overflow-x-auto rounded-[12px] bg-[#14262d] p-4 text-[12px] leading-relaxed text-[#d7e4e6]">
+        <pre className="mt-3 min-w-0 overflow-x-auto rounded-[12px] bg-[#14262d] p-4 text-[12px] leading-relaxed text-[#d7e4e6]">
           <code>{command}</code>
         </pre>
         <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
