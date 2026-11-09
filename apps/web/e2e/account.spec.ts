@@ -15,12 +15,12 @@ test("register, verify, invite and accept a workspace invitation", async ({
   await page.getByLabel("邮箱").fill(ownerEmail);
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "创建账号" }).click();
-  await expect(page.getByText("账号已创建。")).toBeVisible();
+  await expect(page.getByText("验证邮件已发出。")).toBeVisible();
 
   await page.getByRole("link", { name: "开发环境：立即打开验证链接" }).click();
   await page.waitForURL(/\/verify-email\?token=/);
   await expect(page.getByText("邮箱已验证。")).toBeVisible();
-  await page.getByRole("link", { name: "继续创建工作区" }).click();
+  await page.getByRole("link", { name: "创建工作区" }).click();
   await page.waitForURL(/\/w\/new$/);
 
   await page.getByLabel("工作区名称").fill(workspaceName);
@@ -44,13 +44,15 @@ test("register, verify, invite and accept a workspace invitation", async ({
   await page.getByLabel("邮箱").fill(inviteeEmail);
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "创建账号" }).click();
-  await expect(page.getByText("账号已创建。")).toBeVisible();
+  await expect(page.getByText("验证邮件已发出。")).toBeVisible();
   await page.getByRole("link", { name: "开发环境：立即打开验证链接" }).click();
   await page.waitForURL(/\/verify-email\?token=/);
   await expect(page.getByText("邮箱已验证。")).toBeVisible();
 
   await page.goto(acceptURL!);
   await page.getByRole("button", { name: "接受邀请" }).click();
+  await expect(page.getByText(/已加入/)).toBeVisible();
+  await page.getByRole("link", { name: "进入工作区" }).click();
   await page.waitForURL(new RegExp(`/w/${slug}$`));
 
   await page.goto(`/w/${slug}/members`);

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function DataDeletionPage() {
   return (
     <LegalShell
-      title="数据删除说明"
+      title="数据删除说明。"
       subtitle="如何删除账号和业务数据，以及删除后哪些记录会保留。"
       updatedAt="2026-11-04"
     >

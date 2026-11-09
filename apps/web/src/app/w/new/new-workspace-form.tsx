@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Workspace } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { deriveSlug } from "@/lib/slug";
+import { AuthBanner } from "@/components/auth/auth-banner";
 import {
+  buttonGhostClass,
   buttonPrimaryClass,
-  FormError,
   inputClass,
   TextField,
 } from "@/components/ui/form";
@@ -52,7 +54,7 @@ export function NewWorkspaceForm() {
   }
 
   return (
-    <form className="mt-7 space-y-4" onSubmit={onSubmit} noValidate>
+    <form className="space-y-4" onSubmit={onSubmit} noValidate>
       <TextField
         id="name"
         name="name"
@@ -90,15 +92,24 @@ export function NewWorkspaceForm() {
         </p>
       </div>
 
-      {error ? <FormError>{error}</FormError> : null}
+      {error ? (
+        <AuthBanner>
+          <strong className="font-semibold">{error}</strong>
+        </AuthBanner>
+      ) : null}
 
-      <button
-        type="submit"
-        className={`${buttonPrimaryClass} w-full`}
-        disabled={pending || me.isPending}
-      >
-        {pending ? "正在开辟工作区…" : "创建工作区"}
-      </button>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="submit"
+          className={buttonPrimaryClass}
+          disabled={pending || me.isPending}
+        >
+          {pending ? "正在开辟工作区…" : "创建工作区"}
+        </button>
+        <Link href="/" className={buttonGhostClass}>
+          取消
+        </Link>
+      </div>
     </form>
   );
 }

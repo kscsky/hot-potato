@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <LegalShell
-      title="隐私政策"
+      title="隐私政策。"
       subtitle="说明 Hot Potato 收集哪些数据、为什么收集、保存多久，以及你可以怎么处理它们。"
       updatedAt="2026-11-04"
     >

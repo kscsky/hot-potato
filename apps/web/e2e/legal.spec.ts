@@ -25,7 +25,7 @@ test("legal, status and support pages are reachable", async ({ page }) => {
 
   await page.goto("/status");
   await expect(
-    page.getByRole("heading", { level: 1, name: "服务状态" }),
+    page.getByRole("heading", { level: 1, name: "系统状态" }),
   ).toBeVisible();
   await expect(
     page.getByText(`Release ${process.env.HP_RELEASE ?? "dev"}`),

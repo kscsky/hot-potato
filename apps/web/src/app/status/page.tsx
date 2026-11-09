@@ -1,136 +1,169 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { API_BASE_URL } from "@/lib/api/client";
 import type { Statusz } from "@/lib/api/types";
-import { PotatoMark } from "@/components/brand/potato-mark";
+import { SiteShell } from "@/components/site/site-shell";
+import { StatePanel } from "@/components/ui/state-panel";
+import { Card, CardHead, PageHeader, Pill } from "@/components/ui/platform";
+import { buttonPrimaryClass } from "@/components/ui/form";
 
 export default function StatusPage() {
   const [status, setStatus] = useState<Statusz | null>(null);
   const [error, setError] = useState(false);
+  const [latency, setLatency] = useState<number | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/statusz`, {
-          cache: "no-store",
-        });
-        const body = (await response.json()) as Statusz;
-        if (!cancelled) {
-          setStatus(body);
-          setError(false);
-        }
-      } catch {
-        if (!cancelled) {
-          setError(true);
-        }
-      }
+  const load = useCallback(async () => {
+    const started = performance.now();
+    try {
+      const response = await fetch(`${API_BASE_URL}/statusz`, {
+        cache: "no-store",
+      });
+      const body = (await response.json()) as Statusz;
+      setStatus(body);
+      setError(false);
+      setLatency(Math.round(performance.now() - started));
+      setLastUpdated(new Date().toLocaleTimeString("zh-CN"));
+    } catch {
+      setError(true);
     }
-    load();
-    const timer = window.setInterval(load, 15000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
   }, []);
 
-  const ok = status?.status === "ok";
+  useEffect(() => {
+    const kickoff = window.setTimeout(() => void load(), 0);
+    const timer = window.setInterval(() => void load(), 15000);
+    return () => {
+      window.clearTimeout(kickoff);
+      window.clearInterval(timer);
+    };
+  }, [load]);
+
+  if (error) {
+    return (
+      <SiteShell>
+        <StatePanel
+          icon="warning"
+          title="状态取不回来。"
+          actions={
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={() => void load()}
+            >
+              立即重试
+            </button>
+          }
+          note="页面会每 15 秒自动重试。"
+        >
+          /statusz 没有响应。如果你在用自托管实例，先确认 API 进程还在。
+        </StatePanel>
+      </SiteShell>
+    );
+  }
+
+  if (!status) {
+    return (
+      <SiteShell>
+        <PageHeader
+          title="系统状态。"
+          subtitle="每 15 秒自动刷新；数据来自 /statusz。"
+        />
+        <p className="mt-8 text-sm text-ink-muted" role="status">
+          正在读取状态…
+        </p>
+      </SiteShell>
+    );
+  }
+
+  const databaseOK = status.database === "ok";
+  const runtimesWarn =
+    status.runtimes.total > 0 && status.runtimes.online === 0;
+  const overallOK = status.status === "ok" && databaseOK;
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-line bg-paper-raised">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2"
-            aria-label="Hot Potato 首页"
-          >
-            <PotatoMark className="h-7 w-7" />
-            <span className="font-display text-lg font-semibold">
-              Hot Potato
-            </span>
-          </Link>
-          <Link
-            href="/support"
-            className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
-          >
-            支持
-          </Link>
+    <SiteShell>
+      <PageHeader
+        title="系统状态。"
+        subtitle="每 15 秒自动刷新；数据来自 /statusz。"
+      />
+
+      <Card className="mt-5">
+        <CardHead
+          title="当前"
+          actions={
+            <Pill tone={overallOK ? "ok" : "warn"}>
+              {overallOK ? "全部正常" : "部分故障"}
+            </Pill>
+          }
+        />
+        <div className="mt-3 divide-y divide-line">
+          <StatusRow
+            label="API"
+            meta={latency === null ? "等待首次响应" : `响应 ${latency}ms`}
+            pill={<Pill tone="ok">正常</Pill>}
+          />
+          <StatusRow
+            label="数据库"
+            meta={databaseOK ? "连接正常" : "连接异常"}
+            pill={
+              <Pill tone={databaseOK ? "ok" : "warn"}>
+                {databaseOK ? "正常" : "降级"}
+              </Pill>
+            }
+          />
+          <StatusRow
+            label="队列"
+            meta={`排队 ${status.queue.queued} · 运行 ${status.queue.running}`}
+            pill={
+              <Pill tone="muted">
+                {status.queue.queued + status.queue.running === 0
+                  ? "空闲"
+                  : "有任务"}
+              </Pill>
+            }
+          />
+          <StatusRow
+            label="daemon 心跳"
+            meta={`在线 ${status.runtimes.online} / 总数 ${status.runtimes.total}`}
+            pill={
+              <Pill tone={runtimesWarn ? "warn" : "ok"}>
+                {runtimesWarn ? "全部离线" : "正常"}
+              </Pill>
+            }
+          />
+          <StatusRow
+            label="版本"
+            meta={`Release ${status.release || "—"}`}
+            pill={<Pill tone="muted">{status.instance}</Pill>}
+          />
         </div>
-      </header>
+      </Card>
 
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-potato">
-          每 15 秒刷新
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
-          服务状态
-        </h1>
-        <p className="mt-2 leading-relaxed text-ink-muted">
-          公开状态端点只展示版本、数据库、队列和运行时数量，不包含用户数据。
-        </p>
-
-        {error ? (
-          <p className="mt-8 rounded-lg border border-ember/40 bg-ember/5 p-4 text-sm text-danger">
-            状态端点暂时不可达。
-          </p>
-        ) : !status ? (
-          <p className="mt-8 text-sm text-ink-muted">正在读取状态…</p>
-        ) : (
-          <div className="mt-8 space-y-4">
-            <div
-              className={`rounded-lg border p-5 ${
-                ok ? "border-leaf/40 bg-leaf/10" : "border-ember/40 bg-ember/5"
-              }`}
-            >
-              <p className="font-display text-xl font-semibold text-ink">
-                {ok ? "运行正常" : "部分不可用"}
-              </p>
-              <p className="mt-1 text-sm text-ink-muted">
-                Release {status.release || "—"} · 数据库{" "}
-                {status.database === "ok" ? "正常" : "不可用"}
-              </p>
-            </div>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <StatusCard label="排队运行" value={status.queue.queued} />
-              <StatusCard label="运行中" value={status.queue.running} />
-              <StatusCard label="在线运行时" value={status.runtimes.online} />
-              <StatusCard label="运行时总数" value={status.runtimes.total} />
-            </dl>
-            <p className="font-mono text-xs text-ink-muted">
-              启动时间：{new Date(status.started_at).toLocaleString("zh-CN")}
-            </p>
-          </div>
-        )}
-      </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap gap-x-5 gap-y-2 px-5 py-6 text-sm text-ink-muted sm:px-8">
-          <Link href="/privacy" className="hover:text-ink">
-            隐私政策
-          </Link>
-          <Link href="/terms" className="hover:text-ink">
-            服务条款
-          </Link>
-          <Link href="/data-deletion" className="hover:text-ink">
-            数据删除
-          </Link>
-          <Link href="/support" className="hover:text-ink">
-            支持
-          </Link>
-        </div>
-      </footer>
-    </div>
+      <p className="mt-4 text-[13px] text-ink-muted">
+        启动时间：{new Date(status.started_at).toLocaleString("zh-CN")}
+        {lastUpdated ? ` · 最近刷新 ${lastUpdated}` : null}
+      </p>
+    </SiteShell>
   );
 }
 
-function StatusCard({ label, value }: { label: string; value: number }) {
+function StatusRow({
+  label,
+  meta,
+  pill,
+}: {
+  label: string;
+  meta: string;
+  pill: ReactNode;
+}) {
   return (
-    <div className="rounded-lg border border-line bg-paper-raised p-5">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="mt-1 font-display text-3xl font-semibold">{value}</dd>
+    <div className="flex items-center justify-between gap-4 py-3.5">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold">{label}</p>
+        <p className="mt-0.5 truncate text-[13px] text-ink-muted">{meta}</p>
+      </div>
+      {pill}
     </div>
   );
 }

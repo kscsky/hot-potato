@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <LegalShell
-      title="服务条款"
+      title="服务条款。"
       subtitle="使用 Hot Potato 前，请确认你理解服务的边界和你的责任。"
       updatedAt="2026-11-04"
     >
