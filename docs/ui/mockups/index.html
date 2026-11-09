@@ -615,8 +615,8 @@
           <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
         </div>
         <div class="hero-action" data-ui>
-          <strong>42 / 198</strong>
-          <p>四十二个页面，一百九十八个完整状态</p>
+          <strong>43 / 201</strong>
+          <p>四十三个页面，二百零一个完整状态</p>
           <a class="btn" href="#batch-19">开始验收</a>
         </div>
       </section>
@@ -866,6 +866,22 @@
       <section class="mock-list" id="batch-19" aria-label="批次 1 到 9 页面" style="margin-top: 24px">
         <article class="mock-card">
           <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 0 · 登录页与全站导航。</h2>
+            <p>登录页换成双栏卡：左侧深板岩讲清「接力」的规矩，右侧就是表单；注册、忘记密码、SSO 沿用同一壳。全部 38 个壳内页面的侧边导航统一为八组信息架构（工作台/团队/项目/接入/能力/资源/账户/设置），死链全部接实。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>登录</h3>
+            <div class="state-links">
+              <a href="screens/login.html">正常</a><a href="screens/login.html?state=error">登录失败</a><a href="screens/login.html?state=demo">演示模式</a><a href="screens/sso-login.html">SSO 登录</a>
+            </div>
+            <h3 style="margin-top: 18px">导航（任意壳内页面可见）</h3>
+            <div class="state-links">
+              <a href="screens/shell.html">总览</a><a href="screens/issues.html">任务</a><a href="screens/projects.html">项目</a><a href="screens/triggers.html">接入</a><a href="screens/adapters.html">能力</a><a href="screens/runtimes.html">资源</a><a href="screens/pats.html">账户</a><a href="screens/settings.html">设置</a>
+            </div>
+          </div>
+        </article>
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
             <h2>批次 1 · 管理面补齐。</h2>
             <p>智能体编辑把名称、归属、运行时和适配器放在一张表单；成员改角色带最后 Owner 保护；仓库占用态说清谁在用、还要等多久。</p>
           </div>
@@ -1046,6 +1062,7 @@
             <div class="batch-row"><span>批次 A · 壳 + 总览 + Issue 详情</span><span>已验收 · 已落地</span></div>
             <div class="batch-row"><span>批次 B · Inbox + Squad + Playbook</span><span>已验收 · 已落地</span></div>
             <div class="batch-row"><span>批次 C/D · 任务/智能体/成员/仓库/运行时/记忆/技能/派发/通知/设置</span><span>已验收 · 已落地</span></div>
+            <div class="batch-row active"><span>批次 0 · 登录页 + 全站导航统一</span><span>本次待验收</span></div>
             <div class="batch-row active"><span>批次 1–9 · 管理面补齐 / 接入与触发 / 多适配器 / Projects / VCS / Chat·PAT·CLI / 记忆索引·存储 / 客户端 / SaaS</span><span>本次待验收</span></div>
           </div>
         </section>

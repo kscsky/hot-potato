@@ -1,7 +1,7 @@
 // Generator for the batch 1-9 mockup screens. Run from anywhere:
 //   node docs/ui/mockups/scripts/mockgen.mjs
 // Writes static HTML into docs/ui/mockups/screens/. No runtime JS data needed: bodies are static.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -62,6 +62,7 @@ const NAV = [
       ["github-connect.html", "GitHub", ""],
       ["pats.html", "PAT", ""],
       ["cli-docs.html", "CLI", ""],
+      ["orgs.html", "组织", ""],
     ],
   },
   {
@@ -1154,4 +1155,36 @@ def({
 // ================= 生成 =================
 
 for (const page of pages) emit(page);
-console.log(`done: ${pages.length} pages`);
+
+// 批次 A–D 手写页的侧边导航回写为同一份 NAV，保证整套验收台信息架构一致
+const RETROFIT = {
+  "shell.html": "shell.html",
+  "issue-detail.html": "issues.html",
+  "inbox.html": "inbox.html",
+  "squads.html": "squads.html",
+  "squad-edit.html": "squads.html",
+  "playbooks.html": "playbooks.html",
+  "playbook-edit.html": "playbooks.html",
+  "issues.html": "issues.html",
+  "issue-new.html": "issues.html",
+  "agents.html": "agents.html",
+  "members.html": "members.html",
+  "repositories.html": "repositories.html",
+  "runtimes.html": "runtimes.html",
+  "knowledge.html": "knowledge.html",
+  "skills.html": "skills.html",
+  "autopilots.html": "autopilots.html",
+  "integrations.html": "integrations.html",
+  "settings.html": "settings.html",
+};
+
+for (const [file, current] of Object.entries(RETROFIT)) {
+  const path = join(screensDir, file);
+  const src = readFileSync(path, "utf8");
+  const next = src.replace(
+    /<nav class="nav">[\s\S]*?<\/nav>/,
+    `<nav class="nav">\n${navHtml(current)}\n        </nav>`,
+  );
+  if (next !== src) writeFileSync(path, next, "utf8");
+}
+console.log(`done: ${pages.length} pages, ${Object.keys(RETROFIT).length} retrofitted`);
