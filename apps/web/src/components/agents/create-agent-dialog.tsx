@@ -62,6 +62,9 @@ export function CreateAgentDialog({
   const adapterLabels: Record<string, string> = {
     claude: "Claude Code",
     codex: "Codex CLI",
+    gemini: "Gemini CLI",
+    deepseek: "DeepSeek Harness",
+    pi: "Pi",
     fake: "Fake",
   };
 

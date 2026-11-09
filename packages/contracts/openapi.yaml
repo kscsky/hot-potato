@@ -6888,7 +6888,7 @@ components:
           type: string
         adapter_id:
           type: string
-          enum: [claude, codex, gemini]
+          enum: [claude, codex, gemini, deepseek, pi]
           default: claude
     UpdateAgentRequest:
       type: object
@@ -6909,7 +6909,7 @@ components:
           type: string
         adapter_id:
           type: string
-          enum: [claude, codex, gemini]
+          enum: [claude, codex, gemini, deepseek, pi]
     Agent:
       type: object
       required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, usage_count, created_at, updated_at]
@@ -6939,7 +6939,7 @@ components:
           $ref: '#/components/schemas/NullableString'
         adapter_id:
           type: string
-          enum: [claude, codex, gemini]
+          enum: [claude, codex, gemini, deepseek, pi]
         usage_count:
           type: integer
         created_at:
@@ -8875,7 +8875,7 @@ components:
       properties:
         id:
           type: string
-          enum: [claude, codex, gemini]
+          enum: [claude, codex, gemini, deepseek, pi]
         name:
           type: string
         capabilities:

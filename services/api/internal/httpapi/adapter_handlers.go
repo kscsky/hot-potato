@@ -43,6 +43,8 @@ var adapterCatalog = []adapterDTO{
 	{ID: "claude", Name: "Claude Code", Capabilities: []string{"prompt", "tools", "repository"}},
 	{ID: "codex", Name: "Codex CLI", Capabilities: []string{"prompt", "repository"}},
 	{ID: "gemini", Name: "Gemini CLI", Capabilities: []string{"prompt", "repository"}},
+	{ID: "deepseek", Name: "DeepSeek Harness", Capabilities: []string{"prompt", "tools", "repository"}},
+	{ID: "pi", Name: "Pi", Capabilities: []string{"prompt", "tools", "repository"}},
 }
 
 func (s *Server) handleListAdapters(w http.ResponseWriter, r *http.Request) {

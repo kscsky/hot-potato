@@ -21,6 +21,9 @@ var autoCandidates = []struct {
 }{
 	{ID: "claude", CLI: "claude", Args: []string{"-p"}},
 	{ID: "codex", CLI: "codex"},
+	{ID: "gemini", CLI: "gemini", Args: []string{"-p"}},
+	{ID: "deepseek", CLI: "dsh", Args: []string{"--profile", "headless"}},
+	{ID: "pi", CLI: "pi", Args: []string{"-p"}},
 }
 
 func ProbeVersion(ctx context.Context, cli string) (string, error) {

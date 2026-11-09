@@ -51,9 +51,11 @@ type AgentPatch struct {
 }
 
 var agentAdapters = map[string]struct{}{
-	"claude": {},
-	"codex":  {},
-	"gemini": {},
+	"claude":   {},
+	"codex":    {},
+	"gemini":   {},
+	"deepseek": {},
+	"pi":       {},
 }
 
 func normalizeAdapter(raw string) (string, bool) {

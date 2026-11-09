@@ -3014,7 +3014,7 @@ export interface components {
        * @default claude
        * @enum {string}
        */
-      adapter_id: "claude" | "codex" | "gemini";
+      adapter_id: "claude" | "codex" | "gemini" | "deepseek" | "pi";
     };
     UpdateAgentRequest: {
       name?: string;
@@ -3025,7 +3025,7 @@ export interface components {
       runtime_id?: string;
       owner_user_id?: string;
       /** @enum {string} */
-      adapter_id?: "claude" | "codex" | "gemini";
+      adapter_id?: "claude" | "codex" | "gemini" | "deepseek" | "pi";
     };
     Agent: {
       id: string;
@@ -3041,7 +3041,7 @@ export interface components {
       execution_mode: "mock" | "runtime";
       owner_user_id: components["schemas"]["NullableString"];
       /** @enum {string} */
-      adapter_id: "claude" | "codex" | "gemini";
+      adapter_id: "claude" | "codex" | "gemini" | "deepseek" | "pi";
       usage_count: number;
       /** Format: date-time */
       created_at: string;
@@ -3966,7 +3966,7 @@ export interface components {
     };
     Adapter: {
       /** @enum {string} */
-      id: "claude" | "codex" | "gemini";
+      id: "claude" | "codex" | "gemini" | "deepseek" | "pi";
       name: string;
       capabilities: string[];
     };

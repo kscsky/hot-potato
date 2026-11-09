@@ -326,7 +326,7 @@ func Load(args []string) (Config, error) {
 		return Config{}, errors.New("缺少 --token 或 HP_RUNTIME_TOKEN")
 	}
 	switch cfg.Adapter {
-	case "claude", "codex", "fake":
+	case "claude", "codex", "gemini", "deepseek", "pi", "fake":
 	default:
 		return Config{}, errors.New("适配器只能是 claude、codex 或 fake")
 	}
@@ -340,7 +340,7 @@ func Load(args []string) (Config, error) {
 			return Config{}, errors.New("适配器 ID 不能为空")
 		}
 		switch id {
-		case "claude", "codex", "fake":
+		case "claude", "codex", "gemini", "deepseek", "pi", "fake":
 		default:
 			return Config{}, fmt.Errorf("未注册的适配器 %s；当前支持 claude、codex 或 fake", id)
 		}

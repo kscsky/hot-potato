@@ -89,7 +89,8 @@ func main() {
 			cfg.SandboxImages = map[string]string{}
 		}
 		for id := range cfg.AdapterSpecs {
-			if id != "fake" && strings.TrimSpace(cfg.SandboxImageFor(id)) == "" {
+			if (id == "claude" || id == "codex") &&
+				strings.TrimSpace(cfg.SandboxImageFor(id)) == "" {
 				cfg.SandboxImages[id] = "hotpotato-sandbox:" + id
 			}
 		}
@@ -129,12 +130,16 @@ func main() {
 		}
 		if launcher != nil {
 			image := cfg.SandboxImageFor(id)
-			containerCLI := filepath.Base(strings.TrimSpace(spec.CLI))
-			cli.CommandFactory = func(inv adapter.Invocation, executable string, args []string) (*exec.Cmd, error) {
-				return launcher.CommandFor(
-					inv.RunID, inv.WorkspaceID, inv.WorkDir,
-					image, containerCLI, executable, args,
-				)
+			if image == "" {
+				logger.Warn("适配器没有沙箱镜像，将直接在本机执行", "adapter", id)
+			} else {
+				containerCLI := filepath.Base(strings.TrimSpace(spec.CLI))
+				cli.CommandFactory = func(inv adapter.Invocation, executable string, args []string) (*exec.Cmd, error) {
+					return launcher.CommandFor(
+						inv.RunID, inv.WorkspaceID, inv.WorkDir,
+						image, containerCLI, executable, args,
+					)
+				}
 			}
 		}
 		adapters[id] = cli

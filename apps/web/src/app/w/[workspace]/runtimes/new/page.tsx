@@ -20,9 +20,17 @@ import { formatDateTime } from "@/lib/issues";
 type Step = "form" | "token" | "detecting";
 
 const knownAdapters = [
-  { id: "claude", label: "Claude Code", command: "claude" },
-  { id: "codex", label: "Codex CLI", command: "codex" },
-  { id: "fake", label: "Fake", command: "fake" },
+  { id: "claude", label: "Claude Code", command: "claude", args: ["-p"] },
+  { id: "codex", label: "Codex CLI", command: "codex", args: [] as string[] },
+  { id: "gemini", label: "Gemini CLI", command: "gemini", args: ["-p"] },
+  {
+    id: "deepseek",
+    label: "DeepSeek Harness",
+    command: "dsh",
+    args: ["--profile", "headless"],
+  },
+  { id: "pi", label: "Pi", command: "pi", args: ["-p"] },
+  { id: "fake", label: "Fake", command: "fake", args: [] as string[] },
 ];
 
 const stepLabels = ["填写", "启动命令", "等待探测", "探测结果"];
@@ -45,6 +53,9 @@ export default function NewRuntimePage() {
   const [manual, setManual] = useState<Record<string, boolean>>({
     claude: true,
     codex: true,
+    gemini: true,
+    deepseek: true,
+    pi: true,
     fake: false,
   });
   const [created, setCreated] = useState<CreateRuntimeResponse | null>(null);
@@ -79,7 +90,18 @@ export default function NewRuntimePage() {
       : manualIDs.length === 0
         ? ""
         : `'${JSON.stringify(
-            Object.fromEntries(manualIDs.map((id) => [id, { cli: id }])),
+            Object.fromEntries(
+              manualIDs.map((id) => {
+                const item = knownAdapters.find((adapter) => adapter.id === id);
+                return [
+                  id,
+                  {
+                    cli: item?.command ?? id,
+                    ...(item?.args.length ? { args: item.args } : {}),
+                  },
+                ];
+              }),
+            ),
           )}'`;
   const sandboxArg = sandbox === "container" ? " --sandbox container" : "";
 
