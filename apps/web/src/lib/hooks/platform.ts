@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
 import type {
   AutopilotsResponse,
@@ -118,6 +118,23 @@ export function useRepositories(slug: string) {
     queryKey: ["repositories", slug],
     queryFn: () =>
       apiFetch<RepositoriesResponse>(workspacePath(slug, "/repositories")),
+  });
+}
+
+export function useRepositoryStatuses(slug: string, repositoryIds: string[]) {
+  return useQueries({
+    queries: repositoryIds.map((repositoryId) => ({
+      queryKey: ["repository-status", slug, repositoryId],
+      queryFn: () =>
+        apiFetch<RepositoryStatus>(
+          workspacePath(
+            slug,
+            `/repositories/${encodeURIComponent(repositoryId)}/status`,
+          ),
+        ),
+      enabled: Boolean(slug && repositoryId),
+      refetchInterval: 30_000,
+    })),
   });
 }
 

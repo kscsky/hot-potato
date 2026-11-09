@@ -23,9 +23,16 @@ import {
   useKnowledge,
   usePlaybooks,
   useRepositories,
+  useRepositoryStatuses,
   useSkills,
   useSquads,
 } from "@/lib/hooks/platform";
+import {
+  useChannels,
+  useChats,
+  useProjects,
+  useTriggers,
+} from "@/lib/hooks/platform-v2";
 import { roleLabel } from "@/lib/issues";
 
 type NavItem = {
@@ -50,9 +57,9 @@ function navGroups(slug: string, saas: boolean): NavGroup[] {
     {
       title: "工作台",
       items: [
+        { href: `/w/${slug}/issues`, label: "任务" },
         { href: `/w/${slug}`, label: "总览", exact: true },
         { href: `/w/${slug}/inbox`, label: "我的回合" },
-        { href: `/w/${slug}/issues`, label: "任务" },
         { href: `/w/${slug}/chats`, label: "Chat" },
       ],
     },
@@ -137,6 +144,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const integrations = useIntegrations(slug);
   const repositories = useRepositories(slug);
   const runtimes = useRuntimes(slug);
+  const channels = useChannels(slug);
+  const chats = useChats(slug);
+  const projects = useProjects(slug);
+  const triggers = useTriggers(slug);
+  const repositoryStatuses = useRepositoryStatuses(
+    slug,
+    (repositories.data?.repositories ?? []).map((repository) => repository.id),
+  );
 
   const inboxCount = Object.values(inbox.data?.counts ?? {}).reduce(
     (sum, count) => sum + count,
@@ -240,36 +255,83 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const counts: Record<string, number | undefined> = {
     inbox: inboxCount,
     issues: issues.data?.issues.length,
+    chats: chats.data?.sessions.length,
     squads: squads.data?.squads.length,
     playbooks: playbooks.data?.playbooks.length,
     agents: agents.data?.agents.length,
     members: members.data?.members.length,
+    projects: projects.data?.projects.length,
     knowledge: knowledge.data?.entries.length,
     skills: skills.data?.skills.length,
     autopilots: autopilots.data?.autopilots.length,
     integrations: integrations.data?.endpoints.length,
+    triggers: triggers.data?.endpoints.length,
+    channels: channels.data?.channels.length,
     repositories: repositories.data?.repositories.length,
+    runtimes: runtimes.data?.runtimes.length,
   };
 
   const runtimeList = runtimes.data?.runtimes ?? [];
   const offlineRuntimes = runtimeList.filter(
     (runtime) => !runtime.online,
   ).length;
-  const onlineRuntimes = runtimeList.length - offlineRuntimes;
+
+  const pendingChannels = (channels.data?.channels ?? []).filter(
+    (channel) =>
+      channel.status === "invalid" ||
+      (channel.enabled &&
+        (!channel.default_issue_id || !channel.default_agent_id)),
+  ).length;
+  const busyRepositories = repositoryStatuses.filter((query) =>
+    Boolean(query.data?.busy_issue_id),
+  ).length;
 
   function countFor(item: NavItem) {
     if (item.href.endsWith("/inbox")) return counts.inbox;
     if (item.href.endsWith("/issues")) return counts.issues;
+    if (item.href.endsWith("/chats")) return counts.chats;
     if (item.href.endsWith("/squads")) return counts.squads;
     if (item.href.endsWith("/playbooks")) return counts.playbooks;
     if (item.href.endsWith("/agents")) return counts.agents;
     if (item.href.endsWith("/members")) return counts.members;
+    if (item.href.endsWith("/projects")) return counts.projects;
     if (item.href.endsWith("/knowledge")) return counts.knowledge;
     if (item.href.endsWith("/skills")) return counts.skills;
     if (item.href.endsWith("/autopilots")) return counts.autopilots;
     if (item.href.endsWith("/integrations")) return counts.integrations;
-    if (item.href.endsWith("/repositories")) return counts.repositories;
+    if (item.href.endsWith("/triggers")) return counts.triggers;
+    if (item.href.endsWith("/channels")) {
+      return pendingChannels > 0 ? undefined : counts.channels;
+    }
+    if (item.href.endsWith("/repositories")) {
+      return busyRepositories > 0 ? undefined : counts.repositories;
+    }
+    if (item.href.endsWith("/runtimes")) {
+      return offlineRuntimes > 0 ? undefined : counts.runtimes;
+    }
     return undefined;
+  }
+
+  function statusFor(item: NavItem) {
+    if (item.href.endsWith("/channels") && pendingChannels > 0) {
+      return {
+        label: `${pendingChannels} 待配置`,
+        dot: "bg-butter",
+      };
+    }
+    if (item.href.endsWith("/repositories") && busyRepositories > 0) {
+      return {
+        label: `${busyRepositories} 占用`,
+        dot: "bg-butter",
+      };
+    }
+    if (item.href.endsWith("/runtimes") && offlineRuntimes > 0) {
+      return {
+        label: `${offlineRuntimes} 离线`,
+        dot: "bg-[#e47a71]",
+      };
+    }
+    return null;
   }
 
   async function signOut() {
@@ -349,8 +411,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {group.items.map((item) => {
                     const active = isActive(pathname, item);
                     const count = countFor(item);
-                    const runtimeStatus =
-                      item.href.endsWith("/runtimes") && runtimeList.length > 0;
+                    const status = statusFor(item);
                     return (
                       <li key={item.href}>
                         <Link
@@ -370,18 +431,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             />
                           ) : null}
                           <span className="min-w-0 flex-1">{item.label}</span>
-                          {runtimeStatus ? (
-                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[#a9babf]">
+                          {status ? (
+                            <span
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] ${
+                                active ? "text-[#315c61]" : "text-[#a9babf]"
+                              }`}
+                            >
                               <span
-                                className={`h-[7px] w-[7px] rounded-full ${
-                                  offlineRuntimes > 0
-                                    ? "bg-[#e47a71]"
-                                    : "bg-[#55ad88]"
-                                }`}
+                                aria-hidden="true"
+                                className={`h-[7px] w-[7px] rounded-full ${status.dot}`}
                               />
-                              {offlineRuntimes > 0
-                                ? `${offlineRuntimes} 离线`
-                                : `${onlineRuntimes}/${runtimeList.length} 在线`}
+                              {status.label}
                             </span>
                           ) : count && count > 0 ? (
                             <span
