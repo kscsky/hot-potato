@@ -606,7 +606,7 @@
           </svg>
           <span class="brand-name">Hot Potato</span>
         </a>
-        <span class="index-context">界面验收 · 批次 A–D + 1–9</span>
+        <span class="index-context">界面验收 · 批次 A–D + 0–10</span>
       </header>
 
       <section class="index-hero">
@@ -615,8 +615,8 @@
           <p>看清轮到谁、为什么停住、交付了什么。这里验收的是一条真正可推进的人机接力路线，而不只是两张漂亮页面。</p>
         </div>
         <div class="hero-action" data-ui>
-          <strong>43 / 201</strong>
-          <p>四十三个页面，二百零一个完整状态</p>
+          <strong>54 / 227</strong>
+          <p>五十四个页面，二百二十七个完整状态</p>
           <a class="btn" href="#batch-19">开始验收</a>
         </div>
       </section>
@@ -882,6 +882,31 @@
         </article>
         <article class="mock-card">
           <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>批次 10 · 站点与账户。</h2>
+            <p>落地页用「现场接力卡」讲清产品；注册、找回密码、重置密码、验证邮箱、接受邀请共用登录的双栏壳；账号设置、状态、支持、法律文档走窄栏站点壳。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>落地页</h3>
+            <div class="state-links">
+              <a href="screens/landing.html">正常</a>
+            </div>
+            <h3 style="margin-top: 18px">注册与找回</h3>
+            <div class="state-links">
+              <a href="screens/register.html">注册</a><a href="screens/register.html?state=invalid">校验失败</a><a href="screens/register.html?state=sent">验证邮件已发</a><a href="screens/forgot-password.html">找回密码</a><a href="screens/forgot-password.html?state=sent">链接已发出</a><a href="screens/reset-password.html">设置新密码</a><a href="screens/reset-password.html?state=expired">链接失效</a><a href="screens/reset-password.html?state=done">已完成</a>
+            </div>
+            <h3 style="margin-top: 18px">验证与邀请</h3>
+            <div class="state-links">
+              <a href="screens/verify-email.html">待验证</a><a href="screens/verify-email.html?state=resent">已重发</a><a href="screens/verify-email.html?state=done">已验证</a><a href="screens/invitations.html">接受邀请</a><a href="screens/invitations.html?state=accepted">已接受</a><a href="screens/invitations.html?state=expired">已失效</a><a href="screens/invitations.html?state=login">先登录</a>
+            </div>
+            <h3 style="margin-top: 18px">账户与站点</h3>
+            <div class="state-links">
+              <a href="screens/account.html">账号设置</a><a href="screens/account.html?state=saved">已保存</a><a href="screens/workspace-new.html">创建工作区</a><a href="screens/workspace-new.html?state=invalid">标识被占用</a><a href="screens/status.html">系统状态</a><a href="screens/status.html?state=degraded">部分故障</a><a href="screens/status.html?state=unreachable">无法连接</a><a href="screens/support.html">支持</a><a href="screens/legal.html">隐私</a><a href="screens/legal.html?state=terms">条款</a><a href="screens/legal.html?state=deletion">数据删除</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
             <h2>批次 1 · 管理面补齐。</h2>
             <p>智能体编辑把名称、归属、运行时和适配器放在一张表单；成员改角色带最后 Owner 保护；仓库占用态说清谁在用、还要等多久。</p>
           </div>
@@ -1063,6 +1088,7 @@
             <div class="batch-row"><span>批次 B · Inbox + Squad + Playbook</span><span>已验收 · 已落地</span></div>
             <div class="batch-row"><span>批次 C/D · 任务/智能体/成员/仓库/运行时/记忆/技能/派发/通知/设置</span><span>已验收 · 已落地</span></div>
             <div class="batch-row active"><span>批次 0 · 登录页 + 全站导航统一</span><span>本次待验收</span></div>
+            <div class="batch-row active"><span>批次 10 · 落地页 / 注册找回 / 验证邀请 / 账号 / 状态 / 支持 / 法律</span><span>本次待验收</span></div>
             <div class="batch-row active"><span>批次 1–9 · 管理面补齐 / 接入与触发 / 多适配器 / Projects / VCS / Chat·PAT·CLI / 记忆索引·存储 / 客户端 / SaaS</span><span>本次待验收</span></div>
           </div>
         </section>

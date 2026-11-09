@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 账号设置</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <header class="site-top">
+      <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+          <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">Hot Potato</span>
+      </a>
+      <nav class="site-top-links" aria-label="站点">
+        <a href="landing.html">首页</a><a href="status.html">状态</a><a href="support.html">支持</a><a href="login.html">登录</a>
+      </nav>
+    </header>
+    <main class="site-main" id="main">
+<section data-view="normal">
+
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">账号设置。</span></h1><p class="page-subtitle">资料、数据与账号生命周期；工作区身份在工作区里单独管理。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">资料</h2><span class="card-meta">PROFILE</span></div>
+    <div class="kv" style="margin-top:14px"><span>显示名称</span><strong>陈默</strong></div>
+    <div class="kv"><span>邮箱</span><strong>chenmo@example.com · <span class="pill ok">已验证</span></strong></div>
+    <div class="form-actions"><button class="btn btn-secondary" type="button">重发验证邮件</button><a class="text-link" href="pats.html" style="align-self:center">管理 PAT</a></div>
+  </section>
+  <section class="card card-pad" style="margin-top:16px" data-ui>
+    <div class="card-head"><h2 class="card-title">导出数据</h2><span class="card-meta">EXPORT</span></div>
+    <p class="field-hint" style="margin-top:10px">导出你的账号资料、发言与交接记录的 JSON 副本；导出任务完成后会邮件通知。</p>
+    <div class="form-actions"><button class="btn btn-secondary" type="button">请求导出</button></div>
+  </section>
+  <section class="card card-pad" style="margin-top:16px" data-ui>
+    <div class="card-head"><h2 class="card-title">删除账号</h2><span class="pill warn">不可撤销</span></div>
+    <p class="field-hint" style="margin-top:10px">删除后所有登录立即失效。你独占的工作区会被删除；有其他成员的工作区会转交给其中一位成员。此操作不可撤销。</p>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="field field-full"><label class="field-label" for="ac-pass">当前密码</label><input id="ac-pass" class="input" type="password" autocomplete="current-password" /></div>
+      <div class="field field-full"><label class="field-label" for="ac-confirm">输入「删除」确认</label><input id="ac-confirm" class="input" placeholder="删除" /></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-danger" type="button" disabled>永久删除账号</button></div>
+  </section>
+</section>
+<section data-view="saved" hidden>
+
+  <div class="banner ok" role="status" data-ui><span class="banner-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span><p><strong>导出请求已登记。</strong>完成后会发邮件到 chenmo@example.com，链接 24 小时有效。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">账号设置。</h1><p class="page-subtitle">资料、数据与账号生命周期。</p></div></div>
+</section>
+    </main>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="saved" aria-pressed="false">已保存</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 系统状态</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <header class="site-top">
+      <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+          <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">Hot Potato</span>
+      </a>
+      <nav class="site-top-links" aria-label="站点">
+        <a href="landing.html">首页</a><a href="status.html">状态</a><a href="support.html">支持</a><a href="login.html">登录</a>
+      </nav>
+    </header>
+    <main class="site-main" id="main">
+<section data-view="ok">
+
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">系统状态。</span></h1><p class="page-subtitle">每 15 秒自动刷新；数据来自 /statusz。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">当前</h2><span class="pill ok">全部正常</span></div>
+    <div class="list-card" style="margin-top:14px">
+      <div class="line-row"><div class="line-main"><strong>API</strong><span class="issue-row-meta">响应中位 42ms</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>数据库</strong><span class="issue-row-meta">连接池 6/20</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>实时转发</strong><span class="issue-row-meta">SSE 在线 18 个连接</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>daemon 心跳</strong><span class="issue-row-meta">2 台运行时在线</span></div><span class="pill ok">正常</span></div>
+    </div>
+  </section>
+</section>
+<section data-view="degraded" hidden>
+
+  <div class="banner" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>实时转发降级。</strong>SSE 重连变慢，页面刷新不受影响；正在自动恢复。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">系统状态。</h1><p class="page-subtitle">每 15 秒自动刷新。</p></div></div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">当前</h2><span class="pill warn">部分故障</span></div>
+    <div class="list-card" style="margin-top:14px">
+      <div class="line-row"><div class="line-main"><strong>API</strong><span class="issue-row-meta">响应中位 45ms</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>实时转发</strong><span class="issue-row-meta">重连间隔升至 8s</span></div><span class="pill warn">降级</span></div>
+      <div class="line-row"><div class="line-main"><strong>daemon 心跳</strong><span class="issue-row-meta">1 台超时</span></div><span class="pill warn">降级</span></div>
+    </div>
+  </section>
+</section>
+<section data-view="unreachable" hidden>
+
+  <div class="error-state">
+    <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+    <h1 class="error-title">状态取不回来。</h1>
+    <p class="error-copy">/statusz 没有响应。如果你在用自托管实例，先确认 API 进程还在；页面会每 15 秒自动重试。</p>
+    <div class="empty-actions"><button class="btn btn-primary" type="button">立即重试</button></div>
+  </div>
+</section>
+    </main>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="ok" aria-pressed="true">全部正常</button><button class="demo-chip" type="button" data-demo-state="degraded" aria-pressed="false">部分故障</button><button class="demo-chip" type="button" data-demo-state="unreachable" aria-pressed="false">无法连接</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

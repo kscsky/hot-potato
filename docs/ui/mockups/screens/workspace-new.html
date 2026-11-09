@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 创建工作区</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <header class="site-top">
+      <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+          <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">Hot Potato</span>
+      </a>
+      <nav class="site-top-links" aria-label="站点">
+        <a href="landing.html">首页</a><a href="status.html">状态</a><a href="support.html">支持</a><a href="login.html">登录</a>
+      </nav>
+    </header>
+    <main class="site-main" id="main">
+<section data-view="normal">
+
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">给这块地起个名。</span></h1><p class="page-subtitle">工作区把成员、智能体和路线独立分开，互不串场。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px;max-width:560px" data-ui>
+    <div class="form-grid">
+      <div class="field field-full"><label class="field-label" for="wn-name">名称</label><input id="wn-name" class="input" placeholder="例如：土豆实验室" /></div>
+      <div class="field field-full"><label class="field-label" for="wn-slug">标识</label><input id="wn-slug" class="input" placeholder="spud-lab" /><p class="field-hint">URL 的一部分：/w/spud-lab。小写字母、数字和短横线。</p></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="button">创建工作区</button><a class="btn btn-ghost" href="shell.html">取消</a></div>
+  </section>
+</section>
+<section data-view="invalid" hidden>
+
+  <div class="banner danger" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>标识 spud-lab 已被占用。</strong>换一个短横线标识，名称不受影响。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">给这块地起个名。</h1><p class="page-subtitle">工作区把成员、智能体和路线独立分开，互不串场。</p></div></div>
+  <section class="card card-pad" style="margin-top:22px;max-width:560px" data-ui>
+    <div class="form-grid">
+      <div class="field field-full"><label class="field-label" for="wn-name-e">名称</label><input id="wn-name-e" class="input" value="土豆实验室" /></div>
+      <div class="field field-full"><label class="field-label" for="wn-slug-e">标识</label><input id="wn-slug-e" class="input" value="spud-lab" /></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="button">重试</button></div>
+  </section>
+</section>
+    </main>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button><button class="demo-chip" type="button" data-demo-state="invalid" aria-pressed="false">标识被占用</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 接受邀请</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <main class="login-stage" id="main">
+      <div class="login-card">
+        <aside class="login-aside">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <div>
+            <p class="login-tagline">接住再走，<br />别让它掉。</p>
+            <div class="login-mini" data-ui>
+              <strong>HP-142 · 把发布流程迁到自动接力</strong>
+              <p>第 3 棒 · 拿铁已交付，12 项检查全部通过，正等陈默批准。</p>
+              <span class="pill warn">待审核 · 轮到陈默</span>
+            </div>
+          </div>
+          <div class="login-truths">
+            <span><span class="status-dot online"></span>同一时刻只有一棒在推进</span>
+            <span style="animation: rise-in 420ms 300ms ease-out both"><span class="status-dot online"></span>每棒必须带着上下文交接</span>
+            <span style="animation: rise-in 420ms 380ms ease-out both"><span class="status-dot warning"></span>停住的原因永远可见</span>
+          </div>
+        </aside>
+<section class="login-main" data-view="normal">
+
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)"><span class="title-reveal">加入工作区。</span></h1>
+    <p class="page-subtitle" style="margin-top:10px">接受邀请后，这块工作区就会出现在你的列表里。</p>
+  </div>
+  <section class="card card-pad" style="margin-top:24px" data-ui>
+    <div class="kv"><span>邀请人</span><strong>陈默 · chenmo@example.com</strong></div>
+    <div class="kv"><span>工作区</span><strong>土豆实验室 /w/spud-lab</strong></div>
+    <div class="kv"><span>角色</span><strong>成员 · 可接棒、可发起任务</strong></div>
+    <div class="form-actions" style="margin-top:18px"><button class="btn btn-primary" type="button">接受邀请</button><button class="btn btn-ghost" type="button">拒绝</button></div>
+  </section>
+  <p class="field-hint" style="margin-top:14px">邀请发给 chenmo.new@example.com，七天有效。</p>
+</section>
+<section class="login-main" data-view="accepted" hidden>
+
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">已加入土豆实验室。</h1>
+      <p class="error-copy">你现在以成员身份加入；轮到你的回合会出现在「我的回合」。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="shell.html">进入工作区</a></div>
+    </div>
+  </div>
+</section>
+<section class="login-main" data-view="expired" hidden>
+
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+      <h1 class="error-title">邀请已失效。</h1>
+      <p class="error-copy">这条邀请超过七天或已被撤销。让工作区的管理员重新发一条。</p>
+      <div class="empty-actions"><a class="btn btn-secondary" href="login.html">返回登录</a></div>
+    </div>
+  </div>
+</section>
+<section class="login-main" data-view="login" hidden>
+
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg></span>
+      <h1 class="error-title">先登录再接受。</h1>
+      <p class="error-copy">邀请发给 chenmo.new@example.com；用这个邮箱登录或注册后，邀请会继续有效。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="login.html">登录</a><a class="btn btn-secondary" href="register.html">注册</a></div>
+    </div>
+  </div>
+</section>
+      </div>
+    </main>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">待接受</button><button class="demo-chip" type="button" data-demo-state="accepted" aria-pressed="false">已接受</button><button class="demo-chip" type="button" data-demo-state="expired" aria-pressed="false">已失效</button><button class="demo-chip" type="button" data-demo-state="login" aria-pressed="false">先登录</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

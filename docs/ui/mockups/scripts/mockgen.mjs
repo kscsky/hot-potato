@@ -256,6 +256,8 @@ function views(page) {
 }
 
 function emit(page) {
+  if (page.shell === "auth") return emitAuth(page);
+  if (page.shell === "site") return emitSite(page);
   const html = `${head(page.title, page.current)}
           ${views(page)}
 ${foot(page.states)}`.replace("@@CRUMB@@", page.crumb);
@@ -266,6 +268,101 @@ ${foot(page.states)}`.replace("@@CRUMB@@", page.crumb);
 const pages = [];
 function def(page) {
   pages.push(page);
+}
+
+// ---- 站点壳（无侧边栏：登录/注册/法律/状态等站外页面） ----------------------
+
+const AUTH_ASIDE = `        <aside class="login-aside">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <div>
+            <p class="login-tagline">接住再走，<br />别让它掉。</p>
+            <div class="login-mini" data-ui>
+              <strong>HP-142 · 把发布流程迁到自动接力</strong>
+              <p>第 3 棒 · 拿铁已交付，12 项检查全部通过，正等陈默批准。</p>
+              <span class="pill warn">待审核 · 轮到陈默</span>
+            </div>
+          </div>
+          <div class="login-truths">
+            <span><span class="status-dot online"></span>同一时刻只有一棒在推进</span>
+            <span style="animation: rise-in 420ms 300ms ease-out both"><span class="status-dot online"></span>每棒必须带着上下文交接</span>
+            <span style="animation: rise-in 420ms 380ms ease-out both"><span class="status-dot warning"></span>停住的原因永远可见</span>
+          </div>
+        </aside>`;
+
+function siteHead(title) {
+  return `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · ${title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>`;
+}
+
+function siteFoot(states) {
+  return `
+${demoBar(states)}
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>
+`;
+}
+
+function emitAuth(page) {
+  const body = page.states
+    .map(
+      ([key, , html], i) =>
+        `<section class="login-main" data-view="${key}"${i === 0 ? "" : " hidden"}>\n${html}\n</section>`,
+    )
+    .join("\n");
+  const html = `${siteHead(page.title)}
+    <main class="login-stage" id="main">
+      <div class="login-card">
+${AUTH_ASIDE}
+${body}
+      </div>
+    </main>
+${siteFoot(page.states)}`;
+  writeFileSync(join(screensDir, page.file), html, "utf8");
+  console.log("wrote", page.file);
+}
+
+function emitSite(page) {
+  const html = `${siteHead(page.title)}
+    <header class="site-top">
+      <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+          <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">Hot Potato</span>
+      </a>
+      <nav class="site-top-links" aria-label="站点">
+        <a href="landing.html">首页</a><a href="status.html">状态</a><a href="support.html">支持</a><a href="login.html">登录</a>
+      </nav>
+    </header>
+    <main class="site-main" id="main">
+${views(page)}
+    </main>
+${siteFoot(page.states)}`;
+  writeFileSync(join(screensDir, page.file), html, "utf8");
+  console.log("wrote", page.file);
 }
 
 // ================= 批次 1：补当前管理面 =================
@@ -1149,6 +1246,379 @@ def({
   <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">用量与账单。</h1><p class="page-subtitle">团队版 · 存在逾期未付账单。</p></div><div><button class="btn btn-primary" type="button">更新支付方式</button></div></div>`],
     ["permission", "只读", permissionView("账单与订阅只对组织所有者和管理员开放。").replace(/<\/?section[^>]*>/g, "")],
     ["loading", "加载", loadingView().replace(/<\/?section[^>]*>/g, "")],
+  ]
+});
+
+// ================= 批次 10：站点与账户（无侧边栏页面） =================
+
+def({
+  file: "register.html",
+  title: "注册",
+  shell: "auth",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)"><span class="title-reveal">发起接力。</span></h1>
+    <p class="page-subtitle" style="margin-top:10px">一个账号，从自己的第一块工作区开始。</p>
+  </div>
+  <form class="form-grid" style="margin-top:26px" novalidate>
+    <div class="field field-full"><label class="field-label" for="rg-name">显示名称</label><input id="rg-name" class="input" autocomplete="name" placeholder="陈默" /></div>
+    <div class="field field-full"><label class="field-label" for="rg-email">邮箱</label><input id="rg-email" class="input" type="email" autocomplete="email" placeholder="chenmo@example.com" /></div>
+    <div class="field field-full"><label class="field-label" for="rg-pass">密码</label><input id="rg-pass" class="input" type="password" autocomplete="new-password" placeholder="至少 12 位" /><p class="field-hint">至少 12 位；注册后需要验证邮箱才能创建或加入工作区。</p></div>
+  </form>
+  <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" style="width:100%" type="button">创建账号</button></div>
+  <div class="login-links">
+    <p>已有账号？<a class="text-link" href="login.html">直接登录</a></p>
+    <a class="text-link" href="sso-login.html">组织 SSO</a>
+  </div>`],
+    ["invalid", "校验失败", `
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)">发起接力。</h1>
+    <p class="page-subtitle" style="margin-top:10px">一个账号，从自己的第一块工作区开始。</p>
+  </div>
+  <div class="banner danger" role="alert" style="margin-top:22px" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>这个邮箱已经注册过。</strong>直接去登录，或者用「忘记密码」找回。</p></div>
+  <form class="form-grid" style="margin-top:18px" novalidate>
+    <div class="field field-full"><label class="field-label" for="rg-name-e">显示名称</label><input id="rg-name-e" class="input" value="陈默" /></div>
+    <div class="field field-full"><label class="field-label" for="rg-email-e">邮箱</label><input id="rg-email-e" class="input" type="email" value="chenmo@example.com" /></div>
+    <div class="field field-full"><label class="field-label" for="rg-pass-e">密码</label><input id="rg-pass-e" class="input" type="password" value="short" /><p class="field-hint">密码至少 12 位。</p></div>
+  </form>
+  <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" style="width:100%" type="button">重试</button></div>`],
+    ["sent", "验证邮件已发", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">验证邮件已发出。</h1>
+      <p class="error-copy">去 chenmo@example.com 收信，点里面的一次性链接完成验证；邮件来自 noreply，一小时有效。</p>
+      <div class="empty-actions"><button class="btn btn-secondary" type="button">重发验证邮件</button><a class="text-link" href="login.html" style="align-self:center">返回登录</a></div>
+    </div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "forgot-password.html",
+  title: "找回密码",
+  shell: "auth",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)"><span class="title-reveal">找回密码。</span></h1>
+    <p class="page-subtitle" style="margin-top:10px">输入注册邮箱，我们会发送一个一小时有效的一次性链接。</p>
+  </div>
+  <form class="form-grid" style="margin-top:26px" novalidate>
+    <div class="field field-full"><label class="field-label" for="fp-email">注册邮箱</label><input id="fp-email" class="input" type="email" autocomplete="email" placeholder="chenmo@example.com" /></div>
+  </form>
+  <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" style="width:100%" type="button">发送重置链接</button></div>
+  <div class="login-links"><p>想起来了？<a class="text-link" href="login.html">返回登录</a></p></div>`],
+    ["sent", "已发送", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">链接已发出。</h1>
+      <p class="error-copy">如果这个邮箱注册过，重置链接已经在路上，一小时有效。没收到就检查垃圾邮件，或确认邮箱拼写。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="login.html">返回登录</a></div>
+    </div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "reset-password.html",
+  title: "设置新密码",
+  shell: "auth",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)"><span class="title-reveal">设置新密码。</span></h1>
+    <p class="page-subtitle" style="margin-top:10px">链接只能使用一次。保存后，所有旧登录会立即失效。</p>
+  </div>
+  <form class="form-grid" style="margin-top:26px" novalidate>
+    <div class="field field-full"><label class="field-label" for="rp-pass">新密码</label><input id="rp-pass" class="input" type="password" autocomplete="new-password" placeholder="至少 12 位" /></div>
+    <div class="field field-full"><label class="field-label" for="rp-pass2">确认新密码</label><input id="rp-pass2" class="input" type="password" autocomplete="new-password" /></div>
+  </form>
+  <div class="form-actions" style="margin-top:20px"><button class="btn btn-primary" style="width:100%" type="button">保存新密码</button></div>`],
+    ["expired", "链接失效", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+      <h1 class="error-title">链接已失效。</h1>
+      <p class="error-copy">一次性链接已被使用或超过一小时。重新发起一次找回即可，旧密码在设置成功前一直有效。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="forgot-password.html">重新发起</a></div>
+    </div>
+  </div>`],
+    ["done", "已完成", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">密码已更新。</h1>
+      <p class="error-copy">所有旧登录已失效，用新密码重新登录。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="login.html">去登录</a></div>
+    </div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "verify-email.html",
+  title: "验证邮箱",
+  shell: "auth",
+  states: [
+    ["pending", "待验证", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></span>
+      <h1 class="error-title">验证邮箱。</h1>
+      <p class="error-copy">打开邮件里的一次性链接，确认这个邮箱属于你。验证通过后才能创建或加入工作区。</p>
+      <div class="empty-actions"><button class="btn btn-primary" type="button">重发验证邮件</button></div>
+      <p class="field-hint" style="margin-top:14px">邮件来自 noreply；没收到先查垃圾邮件。</p>
+    </div>
+  </div>`],
+    ["resent", "已重发", `
+  <div class="banner ok" role="status" style="margin-bottom:18px" data-ui><span class="banner-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span><p><strong>已重发。</strong>新链接一小时有效，旧链接同时作废。</p></div>
+  <div class="state-page">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></span>
+      <h1 class="error-title">验证邮箱。</h1>
+      <p class="error-copy">打开邮件里的一次性链接，确认这个邮箱属于你。</p>
+      <div class="empty-actions"><button class="btn btn-secondary" type="button">再次重发</button></div>
+    </div>
+  </div>`],
+    ["done", "已验证", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">邮箱已验证。</h1>
+      <p class="error-copy">现在可以创建工作区，或接受邀请加入别人的工作区。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="workspace-new.html">创建工作区</a></div>
+    </div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "invitations.html",
+  title: "接受邀请",
+  shell: "auth",
+  states: [
+    ["normal", "待接受", `
+  <div class="page-head" style="display:block">
+    <h1 class="page-title" style="font-size:clamp(28px,3vw,38px)"><span class="title-reveal">加入工作区。</span></h1>
+    <p class="page-subtitle" style="margin-top:10px">接受邀请后，这块工作区就会出现在你的列表里。</p>
+  </div>
+  <section class="card card-pad" style="margin-top:24px" data-ui>
+    <div class="kv"><span>邀请人</span><strong>陈默 · chenmo@example.com</strong></div>
+    <div class="kv"><span>工作区</span><strong>土豆实验室 /w/spud-lab</strong></div>
+    <div class="kv"><span>角色</span><strong>成员 · 可接棒、可发起任务</strong></div>
+    <div class="form-actions" style="margin-top:18px"><button class="btn btn-primary" type="button">接受邀请</button><button class="btn btn-ghost" type="button">拒绝</button></div>
+  </section>
+  <p class="field-hint" style="margin-top:14px">邀请发给 chenmo.new@example.com，七天有效。</p>`],
+    ["accepted", "已接受", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span>
+      <h1 class="error-title">已加入土豆实验室。</h1>
+      <p class="error-copy">你现在以成员身份加入；轮到你的回合会出现在「我的回合」。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="shell.html">进入工作区</a></div>
+    </div>
+  </div>`],
+    ["expired", "已失效", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+      <h1 class="error-title">邀请已失效。</h1>
+      <p class="error-copy">这条邀请超过七天或已被撤销。让工作区的管理员重新发一条。</p>
+      <div class="empty-actions"><a class="btn btn-secondary" href="login.html">返回登录</a></div>
+    </div>
+  </div>`],
+    ["login", "先登录", `
+  <div class="state-page" style="margin-top:28px">
+    <div class="state-panel">
+      <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg></span>
+      <h1 class="error-title">先登录再接受。</h1>
+      <p class="error-copy">邀请发给 chenmo.new@example.com；用这个邮箱登录或注册后，邀请会继续有效。</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="login.html">登录</a><a class="btn btn-secondary" href="register.html">注册</a></div>
+    </div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "account.html",
+  title: "账号设置",
+  shell: "site",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">账号设置。</span></h1><p class="page-subtitle">资料、数据与账号生命周期；工作区身份在工作区里单独管理。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">资料</h2><span class="card-meta">PROFILE</span></div>
+    <div class="kv" style="margin-top:14px"><span>显示名称</span><strong>陈默</strong></div>
+    <div class="kv"><span>邮箱</span><strong>chenmo@example.com · <span class="pill ok">已验证</span></strong></div>
+    <div class="form-actions"><button class="btn btn-secondary" type="button">重发验证邮件</button><a class="text-link" href="pats.html" style="align-self:center">管理 PAT</a></div>
+  </section>
+  <section class="card card-pad" style="margin-top:16px" data-ui>
+    <div class="card-head"><h2 class="card-title">导出数据</h2><span class="card-meta">EXPORT</span></div>
+    <p class="field-hint" style="margin-top:10px">导出你的账号资料、发言与交接记录的 JSON 副本；导出任务完成后会邮件通知。</p>
+    <div class="form-actions"><button class="btn btn-secondary" type="button">请求导出</button></div>
+  </section>
+  <section class="card card-pad" style="margin-top:16px" data-ui>
+    <div class="card-head"><h2 class="card-title">删除账号</h2><span class="pill warn">不可撤销</span></div>
+    <p class="field-hint" style="margin-top:10px">删除后所有登录立即失效。你独占的工作区会被删除；有其他成员的工作区会转交给其中一位成员。此操作不可撤销。</p>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="field field-full"><label class="field-label" for="ac-pass">当前密码</label><input id="ac-pass" class="input" type="password" autocomplete="current-password" /></div>
+      <div class="field field-full"><label class="field-label" for="ac-confirm">输入「删除」确认</label><input id="ac-confirm" class="input" placeholder="删除" /></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-danger" type="button" disabled>永久删除账号</button></div>
+  </section>`],
+    ["saved", "已保存", `
+  <div class="banner ok" role="status" data-ui><span class="banner-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5" /></svg></span><p><strong>导出请求已登记。</strong>完成后会发邮件到 chenmo@example.com，链接 24 小时有效。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">账号设置。</h1><p class="page-subtitle">资料、数据与账号生命周期。</p></div></div>`],
+  ]
+});
+
+def({
+  file: "workspace-new.html",
+  title: "创建工作区",
+  shell: "site",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">给这块地起个名。</span></h1><p class="page-subtitle">工作区把成员、智能体和路线独立分开，互不串场。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px;max-width:560px" data-ui>
+    <div class="form-grid">
+      <div class="field field-full"><label class="field-label" for="wn-name">名称</label><input id="wn-name" class="input" placeholder="例如：土豆实验室" /></div>
+      <div class="field field-full"><label class="field-label" for="wn-slug">标识</label><input id="wn-slug" class="input" placeholder="spud-lab" /><p class="field-hint">URL 的一部分：/w/spud-lab。小写字母、数字和短横线。</p></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="button">创建工作区</button><a class="btn btn-ghost" href="shell.html">取消</a></div>
+  </section>`],
+    ["invalid", "标识被占用", `
+  <div class="banner danger" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>标识 spud-lab 已被占用。</strong>换一个短横线标识，名称不受影响。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">给这块地起个名。</h1><p class="page-subtitle">工作区把成员、智能体和路线独立分开，互不串场。</p></div></div>
+  <section class="card card-pad" style="margin-top:22px;max-width:560px" data-ui>
+    <div class="form-grid">
+      <div class="field field-full"><label class="field-label" for="wn-name-e">名称</label><input id="wn-name-e" class="input" value="土豆实验室" /></div>
+      <div class="field field-full"><label class="field-label" for="wn-slug-e">标识</label><input id="wn-slug-e" class="input" value="spud-lab" /></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="button">重试</button></div>
+  </section>`],
+  ]
+});
+
+def({
+  file: "status.html",
+  title: "系统状态",
+  shell: "site",
+  states: [
+    ["ok", "全部正常", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">系统状态。</span></h1><p class="page-subtitle">每 15 秒自动刷新；数据来自 /statusz。</p></div>
+  </div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">当前</h2><span class="pill ok">全部正常</span></div>
+    <div class="list-card" style="margin-top:14px">
+      <div class="line-row"><div class="line-main"><strong>API</strong><span class="issue-row-meta">响应中位 42ms</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>数据库</strong><span class="issue-row-meta">连接池 6/20</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>实时转发</strong><span class="issue-row-meta">SSE 在线 18 个连接</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>daemon 心跳</strong><span class="issue-row-meta">2 台运行时在线</span></div><span class="pill ok">正常</span></div>
+    </div>
+  </section>`],
+    ["degraded", "部分故障", `
+  <div class="banner" role="alert" data-ui><span class="banner-icon" aria-hidden="true">!</span><p><strong>实时转发降级。</strong>SSE 重连变慢，页面刷新不受影响；正在自动恢复。</p></div>
+  <div class="page-head" style="margin-top:18px"><div><h1 class="page-title">系统状态。</h1><p class="page-subtitle">每 15 秒自动刷新。</p></div></div>
+  <section class="card card-pad" style="margin-top:22px" data-ui>
+    <div class="card-head"><h2 class="card-title">当前</h2><span class="pill warn">部分故障</span></div>
+    <div class="list-card" style="margin-top:14px">
+      <div class="line-row"><div class="line-main"><strong>API</strong><span class="issue-row-meta">响应中位 45ms</span></div><span class="pill ok">正常</span></div>
+      <div class="line-row"><div class="line-main"><strong>实时转发</strong><span class="issue-row-meta">重连间隔升至 8s</span></div><span class="pill warn">降级</span></div>
+      <div class="line-row"><div class="line-main"><strong>daemon 心跳</strong><span class="issue-row-meta">1 台超时</span></div><span class="pill warn">降级</span></div>
+    </div>
+  </section>`],
+    ["unreachable", "无法连接", `
+  <div class="error-state">
+    <span class="empty-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5" /><path d="M12 17h.01" /><path d="M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" /></svg></span>
+    <h1 class="error-title">状态取不回来。</h1>
+    <p class="error-copy">/statusz 没有响应。如果你在用自托管实例，先确认 API 进程还在；页面会每 15 秒自动重试。</p>
+    <div class="empty-actions"><button class="btn btn-primary" type="button">立即重试</button></div>
+  </div>`],
+  ]
+});
+
+def({
+  file: "support.html",
+  title: "支持",
+  shell: "site",
+  states: [
+    ["normal", "正常", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">支持与反馈。</span></h1><p class="page-subtitle">遇到问题、发现安全问题，或想反馈演示体验，按下面的入口联系管理员。</p></div>
+  </div>
+  <div class="section-stack" style="margin-top:22px">
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><h2 class="card-title">安全问题</h2><span class="pill warn">优先处理</span></div>
+      <p class="field-hint" style="margin-top:10px">漏洞、越权、token 泄露：发到 security@hotpotato.dev，请不要公开细节；24 小时内回复。</p>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><h2 class="card-title">功能与缺陷</h2><span class="card-meta">BUG</span></div>
+      <p class="field-hint" style="margin-top:10px">发到 support@hotpotato.dev，附上页面地址、发生时间和截图；能复现的步骤最有用。</p>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><h2 class="card-title">演示反馈</h2><span class="card-meta">DEMO</span></div>
+      <p class="field-hint" style="margin-top:10px">演示环境每天重置。体验上的问题或建议发到同一个 support 邮箱，标题加「演示」。</p>
+    </section>
+  </div>
+  <p class="field-hint" style="margin-top:18px">服务可用性看 <a class="text-link" href="status.html">系统状态</a>；隐私与数据删除见 <a class="text-link" href="legal.html">法律文档</a>。</p>`],
+  ]
+});
+
+def({
+  file: "legal.html",
+  title: "法律文档",
+  shell: "site",
+  states: [
+    ["privacy", "隐私", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">隐私政策。</span></h1><p class="page-subtitle">更新于 2026-10-20 · 适用于自托管与演示环境</p></div>
+  </div>
+  <section class="card card-pad legal-doc" style="margin-top:22px" data-ui>
+    <h2 class="card-title">我们收集什么</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">账号邮箱、显示名称、工作区内容（任务、交接、评论）和运行时心跳。智能体的产物只存在你的实例里。</p>
+    <h2 class="card-title" style="margin-top:20px">数据用在哪</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">只用于提供接力服务本身：派发、通知、检索。不做广告，不出售，不用于训练第三方模型。</p>
+    <h2 class="card-title" style="margin-top:20px">自托管</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">自托管实例的数据完全留在你的基础设施上；我们只看得到你主动发来的崩溃报告（默认关闭）。</p>
+    <h2 class="card-title" style="margin-top:20px">你的权利</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">账号设置里可以随时导出或删除数据；删除不可撤销，操作前会要求密码与文字确认。</p>
+  </section>`],
+    ["terms", "条款", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">服务条款。</span></h1><p class="page-subtitle">更新于 2026-10-20</p></div>
+  </div>
+  <section class="card card-pad legal-doc" style="margin-top:22px" data-ui>
+    <h2 class="card-title">服务是什么</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">Hot Potato 是人与 AI 智能体的接力工作台。智能体的产出需要人工审核后才推进，你不应把它当作无人值守的自动化。</p>
+    <h2 class="card-title" style="margin-top:20px">你的责任</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">保管好账号、PAT 与触发端点 token；对智能体在你仓库里的操作负责；不要用它处理你没有权利处理的数据。</p>
+    <h2 class="card-title" style="margin-top:20px">可用性</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">演示环境按尽力而为提供，每天重置；自托管实例的可用性由你自己负责。</p>
+    <h2 class="card-title" style="margin-top:20px">终止</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">滥用（攻击、爬取、违法内容）会导致账号停用；你可以随时删除账号终止使用。</p>
+  </section>`],
+    ["deletion", "数据删除", `
+  <div class="page-head">
+    <div><h1 class="page-title"><span class="title-reveal">数据删除说明。</span></h1><p class="page-subtitle">更新于 2026-10-20</p></div>
+  </div>
+  <section class="card card-pad legal-doc" style="margin-top:22px" data-ui>
+    <h2 class="card-title">怎么删</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">账号设置 → 删除账号，输入当前密码并键入「删除」确认。删除立即生效，不需要联系管理员。</p>
+    <h2 class="card-title" style="margin-top:20px">会删掉什么</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">账号资料、登录会话、PAT。你独占的工作区连同任务、评论与交接记录一并删除。</p>
+    <h2 class="card-title" style="margin-top:20px">会留下什么</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">有其他成员的工作区会转交而不是删除，你的发言保留但显示为「已注销用户」；这是为了不打断进行中的接力。</p>
+    <h2 class="card-title" style="margin-top:20px">备份</h2>
+    <p class="field-hint" style="margin-top:8px;line-height:1.8">备份在 30 天内滚动过期，之后数据不可恢复。</p>
+  </section>`],
   ]
 });
 
