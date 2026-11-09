@@ -102,7 +102,9 @@ test("runtime page creates a runtime and shows offline waiting", async ({
   const runtimeName = uniqueTitle("E2E 离线运行时");
   await page.getByLabel("名称").fill(runtimeName);
   await page.getByRole("button", { name: "创建并获取启动命令" }).click();
-  await expect(page.getByText("一次性 token")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "一次性 token" }),
+  ).toBeVisible();
   await expect(page.getByText(/hotpotato-daemon --server/)).toBeVisible();
   await page.goto("/w/spud-lab/runtimes");
   await expect(page.getByText(runtimeName).first()).toBeVisible();
