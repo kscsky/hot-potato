@@ -33,10 +33,11 @@ type CurrentTurnPanelProps = {
   role: string;
   userId: string;
   onRefresh: () => void;
+  runtimePickAvailable?: boolean;
 };
 
 const runStatusLabels: Record<string, string> = {
-  queued: "排队中",
+  queued: "正在启动",
   running: "运行中",
   succeeded: "运行成功",
   failed: "运行失败",
@@ -49,6 +50,7 @@ export function CurrentTurnPanel({
   role,
   userId,
   onRefresh,
+  runtimePickAvailable = false,
 }: CurrentTurnPanelProps) {
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
   const canManage = role === "owner" || role === "admin";
@@ -84,8 +86,11 @@ export function CurrentTurnPanel({
     detail.latest_run && detail.latest_run.turn_id === current.id
       ? detail.latest_run
       : null;
+  const runtimeWaiting =
+    current.waiting_reason === "no_runtime" ||
+    current.waiting_reason === "runtime_offline";
   const stop =
-    current.state === "waiting"
+    current.state === "waiting" && !(runtimeWaiting && runtimePickAvailable)
       ? waitingDetail(current.waiting_reason, slug)
       : null;
   const failed = current.waiting_reason === "agent_failed";
@@ -203,7 +208,20 @@ export function CurrentTurnPanel({
                       {stop.linkLabel}
                     </Link>
                   ) : null}
+                  {runtimeWaiting ? (
+                    <a
+                      href="#runtime-setup-guide"
+                      className="text-[13px] font-medium underline underline-offset-4"
+                    >
+                      了解运行时
+                    </a>
+                  ) : null}
                 </div>
+                {runtimeWaiting ? (
+                  <p className="mt-2 text-[13px] leading-relaxed">
+                    完成引导后回到这里指派承接人。
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>

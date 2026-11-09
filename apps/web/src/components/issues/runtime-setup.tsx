@@ -11,6 +11,53 @@ import { buttonGhostClass, buttonPrimaryClass } from "@/components/ui/form";
 const daemonCommand =
   "go run ./services/daemon/cmd/hotpotato-daemon --server <API 地址> --token <一次性 token> --adapter claude";
 
+export function RuntimeWaitingBanner({
+  slug,
+  hasRuntimes,
+}: {
+  slug: string;
+  hasRuntimes: boolean;
+}) {
+  return (
+    <section
+      aria-label="运行时停住原因"
+      className="mt-4 rounded-[18px] bg-warning-soft p-5 text-warning-ink"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 font-semibold" aria-hidden="true">
+          !
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {hasRuntimes
+              ? "为什么停住：运行时不在线"
+              : "为什么停住：工作区还没有运行时"}
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed">
+            {hasRuntimes
+              ? "智能体要跑在一台 daemon 在线的机器上。确认运行时在线，或在本机重新启动 daemon，再回到这里指派承接人。"
+              : "智能体要跑在一台 daemon 在线的机器上。先创建运行时并复制一次性 token，在本机启动 daemon，再创建智能体绑定它。"}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link href={`/w/${slug}/runtimes`} className={buttonPrimaryClass}>
+              {hasRuntimes ? "查看运行时" : "去绑定运行时"}
+            </Link>
+            <a
+              href="#runtime-setup-guide"
+              className="text-[13px] font-semibold underline decoration-warning-ink/30 underline-offset-4 hover:decoration-warning-ink"
+            >
+              了解运行时
+            </a>
+          </div>
+          <p className="mt-2.5 text-[13px] leading-relaxed">
+            完成引导后回到这里指派承接人。
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function RuntimeSetupGuide({
   slug,
   hasRuntimes,
@@ -20,6 +67,7 @@ export function RuntimeSetupGuide({
 }) {
   return (
     <section
+      id="runtime-setup-guide"
       aria-label="绑定运行时引导"
       className="mt-4 rounded-[18px] bg-paper-raised p-5"
     >

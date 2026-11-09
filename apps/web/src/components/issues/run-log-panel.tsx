@@ -9,7 +9,7 @@ import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
 
 const statusLabels: Record<string, string> = {
-  queued: "等待认领",
+  queued: "正在启动",
   running: "运行中",
   succeeded: "已成功",
   failed: "失败",

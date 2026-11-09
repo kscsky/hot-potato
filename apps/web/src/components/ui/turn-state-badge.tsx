@@ -97,17 +97,17 @@ export function waitingDetail(
       };
     case "runtime_offline":
       return {
-        title: "为什么停住：运行时离线",
-        copy: "绑定的机器暂时没有心跳。系统会保留这一棒，机器恢复后自动继续，也可以现在改派到在线机器。",
+        title: "为什么停住：运行时不在线",
+        copy: "智能体绑定的机器暂时没有心跳。确认 daemon 在线后回来指派承接人，也可以改派到其他在线机器。",
         href: `/w/${slug}/runtimes`,
-        linkLabel: "查看运行时",
+        linkLabel: "去处理运行时",
       };
     case "no_runtime":
       return {
-        title: "为什么停住：没有可用运行时",
-        copy: "这个智能体还没有绑定在线的运行时。接入机器或改派后，路线会继续。",
+        title: "为什么停住：工作区还没有运行时",
+        copy: "智能体要跑在一台 daemon 在线的机器上。先创建运行时并复制一次性 token，在本机启动 daemon，再创建智能体绑定它。",
         href: `/w/${slug}/runtimes`,
-        linkLabel: "接入运行时",
+        linkLabel: "去绑定运行时",
       };
     case "repository_missing":
       return {

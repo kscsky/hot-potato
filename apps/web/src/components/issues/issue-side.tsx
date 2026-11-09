@@ -10,9 +10,9 @@ const statusStyle: Record<
   { label: string; className: string; dot: string }
 > = {
   queued: {
-    label: "排队中",
-    className: "bg-paper-deep text-ink-muted",
-    dot: "bg-[#82959b]",
+    label: "正在启动",
+    className: "bg-teal-soft text-ember-strong",
+    dot: "bg-ember",
   },
   running: {
     label: "运行中",
@@ -45,9 +45,16 @@ function formatBytes(value: number) {
 export function RunCard({
   detail,
   onViewLog,
+  runtimeHint,
 }: {
   detail: IssueDetail;
   onViewLog: () => void;
+  runtimeHint?: {
+    label: string;
+    runtimeName: string;
+    sandbox: string;
+    note: string;
+  } | null;
 }) {
   const run = detail.latest_run;
   const style = run ? (statusStyle[run.status] ?? statusStyle.queued) : null;
@@ -67,6 +74,11 @@ export function RunCard({
           >
             <span className={`h-[7px] w-[7px] rounded-full ${style.dot}`} />
             {style.label}
+          </span>
+        ) : runtimeHint ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-[13px] font-medium text-warning-ink">
+            <span className="h-[7px] w-[7px] rounded-full bg-butter" />
+            {runtimeHint.label}
           </span>
         ) : (
           <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[13px] text-ink-muted">
@@ -119,6 +131,20 @@ export function RunCard({
             >
               查看完整日志
             </button>
+          </>
+        ) : runtimeHint ? (
+          <>
+            <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[13px]">
+              <dt className="text-ink-muted">运行时</dt>
+              <dd className="break-words">{runtimeHint.runtimeName}</dd>
+              <dt className="text-ink-muted">沙箱</dt>
+              <dd className="break-words">{runtimeHint.sandbox}</dd>
+              <dt className="text-ink-muted">租约</dt>
+              <dd>尚未分配</dd>
+            </dl>
+            <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
+              {runtimeHint.note}
+            </p>
           </>
         ) : (
           <p className="text-sm leading-relaxed text-ink-muted">

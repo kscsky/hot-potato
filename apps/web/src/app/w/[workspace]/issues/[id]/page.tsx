@@ -33,6 +33,7 @@ import { RouteRail } from "@/components/issues/route-rail";
 import {
   RuntimePicker,
   RuntimeSetupGuide,
+  RuntimeWaitingBanner,
 } from "@/components/issues/runtime-setup";
 import { buttonSecondaryClass } from "@/components/ui/form";
 
@@ -155,6 +156,30 @@ export default function IssueDetailPage() {
     detail.issue.status === "active" &&
     !showRuntimePicker &&
     (agentWaiting ? onlineRuntimes.length === 0 : runtimeList.length === 0);
+  const defaultOnlineRuntime =
+    onlineRuntimes.find((runtime) => runtime.is_default) ?? onlineRuntimes[0];
+  const runRuntimeHint =
+    agentWaiting && !detail.latest_run
+      ? {
+          label: onlineRuntimes.length === 0 ? "等待运行时" : "等待开始",
+          runtimeName:
+            onlineRuntimes.length === 0
+              ? "未绑定"
+              : `${defaultOnlineRuntime?.name ?? "默认运行时"}${
+                  defaultOnlineRuntime?.is_default ? " · 默认" : ""
+                }`,
+          sandbox:
+            onlineRuntimes.length === 0
+              ? "尚未分配"
+              : defaultOnlineRuntime?.sandbox_kind === "container"
+                ? `容器 · ${defaultOnlineRuntime?.sandbox_ref || "container"}`
+                : "宿主直接执行",
+          note:
+            onlineRuntimes.length === 0
+              ? "完成运行时引导并指派智能体后，会自动创建 run。"
+              : "开始执行后自动创建 run，日志实时出现在下方。",
+        }
+      : null;
   const repo = detail.issue.repository_id
     ? repositories.data?.repositories.find(
         (item) => item.id === detail.issue.repository_id,
@@ -329,6 +354,7 @@ export default function IssueDetailPage() {
             role={membership.role}
             userId={me.data?.user.id ?? ""}
             onRefresh={() => void issue.refetch()}
+            runtimePickAvailable={showRuntimePicker}
           />
 
           {showRuntimePicker && current ? (
@@ -347,10 +373,18 @@ export default function IssueDetailPage() {
           ) : null}
 
           {showSetupGuide ? (
-            <RuntimeSetupGuide
-              slug={slug}
-              hasRuntimes={runtimeList.length > 0}
-            />
+            <>
+              {!agentWaiting ? (
+                <RuntimeWaitingBanner
+                  slug={slug}
+                  hasRuntimes={runtimeList.length > 0}
+                />
+              ) : null}
+              <RuntimeSetupGuide
+                slug={slug}
+                hasRuntimes={runtimeList.length > 0}
+              />
+            </>
           ) : null}
 
           <PullRequestPanel
@@ -408,7 +442,11 @@ export default function IssueDetailPage() {
         </div>
 
         <aside className="issue-side">
-          <RunCard detail={detail} onViewLog={() => viewTab("log")} />
+          <RunCard
+            detail={detail}
+            runtimeHint={runRuntimeHint}
+            onViewLog={() => viewTab("log")}
+          />
           <RepositoryPanel
             slug={slug}
             detail={detail}
