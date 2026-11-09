@@ -120,6 +120,21 @@
     <div><h1 class="page-title"><span class="title-reveal">智能体名册。</span></h1><p class="page-subtitle">每台智能体由谁借出、在哪个运行时上、绑了什么技能，一眼看到。</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">新建智能体</button></div>
   </div>
+  <section class="card card-pad" data-ui style="margin-top:22px" aria-label="默认运行时">
+    <div class="card-head"><h2 class="card-title">默认运行时</h2><span class="card-meta">DEFAULT</span></div>
+    <p class="field-hint" style="margin-top:10px">新建任务指派给智能体时，run 优先在默认运行时上创建。默认运行时离线时会提示你重新选择，不会静默换到别的机器。</p>
+    <div class="form-grid" style="margin-top:14px">
+      <div class="field">
+        <label class="field-label" for="default-runtime">默认运行时</label>
+        <select id="default-runtime" class="select"></select>
+        <p class="field-hint">离线运行时不可选；可在「运行时」页查看每台机器的能力。</p>
+      </div>
+    </div>
+    <div class="card-actions" style="margin-top:12px">
+      <button class="btn btn-sm btn-primary" type="button">保存默认</button>
+      <a class="text-link" href="runtimes.html">管理运行时</a>
+    </div>
+  </section>
   <div id="agent-grid" class="squad-grid" style="margin-top:22px"></div>
 </section>
 <section data-view="empty" hidden>
@@ -167,6 +182,23 @@
 (function(){
   var data = window.HP_MOCKUP_PAGES;
   function el(tag, className, text) { var n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; }
+  var defaultRuntime = (data.runtimes.list.find(function(m){ return m.isDefault; }) || {}).name || null;
+  var select = document.getElementById("default-runtime");
+  data.runtimes.list.forEach(function(m){
+    var opt = document.createElement("option");
+    opt.value = m.name;
+    opt.textContent = m.name + (m.online ? " · 在线" : " · 离线") + (m.isDefault ? " · 当前默认" : "");
+    opt.disabled = !m.online;
+    opt.selected = !!m.isDefault;
+    select.appendChild(opt);
+  });
+  if (!defaultRuntime) {
+    var none = document.createElement("option");
+    none.value = "";
+    none.textContent = "未设置 · 每次开始任务前手动选择";
+    none.selected = true;
+    select.insertBefore(none, select.firstChild);
+  }
   var grid = document.getElementById("agent-grid");
   data.agents.list.forEach(function(a){
     var card = el("li", "card card-pad"); card.setAttribute("data-ui", "");
@@ -178,7 +210,8 @@
     head.appendChild(el("span", "badge " + (a.enabled ? (a.online ? "leaf" : "muted") : "muted"), a.enabled ? (a.online ? "在线" : "离线") : "已停用"));
     card.appendChild(head);
     var body = el("div", ""); body.style.marginTop = "14px";
-    body.appendChild(el("p", "issue-row-meta", "归属成员 " + a.owner + " · 运行时 " + (a.runtime || "未绑定")));
+    body.appendChild(el("p", "issue-row-meta", "归属成员 " + a.owner + " · 运行时 " + (a.runtime ? a.runtime + (a.runtime === defaultRuntime ? " · 默认" : "") : "未绑定")));
+    card.appendChild(body);
     var skills = el("div", "pill-row"); skills.style.marginTop = "10px";
     if (a.skills.length) a.skills.forEach(function(s){ skills.appendChild(el("span", "pill", s)); });
     else skills.appendChild(el("span", "pill warn", "未绑定技能"));
