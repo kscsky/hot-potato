@@ -940,6 +940,40 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/start:
+    post:
+      operationId: startTurnWithRuntime
+      summary: Start a waiting agent turn on a selected online runtime
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartTurnRequest'
+      responses:
+        '200':
+          description: Run created; full issue aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip:
     post:
       operationId: skipTurn
@@ -1184,6 +1218,38 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/CreateRuntimeResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runtimes/{runtimeID}/default:
+    post:
+      operationId: setDefaultRuntime
+      summary: Mark a runtime as the workspace default for new agent runs
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runtimeID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Default runtime updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuntimeResponse'
                   error:
                     type: 'null'
         '401':
@@ -6901,6 +6967,12 @@ components:
           $ref: '#/components/schemas/HolderKind'
         holder_id:
           type: string
+    StartTurnRequest:
+      type: object
+      required: [runtime_id]
+      properties:
+        runtime_id:
+          type: string
     SkipRequest:
       type: object
       required: [reason]
@@ -8694,7 +8766,7 @@ components:
 
     Runtime:
       type: object
-      required: [id, name, status, online, version, token_prefix, created_at, agent_count, capabilities, adapters, sandbox_kind, sandbox_ref]
+      required: [id, name, status, online, version, token_prefix, created_at, agent_count, capabilities, adapters, sandbox_kind, sandbox_ref, is_default]
       properties:
         id:
           type: string
@@ -8731,6 +8803,8 @@ components:
           type: string
         sandbox_ref:
           type: string
+        is_default:
+          type: boolean
     RuntimesResponse:
       type: object
       required: [runtimes]
@@ -8810,6 +8884,12 @@ components:
           $ref: '#/components/schemas/Runtime'
         token:
           type: string
+    RuntimeResponse:
+      type: object
+      required: [runtime]
+      properties:
+        runtime:
+          $ref: '#/components/schemas/Runtime'
     Run:
       type: object
       required: [id, issue_id, turn_id, agent_id, runtime_id, runtime_name, status, attempt, max_attempts, sandbox_kind, sandbox_ref, created_at]

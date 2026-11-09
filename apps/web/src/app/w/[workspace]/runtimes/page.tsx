@@ -65,6 +65,22 @@ export default function RuntimesPage() {
     }
   }
 
+  async function setDefault(runtime: Runtime) {
+    setBusyId(runtime.id);
+    setError(null);
+    try {
+      await apiFetch(
+        `/api/workspaces/${encodeURIComponent(slug)}/runtimes/${encodeURIComponent(runtime.id)}/default`,
+        { method: "POST" },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["runtimes", slug] });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "设置默认运行时失败。");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function rotate(runtime: Runtime) {
     setBusyId(runtime.id);
     setError(null);
@@ -93,7 +109,7 @@ export default function RuntimesPage() {
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
             运行时是本机执行 Agent 的进程。token 只显示前缀，轮换后旧 token
-            立即失效；离线机器不会领取新任务。
+            立即失效；离线机器不会领取新任务。开始执行任务时优先使用默认运行时。
           </p>
         </div>
         {canManage ? (
@@ -154,9 +170,16 @@ export default function RuntimesPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-display text-lg font-semibold">
-                      {runtime.name}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-lg font-semibold">
+                        {runtime.name}
+                      </p>
+                      {runtime.is_default ? (
+                        <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-leaf">
+                          默认
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                       {runtime.version || "未上报版本"}
                     </p>
@@ -222,6 +245,20 @@ export default function RuntimesPage() {
                 </div>
                 {canManage ? (
                   <div className="mt-4 flex flex-wrap items-center gap-3">
+                    {runtime.is_default ? (
+                      <span className="text-[13px] font-medium text-ink-muted">
+                        当前默认
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDefault(runtime)}
+                        disabled={busyId === runtime.id}
+                        className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
+                      >
+                        设为默认
+                      </button>
+                    )}
                     {confirmRotate === runtime.id ? (
                       <>
                         <button

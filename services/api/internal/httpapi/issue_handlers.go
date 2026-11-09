@@ -143,6 +143,10 @@ type assignRequest struct {
 	HolderID   string `json:"holder_id"`
 }
 
+type startTurnRequest struct {
+	RuntimeID string `json:"runtime_id"`
+}
+
 type skipRequest struct {
 	Reason string `json:"reason"`
 }
@@ -488,6 +492,22 @@ func (s *Server) handleAssignTurn(w http.ResponseWriter, r *http.Request) {
 	err := s.issues.Assign(
 		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor,
 		service.AssignInput{HolderKind: req.HolderKind, HolderID: req.HolderID},
+	)
+	s.respondWithIssueDetail(w, r, workspace.ID, err)
+}
+
+func (s *Server) handleStartTurn(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	var req startTurnRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	err := s.issues.StartWithRuntime(
+		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), req.RuntimeID, actor,
 	)
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }

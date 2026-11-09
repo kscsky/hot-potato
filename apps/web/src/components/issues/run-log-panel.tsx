@@ -9,7 +9,7 @@ import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
 
 const statusLabels: Record<string, string> = {
-  queued: "排队中",
+  queued: "等待认领",
   running: "运行中",
   succeeded: "已成功",
   failed: "失败",
@@ -85,7 +85,7 @@ export function RunLogPanel({
             第 {run.attempt} / {run.max_attempts} 次 · {sandbox}
             {run.started_at
               ? ` · 开始于 ${formatDateTime(run.started_at)}`
-              : ""}
+              : ` · 已创建 ${formatDateTime(run.created_at)}`}
           </p>
         </div>
         {canCancel && active ? (
@@ -148,7 +148,17 @@ export function RunLogPanel({
           <p className="text-[#ee9a92]">日志读取失败。</p>
         ) : events.data.events.length === 0 ? (
           <p className="text-[#829ba3]">
-            {active ? "等待第一行输出…" : "这次运行没有输出。"}
+            {run.status === "queued"
+              ? "run 已创建，等待 daemon 认领…"
+              : active
+                ? "daemon 已认领，等待第一行输出…"
+                : "这次运行没有输出。"}
+            {active ? (
+              <span
+                aria-hidden="true"
+                className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-[#9eb2b8] align-middle"
+              />
+            ) : null}
           </p>
         ) : (
           events.data.events.map((event) => (

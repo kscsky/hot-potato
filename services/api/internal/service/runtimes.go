@@ -40,12 +40,26 @@ func (r *Runtimes) Create(ctx context.Context, workspaceID, actorID, name string
 	if err != nil {
 		return RuntimeCreation{}, apperr.Internal()
 	}
+	tx, err := r.Store.Pool.Begin(ctx)
+	if err != nil {
+		return RuntimeCreation{}, apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
 	runtime, err := r.Store.CreateRuntime(
-		ctx, r.Store.Pool, workspaceID, name, hash, runtimeTokenPrefix(raw), actorID,
+		ctx, tx, workspaceID, name, hash, runtimeTokenPrefix(raw), actorID,
 	)
 	if err != nil {
 		return RuntimeCreation{}, apperr.Cause(err)
 	}
+	isDefault, err := r.Store.SetWorkspaceDefaultRuntimeIfEmpty(ctx, tx, workspaceID, runtime.ID)
+	if err != nil {
+		return RuntimeCreation{}, apperr.Cause(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return RuntimeCreation{}, apperr.Cause(err)
+	}
+	runtime.IsDefault = isDefault
 	return RuntimeCreation{Runtime: runtime, Token: raw}, nil
 }
 
@@ -63,7 +77,27 @@ func (r *Runtimes) Rotate(ctx context.Context, workspaceID, runtimeID string) (R
 		}
 		return RuntimeCreation{}, apperr.Cause(err)
 	}
+	defaultID, err := r.Store.WorkspaceDefaultRuntimeID(ctx, r.Store.Pool, workspaceID)
+	if err != nil {
+		return RuntimeCreation{}, apperr.Cause(err)
+	}
+	runtime.IsDefault = defaultID != nil && *defaultID == runtime.ID
 	return RuntimeCreation{Runtime: runtime, Token: raw}, nil
+}
+
+func (r *Runtimes) SetDefault(ctx context.Context, workspaceID, runtimeID string) (domain.Runtime, error) {
+	runtime, err := r.Get(ctx, workspaceID, runtimeID)
+	if err != nil {
+		return domain.Runtime{}, err
+	}
+	if runtime.RevokedAt != nil {
+		return domain.Runtime{}, apperr.NotFound("runtime_not_found", "找不到运行时")
+	}
+	if err := r.Store.SetWorkspaceDefaultRuntime(ctx, r.Store.Pool, workspaceID, runtime.ID); err != nil {
+		return domain.Runtime{}, apperr.Cause(err)
+	}
+	runtime.IsDefault = true
+	return runtime, nil
 }
 
 func newRuntimeToken() (raw, hash string, err error) {
@@ -113,6 +147,9 @@ func (r *Runtimes) Revoke(ctx context.Context, workspaceID, runtimeID string, ac
 		if store.IsNotFound(err) {
 			return apperr.NotFound("runtime_not_found", "找不到运行时")
 		}
+		return apperr.Cause(err)
+	}
+	if err := r.Store.ClearWorkspaceDefaultRuntime(ctx, tx, workspaceID, runtime.ID); err != nil {
 		return apperr.Cause(err)
 	}
 

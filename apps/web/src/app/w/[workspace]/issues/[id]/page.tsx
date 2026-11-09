@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { useMe } from "@/lib/auth/use-me";
-import { useIssue } from "@/lib/hooks/workspace-data";
+import { useIssue, useRuntimes } from "@/lib/hooks/workspace-data";
 import { useIssueArtifacts, useRepositories } from "@/lib/hooks/platform";
 import { useComments } from "@/lib/hooks/collaboration";
 import {
@@ -30,6 +30,10 @@ import {
 } from "@/components/issues/issue-side";
 import { RepositoryPanel } from "@/components/issues/repository-panel";
 import { RouteRail } from "@/components/issues/route-rail";
+import {
+  RuntimePicker,
+  RuntimeSetupGuide,
+} from "@/components/issues/runtime-setup";
 import { buttonSecondaryClass } from "@/components/ui/form";
 
 const statusStyles: Record<string, string> = {
@@ -45,6 +49,7 @@ export default function IssueDetailPage() {
   const issueId = params.id;
   const me = useMe();
   const issue = useIssue(slug, issueId);
+  const runtimes = useRuntimes(slug);
   const stream = useIssueEvents(slug, issueId, issue.isSuccess);
   const membership = me.data?.memberships.find(
     (item) => item.workspace_slug === slug,
@@ -135,6 +140,21 @@ export default function IssueDetailPage() {
   const canManage = membership.role === "owner" || membership.role === "admin";
   const canCancel = canManage || detail.issue.created_by === me.data?.user.id;
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
+  const runtimeList = runtimes.data?.runtimes ?? [];
+  const onlineRuntimes = runtimeList.filter((runtime) => runtime.online);
+  const canStartRun = canManage || detail.issue.created_by === me.data?.user.id;
+  const agentWaiting =
+    current?.holder_kind === "agent" && current?.state === "waiting";
+  const showRuntimePicker = Boolean(
+    detail.issue.status === "active" &&
+    canStartRun &&
+    agentWaiting &&
+    onlineRuntimes.length > 0,
+  );
+  const showSetupGuide =
+    detail.issue.status === "active" &&
+    !showRuntimePicker &&
+    (agentWaiting ? onlineRuntimes.length === 0 : runtimeList.length === 0);
   const repo = detail.issue.repository_id
     ? repositories.data?.repositories.find(
         (item) => item.id === detail.issue.repository_id,
@@ -310,6 +330,28 @@ export default function IssueDetailPage() {
             userId={me.data?.user.id ?? ""}
             onRefresh={() => void issue.refetch()}
           />
+
+          {showRuntimePicker && current ? (
+            <RuntimePicker
+              key={current.id}
+              slug={slug}
+              detail={detail}
+              turnId={current.id}
+              runtimes={runtimeList}
+              canSetDefault={canManage}
+              onStarted={() => {
+                setTab("log");
+                void issue.refetch();
+              }}
+            />
+          ) : null}
+
+          {showSetupGuide ? (
+            <RuntimeSetupGuide
+              slug={slug}
+              hasRuntimes={runtimeList.length > 0}
+            />
+          ) : null}
 
           <PullRequestPanel
             slug={slug}

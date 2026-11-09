@@ -62,7 +62,6 @@ func (s *Store) ClaimDaemonRun(
 		WHERE r.status = 'queued'
 		  AND r.runtime_id = $1::uuid
 		  AND r.available_at <= now()
-		  AND a.runtime_id = $1::uuid
 		  AND a.enabled
 		  AND a.deleted_at IS NULL
 		  AND t.state IN ('ready', 'running')

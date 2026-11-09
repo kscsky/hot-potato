@@ -111,6 +111,7 @@ type Runtime struct {
 	Adapters      []string
 	SandboxKind   string
 	SandboxRef    string
+	IsDefault     bool
 }
 
 const RuntimeOfflineAfter = 30 * time.Second

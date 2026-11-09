@@ -456,6 +456,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start a waiting agent turn on a selected online runtime */
+    post: operations["startTurnWithRuntime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/turns/{turn}/skip": {
     parameters: {
       query?: never;
@@ -574,6 +591,23 @@ export interface paths {
     put?: never;
     /** Replace the runtime token; the old token stops working immediately */
     post: operations["rotateRuntimeToken"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runtimes/{runtimeID}/default": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a runtime as the workspace default for new agent runs */
+    post: operations["setDefaultRuntime"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3025,6 +3059,9 @@ export interface components {
       holder_kind: components["schemas"]["HolderKind"];
       holder_id: string;
     };
+    StartTurnRequest: {
+      runtime_id: string;
+    };
     SkipRequest: {
       reason: string;
     };
@@ -3899,6 +3936,7 @@ export interface components {
       adapters: string[];
       sandbox_kind: string;
       sandbox_ref: string;
+      is_default: boolean;
     };
     RuntimesResponse: {
       runtimes: components["schemas"]["Runtime"][];
@@ -3932,6 +3970,9 @@ export interface components {
     CreateRuntimeResponse: {
       runtime: components["schemas"]["Runtime"];
       token: string;
+    };
+    RuntimeResponse: {
+      runtime: components["schemas"]["Runtime"];
     };
     Run: {
       id: string;
@@ -5260,6 +5301,45 @@ export interface operations {
       409: components["responses"]["Conflict"];
     };
   };
+  startTurnWithRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+        turn: components["parameters"]["Turn"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartTurnRequest"];
+      };
+    };
+    responses: {
+      /** @description Run created; full issue aggregate returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDetailEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   skipTurn: {
     parameters: {
       query?: never;
@@ -5530,6 +5610,39 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["CreateRuntimeResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setDefaultRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runtimeID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default runtime updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RuntimeResponse"];
             error: null;
           };
         };

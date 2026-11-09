@@ -21,6 +21,7 @@ type runtimeDTO struct {
 	Adapters      []string        `json:"adapters"`
 	SandboxKind   string          `json:"sandbox_kind"`
 	SandboxRef    string          `json:"sandbox_ref"`
+	IsDefault     bool            `json:"is_default"`
 }
 
 type runtimesResponse struct {
@@ -34,6 +35,10 @@ type createRuntimeRequest struct {
 type createRuntimeResponse struct {
 	Runtime runtimeDTO `json:"runtime"`
 	Token   string     `json:"token"`
+}
+
+type runtimeResponse struct {
+	Runtime runtimeDTO `json:"runtime"`
 }
 
 type runDTO struct {
@@ -99,6 +104,7 @@ func toRuntimeDTO(runtime domain.Runtime) runtimeDTO {
 		CreatedAt: runtime.CreatedAt, AgentCount: runtime.AgentCount,
 		Capabilities: capabilities, Adapters: adapters,
 		SandboxKind: runtime.SandboxKind, SandboxRef: runtime.SandboxRef,
+		IsDefault: runtime.IsDefault,
 	}
 }
 

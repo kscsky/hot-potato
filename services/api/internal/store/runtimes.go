@@ -71,6 +71,10 @@ func (s *Store) RotateRuntimeToken(
 }
 
 func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]domain.Runtime, error) {
+	defaultID, err := s.WorkspaceDefaultRuntimeID(ctx, db, workspaceID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, `
 		SELECT `+runtimeColumns+`,
 		       (SELECT count(*) FROM agents a
@@ -100,6 +104,7 @@ func (s *Store) ListRuntimes(ctx context.Context, db DB, workspaceID string) ([]
 		}
 		runtime.Capabilities = map[string]bool{}
 		_ = json.Unmarshal(capabilities, &runtime.Capabilities)
+		runtime.IsDefault = defaultID != nil && *defaultID == runtime.ID
 		runtimes = append(runtimes, runtime)
 	}
 	return runtimes, rows.Err()
@@ -112,7 +117,64 @@ func (s *Store) RuntimeByID(ctx context.Context, db DB, workspaceID, runtimeID s
 		FROM runtimes r
 		WHERE r.id = $1::uuid AND r.workspace_id = $2::uuid
 	`, runtimeID, workspaceID), &runtime)
-	return runtime, err
+	if err != nil {
+		return runtime, err
+	}
+	defaultID, err := s.WorkspaceDefaultRuntimeID(ctx, db, workspaceID)
+	if err != nil {
+		return domain.Runtime{}, err
+	}
+	runtime.IsDefault = defaultID != nil && *defaultID == runtime.ID
+	return runtime, nil
+}
+
+func (s *Store) WorkspaceDefaultRuntimeID(ctx context.Context, db DB, workspaceID string) (*string, error) {
+	var defaultID *string
+	err := db.QueryRow(ctx, `
+		SELECT default_runtime_id::text
+		FROM workspaces
+		WHERE id = $1::uuid
+	`, workspaceID).Scan(&defaultID)
+	return defaultID, err
+}
+
+func (s *Store) SetWorkspaceDefaultRuntime(ctx context.Context, db DB, workspaceID, runtimeID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE workspaces
+		SET default_runtime_id = $2::uuid
+		WHERE id = $1::uuid
+		  AND EXISTS (
+		    SELECT 1 FROM runtimes r
+		    WHERE r.id = $2::uuid AND r.workspace_id = $1::uuid AND r.revoked_at IS NULL
+		  )
+	`, workspaceID, runtimeID)
+	return err
+}
+
+func (s *Store) SetWorkspaceDefaultRuntimeIfEmpty(ctx context.Context, db DB, workspaceID, runtimeID string) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE workspaces
+		SET default_runtime_id = $2::uuid
+		WHERE id = $1::uuid
+		  AND default_runtime_id IS NULL
+		  AND EXISTS (
+		    SELECT 1 FROM runtimes r
+		    WHERE r.id = $2::uuid AND r.workspace_id = $1::uuid AND r.revoked_at IS NULL
+		  )
+	`, workspaceID, runtimeID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+func (s *Store) ClearWorkspaceDefaultRuntime(ctx context.Context, db DB, workspaceID, runtimeID string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE workspaces
+		SET default_runtime_id = NULL
+		WHERE id = $1::uuid AND default_runtime_id = $2::uuid
+	`, workspaceID, runtimeID)
+	return err
 }
 
 func (s *Store) RuntimeByTokenHash(ctx context.Context, db DB, tokenHash string) (domain.Runtime, error) {

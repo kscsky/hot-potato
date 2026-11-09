@@ -110,6 +110,77 @@ func (c *apiClient) userRuns(workspaceID, issueID string) runsResponse {
 	return response
 }
 
+func TestDefaultRuntimeAndStartTurnWithRuntime(t *testing.T) {
+	env := newTestEnv(t)
+	client := env.client()
+	client.register("runtime-picker@example.com")
+	workspace := client.createWorkspace("Runtime Picker", "runtime-picker-lab")
+
+	first := client.createRuntime(workspace.ID, "本机")
+	if !first.Runtime.IsDefault {
+		t.Fatal("first runtime should become the workspace default")
+	}
+	second := client.createRuntime(workspace.ID, "备用机")
+	if second.Runtime.IsDefault {
+		t.Fatal("second runtime must not steal the default")
+	}
+
+	var updated createRuntimeResponse
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/runtimes/"+second.Runtime.ID+"/default",
+		map[string]any{}, client.csrf, nil, http.StatusOK, &updated)
+	if !updated.Runtime.IsDefault {
+		t.Fatal("set-default did not mark the runtime default")
+	}
+	var list runtimesResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/runtimes",
+		nil, "", nil, http.StatusOK, &list)
+	defaults := 0
+	for _, runtime := range list.Runtimes {
+		if runtime.IsDefault {
+			defaults++
+			if runtime.ID != second.Runtime.ID {
+				t.Fatalf("default runtime = %s, want %s", runtime.ID, second.Runtime.ID)
+			}
+		}
+	}
+	if defaults != 1 {
+		t.Fatalf("default runtime count = %d", defaults)
+	}
+
+	client.heartbeatRuntime(first.Token, "runtime-picker")
+	agent := client.createBoundAgent(workspace.ID, "Runner", second.Runtime.ID)
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "选择运行时",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "执行"},
+		},
+	}, nil)
+	if issue.Turns[0].WaitingReason == nil || *issue.Turns[0].WaitingReason != "runtime_offline" {
+		t.Fatalf("waiting reason = %v, want runtime_offline", issue.Turns[0].WaitingReason)
+	}
+	if issue.LatestRun != nil {
+		t.Fatalf("offline runtime must not create a run: %+v", issue.LatestRun)
+	}
+
+	var started issueDetailDTO
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+
+		"/turns/"+issue.Turns[0].ID+"/start",
+		map[string]any{"runtime_id": first.Runtime.ID}, client.csrf, nil, http.StatusOK, &started)
+	if started.Turns[0].State != "running" {
+		t.Fatalf("turn state = %q, want running", started.Turns[0].State)
+	}
+	runs := client.userRuns(workspace.ID, issue.Issue.ID)
+	if len(runs.Runs) != 1 || runs.Runs[0].RuntimeID == nil ||
+		*runs.Runs[0].RuntimeID != first.Runtime.ID || runs.Runs[0].Status != "queued" {
+		t.Fatalf("runs = %+v", runs.Runs)
+	}
+
+	claim := client.claimRun(first.Token)
+	if claim.RunID != runs.Runs[0].ID {
+		t.Fatalf("claimed run = %s, want %s", claim.RunID, runs.Runs[0].ID)
+	}
+}
+
 func TestRuntimeDaemonProtocol(t *testing.T) {
 	env := newTestEnv(t)
 	client := env.client()

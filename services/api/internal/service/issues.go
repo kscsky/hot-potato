@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -633,6 +634,98 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 		}
 	}
 
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+func (s *Issues) StartWithRuntime(
+	ctx context.Context,
+	workspaceID, issueID, turnID, runtimeID string,
+	actor Actor,
+) error {
+	runtimeID = strings.TrimSpace(runtimeID)
+	if runtimeID == "" {
+		return apperr.Validation(map[string]string{"runtime_id": "请选择一台运行时。"})
+	}
+
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if !actor.CanManage && !actor.IsIssueCreator {
+		return apperr.Forbidden("forbidden", "只有任务创建者或管理员可以开始执行。")
+	}
+	if turn.State != string(relay.StateWaiting) ||
+		turn.HolderKind != string(relay.HolderAgent) ||
+		turn.HolderID == "" {
+		return apperr.Conflict("turn_not_waiting", "这一棒现在不需要选择运行时。")
+	}
+
+	execution, err := s.Store.AgentExecution(ctx, tx, workspaceID, turn.HolderID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Validation(map[string]string{"holder_id": "这个智能体当前不可用。"})
+		}
+		return apperr.Cause(err)
+	}
+	if execution.Deleted || !execution.Enabled {
+		return apperr.Validation(map[string]string{"holder_id": "这个智能体已被停用或删除。"})
+	}
+	runtime, err := s.Store.RuntimeByID(ctx, tx, workspaceID, runtimeID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Validation(map[string]string{"runtime_id": "找不到这台运行时。"})
+		}
+		return apperr.Cause(err)
+	}
+	if runtime.RevokedAt != nil || !runtime.IsOnline(time.Now()) {
+		return apperr.Validation(map[string]string{"runtime_id": "这台运行时当前离线，无法开始执行。"})
+	}
+	if !adapterAvailable(execution.AdapterID, runtime.Adapters) {
+		return apperr.Validation(map[string]string{"runtime_id": "这台运行时没有安装智能体需要的适配器。"})
+	}
+
+	if err := s.Store.CancelRunsForTurn(ctx, tx, turn.ID); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.ReassignTurn(
+		ctx, tx, turn.ID, turn.HolderKind, turn.HolderID,
+		turn.HolderLabelSnapshot, turn.HolderColorSnapshot,
+		string(relay.StateRunning), nil,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Injections.EnqueueRun(
+		ctx, tx, workspaceID, issueID, turn.ID, turn.HolderID, &runtime.ID, 1, 2,
+	); err != nil {
+		return err
+	}
+
+	payload := map[string]any{
+		"turn_id":      turn.ID,
+		"runtime_id":   runtime.ID,
+		"runtime_name": runtime.Name,
+		"actor_label":  actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.started", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(
+		ctx, tx, workspaceID, issueID, "turn.started", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return apperr.Cause(err)
 	}

@@ -70,6 +70,23 @@ func (s *Server) handleRotateRuntime(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) handleSetDefaultRuntime(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以设置默认运行时。"))
+		return
+	}
+	runtime, err := s.runtimes.SetDefault(r.Context(), workspace.ID, r.PathValue("runtimeID"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, runtimeResponse{Runtime: toRuntimeDTO(runtime)})
+}
+
 func (s *Server) handleRevokeRuntime(w http.ResponseWriter, r *http.Request) {
 	workspace, membership, ok := s.agentContext(w, r)
 	if !ok {

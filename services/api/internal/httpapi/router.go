@@ -321,6 +321,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/pass", issueRoute(s.handlePassTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/approve", issueRoute(s.handleApproveTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign", issueRoute(s.handleAssignTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/start", issueRoute(s.handleStartTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip", issueRoute(s.handleSkipTurn))
 		if s.store != nil && s.hub != nil {
 			mux.Handle("GET /api/workspaces/{ws}/issues/{id}/events", issueRoute(s.handleIssueEvents))
@@ -598,6 +599,8 @@ func (s *Server) Handler() http.Handler {
 			s.notInDemo(s.requireVerified(runtimeRoute(s.handleCreateRuntime))))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/rotate",
 			s.notInDemo(runtimeRoute(s.handleRotateRuntime)))
+		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/default",
+			s.notInDemo(runtimeRoute(s.handleSetDefaultRuntime)))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/revoke",
 			s.notInDemo(runtimeRoute(s.handleRevokeRuntime)))
 		mux.Handle("DELETE /api/workspaces/{ws}/runtimes/{runtimeID}",
