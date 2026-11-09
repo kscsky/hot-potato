@@ -139,9 +139,10 @@
         <div class="section-stack" id="adapter-picker" style="margin-top:14px">
           <label class="check-row"><input type="checkbox" data-adapter value="claude" checked /> <span><strong>Claude Code</strong><span class="field-hint" style="display:block">cli: claude · 本机已装 v2.1.4</span></span></label>
           <label class="check-row"><input type="checkbox" data-adapter value="codex" checked /> <span><strong>Codex CLI</strong><span class="field-hint" style="display:block">cli: codex · 本机已装 v0.153.4</span></span></label>
+          <label class="check-row"><input type="checkbox" data-adapter value="gemini" /> <span><strong>Gemini CLI</strong><span class="field-hint" style="display:block">cli: gemini · 本机未安装 · 装了就能勾，探测不过不会上报</span></span></label>
           <label class="check-row"><input type="checkbox" data-adapter value="fake" /> <span><strong>Fake</strong><span class="field-hint" style="display:block">内置调试适配器，不产生真实输出，用来验收链路。</span></span></label>
         </div>
-        <p class="field-hint" style="margin-top:12px">版本号来自这台机器上一次的探测结果；换一台机器接入时以它的探测为准。</p>
+        <p class="field-hint" style="margin-top:12px">列表来自服务端的适配器目录（id、cli 名、探测命令），新 harness 接入后自动出现在这里；版本号来自这台机器上一次的探测结果。</p>
       </section>
       <div class="form-actions" style="margin-top:18px"><button class="btn btn-primary" type="button">创建并获取启动命令</button></div>
     </div>
@@ -210,7 +211,7 @@
 </section>
 <section data-view="detected" hidden>
 
-  <div class="banner success" data-ui><span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span><p><strong>「本机」已上线，探测完成。</strong>声明 2 个适配器，2 个通过；没通过探测的不会出现在创建智能体的下拉里。</p></div>
+  <div class="banner success" data-ui><span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span><p><strong>「本机」已上线，探测完成。</strong>声明 3 个适配器，2 个通过、1 个未安装；没通过探测的不会出现在创建智能体的下拉里。</p></div>
   <section class="card card-pad" style="margin-top:18px" data-ui>
     <div class="card-head"><h2 class="card-title">探测结果</h2><span class="card-meta">DOCTOR</span></div>
     <div class="section-stack" style="margin-top:14px">
@@ -218,6 +219,7 @@
       <label class="check-row"><input type="checkbox" checked /> <span><strong>Codex CLI</strong><span class="field-hint" style="display:block">v0.153.4 · 登录有效</span></span><span class="pill ok">可用</span></label>
       <label class="check-row"><input type="checkbox" disabled /> <span><strong>Fake</strong><span class="field-hint" style="display:block">未声明 · 需要时在运行时设置里补</span></span><span class="pill">未声明</span></label>
     </div>
+    <div class="banner warning" style="margin-top:14px"><span class="banner-icon" aria-hidden="true">!</span><p><strong>Gemini CLI 声明了但探测未通过。</strong>二进制不在 PATH：在这台机器上安装 <code class="mono">npm i -g @google/gemini-cli</code>，或在运行时设置里把它从声明中去掉。</p></div>
     <p class="field-hint" style="margin-top:12px">取消勾选只是不在创建智能体时展示，不会改动 daemon 的声明；下次心跳后生效。</p>
     <div class="card-actions" style="margin-top:12px"><a class="btn btn-primary" href="agents.html">去创建智能体</a><a class="text-link" href="runtimes.html">返回运行时</a></div>
   </section>
