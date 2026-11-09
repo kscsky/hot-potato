@@ -44,7 +44,7 @@ export function RotatedTokenDialog({
         onClose();
       }}
       aria-labelledby="rotated-token-title"
-      className="w-[min(94vw,560px)] rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[90dvh] w-[min(94vw,560px)] overflow-y-auto rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
     >
       <h2
         id="rotated-token-title"

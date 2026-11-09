@@ -107,7 +107,7 @@ export function CreateAgentDialog({
         close();
       }}
       aria-labelledby="create-agent-title"
-      className="w-[min(92vw,500px)] rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[90dvh] w-[min(92vw,500px)] overflow-y-auto rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
     >
       <div className="flex items-start justify-between gap-4">
         <div>

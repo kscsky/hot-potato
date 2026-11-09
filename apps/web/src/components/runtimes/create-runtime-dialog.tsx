@@ -99,7 +99,7 @@ export function CreateRuntimeDialog({
         close();
       }}
       aria-labelledby="create-runtime-title"
-      className="w-[min(94vw,620px)] rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[90dvh] w-[min(94vw,620px)] overflow-y-auto rounded-potato border border-line bg-paper-raised p-6 text-ink backdrop:bg-ink/40"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
