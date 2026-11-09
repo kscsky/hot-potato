@@ -56,8 +56,8 @@ export default function MobilePage() {
       <PhoneFrame>
         <div className="p-6">
           <h1 className="font-display text-2xl font-medium">还没有工作区。</h1>
-          <Link href="/w/new" className={`${buttonPrimaryClass} mt-4`}>
-            创建工作区
+          <Link href="/account" className={`${buttonPrimaryClass} mt-4`}>
+            前往账号设置
           </Link>
         </div>
       </PhoneFrame>
@@ -237,12 +237,6 @@ function MobileTasks({
         <h1 className="font-display text-[30px] font-medium tracking-[-0.04em]">
           任务。
         </h1>
-        <Link
-          href="/w/new"
-          className="text-[12px] font-semibold text-ember-strong"
-        >
-          新建
-        </Link>
       </div>
       {loading ? (
         <p className="mt-5 text-sm text-ink-muted">加载中…</p>

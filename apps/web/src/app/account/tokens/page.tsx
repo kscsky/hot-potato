@@ -111,10 +111,10 @@ export default function PersonalTokensPage() {
             </span>
           </Link>
           <Link
-            href={workspace ? `/w/${workspace.workspace_slug}` : "/w/new"}
+            href={workspace ? `/w/${workspace.workspace_slug}` : "/account"}
             className="text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
           >
-            {workspace ? "返回工作区" : "创建工作区"}
+            {workspace ? "返回工作区" : "账号设置"}
           </Link>
         </div>
       </header>

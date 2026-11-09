@@ -47,7 +47,7 @@ func TestAutopilotDispatchesOnceWithTwoInstances(t *testing.T) {
 	env := newTestEnv(t)
 	owner := env.client()
 	me := owner.register("autopilot-multi@example.com")
-	workspace := owner.createWorkspace("Autopilot Multi", "autopilot-multi")
+	workspace := owner.createWorkspace("Autopilot Multi", "autopilot-multi-lab")
 
 	var playbook testPlaybook
 	owner.do("POST", "/api/workspaces/"+workspace.ID+"/playbooks", map[string]any{

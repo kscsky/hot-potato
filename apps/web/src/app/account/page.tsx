@@ -98,10 +98,8 @@ export default function AccountPage() {
 
   return (
     <SiteShell
-      primaryHref={
-        firstWorkspace ? `/w/${firstWorkspace.workspace_slug}` : "/w/new"
-      }
-      primaryLabel={firstWorkspace ? "返回工作区" : "创建工作区"}
+      primaryHref={firstWorkspace ? `/w/${firstWorkspace.workspace_slug}` : "/"}
+      primaryLabel={firstWorkspace ? "返回工作区" : "返回首页"}
     >
       <PageHeader
         title="账号设置。"

@@ -78,7 +78,7 @@ func TestCompleteAfterCancelIsRejected(t *testing.T) {
 	env := newTestEnv(t)
 	client := env.client()
 	client.register("cancel-race@example.com")
-	workspace := client.createWorkspace("Cancel Race", "cancel-race")
+	workspace := client.createWorkspace("Cancel Race", "cancel-race-lab")
 	runtime := client.createRuntime(workspace.ID, "本机")
 	agent := client.createBoundAgent(workspace.ID, "Mash", runtime.Runtime.ID)
 	issue := client.createIssue(workspace.ID, createIssueRequest{

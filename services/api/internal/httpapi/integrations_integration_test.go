@@ -152,7 +152,7 @@ func TestIntegrationRetryLimitAndGitHubLinks(t *testing.T) {
 	env := newTestEnv(t)
 	owner := env.client()
 	me := owner.register("integration-retry@example.com")
-	workspace := owner.createWorkspace("Integration Retry", "integration-retry")
+	workspace := owner.createWorkspace("Integration Retry", "integration-retry-lab")
 
 	var attempts atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

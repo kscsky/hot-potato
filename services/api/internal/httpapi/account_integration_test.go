@@ -21,6 +21,11 @@ func TestAutoVerifyEmailsSkipsVerification(t *testing.T) {
 	if me.DevVerificationURL != "" {
 		t.Fatal("auto-verified registration must not expose a verification link")
 	}
+	if len(me.Memberships) != 1 ||
+		me.Memberships[0].WorkspaceName != "Test User" ||
+		me.Memberships[0].WorkspaceSlug != "auto-verify" {
+		t.Fatalf("registration workspace = %+v", me.Memberships)
+	}
 
 	workspace := client.createWorkspace("Auto Lab", "auto-lab")
 	client.do("POST", "/api/workspaces/"+workspace.ID+"/agents", map[string]any{
@@ -118,7 +123,7 @@ func TestPasswordResetRevokesSessionsAndRejectsReplay(t *testing.T) {
 	login.do("POST", "/api/auth/login", map[string]any{
 		"email": "reset@example.com", "password": "brand-new-pass-1",
 	}, "", nil, http.StatusOK, &me)
-	if len(me.Memberships) != 0 {
+	if len(me.Memberships) != 1 || me.Memberships[0].WorkspaceSlug != "reset" {
 		t.Fatalf("unexpected memberships: %+v", me.Memberships)
 	}
 
@@ -247,7 +252,7 @@ func TestAccountExportAndDeletionTransfer(t *testing.T) {
 	if export.User.Email != "leaver@example.com" {
 		t.Fatalf("export user = %+v", export.User)
 	}
-	if len(export.Memberships) != 2 {
+	if len(export.Memberships) != 3 {
 		t.Fatalf("export memberships = %+v", export.Memberships)
 	}
 	foundIssue := false

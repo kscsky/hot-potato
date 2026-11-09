@@ -113,6 +113,20 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 		}
 		return AuthResult{}, apperr.Internal()
 	}
+	workspaceSlug, err := a.registrationWorkspaceSlug(ctx, tx, email, user.ID)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	workspace, err := a.Store.CreateWorkspace(ctx, tx, displayName, workspaceSlug, user.ID)
+	if err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	if err := a.Store.CreateMembership(ctx, tx, workspace.ID, user.ID, "owner"); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
+	if err := a.Store.EnsureWorkspaceQuota(ctx, tx, workspace.ID); err != nil {
+		return AuthResult{}, apperr.Internal()
+	}
 	if _, err := a.Store.CreateSession(ctx, tx, user.ID, tokenHash, time.Now().Add(a.SessionTTL)); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
@@ -140,8 +154,14 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	}
 
 	result := AuthResult{
-		User:         user,
-		Memberships:  []domain.MeMembership{},
+		User: user,
+		Memberships: []domain.MeMembership{{
+			WorkspaceID:        workspace.ID,
+			WorkspaceName:      workspace.Name,
+			WorkspaceSlug:      workspace.Slug,
+			Role:               "owner",
+			WorkspaceCreatedAt: workspace.CreatedAt,
+		}},
 		SessionToken: rawToken,
 		CSRFToken:    csrfToken,
 	}
@@ -156,6 +176,39 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 		}
 	}
 	return result, nil
+}
+
+func (a *Auth) registrationWorkspaceSlug(
+	ctx context.Context, db store.DB, email, userID string,
+) (string, error) {
+	local := email
+	if at := strings.Index(email, "@"); at > 0 {
+		local = email[:at]
+	}
+	base := auth.DeriveSlug(local)
+	if !auth.ValidSlug(base) {
+		base = "workspace"
+	}
+	_, err := a.Store.WorkspaceByIdentifier(ctx, db, base)
+	if err == nil {
+		suffix := strings.ReplaceAll(userID, "-", "")
+		if len(suffix) > 8 {
+			suffix = suffix[:8]
+		}
+		limit := 48 - len(suffix) - 1
+		if len(base) > limit {
+			base = strings.Trim(base[:limit], "-")
+		}
+		candidate := base + "-" + suffix
+		if auth.ValidSlug(candidate) {
+			return candidate, nil
+		}
+		return "workspace-" + suffix, nil
+	}
+	if store.IsNotFound(err) {
+		return base, nil
+	}
+	return "", err
 }
 
 func verificationEmailBody(displayName, link string) string {

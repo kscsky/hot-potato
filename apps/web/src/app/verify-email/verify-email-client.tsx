@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { ResendVerificationResponse } from "@/lib/api/types";
+import { useMe } from "@/lib/auth/use-me";
 import { AuthBanner } from "@/components/auth/auth-banner";
 import { StatePanel } from "@/components/ui/state-panel";
 import { buttonPrimaryClass, buttonSecondaryClass } from "@/components/ui/form";
@@ -13,6 +14,7 @@ type State = "idle" | "verifying" | "done" | "error";
 
 export function VerifyEmailClient() {
   const searchParams = useSearchParams();
+  const me = useMe();
   const token = searchParams.get("token");
   const [state, setState] = useState<State>(token ? "verifying" : "idle");
   const [message, setMessage] = useState("");
@@ -107,22 +109,26 @@ export function VerifyEmailClient() {
   }
 
   if (state === "done") {
+    const workspace = me.data?.memberships[0];
     return (
       <StatePanel
         icon="check"
         title="邮箱已验证。"
         actions={
           <>
-            <Link href="/w/new" className={buttonPrimaryClass}>
-              创建工作区
+            <Link
+              href={workspace ? `/w/${workspace.workspace_slug}` : "/login"}
+              className={buttonPrimaryClass}
+            >
+              {workspace ? "进入工作区" : "去登录"}
             </Link>
-            <Link href="/login" className={buttonSecondaryClass}>
-              去登录
+            <Link href="/account" className={buttonSecondaryClass}>
+              账号设置
             </Link>
           </>
         }
       >
-        现在可以创建工作区，或接受邀请加入别人的工作区。
+        你的工作区已经准备好了；也可以接受邀请加入别人的工作区。
       </StatePanel>
     );
   }

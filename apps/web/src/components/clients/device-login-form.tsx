@@ -29,7 +29,7 @@ export function DeviceLoginForm({ next }: { next: string }) {
         ? next.includes("mobile")
           ? "/mobile"
           : "/desktop"
-        : `/w/new`;
+        : "/account";
       window.location.assign(target);
     } catch (err) {
       if (err instanceof ApiError) {

@@ -63,8 +63,8 @@ export default function DesktopPage() {
       <DesktopFrame>
         <div className="p-10">
           <h1 className="font-display text-2xl font-medium">还没有工作区。</h1>
-          <Link href="/w/new" className={`${buttonPrimaryClass} mt-4`}>
-            创建工作区
+          <Link href="/account" className={`${buttonPrimaryClass} mt-4`}>
+            前往账号设置
           </Link>
         </div>
       </DesktopFrame>

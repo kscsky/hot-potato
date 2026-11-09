@@ -103,7 +103,7 @@ function SettingsForm({
         body: { confirm_slug: confirmSlug },
       });
       await queryClient.invalidateQueries({ queryKey: ["me"] });
-      router.push("/w/new");
+      router.push("/account");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "删除失败，请重试。");
       setDeleting(false);

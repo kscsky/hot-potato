@@ -64,7 +64,10 @@ export function RegisterForm() {
       setResendDevURL(result.dev_verification_url ?? null);
     } catch (err) {
       if (err instanceof ApiError && err.code === "already_verified") {
-        window.location.assign("/w/new");
+        const workspace = created?.memberships[0];
+        window.location.assign(
+          workspace ? `/w/${workspace.workspace_slug}` : "/account",
+        );
         return;
       }
       setResendNote(
@@ -92,34 +95,44 @@ export function RegisterForm() {
   }
 
   if (created?.user.email_verified) {
+    const workspace = created.memberships[0];
     return (
       <StatePanel
         icon="check"
         title="账号已创建。"
         actions={
-          <>
-            <Link href="/w/new" className={buttonPrimaryClass}>
-              创建工作区
-            </Link>
-            <Link href="/login" className={buttonSecondaryClass}>
-              去登录
-            </Link>
-          </>
+          <Link
+            href={workspace ? `/w/${workspace.workspace_slug}` : "/account"}
+            className={buttonPrimaryClass}
+          >
+            进入工作区
+          </Link>
         }
         note="当前调试环境会自动验证邮箱，不会发送验证邮件。"
       >
-        现在可以直接创建或加入工作区，不需要等待收信。
+        {workspace
+          ? `你的工作区「${workspace.workspace_name}」已经准备好了。`
+          : "现在可以直接开始使用工作区。"}
       </StatePanel>
     );
   }
 
   if (created) {
+    const workspace = created.memberships[0];
     return (
       <StatePanel
         icon="mail"
         title="验证邮件已发出。"
         actions={
           <>
+            {workspace ? (
+              <Link
+                href={`/w/${workspace.workspace_slug}`}
+                className={buttonPrimaryClass}
+              >
+                进入工作区
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={resend}
@@ -128,9 +141,6 @@ export function RegisterForm() {
             >
               {resendPending ? "正在发送…" : "重发验证邮件"}
             </button>
-            <Link href="/login" className={buttonPrimaryClass}>
-              返回登录
-            </Link>
           </>
         }
         note={
@@ -162,7 +172,10 @@ export function RegisterForm() {
         }
       >
         去 {created.user.email}{" "}
-        收信，点里面的一次性链接完成验证；验证通过后才能创建或加入工作区。
+        收信，点里面的一次性链接完成验证；验证通过后才能使用智能体和运行时。
+        {workspace
+          ? `你的工作区「${workspace.workspace_name}」已经创建，可以先进去看看。`
+          : null}
         {resendNote ? (
           <span className="mt-2 block text-[13px]">{resendNote}</span>
         ) : null}

@@ -46,7 +46,7 @@ export function LoginForm() {
         next ??
         (result.memberships[0]
           ? `/w/${result.memberships[0].workspace_slug}`
-          : "/w/new");
+          : "/account");
       window.location.assign(target);
     } catch (err) {
       if (err instanceof ApiError) {

@@ -7,8 +7,6 @@ test("register, verify, invite and accept a workspace invitation", async ({
   const ownerEmail = `owner-${suffix}@example.com`;
   const inviteeEmail = `invitee-${suffix}@example.com`;
   const password = "correct-horse-1";
-  const workspaceName = `账号验收 ${suffix}`;
-  const slug = `acct-${suffix}`;
 
   await page.goto("/register");
   await page.getByLabel("显示名称").fill("验收主人");
@@ -20,13 +18,9 @@ test("register, verify, invite and accept a workspace invitation", async ({
   await page.getByRole("link", { name: "开发环境：立即打开验证链接" }).click();
   await page.waitForURL(/\/verify-email\?token=/);
   await expect(page.getByText("邮箱已验证。")).toBeVisible();
-  await page.getByRole("link", { name: "创建工作区" }).click();
-  await page.waitForURL(/\/w\/new$/);
-
-  await page.getByLabel("工作区名称").fill(workspaceName);
-  await page.getByLabel("URL 标识").fill(slug);
-  await page.getByRole("button", { name: "创建工作区" }).click();
-  await page.waitForURL(new RegExp(`/w/${slug}$`));
+  await page.getByRole("link", { name: "进入工作区" }).click();
+  await page.waitForURL(/\/w\/[^/]+$/);
+  const slug = page.url().split("/").filter(Boolean).pop()!;
 
   await page.goto(`/w/${slug}/members`);
   await page.getByLabel("邮箱").fill(inviteeEmail);

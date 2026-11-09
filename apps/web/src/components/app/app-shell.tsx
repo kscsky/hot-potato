@@ -236,10 +236,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </h1>
           <p className="text-ink-muted">工作区不存在，或者你还不是它的成员。</p>
           <Link
-            href="/w/new"
+            href="/account"
             className="rounded-[10px] bg-ember px-4 py-2.5 text-sm font-semibold text-white hover:bg-ember-strong"
           >
-            创建工作区
+            前往账号设置
           </Link>
         </div>
       </ProductFrame>

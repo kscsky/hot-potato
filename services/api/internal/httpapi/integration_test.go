@@ -413,7 +413,13 @@ func TestAuthCSRFAndWorkspaceIsolation(t *testing.T) {
 
 	var me meResponse
 	clientA.do("GET", "/api/me", nil, "", nil, http.StatusOK, &me)
-	if len(me.Memberships) != 1 || me.Memberships[0].WorkspaceSlug != "spud-lab" {
+	foundSpud := false
+	for _, membership := range me.Memberships {
+		if membership.WorkspaceSlug == "spud-lab" {
+			foundSpud = true
+		}
+	}
+	if len(me.Memberships) != 2 || !foundSpud {
 		t.Fatalf("unexpected memberships: %+v", me.Memberships)
 	}
 

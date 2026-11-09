@@ -113,7 +113,7 @@ func TestSkillsSharePromptBudgetWithKnowledge(t *testing.T) {
 	env := newTestEnv(t)
 	owner := env.client()
 	owner.register("skills-budget@example.com")
-	workspace := owner.createWorkspace("Skills Budget", "skills-budget")
+	workspace := owner.createWorkspace("Skills Budget", "skills-budget-lab")
 	agent := owner.createAgent(workspace.ID, "Budget Bot")
 	env.startWorker(instantRunner{})
 
