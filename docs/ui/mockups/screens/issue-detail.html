@@ -454,9 +454,15 @@
                     <button class="tab" type="button" role="tab" aria-selected="false" data-tab="history">历史交接</button>
                   </div>
                   <div class="tab-panel" data-panel="log">
-                    <div class="log" id="log-list"></div>
+                    <div class="log" id="log-list" style="max-height: 420px; overflow-y: auto"></div>
                     <p class="text-muted" id="log-empty" hidden style="font-size: 13px">这一棒还没有运行日志。</p>
-                    <p class="log-note">日志在服务端和 daemon 双层脱敏，单条上限 8000 字符；这里展示最近 9 行。</p>
+                    <div class="log-sum" id="log-sum" hidden>
+                      <span>合计 <strong id="log-sum-tokens"></strong> tokens</span>
+                      <span>成本约 <strong id="log-sum-cost"></strong></span>
+                      <span>耗时 <strong id="log-sum-duration"></strong></span>
+                      <span>工具调用 <strong id="log-sum-tools"></strong></span>
+                    </div>
+                    <p class="log-note">结构化事件由 daemon 从 CLI 协议解析上报（payload 字段），包含工具、目标、耗时与 token；文本原文仅在展开时可见。双层脱敏不变。</p>
                   </div>
                   <div class="tab-panel" data-panel="diff" hidden>
                     <div class="diff" role="region" aria-label="Diff 预览" tabindex="0">
@@ -680,6 +686,11 @@
         var runErrorText = document.querySelector('[data-field="run-error-text"]');
         var logList = document.getElementById("log-list");
         var logEmpty = document.getElementById("log-empty");
+        var logSum = document.getElementById("log-sum");
+        var logSumTokens = document.getElementById("log-sum-tokens");
+        var logSumCost = document.getElementById("log-sum-cost");
+        var logSumDuration = document.getElementById("log-sum-duration");
+        var logSumTools = document.getElementById("log-sum-tools");
         var artifactList = document.getElementById("artifact-list");
         var artifactCount = document.querySelector('[data-field="artifact-count"]');
         var waited = document.querySelector('[data-field="waited"]');
@@ -790,52 +801,79 @@
         function renderLogs(mode) {
           var logs = data.issue.log.slice();
           if (mode === "running") {
-            logs = logs.slice(0, 5).concat([
-              { time: "11:42:18", level: "ok", text: "step 8/12 通知发送 · passed (1.8s)" },
-              { time: "11:42:20", level: "info", text: "step 9/12 等待 turn.started SSE 事件…" },
+            logs = logs.slice(0, 9).concat([
+              { time: "11:42:18", kind: "bash", title: "pnpm smoke --step notify", detail: "step 8/12 通知发送 · passed (1.8s)", meta: "运行中" },
+              { time: "11:42:20", kind: "tool", title: "Read", detail: "scripts/smoke/sse-assert.ts", meta: "0.4s" },
             ]);
           }
           if (mode === "failed") {
-            logs = data.issue.log.slice(0, 4).concat([
-              { time: "11:35:12", level: "err", text: "SSE wait timed out after 30s · turn.started" },
-              { time: "11:35:13", level: "err", text: "step 3/4 通知与 SSE · failed" },
-              { time: "11:35:14", level: "err", text: "run failed · cli_exit 1 · 4m 18s" },
+            logs = data.issue.log.slice(0, 6).concat([
+              { time: "11:35:12", kind: "error", title: "pnpm smoke --step notify", detail: "SSE wait timed out after 30s · turn.started 未收到", meta: "30s · exit 1" },
+              { time: "11:35:14", kind: "error", title: "run 失败", detail: "cli_exit 1 · 已保留失败日志与 diff", meta: "4m 18s" },
             ]);
+          }
+          if (mode === "starting") {
+            logs = [];
           }
           if (mode === "offline") {
             logs = [
-              { time: "11:30:04", level: "info", text: "run leased · runtime=预览机" },
-              { time: "11:31:10", level: "warn", text: "heartbeat missed · lease expired" },
-              { time: "11:31:12", level: "info", text: "turn parked · waiting for runtime_offline" },
+              { time: "11:30:04", kind: "lifecycle", title: "run 租约获取", detail: "runtime=预览机", meta: "" },
+              { time: "11:31:10", kind: "error", title: "心跳丢失", detail: "heartbeat missed · lease expired", meta: "" },
+              { time: "11:31:12", kind: "lifecycle", title: "回合挂起", detail: "turn parked · 等待运行时上线", meta: "" },
             ];
           }
           logList.innerHTML = "";
           logEmpty.hidden = mode !== "empty";
+          logSum.hidden = !(mode === "done" || mode === "failed");
+          if (mode === "done" || mode === "failed") {
+            var sm = data.issue.logSummary;
+            logSumTokens.textContent = sm.tokens;
+            logSumCost.textContent = sm.cost;
+            logSumDuration.textContent = sm.duration;
+            logSumTools.textContent = sm.tools + " 次";
+          }
           if (mode === "empty") return;
           logs.forEach(function (line) {
             var row = document.createElement("div");
-            row.className = "log-line";
+            row.className = "log-evt" + (line.kind === "error" ? " error" : "");
             var time = document.createElement("span");
             time.className = "log-time";
             time.textContent = line.time;
-            var level = document.createElement("span");
-            level.className = "log-level " + (line.level === "ok" ? "ok" : line.level === "warn" ? "warn" : line.level === "err" ? "err" : "");
-            level.textContent = line.level;
-            var text = document.createElement("span");
-            text.className = "log-text";
-            text.textContent = line.text;
+            var tag = document.createElement("span");
+            tag.className = "log-tag " + line.kind;
+            tag.textContent = { lifecycle: "启动", think: "思考", tool: "工具", knowledge: "检索", bash: "命令", error: "失败", done: "完成" }[line.kind] || "日志";
+            var body = document.createElement("div");
+            body.className = "log-evt-body";
+            var title = document.createElement("div");
+            title.className = "log-evt-title";
+            title.textContent = line.title;
+            body.appendChild(title);
+            if (line.detail) {
+              var detail = document.createElement("div");
+              detail.className = "log-evt-detail";
+              detail.textContent = line.detail;
+              body.appendChild(detail);
+            }
+            var meta = document.createElement("span");
+            meta.className = "log-evt-meta";
+            meta.textContent = line.meta || "";
             row.appendChild(time);
-            row.appendChild(level);
-            row.appendChild(text);
+            row.appendChild(tag);
+            row.appendChild(body);
+            row.appendChild(meta);
             logList.appendChild(row);
           });
-          if (mode === "running" || mode === "starting") {
+          if (mode === "running") {
             var cursor = document.createElement("div");
-            cursor.className = "log-line";
-            cursor.innerHTML = mode === "starting"
-              ? '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待第一行日志… daemon 认领 run 后会实时出现在这里</span>'
-              : '<span class="log-time"></span><span class="log-level ok">live</span><span class="log-text">正在等待事件…</span>';
+            cursor.className = "log-evt";
+            cursor.innerHTML = '<span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待事件…</div></div><span class="log-evt-meta"></span>';
             logList.appendChild(cursor);
+          }
+          if (mode === "starting") {
+            var startCursor = document.createElement("div");
+            startCursor.className = "log-evt";
+            startCursor.innerHTML = '<span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待第一行日志… daemon 认领 run 后会实时出现在这里</div></div><span class="log-evt-meta"></span>';
+            logList.appendChild(startCursor);
           }
         }
 

@@ -1859,6 +1859,81 @@ body.demo-hidden .demo-bar {
   color: var(--ink-muted);
 }
 
+/* structured run events */
+.log-evt {
+  display: grid;
+  grid-template-columns: 74px 64px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+}
+
+.log-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+  color: #9eb2b8;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.log-tag.tool { color: #9ec7ee; background: rgba(91, 141, 184, 0.18); }
+.log-tag.knowledge { color: #c8b3e8; background: rgba(146, 111, 199, 0.2); }
+.log-tag.bash { color: #83ceb0; background: rgba(64, 145, 108, 0.2); }
+.log-tag.think { color: #9eb2b8; }
+.log-tag.error { color: #ee9a92; background: rgba(182, 72, 67, 0.22); }
+.log-tag.done { color: #83ceb0; background: rgba(64, 145, 108, 0.2); }
+
+.log-evt-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.log-evt-title {
+  color: #d7e4e6;
+}
+
+.log-evt-detail {
+  color: #829ba3;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.log-evt-meta {
+  color: #829ba3;
+  font-size: 12px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.log-evt.error .log-evt-title { color: #ee9a92; }
+
+.log-sum {
+  margin-top: 8px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--paper-deep);
+  color: var(--ink-muted);
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.log-sum strong { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 600px) {
+  .log-evt {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .log-evt .log-evt-meta {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
 .diff {
   overflow-x: auto;
   border: 0;
