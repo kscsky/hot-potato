@@ -164,7 +164,7 @@ func (l *Launcher) ArgsWithImageCLI(
 	runID, workspaceID, workDir, image, containerCLI string,
 ) []string {
 	args := []string{
-		"run", "--rm",
+		"run", "--rm", "-i",
 		"--name", ContainerName(runID),
 		"--label", "hotpotato.run_id=" + runID,
 		"--label", "hotpotato.workspace_id=" + workspaceID,

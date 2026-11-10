@@ -8,7 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -17,7 +20,7 @@ import (
 )
 
 const (
-	maxStdoutBytes     = 2 << 20
+	maxStdoutBytes     = 8 << 20
 	maxStderrTail      = 16 << 10
 	pipeDrainTimeout   = 3 * time.Second
 	processExitTimeout = 5 * time.Second
@@ -28,7 +31,8 @@ type ClaudeCodeAdapter struct {
 	CLIPath        string
 	Args           []string
 	Timeout        time.Duration
-	Parser         func(string) (Result, error)
+	Output         OutputFormat
+	StdioProtocol  bool
 	CommandFactory func(inv Invocation, hostExecutable string, args []string) (*exec.Cmd, error)
 }
 
@@ -62,22 +66,107 @@ func (a *ClaudeCodeAdapter) Run(
 		ctx, cancel = context.WithTimeout(ctx, a.Timeout)
 		defer cancel()
 	}
-	prompt := buildPrompt(inv)
-	args := append(append([]string{}, a.Args...), prompt)
+	handoffBaseline := snapshotRunHandoffs(inv.WorkDir)
+	finalText, err := a.runOnce(ctx, inv, buildPrompt(inv), emit)
+	if err != nil {
+		return Result{}, err
+	}
+
+	result, parseErr := parseResult(finalText)
+	if parseErr == nil {
+		return result, nil
+	}
+
+	handoffFile := readRunHandoff(inv.WorkDir, handoffBaseline)
+	if handoffFile != "" {
+		if result, fileErr := parseResult(handoffFile); fileErr == nil {
+			return result, nil
+		}
+	}
+
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		if errors.Is(ctxErr, context.DeadlineExceeded) {
+			return Result{}, fmt.Errorf("%w: %v", ErrTimeout, ctxErr)
+		}
+		return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctxErr)
+	}
+
+	if err := emit(Event{
+		Kind: "status", Content: "最终输出不是交接 JSON，正在转换为交接格式……",
+	}); err != nil {
+		return Result{}, err
+	}
+	convertInv := inv
+	convertDir, dirErr := os.MkdirTemp("", "hp-handoff-")
+	if dirErr == nil {
+		convertInv.WorkDir = convertDir
+		defer func() { _ = os.RemoveAll(convertDir) }()
+	}
+	converted, convertErr := a.runOnce(
+		ctx, convertInv, buildHandoffConvertPrompt(inv, finalText, handoffFile), emit,
+	)
+	if convertErr == nil {
+		if result, convertParseErr := parseResult(converted); convertParseErr == nil {
+			_ = emit(Event{Kind: "status", Content: "交接格式转换完成"})
+			return result, nil
+		}
+	}
+
+	if errors.Is(convertErr, ErrTimeout) || errors.Is(convertErr, ErrCancelled) {
+		return Result{}, convertErr
+	}
+
+	tail := finalText
+	if strings.TrimSpace(converted) != "" {
+		tail = converted
+	}
+	_ = emit(Event{
+		Kind:    "status",
+		Content: "invalid_handoff: " + truncateRunes(tail, 2000),
+	})
+	if convertErr != nil {
+		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, convertErr)
+	}
+	return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, parseErr)
+}
+
+func (a *ClaudeCodeAdapter) outputFormat() OutputFormat {
+	if a.Output == nil {
+		return textOutput{}
+	}
+	return a.Output
+}
+
+func (a *ClaudeCodeAdapter) runOnce(
+	ctx context.Context,
+	inv Invocation,
+	prompt string,
+	emit func(Event) error,
+) (string, error) {
+	if a.StdioProtocol {
+		return a.runStdioOnce(ctx, inv, prompt, emit)
+	}
 
 	if strings.TrimSpace(a.CLIPath) == "" {
-		return Result{}, fmt.Errorf("%w: empty CLI path", ErrExecutableNotFound)
+		return "", fmt.Errorf("%w: empty CLI path", ErrExecutableNotFound)
 	}
 	resolved, err := exec.LookPath(a.CLIPath)
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: %s", ErrExecutableNotFound, a.CLIPath)
+		return "", fmt.Errorf("%w: %s", ErrExecutableNotFound, a.CLIPath)
 	}
+
+	argument, cleanupPrompt, err := promptFileArgument(resolved, inv.WorkDir, prompt)
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", ErrStart, err)
+	}
+	defer cleanupPrompt()
+	args := append(append([]string{}, a.Args...), argument)
 
 	var cmd *exec.Cmd
 	if a.CommandFactory != nil {
 		cmd, err = a.CommandFactory(inv, resolved, args)
 		if err != nil {
-			return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
+			return "", fmt.Errorf("%w: %v", ErrStart, err)
 		}
 	} else {
 		cmd = exec.Command(resolved, args...)
@@ -88,33 +177,39 @@ func (a *ClaudeCodeAdapter) Run(
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
+		return "", fmt.Errorf("%w: %v", ErrStart, err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
+		return "", fmt.Errorf("%w: %v", ErrStart, err)
 	}
 
 	if err := emit(Event{Kind: "status", Content: "启动 Agent CLI……"}); err != nil {
-		return Result{}, err
+		return "", err
 	}
 	if err := cmd.Start(); err != nil {
 		// The executable was already resolved by LookPath above. A start
 		// failure here is a working-directory or process setup failure.
-		return Result{}, fmt.Errorf("%w: %v", ErrStart, err)
+		return "", fmt.Errorf("%w: %v", ErrStart, err)
 	}
 
 	stdoutBuffer := &lockedBuffer{limit: maxStdoutBytes}
 	stderrTail := &lockedTail{limit: maxStderrTail}
 	stdoutDone := make(chan struct{})
 	stderrDone := make(chan struct{})
+	displayed := false
+	format := a.outputFormat()
 
 	go func() {
 		defer close(stdoutDone)
 		scanLines(stdout, func(line string) {
-			limited := truncateRunes(line, 8000)
-			stdoutBuffer.Write(limited)
-			_ = emit(Event{Kind: "stdout", Content: limited})
+			stdoutBuffer.Write(line)
+			for _, event := range format.Display(line) {
+				if strings.TrimSpace(event.Content) != "" {
+					displayed = true
+				}
+				_ = emit(event)
+			}
 		})
 	}()
 	go func() {
@@ -138,7 +233,7 @@ func (a *ClaudeCodeAdapter) Run(
 			if cmd.ProcessState != nil {
 				code = cmd.ProcessState.ExitCode()
 			}
-			return Result{}, &ExitError{
+			return "", &ExitError{
 				Code:       code,
 				StderrTail: truncateRunes(stderrTail.String(), 2000),
 			}
@@ -165,30 +260,57 @@ func (a *ClaudeCodeAdapter) Run(
 		waitPipe(stderrDone)
 
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return Result{}, fmt.Errorf("%w: %v", ErrTimeout, ctx.Err())
+			return "", fmt.Errorf("%w: %v", ErrTimeout, ctx.Err())
 		}
-		return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
+		return "", fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
 	}
 
-	output := strings.TrimSpace(stdoutBuffer.String())
-	parse := parseResult
-	if a.Parser != nil {
-		parse = a.Parser
+	finalText, err := format.FinalText(stdoutBuffer.String())
+	if err != nil {
+		return "", err
 	}
-	result, parseErr := parse(output)
-	if parseErr != nil {
-		_ = emit(Event{
-			Kind:    "status",
-			Content: "invalid_handoff: " + truncateRunes(output, 2000),
-		})
-		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, parseErr)
+	finalText = strings.TrimSpace(finalText)
+	if !displayed && finalText != "" {
+		_ = emit(Event{Kind: "stdout", Content: truncateRunes(finalText, 8000)})
 	}
-	return result, nil
+	return finalText, nil
+}
+
+// Windows npm CLIs are .cmd shims. cmd.exe re-parses their command line, which
+// truncates multi-line prompts containing JSON quotes. Pass a short indirection
+// and let the harness read the full prompt from its working directory instead.
+func promptFileArgument(
+	resolved, workDir, prompt string,
+) (string, func(), error) {
+	if runtime.GOOS != "windows" || strings.TrimSpace(workDir) == "" {
+		return prompt, func() {}, nil
+	}
+	switch strings.ToLower(filepath.Ext(resolved)) {
+	case ".cmd", ".bat":
+	default:
+		return prompt, func() {}, nil
+	}
+	file, err := os.CreateTemp(workDir, ".hotpotato-prompt-*.md")
+	if err != nil {
+		return "", nil, err
+	}
+	cleanup := func() { _ = os.Remove(file.Name()) }
+	if _, err := file.WriteString(prompt); err != nil {
+		_ = file.Close()
+		cleanup()
+		return "", nil, err
+	}
+	if err := file.Close(); err != nil {
+		cleanup()
+		return "", nil, err
+	}
+	return "你的完整任务说明在运行目录的文件 " + filepath.Base(file.Name()) +
+		" 中。请先读取这个文件，严格按文件中的要求执行，不要只根据这句话作答。", cleanup, nil
 }
 
 func scanLines(reader io.Reader, emit func(string)) {
 	scanner := bufio.NewScanner(reader)
-	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+	scanner.Buffer(make([]byte, 64*1024), maxStdoutBytes)
 	for scanner.Scan() {
 		emit(scanner.Text())
 	}
@@ -212,8 +334,8 @@ func parseResult(output string) (Result, error) {
 	}
 	var lastErr error
 	for index := len(candidates) - 1; index >= 0; index-- {
-		var result Result
-		if err := json.Unmarshal([]byte(candidates[index]), &result); err != nil {
+		result, err := decodeResult(candidates[index])
+		if err != nil {
 			lastErr = err
 			continue
 		}
@@ -230,6 +352,63 @@ func parseResult(output string) (Result, error) {
 		lastErr = errors.New("no handoff JSON object found")
 	}
 	return Result{}, lastErr
+}
+
+// decodeResult accepts the canonical schema and, for harnesses that answer
+// with lists instead of strings, coerces those lists at the boundary.
+func decodeResult(candidate string) (Result, error) {
+	var result Result
+	if err := json.Unmarshal([]byte(candidate), &result); err == nil {
+		return result, nil
+	}
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(candidate), &raw); err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Delivered:     coerceText(raw["delivered"]),
+		Summary:       coerceText(raw["summary"]),
+		NextBrief:     coerceText(raw["next_brief"]),
+		OpenQuestions: coerceList(raw["open_questions"]),
+		Citations:     coerceList(raw["citations"]),
+	}, nil
+}
+
+func coerceText(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return typed
+	case []any:
+		parts := make([]string, 0, len(typed))
+		for _, item := range typed {
+			if text := coerceText(item); strings.TrimSpace(text) != "" {
+				parts = append(parts, text)
+			}
+		}
+		return strings.Join(parts, "\n")
+	default:
+		return ""
+	}
+}
+
+func coerceList(value any) []string {
+	switch typed := value.(type) {
+	case []any:
+		items := make([]string, 0, len(typed))
+		for _, item := range typed {
+			if text := coerceText(item); strings.TrimSpace(text) != "" {
+				items = append(items, text)
+			}
+		}
+		return items
+	case string:
+		if strings.TrimSpace(typed) == "" {
+			return []string{}
+		}
+		return []string{typed}
+	default:
+		return []string{}
+	}
 }
 
 // jsonObjectCandidates finds balanced top-level JSON objects in prose or

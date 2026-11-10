@@ -139,7 +139,7 @@ daemon 配置也可以放在 `~/.hotpotato/daemon.json`，或使用 `HP_SERVER_U
 
 - Runtime token 只在创建时显示一次，数据库只存 SHA-256；撤销立即生效。
 - daemon 不继承 API 的数据库、session 或 runtime token 环境变量；子进程只拿到 OS 基础变量和 CLI 自己的模型凭证。
-- 每次运行使用独立工作目录，写入 `ISSUE.md` 与 `HANDOFF.json`；当前不做 Git 克隆或容器沙箱。
+- 每次运行使用独立工作目录，写入 `ISSUE.md` 与 `PREVIOUS_HANDOFF.json`；当前不做 Git 克隆或容器沙箱。
 - daemon 与 API 双层脱敏 Bearer、API key、数据库 URL、绝对用户路径等敏感内容。
 - 单条事件 8000 字符、单批 200000 字符；每个 run 默认最多 1 MiB 日志，超限后写入 `log_truncated` 并停止保存。
 - 运行日志默认保留 30 天；每个工作区默认 3 个活跃 run、每 Agent 1 个并发、每日 50 个 run，超限返回 `quota_exceeded`。

@@ -150,7 +150,7 @@ daemon 使用 Bearer token 走独立的 `/api/daemon/*` 路由组，不读取浏
 - API 维护任务每 5 秒扫描过期租约和失联运行时：在线机器的过期租约进入重试，第二次失败后等待 `agent_failed`；离线运行时的回合转 `runtime_offline`，daemon 重新心跳后自动恢复。
 - 用户取消只写 `cancel_requested_at`；daemon 在下一次心跳看到后终止进程并上报 `cancelled`。
 
-每次 claim 返回 issue/turn/agent 上下文与上一棒已接受的 handoff；daemon 在独立工作目录写入 `ISSUE.md`、`HANDOFF.json`，再调用 Adapter。Claude Code 适配器用 `exec.Command`（不拼 shell），只传递 OS 基础变量与 CLI 自己的模型凭证，危险自动批准参数必须显式确认。执行日志通过 `run_events` 查询接口分页拉取，SSE 只发送 `run.updated` / `run.events` 通知，不承载大段输出。
+每次 claim 返回 issue/turn/agent 上下文与上一棒已接受的 handoff；daemon 在独立工作目录写入 `ISSUE.md`、`PREVIOUS_HANDOFF.json`，再调用 Adapter。Claude Code 适配器用 `exec.Command`（不拼 shell），只传递 OS 基础变量与 CLI 自己的模型凭证，危险自动批准参数必须显式确认。执行日志通过 `run_events` 查询接口分页拉取，SSE 只发送 `run.updated` / `run.events` 通知，不承载大段输出。
 
 ## 仓库与产物
 

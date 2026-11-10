@@ -155,8 +155,8 @@ func TestLoopRunsFakeAdapter(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(workRoot, "run-1", "ISSUE.md")); err != nil {
 		t.Fatalf("run directory missing: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(workRoot, "run-1", "HANDOFF.json")); err != nil {
-		t.Fatalf("handoff file missing: %v", err)
+	if _, err := os.Stat(filepath.Join(workRoot, "run-1", "PREVIOUS_HANDOFF.json")); err != nil {
+		t.Fatalf("previous handoff file missing: %v", err)
 	}
 }
 

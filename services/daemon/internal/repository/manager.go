@@ -188,8 +188,15 @@ func (w *Workspace) Mode() string { return w.mode }
 func (w *Workspace) Finalize(ctx context.Context, runID string) (Metadata, error) {
 	meta := Metadata{Branch: w.Branch, Baseline: w.Baseline}
 	if w.mode == "worktree" {
-		for _, name := range []string{"ISSUE.md", "HANDOFF.json", "SKILLS.md"} {
+		for _, name := range []string{
+			"ISSUE.md", "PREVIOUS_HANDOFF.json", "HANDOFF.json", "SKILLS.md",
+		} {
 			_ = os.Remove(filepath.Join(w.Path, name))
+		}
+		if matches, err := filepath.Glob(filepath.Join(w.Path, ".hotpotato-prompt-*")); err == nil {
+			for _, path := range matches {
+				_ = os.Remove(path)
+			}
 		}
 		if _, err := runGit(ctx, w.gitPath, w.Path, "add", "-A"); err != nil {
 			return meta, err

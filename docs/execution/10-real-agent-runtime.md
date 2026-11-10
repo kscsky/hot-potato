@@ -270,7 +270,7 @@ services/daemon/
 1. 读取 `~/.hotpotato/daemon.json` 或环境变量：server URL、runtime token、work root、CLI 命令。
 2. 启动 heartbeats。
 3. 长轮询 claim。
-4. 创建 run 工作目录；写入 `ISSUE.md` 和 `HANDOFF.json`。
+4. 创建 run 工作目录；写入 `ISSUE.md` 和 `PREVIOUS_HANDOFF.json`。
 5. 调用 Adapter。
 6. 每 250ms 或 20 行批量上传事件。
 7. 成功 complete，失败 fail；网络失败重试，不重复执行已完成 run。

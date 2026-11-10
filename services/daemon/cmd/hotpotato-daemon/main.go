@@ -117,19 +117,16 @@ func main() {
 			adapters[id] = fake
 			continue
 		}
-		cliPath := spec.CLI
+		image := ""
 		if launcher != nil {
+			image = cfg.SandboxImageFor(id)
+		}
+		cliPath := spec.CLI
+		if image != "" {
 			cliPath = hostRuntime
 		}
-		var cli *adapter.ClaudeCodeAdapter
-		switch id {
-		case "codex":
-			cli = adapter.NewCodexAdapter(cliPath, spec.Args, timeout)
-		default:
-			cli = adapter.NewClaudeCodeAdapter(cliPath, spec.Args, timeout)
-		}
+		cli := adapter.NewForID(id, cliPath, spec.Args, timeout)
 		if launcher != nil {
-			image := cfg.SandboxImageFor(id)
 			if image == "" {
 				logger.Warn("适配器没有沙箱镜像，将直接在本机执行", "adapter", id)
 			} else {

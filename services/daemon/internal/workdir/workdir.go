@@ -80,5 +80,5 @@ func WriteMetadata(dir string, inv adapter.Invocation) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "HANDOFF.json"), body, 0o600)
+	return os.WriteFile(filepath.Join(dir, "PREVIOUS_HANDOFF.json"), body, 0o600)
 }

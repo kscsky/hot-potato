@@ -9,7 +9,7 @@ import (
 
 func NewCodexAdapter(cliPath string, args []string, timeout time.Duration) *ClaudeCodeAdapter {
 	adapter := NewCLIAdapter("codex", cliPath, args, timeout)
-	adapter.Parser = parseCodexOutput
+	adapter.Output = codexJSONOutput{}
 	return adapter
 }
 

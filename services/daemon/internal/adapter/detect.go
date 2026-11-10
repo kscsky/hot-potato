@@ -19,11 +19,26 @@ var autoCandidates = []struct {
 	CLI  string
 	Args []string
 }{
-	{ID: "claude", CLI: "claude", Args: []string{"-p"}},
-	{ID: "codex", CLI: "codex"},
-	{ID: "gemini", CLI: "gemini", Args: []string{"-p"}},
-	{ID: "deepseek", CLI: "dsh", Args: []string{"--profile", "headless"}},
-	{ID: "pi", CLI: "pi", Args: []string{"-p"}},
+	{
+		ID: "claude", CLI: "claude",
+		Args: []string{"-p", "--output-format", "stream-json", "--verbose"},
+	},
+	{
+		ID: "codex", CLI: "codex",
+		Args: []string{"exec", "--json", "--skip-git-repo-check"},
+	},
+	{
+		ID: "gemini", CLI: "gemini",
+		Args: []string{"--output-format", "json", "-p"},
+	},
+	{
+		ID: "deepseek", CLI: "dsh",
+		Args: []string{"--profile", "headless"},
+	},
+	{
+		ID: "pi", CLI: "pi",
+		Args: []string{"-p", "--mode", "json", "--no-session"},
+	},
 }
 
 func ProbeVersion(ctx context.Context, cli string) (string, error) {
