@@ -38,11 +38,9 @@ func parseInvocationResult(output string) (Result, error) {
 func validateInvocationResult(result *Result) error {
 	result.Delivered = strings.TrimSpace(result.Delivered)
 	result.Summary = strings.TrimSpace(result.Summary)
+	result.OpenQuestions = normalizeOpenQuestions(result.OpenQuestions)
 	if result.Delivered == "" && result.Summary == "" {
 		return errors.New("delivered or summary is required")
-	}
-	if result.OpenQuestions == nil {
-		result.OpenQuestions = []string{}
 	}
 	return nil
 }

@@ -21,6 +21,7 @@ func validateHandoff(result *Result, hasNext bool) error {
 	fields := map[string]string{}
 	result.Summary = strings.TrimSpace(result.Summary)
 	result.NextBrief = strings.TrimSpace(result.NextBrief)
+	result.OpenQuestions = normalizeOpenQuestions(result.OpenQuestions)
 
 	switch {
 	case result.Summary == "":
@@ -60,4 +61,14 @@ func validateHandoff(result *Result, hasNext bool) error {
 		parts = append(parts, fmt.Sprintf("%s: %s", key, fields[key]))
 	}
 	return fmt.Errorf("%s", strings.Join(parts, "; "))
+}
+
+func normalizeOpenQuestions(questions []string) []string {
+	normalized := make([]string, 0, len(questions))
+	for _, question := range questions {
+		if trimmed := strings.TrimSpace(question); trimmed != "" {
+			normalized = append(normalized, trimmed)
+		}
+	}
+	return normalized
 }

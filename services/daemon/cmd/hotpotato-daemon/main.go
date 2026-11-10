@@ -130,7 +130,7 @@ func main() {
 			if image == "" {
 				logger.Warn("适配器没有沙箱镜像，将直接在本机执行", "adapter", id)
 			} else {
-				containerCLI := filepath.Base(strings.TrimSpace(spec.CLI))
+				containerCLI := containerExecutableName(spec.CLI)
 				cli.CommandFactory = func(inv adapter.Invocation, executable string, args []string) (*exec.Cmd, error) {
 					return launcher.CommandFor(
 						inv.RunID, inv.WorkspaceID, inv.WorkDir,
@@ -210,4 +210,17 @@ func main() {
 	)
 	runner.Run(ctx)
 	logger.Info("daemon 已停止")
+}
+
+// Container images install the CLI under its Unix command name. Host discovery
+// on Windows resolves something like claude.exe or codex.cmd; passing that
+// name into the container makes the node entrypoint treat it as a JS module.
+func containerExecutableName(cli string) string {
+	base := filepath.Base(strings.TrimSpace(cli))
+	switch strings.ToLower(filepath.Ext(base)) {
+	case ".exe", ".cmd", ".bat", ".ps1":
+		return strings.TrimSuffix(base, filepath.Ext(base))
+	default:
+		return base
+	}
 }

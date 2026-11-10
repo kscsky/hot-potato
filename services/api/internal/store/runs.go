@@ -114,6 +114,25 @@ func (s *Store) SucceedRun(ctx context.Context, db DB, runID string, output map[
 	return tag.RowsAffected() == 1, nil
 }
 
+type RunUsage struct {
+	InputTokens     int64
+	OutputTokens    int64
+	CacheReadTokens int64
+	CostUSD         float64
+	ToolCalls       int
+}
+
+func (s *Store) SetRunUsage(ctx context.Context, db DB, runID string, usage RunUsage) error {
+	_, err := db.Exec(ctx, `
+		UPDATE runs
+		SET input_tokens = $2, output_tokens = $3, cache_read_tokens = $4,
+		    cost_usd = $5, tool_calls = $6
+		WHERE id = $1::uuid
+	`, runID, usage.InputTokens, usage.OutputTokens, usage.CacheReadTokens,
+		usage.CostUSD, usage.ToolCalls)
+	return err
+}
+
 func (s *Store) FailRun(ctx context.Context, db DB, runID, code, message string) (bool, error) {
 	tag, err := db.Exec(ctx, `
 		UPDATE runs

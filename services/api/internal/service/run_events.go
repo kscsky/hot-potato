@@ -58,7 +58,7 @@ func (e *Execution) AppendEvents(
 		}
 		events = append(events, domain.RunEvent{
 			RunID: runID, Seq: input.Seq, Kind: input.Kind,
-			Content: content, Payload: input.Payload,
+			Content: content, Payload: redactEventPayload(input.Payload),
 		})
 	}
 
@@ -130,6 +130,34 @@ func (e *Execution) AppendEvents(
 		return 0, apperr.Cause(err)
 	}
 	return accepted, nil
+}
+
+func redactEventPayload(payload map[string]any) map[string]any {
+	if payload == nil {
+		return nil
+	}
+	redacted := make(map[string]any, len(payload))
+	for key, value := range payload {
+		redacted[key] = redactEventValue(value)
+	}
+	return redacted
+}
+
+func redactEventValue(value any) any {
+	switch typed := value.(type) {
+	case string:
+		return redact.Text(typed)
+	case map[string]any:
+		return redactEventPayload(typed)
+	case []any:
+		items := make([]any, len(typed))
+		for index, item := range typed {
+			items[index] = redactEventValue(item)
+		}
+		return items
+	default:
+		return value
+	}
 }
 
 func (e *Execution) ListEvents(ctx context.Context, workspaceID, runID string, after int64, limit int) ([]domain.RunEvent, error) {

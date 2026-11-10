@@ -265,8 +265,27 @@ func TestValidateHandoffMirrorsAPIRules(t *testing.T) {
 	}
 	result.Summary = "摘要"
 	result.OpenQuestions = make([]string, 51)
+	if err := validateHandoff(&result, true); err != nil {
+		t.Fatalf("empty questions should be filtered before the limit check: %v", err)
+	}
+	if len(result.OpenQuestions) != 0 {
+		t.Fatalf("empty questions were not normalized: %v", result.OpenQuestions)
+	}
+
+	result.OpenQuestions = []string{"  " + strings.Repeat("问", 500) + "  "}
+	if err := validateHandoff(&result, true); err != nil {
+		t.Fatalf("trimmed question should be accepted: %v", err)
+	}
+	if result.OpenQuestions[0] != strings.Repeat("问", 500) {
+		t.Fatalf("question was not trimmed: %q", result.OpenQuestions[0])
+	}
+
+	result.OpenQuestions = make([]string, 51)
+	for index := range result.OpenQuestions {
+		result.OpenQuestions[index] = "问题"
+	}
 	if err := validateHandoff(&result, true); err == nil {
-		t.Fatal("expected too many questions to fail")
+		t.Fatal("expected too many non-empty questions to fail")
 	}
 	result.OpenQuestions = []string{strings.Repeat("问", 501)}
 	if err := validateHandoff(&result, true); err == nil {
@@ -463,6 +482,15 @@ func TestValidateInvocationResultAllowsFreeFormFields(t *testing.T) {
 	result = Result{Delivered: "回复", OpenQuestions: make([]string, 51)}
 	if err := validateInvocationResult(&result); err != nil {
 		t.Fatal(err)
+	}
+	result = Result{
+		Delivered: "回复", OpenQuestions: []string{"  ", "  问题  "},
+	}
+	if err := validateInvocationResult(&result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.OpenQuestions) != 1 || result.OpenQuestions[0] != "问题" {
+		t.Fatalf("questions were not normalized: %v", result.OpenQuestions)
 	}
 	result = Result{}
 	if err := validateInvocationResult(&result); err == nil {

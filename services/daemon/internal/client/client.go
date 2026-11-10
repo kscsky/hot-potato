@@ -322,6 +322,11 @@ type Result struct {
 	NextBrief          string   `json:"next_brief"`
 	OpenQuestions      []string `json:"open_questions"`
 	Citations          []string `json:"citations"`
+	InputTokens        int64    `json:"input_tokens"`
+	OutputTokens       int64    `json:"output_tokens"`
+	CacheReadTokens    int64    `json:"cache_read_tokens"`
+	CostUSD            float64  `json:"cost_usd"`
+	ToolCalls          int      `json:"tool_calls"`
 	RepositoryBranch   string   `json:"repository_branch"`
 	RepositoryBaseline string   `json:"repository_baseline"`
 	RepositoryHead     string   `json:"repository_head"`

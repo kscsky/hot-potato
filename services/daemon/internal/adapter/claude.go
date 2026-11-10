@@ -79,15 +79,21 @@ func (a *ClaudeCodeAdapter) Run(
 	}
 
 	handoffBaseline := snapshotRunHandoffs(inv.WorkDir)
-	finalText, err := a.runOnce(ctx, inv, buildPrompt(inv), emit)
+	var totalUsage Usage
+	finalText, finalUsage, err := a.runOnce(ctx, inv, buildPrompt(inv), emit)
 	if err != nil {
 		return Result{}, err
+	}
+	totalUsage.Add(finalUsage)
+	finish := func(result Result) (Result, error) {
+		result.Usage = totalUsage
+		return result, nil
 	}
 
 	result, parseErr := parse(finalText)
 	if parseErr == nil {
 		if validationErr := validate(&result); validationErr == nil {
-			return result, nil
+			return finish(result)
 		} else {
 			parseErr = validationErr
 		}
@@ -97,7 +103,7 @@ func (a *ClaudeCodeAdapter) Run(
 	if handoffFile != "" {
 		if fileResult, fileErr := parse(handoffFile); fileErr == nil {
 			if validationErr := validate(&fileResult); validationErr == nil {
-				return fileResult, nil
+				return finish(fileResult)
 			}
 		}
 	}
@@ -126,9 +132,10 @@ func (a *ClaudeCodeAdapter) Run(
 	if invocationMode {
 		convertPrompt = buildInvocationConvertPrompt(inv, finalText, handoffFile, comments)
 	}
-	converted, convertErr := a.runOnce(
-		conversionCtx, convertInv, convertPrompt, emit,
+	converted, convertUsage, convertErr := a.runOnce(
+		conversionCtx, convertInv, convertPrompt, func(Event) error { return nil },
 	)
+	totalUsage.Add(convertUsage)
 	cancelConversion()
 
 	var convertValidationErr error
@@ -136,7 +143,7 @@ func (a *ClaudeCodeAdapter) Run(
 		if convertedResult, convertParseErr := parse(converted); convertParseErr == nil {
 			if validationErr := validate(&convertedResult); validationErr == nil {
 				_ = emit(Event{Kind: "status", Content: "格式转换完成"})
-				return convertedResult, nil
+				return finish(convertedResult)
 			} else {
 				convertValidationErr = validationErr
 			}
@@ -159,7 +166,7 @@ func (a *ClaudeCodeAdapter) Run(
 			fallback := Result{Delivered: fallbackText, OpenQuestions: []string{}}
 			if validationErr := validateInvocationResult(&fallback); validationErr == nil {
 				_ = emit(Event{Kind: "status", Content: "调用结果按自由文本交付"})
-				return fallback, nil
+				return finish(fallback)
 			}
 		}
 	}
@@ -224,31 +231,34 @@ func (a *ClaudeCodeAdapter) runOnce(
 	inv Invocation,
 	prompt string,
 	emit func(Event) error,
-) (string, error) {
+) (string, Usage, error) {
 	if a.StdioProtocol {
-		return a.runStdioOnce(ctx, inv, prompt, emit)
+		text, err := a.runStdioOnce(ctx, inv, prompt, emit)
+		return text, Usage{}, err
 	}
 
 	if strings.TrimSpace(a.CLIPath) == "" {
-		return "", fmt.Errorf("%w: empty CLI path", ErrExecutableNotFound)
+		return "", Usage{}, fmt.Errorf("%w: empty CLI path", ErrExecutableNotFound)
 	}
 	resolved, err := exec.LookPath(a.CLIPath)
 	if err != nil {
-		return "", fmt.Errorf("%w: %s", ErrExecutableNotFound, a.CLIPath)
+		return "", Usage{}, fmt.Errorf("%w: %s", ErrExecutableNotFound, a.CLIPath)
 	}
 
 	argument, cleanupPrompt, err := promptFileArgument(resolved, inv.WorkDir, prompt)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrStart, err)
+		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 	defer cleanupPrompt()
 	args := append(append([]string{}, a.Args...), argument)
+	format := a.outputFormat()
+	format.Reset()
 
 	var cmd *exec.Cmd
 	if a.CommandFactory != nil {
 		cmd, err = a.CommandFactory(inv, resolved, args)
 		if err != nil {
-			return "", fmt.Errorf("%w: %v", ErrStart, err)
+			return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 		}
 	} else {
 		cmd = exec.Command(resolved, args...)
@@ -259,37 +269,29 @@ func (a *ClaudeCodeAdapter) runOnce(
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrStart, err)
+		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrStart, err)
+		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 
-	if err := emit(Event{Kind: "status", Content: "启动 Agent CLI……"}); err != nil {
-		return "", err
-	}
 	if err := cmd.Start(); err != nil {
 		// The executable was already resolved by LookPath above. A start
 		// failure here is a working-directory or process setup failure.
-		return "", fmt.Errorf("%w: %v", ErrStart, err)
+		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 
 	stdoutBuffer := &lockedBuffer{limit: maxStdoutBytes}
 	stderrTail := &lockedTail{limit: maxStderrTail}
 	stdoutDone := make(chan struct{})
 	stderrDone := make(chan struct{})
-	displayed := false
-	format := a.outputFormat()
 
 	go func() {
 		defer close(stdoutDone)
 		scanLines(stdout, func(line string) {
 			stdoutBuffer.Write(line)
 			for _, event := range format.Display(line) {
-				if strings.TrimSpace(event.Content) != "" {
-					displayed = true
-				}
 				_ = emit(event)
 			}
 		})
@@ -315,7 +317,7 @@ func (a *ClaudeCodeAdapter) runOnce(
 			if cmd.ProcessState != nil {
 				code = cmd.ProcessState.ExitCode()
 			}
-			return "", &ExitError{
+			return "", format.Usage(), &ExitError{
 				Code:       code,
 				StderrTail: truncateRunes(stderrTail.String(), 2000),
 			}
@@ -342,20 +344,16 @@ func (a *ClaudeCodeAdapter) runOnce(
 		waitPipe(stderrDone)
 
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("%w: %v", ErrTimeout, ctx.Err())
+			return "", format.Usage(), fmt.Errorf("%w: %v", ErrTimeout, ctx.Err())
 		}
-		return "", fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
+		return "", format.Usage(), fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
 	}
 
 	finalText, err := format.FinalText(stdoutBuffer.String())
 	if err != nil {
-		return "", err
+		return "", format.Usage(), err
 	}
-	finalText = strings.TrimSpace(finalText)
-	if !displayed && finalText != "" {
-		_ = emit(Event{Kind: "stdout", Content: truncateRunes(finalText, 8000)})
-	}
-	return finalText, nil
+	return strings.TrimSpace(finalText), format.Usage(), nil
 }
 
 // Windows npm CLIs are .cmd shims. cmd.exe re-parses their command line, which

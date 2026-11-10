@@ -60,6 +60,11 @@ type runDTO struct {
 	CancelRequestedAt  *time.Time `json:"cancel_requested_at"`
 	SandboxKind        string     `json:"sandbox_kind"`
 	SandboxRef         string     `json:"sandbox_ref"`
+	InputTokens        int64      `json:"input_tokens"`
+	OutputTokens       int64      `json:"output_tokens"`
+	CacheReadTokens    int64      `json:"cache_read_tokens"`
+	CostUSD            float64    `json:"cost_usd"`
+	ToolCalls          int        `json:"tool_calls"`
 	RepositoryID       *string    `json:"repository_id"`
 	RepositoryBranch   string     `json:"repository_branch"`
 	RepositoryBaseline string     `json:"repository_baseline"`
@@ -127,7 +132,9 @@ func toRunDTO(run domain.Run) runDTO {
 		ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
 		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 		CancelRequestedAt: run.CancelRequestedAt, SandboxKind: run.SandboxKind,
-		SandboxRef: run.SandboxRef, RepositoryID: run.RepositoryID,
+		SandboxRef: run.SandboxRef, InputTokens: run.InputTokens,
+		OutputTokens: run.OutputTokens, CacheReadTokens: run.CacheReadTokens,
+		CostUSD: run.CostUSD, ToolCalls: run.ToolCalls, RepositoryID: run.RepositoryID,
 		RepositoryBranch: run.RepositoryBranch, RepositoryBaseline: run.RepositoryBaseline,
 		RepositoryHead: run.RepositoryHead, CreatedAt: run.CreatedAt,
 	}

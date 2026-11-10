@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import type { Run } from "@/lib/api/types";
+import type { Run, RunEvent } from "@/lib/api/types";
 import { useRunEvents } from "@/lib/hooks/workspace-data";
 import { buttonPrimaryClass, FormError } from "@/components/ui/form";
 import { formatDateTime } from "@/lib/issues";
@@ -15,6 +15,145 @@ const statusLabels: Record<string, string> = {
   failed: "失败",
   cancelled: "已取消",
 };
+
+type StructuredLog = {
+  type: string;
+  title: string;
+  detail?: string;
+  duration_ms?: number;
+  exit_code?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_tokens?: number;
+  cost_usd?: number;
+  tool_calls?: number;
+};
+
+const logTags: Record<
+  string,
+  { label: string; color: string; background: string }
+> = {
+  lifecycle: {
+    label: "启动",
+    color: "#9eb2b8",
+    background: "rgba(255,255,255,0.06)",
+  },
+  think: { label: "思考", color: "#9eb2b8", background: "transparent" },
+  tool: {
+    label: "工具",
+    color: "#9ec7ee",
+    background: "rgba(91,141,184,0.18)",
+  },
+  knowledge: {
+    label: "检索",
+    color: "#c8b3e8",
+    background: "rgba(146,111,199,0.2)",
+  },
+  bash: {
+    label: "命令",
+    color: "#83ceb0",
+    background: "rgba(64,145,108,0.2)",
+  },
+  error: {
+    label: "失败",
+    color: "#ee9a92",
+    background: "rgba(182,72,67,0.22)",
+  },
+  done: {
+    label: "完成",
+    color: "#83ceb0",
+    background: "rgba(64,145,108,0.2)",
+  },
+};
+
+function structuredLog(event: RunEvent): StructuredLog | null {
+  const payload = event.payload as StructuredLog | undefined;
+  if (!payload || typeof payload !== "object") return null;
+  if (typeof payload.type !== "string" || typeof payload.title !== "string") {
+    return null;
+  }
+  return payload;
+}
+
+function formatClock(value: string): string {
+  return new Date(value).toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
+  if (ms < 1000) return `${(ms / 1000).toFixed(1)}s`;
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
+  const minutes = Math.floor(ms / 60_000);
+  const seconds = Math.round((ms % 60_000) / 1000);
+  return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+}
+
+function formatTokens(tokens: number): string {
+  if (tokens >= 1000) {
+    return `${(tokens / 1000).toFixed(1)}k`;
+  }
+  return String(tokens);
+}
+
+function formatCost(cost: number): string {
+  return `$${cost.toFixed(2)}`;
+}
+
+function logMeta(log: StructuredLog): string {
+  const parts: string[] = [];
+  if (log.duration_ms) parts.push(formatDuration(log.duration_ms));
+  if (typeof log.exit_code === "number") parts.push(`exit ${log.exit_code}`);
+  return parts.join(" · ");
+}
+
+function handoffLogContent(content: string): boolean {
+  const trimmed = content.trim();
+  if (!trimmed.startsWith("{")) return false;
+  try {
+    const value = JSON.parse(trimmed) as Record<string, unknown>;
+    return (
+      "delivered" in value || "summary" in value || "next_brief" in value
+    );
+  } catch {
+    return false;
+  }
+}
+
+function runTotals(run: Run, events: RunEvent[]) {
+  let tokens =
+    Number(run.input_tokens ?? 0) +
+    Number(run.output_tokens ?? 0) +
+    Number(run.cache_read_tokens ?? 0);
+  let cost = Number(run.cost_usd ?? 0);
+  let tools = Number(run.tool_calls ?? 0);
+  let durationMs = 0;
+  if (run.started_at) {
+    const end = run.finished_at ? new Date(run.finished_at) : new Date();
+    durationMs = Math.max(0, end.getTime() - new Date(run.started_at).getTime());
+  }
+  if (tokens === 0 && cost === 0 && tools === 0) {
+    for (const event of events) {
+      const log = structuredLog(event);
+      if (!log) continue;
+      if (log.type === "done" || log.type === "error") {
+        tokens +=
+          Number(log.input_tokens ?? 0) +
+          Number(log.output_tokens ?? 0) +
+          Number(log.cache_read_tokens ?? 0);
+        cost += Number(log.cost_usd ?? 0);
+        tools += Number(log.tool_calls ?? 0);
+      } else if (log.type === "tool" || log.type === "bash") {
+        tools += 1;
+      }
+    }
+  }
+  return { tokens, cost, tools, durationMs };
+}
 
 type RunLogPanelProps = {
   slug: string;
@@ -73,6 +212,11 @@ export function RunLogPanel({
     run.sandbox_kind === "container"
       ? `容器 · ${run.sandbox_ref || "node:22-alpine"}`
       : "宿主直接执行";
+  const visibleEvents = (events.data?.events ?? []).filter(
+    (event) => !handoffLogContent(event.content),
+  );
+  const totals = runTotals(run, visibleEvents);
+  const showSummary = run.status === "succeeded" || run.status === "failed";
 
   return (
     <div>
@@ -139,19 +283,19 @@ export function RunLogPanel({
               24,
           );
         }}
-        className="mt-3 max-h-[320px] overflow-y-auto rounded-[12px] bg-[#14262d] px-4 py-3 text-[13px] leading-[1.65] text-[#d7e4e6]"
+        className="mt-3 max-h-[420px] overflow-y-auto rounded-[12px] bg-[#14262d] px-4 py-3 text-[13px] leading-[1.65] text-[#d7e4e6]"
         aria-label="运行日志"
       >
         {events.isPending ? (
           <p className="text-[#9eb2b8]">正在读取日志…</p>
         ) : events.isError ? (
           <p className="text-[#ee9a92]">日志读取失败。</p>
-        ) : events.data.events.length === 0 ? (
+        ) : visibleEvents.length === 0 ? (
           <p className="text-[#829ba3]">
             {run.status === "queued"
               ? "run 已创建，等待 daemon 认领…"
               : active
-                ? "daemon 已认领，等待第一行输出…"
+                ? "正在等待第一行日志… daemon 认领 run 后会实时出现在这里"
                 : "这次运行没有输出。"}
             {active ? (
               <span
@@ -161,30 +305,115 @@ export function RunLogPanel({
             ) : null}
           </p>
         ) : (
-          events.data.events.map((event) => (
-            <p
-              key={event.id}
-              className={`whitespace-pre-wrap break-words ${
-                event.kind === "stderr"
-                  ? "text-[#ee9a92]"
-                  : event.kind === "status"
-                    ? "text-[#edc77f]"
-                    : "text-[#d7e4e6]"
-              }`}
-            >
-              <span className="mr-2 inline-block w-[64px] shrink-0 text-[#829ba3]">
-                {new Date(event.created_at).toLocaleTimeString("zh-CN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                  hour12: false,
-                })}
-              </span>
-              {event.content}
-            </p>
-          ))
+          visibleEvents.map((event) => {
+            const log = structuredLog(event);
+            if (!log) {
+              return (
+                <p
+                  key={event.id}
+                  className={`grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 whitespace-pre-wrap break-words py-[3px] sm:grid-cols-[74px_minmax(0,1fr)] ${
+                    event.kind === "stderr"
+                      ? "text-[#ee9a92]"
+                      : event.kind === "status"
+                        ? "text-[#edc77f]"
+                        : "text-[#d7e4e6]"
+                  }`}
+                >
+                  <span className="text-[#829ba3]">
+                    {formatClock(event.created_at)}
+                  </span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {event.content}
+                  </span>
+                </p>
+              );
+            }
+            const tag = logTags[log.type] ?? {
+              label: "日志",
+              color: "#9eb2b8",
+              background: "rgba(255,255,255,0.06)",
+            };
+            const meta = logMeta(log);
+            return (
+              <div
+                key={event.id}
+                className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-0.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]"
+              >
+                <span className="col-start-1 row-start-1 text-[#829ba3]">
+                  {formatClock(event.created_at)}
+                </span>
+                <span
+                  className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
+                  style={{ color: tag.color, backgroundColor: tag.background }}
+                >
+                  {tag.label}
+                </span>
+                <div className="col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-start-3 sm:row-start-1">
+                  <div
+                    className={
+                      log.type === "error"
+                        ? "text-[#ee9a92]"
+                        : "text-[#d7e4e6]"
+                    }
+                  >
+                    {log.title}
+                  </div>
+                  {log.detail ? (
+                    <div className="text-[12px] text-[#829ba3] [overflow-wrap:anywhere]">
+                      {log.detail}
+                    </div>
+                  ) : null}
+                </div>
+                <span className="col-start-2 row-start-2 whitespace-nowrap text-left text-[12px] text-[#829ba3] sm:col-start-4 sm:row-start-1 sm:text-right">
+                  {meta}
+                </span>
+              </div>
+            );
+          })
         )}
+        {active && visibleEvents.length > 0 ? (
+          <div className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]">
+            <span className="col-start-1 row-start-1" />
+            <span
+              className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
+              style={{ color: "#9eb2b8", backgroundColor: "transparent" }}
+            >
+              live
+            </span>
+            <div className="col-start-1 row-start-2 text-[#9eb2b8] sm:col-start-3 sm:row-start-1">
+              正在等待事件…
+            </div>
+            <span className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1" />
+          </div>
+        ) : null}
       </div>
+
+      {showSummary && !events.isPending ? (
+        <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 rounded-[8px] bg-paper-deep px-2.5 py-2 text-[12px] text-ink-muted">
+          <span>
+            合计 <strong className="font-semibold text-ink">
+              {formatTokens(totals.tokens)}
+            </strong>{" "}
+            tokens
+          </span>
+          <span>
+            成本约{" "}
+            <strong className="font-semibold text-ink">
+              {formatCost(totals.cost)}
+            </strong>
+          </span>
+          <span>
+            耗时{" "}
+            <strong className="font-semibold text-ink">
+              {formatDuration(totals.durationMs)}
+            </strong>
+          </span>
+          <span>
+            工具调用{" "}
+            <strong className="font-semibold text-ink">{totals.tools} 次</strong>
+          </span>
+        </div>
+      ) : null}
 
       {active && !follow ? (
         <button
@@ -197,7 +426,7 @@ export function RunLogPanel({
       ) : null}
 
       <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-        日志在服务端和 daemon 双层脱敏，单条上限 8000 字符。
+        日志在服务端和 daemon 双层脱敏，结构化事件按类型展示，单条上限 8000 字符。
       </p>
     </div>
   );

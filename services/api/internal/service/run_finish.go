@@ -18,6 +18,11 @@ type CompleteInput struct {
 	NextBrief          string
 	OpenQuestions      []string
 	Citations          []string
+	InputTokens        int64
+	OutputTokens       int64
+	CacheReadTokens    int64
+	CostUSD            float64
+	ToolCalls          int
 	RepositoryBranch   string
 	RepositoryBaseline string
 	RepositoryHead     string
@@ -69,6 +74,13 @@ func (e *Execution) Complete(
 		if _, err := e.Store.SucceedRun(ctx, tx, runID, outputPayload(input, questions)); err != nil {
 			return apperr.Cause(err)
 		}
+		if err := e.Store.SetRunUsage(ctx, tx, runID, store.RunUsage{
+			InputTokens: input.InputTokens, OutputTokens: input.OutputTokens,
+			CacheReadTokens: input.CacheReadTokens, CostUSD: input.CostUSD,
+			ToolCalls: input.ToolCalls,
+		}); err != nil {
+			return apperr.Cause(err)
+		}
 		return tx.Commit(ctx)
 	}
 
@@ -86,6 +98,13 @@ func (e *Execution) Complete(
 	}
 	if !ok {
 		return runStateChanged()
+	}
+	if err := e.Store.SetRunUsage(ctx, tx, runID, store.RunUsage{
+		InputTokens: input.InputTokens, OutputTokens: input.OutputTokens,
+		CacheReadTokens: input.CacheReadTokens, CostUSD: input.CostUSD,
+		ToolCalls: input.ToolCalls,
+	}); err != nil {
+		return apperr.Cause(err)
 	}
 	handoff, err := e.Store.CreateHandoff(
 		ctx, tx, run.TurnID, "agent", run.AgentID,

@@ -116,6 +116,8 @@ const runColumns = `
 	r.output, r.error_code, r.error_message, r.available_at, r.claimed_at, r.heartbeat_at,
 	r.started_at, r.finished_at, r.cancel_requested_at, r.lease_id::text, r.lease_expires_at,
 	r.sandbox_kind, r.sandbox_ref,
+	r.input_tokens, r.output_tokens, r.cache_read_tokens,
+	r.cost_usd::double precision, r.tool_calls,
 	COALESCE(r.repository_id::text, ''), r.repository_branch,
 	r.repository_baseline, r.repository_head, r.created_at
 `
@@ -128,6 +130,8 @@ func scanRun(row interface{ Scan(dest ...any) error }, run *domain.Run) error {
 		&run.Output, &run.ErrorCode, &run.ErrorMessage, &run.AvailableAt, &run.ClaimedAt,
 		&run.HeartbeatAt, &run.StartedAt, &run.FinishedAt, &run.CancelRequestedAt,
 		&run.LeaseID, &run.LeaseExpiresAt, &run.SandboxKind, &run.SandboxRef,
+		&run.InputTokens, &run.OutputTokens, &run.CacheReadTokens,
+		&run.CostUSD, &run.ToolCalls,
 		&repositoryID, &run.RepositoryBranch, &run.RepositoryBaseline,
 		&run.RepositoryHead, &run.CreatedAt,
 	)

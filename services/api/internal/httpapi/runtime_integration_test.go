@@ -311,10 +311,15 @@ func TestRuntimeDaemonProtocol(t *testing.T) {
 	complete := map[string]any{
 		"lease_id": claim.LeaseID,
 		"result": map[string]any{
-			"delivered":      "真实 CLI 的交付",
-			"summary":        "智能体填写了这一棒的摘要。",
-			"next_brief":     "请人工复核后继续。",
-			"open_questions": []string{"是否需要补充图表？"},
+			"delivered":         "真实 CLI 的交付",
+			"summary":           "智能体填写了这一棒的摘要。",
+			"next_brief":        "请人工复核后继续。",
+			"open_questions":    []string{"是否需要补充图表？"},
+			"input_tokens":      1200,
+			"output_tokens":     300,
+			"cache_read_tokens": 50,
+			"cost_usd":          0.12,
+			"tool_calls":        4,
 		},
 	}
 	client.daemonJSON("POST", "/api/daemon/runs/"+claim.RunID+"/complete",
@@ -342,6 +347,12 @@ func TestRuntimeDaemonProtocol(t *testing.T) {
 	runs := client.userRuns(workspace.ID, issue.Issue.ID)
 	if len(runs.Runs) == 0 || runs.Runs[0].Status != "succeeded" {
 		t.Fatalf("user runs = %+v", runs.Runs)
+	}
+	usageRun := runs.Runs[0]
+	if usageRun.InputTokens != 1200 || usageRun.OutputTokens != 300 ||
+		usageRun.CacheReadTokens != 50 || usageRun.CostUSD != 0.12 ||
+		usageRun.ToolCalls != 4 {
+		t.Fatalf("run usage = %+v", usageRun)
 	}
 
 	// Revocation is immediate for the daemon token.

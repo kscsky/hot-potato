@@ -9,10 +9,12 @@ import (
 func TestClaudeStreamOutputExtractsFinalResult(t *testing.T) {
 	raw := strings.Join([]string{
 		`{"type":"system","subtype":"init","session_id":"s1"}`,
-		`{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"处理完成"},{"type":"tool_use","name":"Read"}]}}`,
-		`{"type":"result","subtype":"success","is_error":false,"result":"最终总结"}`,
+		`{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"处理完成"},{"type":"tool_use","id":"tool-1","name":"Read","input":{"file_path":"a.txt"}}]}}`,
+		`{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","is_error":false,"content":"ok"}]}}`,
+		`{"type":"result","subtype":"success","is_error":false,"result":"最终总结","total_cost_usd":0.12,"usage":{"input_tokens":100,"output_tokens":20,"cache_read_input_tokens":50}}`,
 	}, "\n")
-	format := claudeStreamOutput{}
+	format := &claudeStreamOutput{}
+	format.Reset()
 	final, err := format.FinalText(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -20,11 +22,25 @@ func TestClaudeStreamOutputExtractsFinalResult(t *testing.T) {
 	if final != "最终总结" {
 		t.Fatalf("final = %q", final)
 	}
-	events := format.Display(
-		`{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"处理完成"},{"type":"tool_use","name":"Read"}]}}`,
-	)
-	if len(events) != 2 || events[0].Content != "处理完成" || events[1].Content != "工具调用：Read" {
+
+	var events []Event
+	for _, line := range strings.Split(raw, "\n") {
+		events = append(events, format.Display(line)...)
+	}
+	if len(events) != 2 {
 		t.Fatalf("events = %+v", events)
+	}
+	if events[0].Payload["type"] != "think" || !strings.Contains(events[0].Content, "处理完成") {
+		t.Fatalf("think event = %+v", events[0])
+	}
+	if events[1].Payload["type"] != "tool" || events[1].Payload["title"] != "Read" ||
+		events[1].Payload["detail"] != "a.txt" {
+		t.Fatalf("tool event = %+v", events[1])
+	}
+	usage := format.Usage()
+	if usage.InputTokens != 100 || usage.OutputTokens != 20 ||
+		usage.CacheReadTokens != 50 || usage.CostUSD != 0.12 || usage.ToolCalls != 1 {
+		t.Fatalf("usage = %+v", usage)
 	}
 }
 
@@ -51,10 +67,15 @@ func TestCodexJSONOutputExtractsAgentMessage(t *testing.T) {
 	if final != "最终总结" {
 		t.Fatalf("final = %q", final)
 	}
-	events := (codexJSONOutput{}).Display(
-		`{"type":"item.completed","item":{"type":"command_execution","command":"go test ./..."}}`,
+	format := &codexJSONOutput{}
+	format.Reset()
+	format.Display(`{"type":"item.started","item":{"id":"c1","type":"command_execution","command":"go test ./..."}}`)
+	events := format.Display(
+		`{"type":"item.completed","item":{"id":"c1","type":"command_execution","command":"go test ./...","exit_code":0}}`,
 	)
-	if len(events) != 1 || !strings.Contains(events[0].Content, "go test") {
+	if len(events) != 1 || events[0].Payload["type"] != "bash" ||
+		events[0].Payload["title"] != "go test ./..." ||
+		events[0].Payload["exit_code"] != 0 {
 		t.Fatalf("events = %+v", events)
 	}
 }
@@ -89,11 +110,21 @@ func TestPiJSONOutputExtractsTurnEnd(t *testing.T) {
 	if final != "最终总结" {
 		t.Fatalf("final = %q", final)
 	}
-	events := (piJSONOutput{}).Display(
-		`{"type":"turn_end","message":{"role":"assistant","content":[{"type":"text","text":"处理完成"}]}}`,
+	format := &piJSONOutput{}
+	format.Reset()
+	format.Display(`{"type":"tool_execution_start","toolCallId":"t1","toolName":"read","args":{"path":"a.txt"}}`)
+	events := format.Display(
+		`{"type":"tool_execution_end","toolCallId":"t1","toolName":"read","isError":false}`,
 	)
-	if len(events) != 1 || events[0].Content != "处理完成" {
+	if len(events) != 1 || events[0].Payload["type"] != "tool" ||
+		events[0].Payload["title"] != "read" || events[0].Payload["detail"] != "a.txt" {
 		t.Fatalf("events = %+v", events)
+	}
+	format.Display(`{"type":"turn_end","message":{"role":"assistant","usage":{"input":100,"output":20,"cacheRead":50,"cost":{"total":0.03}},"content":[{"type":"thinking","thinking":"先看文件"}]}}`)
+	usage := format.Usage()
+	if usage.InputTokens != 100 || usage.OutputTokens != 20 ||
+		usage.CacheReadTokens != 50 || usage.CostUSD != 0.03 || usage.ToolCalls != 1 {
+		t.Fatalf("usage = %+v", usage)
 	}
 }
 
@@ -118,11 +149,11 @@ func TestNewForIDSelectsStructuredOutput(t *testing.T) {
 		}
 		switch test.want {
 		case "claude":
-			if _, ok := agent.Output.(claudeStreamOutput); !ok {
+			if _, ok := agent.Output.(*claudeStreamOutput); !ok {
 				t.Fatalf("%s output = %T", test.id, agent.Output)
 			}
 		case "codex":
-			if _, ok := agent.Output.(codexJSONOutput); !ok {
+			if _, ok := agent.Output.(*codexJSONOutput); !ok {
 				t.Fatalf("%s output = %T", test.id, agent.Output)
 			}
 		case "gemini":
@@ -130,7 +161,7 @@ func TestNewForIDSelectsStructuredOutput(t *testing.T) {
 				t.Fatalf("%s output = %T", test.id, agent.Output)
 			}
 		case "pi":
-			if _, ok := agent.Output.(piJSONOutput); !ok {
+			if _, ok := agent.Output.(*piJSONOutput); !ok {
 				t.Fatalf("%s output = %T", test.id, agent.Output)
 			}
 		case "text":

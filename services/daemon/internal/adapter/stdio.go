@@ -56,9 +56,6 @@ func (a *ClaudeCodeAdapter) runStdioOnce(
 		return "", fmt.Errorf("%w: %v", ErrStart, err)
 	}
 
-	if err := emit(Event{Kind: "status", Content: "启动 Agent CLI（stdio）……"}); err != nil {
-		return "", err
-	}
 	if err := cmd.Start(); err != nil {
 		return "", fmt.Errorf("%w: %v", ErrStart, err)
 	}

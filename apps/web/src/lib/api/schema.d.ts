@@ -4033,6 +4033,11 @@ export interface components {
       /** @enum {string} */
       sandbox_kind: "none" | "container";
       sandbox_ref: string;
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_read_tokens?: number;
+      cost_usd?: number;
+      tool_calls?: number;
       repository_id?: components["schemas"]["NullableString"];
       repository_branch?: string;
       repository_baseline?: string;

@@ -33,6 +33,26 @@ type Invocation struct {
 	HasNext           bool
 }
 
+type Usage struct {
+	InputTokens     int64
+	OutputTokens    int64
+	CacheReadTokens int64
+	CostUSD         float64
+	ToolCalls       int
+}
+
+func (u *Usage) Add(other Usage) {
+	u.InputTokens += other.InputTokens
+	u.OutputTokens += other.OutputTokens
+	u.CacheReadTokens += other.CacheReadTokens
+	u.CostUSD += other.CostUSD
+	u.ToolCalls += other.ToolCalls
+}
+
+func (u Usage) TotalTokens() int64 {
+	return u.InputTokens + u.OutputTokens + u.CacheReadTokens
+}
+
 type Result struct {
 	Delivered          string   `json:"delivered"`
 	Summary            string   `json:"summary"`
@@ -42,11 +62,13 @@ type Result struct {
 	RepositoryBranch   string   `json:"-"`
 	RepositoryBaseline string   `json:"-"`
 	RepositoryHead     string   `json:"-"`
+	Usage              Usage    `json:"-"`
 }
 
 type Event struct {
 	Kind    string
 	Content string
+	Payload map[string]any
 }
 
 type Adapter interface {

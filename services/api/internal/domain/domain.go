@@ -153,6 +153,11 @@ type Run struct {
 	LeaseExpiresAt     *time.Time
 	SandboxKind        string
 	SandboxRef         string
+	InputTokens        int64
+	OutputTokens       int64
+	CacheReadTokens    int64
+	CostUSD            float64
+	ToolCalls          int
 	CreatedAt          time.Time
 }
 

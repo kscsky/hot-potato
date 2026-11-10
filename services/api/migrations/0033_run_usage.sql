@@ -1,0 +1,6 @@
+ALTER TABLE runs
+    ADD COLUMN IF NOT EXISTS input_tokens bigint NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS output_tokens bigint NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS cache_read_tokens bigint NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS cost_usd numeric(12, 6) NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS tool_calls integer NOT NULL DEFAULT 0;

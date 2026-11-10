@@ -136,6 +136,11 @@ type daemonCompleteRequest struct {
 		NextBrief          string   `json:"next_brief"`
 		OpenQuestions      []string `json:"open_questions"`
 		Citations          []string `json:"citations"`
+		InputTokens        int64    `json:"input_tokens"`
+		OutputTokens       int64    `json:"output_tokens"`
+		CacheReadTokens    int64    `json:"cache_read_tokens"`
+		CostUSD            float64  `json:"cost_usd"`
+		ToolCalls          int      `json:"tool_calls"`
 		RepositoryBranch   string   `json:"repository_branch"`
 		RepositoryBaseline string   `json:"repository_baseline"`
 		RepositoryHead     string   `json:"repository_head"`
@@ -423,6 +428,11 @@ func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
 			Citations:          req.Result.Citations,
+			InputTokens:        req.Result.InputTokens,
+			OutputTokens:       req.Result.OutputTokens,
+			CacheReadTokens:    req.Result.CacheReadTokens,
+			CostUSD:            req.Result.CostUSD,
+			ToolCalls:          req.Result.ToolCalls,
 			RepositoryBranch:   req.Result.RepositoryBranch,
 			RepositoryBaseline: req.Result.RepositoryBaseline,
 			RepositoryHead:     req.Result.RepositoryHead,

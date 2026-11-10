@@ -9019,6 +9019,16 @@ components:
           enum: [none, container]
         sandbox_ref:
           type: string
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cache_read_tokens:
+          type: integer
+        cost_usd:
+          type: number
+        tool_calls:
+          type: integer
         repository_id:
           $ref: '#/components/schemas/NullableString'
         repository_branch:

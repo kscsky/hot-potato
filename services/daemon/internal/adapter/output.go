@@ -13,6 +13,8 @@ import (
 type OutputFormat interface {
 	Display(line string) []Event
 	FinalText(raw string) (string, error)
+	Reset()
+	Usage() Usage
 }
 
 func NewForID(id, cliPath string, args []string, timeout time.Duration) *ClaudeCodeAdapter {
@@ -21,11 +23,11 @@ func NewForID(id, cliPath string, args []string, timeout time.Duration) *ClaudeC
 	case "claude":
 		if argValue(args, "--output-format") == "stream-json" ||
 			argValue(args, "--output-format") == "json" {
-			agent.Output = claudeStreamOutput{}
+			agent.Output = &claudeStreamOutput{}
 		}
 	case "codex":
 		if hasArg(args, "--json") {
-			agent.Output = codexJSONOutput{}
+			agent.Output = &codexJSONOutput{}
 		}
 	case "gemini":
 		if argValue(args, "--output-format") == "json" || argValue(args, "-o") == "json" {
@@ -33,7 +35,7 @@ func NewForID(id, cliPath string, args []string, timeout time.Duration) *ClaudeC
 		}
 	case "pi":
 		if argValue(args, "--mode") == "json" {
-			agent.Output = piJSONOutput{}
+			agent.Output = &piJSONOutput{}
 		}
 	case "deepseek":
 		agent.StdioProtocol = hasArg(args, "--stdio")
@@ -65,7 +67,14 @@ func argValue(args []string, name string) string {
 
 type textOutput struct{}
 
+func (textOutput) Reset() {}
+
+func (textOutput) Usage() Usage { return Usage{} }
+
 func (textOutput) Display(line string) []Event {
+	if looksLikeResultJSON(line) {
+		return nil
+	}
 	return []Event{{Kind: "stdout", Content: truncateRunes(line, 8000)}}
 }
 
@@ -73,27 +82,76 @@ func (textOutput) FinalText(raw string) (string, error) {
 	return strings.TrimSpace(raw), nil
 }
 
-type claudeStreamOutput struct{}
+func looksLikeResultJSON(value string) bool {
+	trimmed := strings.TrimSpace(value)
+	if !strings.HasPrefix(trimmed, "{") {
+		return false
+	}
+	var object map[string]any
+	if err := json.Unmarshal([]byte(trimmed), &object); err != nil {
+		return false
+	}
+	for _, key := range []string{"delivered", "summary", "next_brief"} {
+		if _, ok := object[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+type claudePendingTool struct {
+	name    string
+	input   map[string]any
+	started time.Time
+}
+
+type claudeStreamOutput struct {
+	pendingText strings.Builder
+	tools       map[string]claudePendingTool
+	usage       Usage
+}
+
+func (c *claudeStreamOutput) Reset() {
+	c.pendingText.Reset()
+	c.tools = map[string]claudePendingTool{}
+	c.usage = Usage{}
+}
+
+func (c *claudeStreamOutput) Usage() Usage { return c.usage }
 
 type claudeStreamEvent struct {
-	Type    string `json:"type"`
-	Subtype string `json:"subtype"`
-	IsError bool   `json:"is_error"`
-	Result  string `json:"result"`
+	Type         string  `json:"type"`
+	Subtype      string  `json:"subtype"`
+	IsError      bool    `json:"is_error"`
+	Result       string  `json:"result"`
+	TotalCostUSD float64 `json:"total_cost_usd"`
+	Usage        *struct {
+		InputTokens          int64 `json:"input_tokens"`
+		OutputTokens         int64 `json:"output_tokens"`
+		CacheReadInputTokens int64 `json:"cache_read_input_tokens"`
+	} `json:"usage"`
 	Message *struct {
 		Role    string `json:"role"`
 		Content []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-			Name string `json:"name"`
+			Type      string         `json:"type"`
+			Text      string         `json:"text"`
+			Thinking  string         `json:"thinking"`
+			Name      string         `json:"name"`
+			ID        string         `json:"id"`
+			ToolUseID string         `json:"tool_use_id"`
+			IsError   bool           `json:"is_error"`
+			Input     map[string]any `json:"input"`
 		} `json:"content"`
 	} `json:"message"`
 }
 
-func (claudeStreamOutput) Display(line string) []Event {
+func (c *claudeStreamOutput) Display(line string) []Event {
 	var event claudeStreamEvent
 	if err := json.Unmarshal([]byte(line), &event); err != nil {
 		return nil
+	}
+	if c.tools == nil {
+		c.tools = map[string]claudePendingTool{}
 	}
 	switch event.Type {
 	case "assistant":
@@ -103,31 +161,76 @@ func (claudeStreamOutput) Display(line string) []Event {
 		events := make([]Event, 0, len(event.Message.Content))
 		for _, block := range event.Message.Content {
 			switch block.Type {
+			case "thinking":
+				if strings.TrimSpace(block.Thinking) != "" {
+					events = append(events, structuredStatus(
+						eventThink, "思考", truncateRunes(strings.TrimSpace(block.Thinking), 1000), nil,
+					))
+				}
 			case "text":
 				if strings.TrimSpace(block.Text) != "" {
-					events = append(events, Event{
-						Kind: "stdout", Content: truncateRunes(block.Text, 8000),
-					})
+					c.pendingText.WriteString(block.Text)
+					c.pendingText.WriteString("\n")
 				}
 			case "tool_use":
-				if strings.TrimSpace(block.Name) != "" {
-					events = append(events, Event{
-						Kind: "status", Content: "工具调用：" + block.Name,
-					})
+				c.flushPendingText(&events)
+				if strings.TrimSpace(block.Name) == "" {
+					continue
+				}
+				c.usage.ToolCalls++
+				c.tools[block.ID] = claudePendingTool{
+					name: block.Name, input: block.Input, started: time.Now(),
 				}
 			}
 		}
 		return events
-	case "result":
-		if event.IsError {
-			return []Event{{
-				Kind: "status",
-				Content: "Claude 运行失败：" +
-					truncateRunes(strings.TrimSpace(event.Result), 500),
-			}}
+	case "user":
+		if event.Message == nil {
+			return nil
 		}
+		events := make([]Event, 0, len(event.Message.Content))
+		for _, block := range event.Message.Content {
+			if block.Type != "tool_result" {
+				continue
+			}
+			pending, ok := c.tools[block.ToolUseID]
+			if !ok {
+				continue
+			}
+			delete(c.tools, block.ToolUseID)
+			duration := time.Since(pending.started).Milliseconds()
+			events = append(events, toolEvent(
+				pending.name, toolDetail(pending.input), duration, block.IsError, nil,
+			))
+		}
+		return events
+	case "result":
+		if event.Usage != nil {
+			c.usage.InputTokens += event.Usage.InputTokens
+			c.usage.OutputTokens += event.Usage.OutputTokens
+			c.usage.CacheReadTokens += event.Usage.CacheReadInputTokens
+		}
+		c.usage.CostUSD += event.TotalCostUSD
+		if event.IsError {
+			c.pendingText.Reset()
+			return nil
+		}
+		// The result is the final answer or handoff; it belongs in the result
+		// card, not the run log.
+		c.pendingText.Reset()
 	}
 	return nil
+}
+
+func (c *claudeStreamOutput) flushPendingText(events *[]Event) {
+	text := strings.TrimSpace(c.pendingText.String())
+	c.pendingText.Reset()
+	if text == "" {
+		return
+	}
+	*events = append(*events, structuredStatus(
+		eventThink, "思考", truncateRunes(text, 1200), nil,
+	))
 }
 
 func (claudeStreamOutput) FinalText(raw string) (string, error) {
@@ -171,54 +274,132 @@ func (claudeStreamOutput) FinalText(raw string) (string, error) {
 	return strings.Join(fallback, "\n"), nil
 }
 
-type codexJSONOutput struct{}
+type codexPendingCommand struct {
+	command string
+	started time.Time
+}
 
-func (codexJSONOutput) Display(line string) []Event {
+type codexJSONOutput struct {
+	commands map[string]codexPendingCommand
+	usage    Usage
+}
+
+func (c *codexJSONOutput) Reset() {
+	c.commands = map[string]codexPendingCommand{}
+	c.usage = Usage{}
+}
+
+func (c *codexJSONOutput) Usage() Usage { return c.usage }
+
+func (c *codexJSONOutput) Display(line string) []Event {
 	var event map[string]any
 	if err := json.Unmarshal([]byte(line), &event); err != nil {
 		return nil
 	}
+	if c.commands == nil {
+		c.commands = map[string]codexPendingCommand{}
+	}
 	eventType := stringValue(event["type"])
-	if eventType == "error" {
-		return []Event{{
-			Kind: "status", Content: "Codex：" + truncateRunes(stringValue(event["message"]), 500),
-		}}
-	}
-	if eventType == "turn.failed" {
-		return []Event{{
-			Kind: "status", Content: "Codex 运行失败：" + truncateRunes(stringValue(event["message"]), 500),
-		}}
-	}
-	if eventType != "item.completed" {
+	switch eventType {
+	case "error", "turn.failed":
 		return nil
-	}
-	item, _ := event["item"].(map[string]any)
-	if item == nil {
+	case "turn.completed":
+		if usage, ok := event["usage"].(map[string]any); ok {
+			c.usage.InputTokens += int64Value(usage["input_tokens"])
+			c.usage.OutputTokens += int64Value(usage["output_tokens"])
+			c.usage.CacheReadTokens += int64Value(usage["cached_input_tokens"])
+		}
 		return nil
-	}
-	switch stringValue(item["type"]) {
-	case "agent_message":
-		text := stringValue(item["text"])
-		if strings.TrimSpace(text) == "" {
+	case "item.started":
+		item, _ := event["item"].(map[string]any)
+		if item == nil || stringValue(item["type"]) != "command_execution" {
 			return nil
 		}
-		return []Event{{Kind: "stdout", Content: truncateRunes(text, 8000)}}
-	case "command_execution":
-		command := stringValue(item["command"])
-		if strings.TrimSpace(command) == "" {
+		key := codexItemKey(item)
+		c.commands[key] = codexPendingCommand{
+			command: stringValue(item["command"]), started: time.Now(),
+		}
+		return nil
+	case "item.completed":
+		item, _ := event["item"].(map[string]any)
+		if item == nil {
 			return nil
 		}
-		return []Event{{Kind: "status", Content: "执行命令：" + truncateRunes(command, 300)}}
-	case "mcp_tool_call":
-		name := stringValue(item["name"])
-		if strings.TrimSpace(name) == "" {
+		switch stringValue(item["type"]) {
+		case "agent_message":
+			// Final answer/handoff; not a run-log line.
 			return nil
+		case "command_execution":
+			key := codexItemKey(item)
+			pending := c.commands[key]
+			delete(c.commands, key)
+			command := strings.TrimSpace(stringValue(item["command"]))
+			if command == "" {
+				command = pending.command
+			}
+			duration := int64(0)
+			if !pending.started.IsZero() {
+				duration = time.Since(pending.started).Milliseconds()
+			}
+			exitCode, hasExit := intValue(item["exit_code"])
+			c.usage.ToolCalls++
+			return []Event{commandEvent(
+				command, commandOutputDetail(item), duration, exitCode, hasExit,
+				hasExit && exitCode != 0,
+			)}
+		case "file_change":
+			c.usage.ToolCalls++
+			return []Event{toolEvent(
+				"文件修改", codexFileChangeDetail(item), 0, false, nil,
+			)}
+		case "mcp_tool_call":
+			name := stringValue(item["name"])
+			if name == "" {
+				name = "工具调用"
+			}
+			arguments, _ := item["arguments"].(map[string]any)
+			c.usage.ToolCalls++
+			return []Event{toolEvent(name, toolDetail(arguments), 0, false, nil)}
 		}
-		return []Event{{Kind: "status", Content: "工具调用：" + name}}
-	case "file_change":
-		return []Event{{Kind: "status", Content: "文件已修改"}}
 	}
 	return nil
+}
+
+func codexItemKey(item map[string]any) string {
+	if id := stringValue(item["id"]); id != "" {
+		return id
+	}
+	if command := stringValue(item["command"]); command != "" {
+		return command
+	}
+	return fmt.Sprintf("%p", item)
+}
+
+func commandOutputDetail(item map[string]any) string {
+	output := stringValue(item["aggregated_output"])
+	lines := strings.Split(strings.TrimSpace(output), "\n")
+	for index := len(lines) - 1; index >= 0; index-- {
+		if strings.TrimSpace(lines[index]) != "" {
+			return truncateRunes(strings.TrimSpace(lines[index]), 300)
+		}
+	}
+	return ""
+}
+
+func codexFileChangeDetail(item map[string]any) string {
+	changes, _ := item["changes"].([]any)
+	paths := make([]string, 0, len(changes))
+	for _, raw := range changes {
+		change, _ := raw.(map[string]any)
+		path := stringValue(change["path"])
+		if path == "" {
+			path = stringValue(change["file"])
+		}
+		if path != "" {
+			paths = append(paths, path)
+		}
+	}
+	return truncateRunes(strings.Join(paths, ", "), 500)
 }
 
 func (codexJSONOutput) FinalText(raw string) (string, error) {
@@ -236,6 +417,10 @@ func (codexJSONOutput) FinalText(raw string) (string, error) {
 }
 
 type geminiJSONOutput struct{}
+
+func (geminiJSONOutput) Reset() {}
+
+func (geminiJSONOutput) Usage() Usage { return Usage{} }
 
 func (geminiJSONOutput) Display(string) []Event {
 	return nil
@@ -266,35 +451,121 @@ func (geminiJSONOutput) FinalText(raw string) (string, error) {
 	return "", nil
 }
 
-type piJSONOutput struct{}
+type piPendingTool struct {
+	name    string
+	args    map[string]any
+	started time.Time
+}
+
+type piJSONOutput struct {
+	tools map[string]piPendingTool
+	usage Usage
+}
+
+func (p *piJSONOutput) Reset() {
+	p.tools = map[string]piPendingTool{}
+	p.usage = Usage{}
+}
+
+func (p *piJSONOutput) Usage() Usage { return p.usage }
+
+type piUsage struct {
+	Input       int64 `json:"input"`
+	Output      int64 `json:"output"`
+	CacheRead   int64 `json:"cacheRead"`
+	TotalTokens int64 `json:"totalTokens"`
+	Cost        *struct {
+		Total float64 `json:"total"`
+	} `json:"cost"`
+}
 
 type piMessage struct {
-	Role    string `json:"role"`
+	Role    string   `json:"role"`
+	Usage   *piUsage `json:"usage"`
 	Content []struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
+		Type      string         `json:"type"`
+		Text      string         `json:"text"`
+		Thinking  string         `json:"thinking"`
+		Name      string         `json:"name"`
+		Arguments map[string]any `json:"arguments"`
 	} `json:"content"`
 }
 
 type piEvent struct {
-	Type     string      `json:"type"`
-	Message  *piMessage  `json:"message"`
-	Messages []piMessage `json:"messages"`
+	Type       string         `json:"type"`
+	Message    *piMessage     `json:"message"`
+	Messages   []piMessage    `json:"messages"`
+	ToolCallID string         `json:"toolCallId"`
+	ToolName   string         `json:"toolName"`
+	Args       map[string]any `json:"args"`
+	IsError    bool           `json:"isError"`
+	Usage      *piUsage       `json:"usage"`
 }
 
-func (piJSONOutput) Display(line string) []Event {
+func (p *piJSONOutput) Display(line string) []Event {
 	var event piEvent
 	if err := json.Unmarshal([]byte(line), &event); err != nil {
 		return nil
 	}
-	if event.Type != "turn_end" || event.Message == nil {
-		return nil
+	if p.tools == nil {
+		p.tools = map[string]piPendingTool{}
 	}
-	text := piMessageText(event.Message)
-	if strings.TrimSpace(text) == "" {
+	switch event.Type {
+	case "tool_execution_start":
+		if event.ToolCallID == "" {
+			return nil
+		}
+		p.tools[event.ToolCallID] = piPendingTool{
+			name: event.ToolName, args: event.Args, started: time.Now(),
+		}
 		return nil
+	case "tool_execution_end":
+		pending, ok := p.tools[event.ToolCallID]
+		if !ok {
+			pending = piPendingTool{name: event.ToolName, args: event.Args, started: time.Now()}
+		}
+		delete(p.tools, event.ToolCallID)
+		duration := time.Since(pending.started).Milliseconds()
+		name := pending.name
+		if name == "" {
+			name = event.ToolName
+		}
+		p.usage.ToolCalls++
+		if strings.EqualFold(name, "bash") || strings.EqualFold(name, "shell") {
+			if command := stringValue(pending.args["command"]); command != "" {
+				exitCode := 0
+				if event.IsError {
+					exitCode = 1
+				}
+				return []Event{commandEvent(
+					command, "", duration, exitCode, true, event.IsError,
+				)}
+			}
+		}
+		return []Event{toolEvent(name, toolDetail(pending.args), duration, event.IsError, nil)}
+	case "turn_end":
+		usage := event.Usage
+		if usage == nil && event.Message != nil {
+			usage = event.Message.Usage
+		}
+		if usage != nil {
+			p.usage.InputTokens += usage.Input
+			p.usage.OutputTokens += usage.Output
+			p.usage.CacheReadTokens += usage.CacheRead
+			if usage.Cost != nil {
+				p.usage.CostUSD += usage.Cost.Total
+			}
+		}
+		if event.Message != nil {
+			thinking := piThinkingText(event.Message)
+			if thinking != "" {
+				return []Event{structuredStatus(
+					eventThink, "思考", truncateRunes(thinking, 1000), nil,
+				)}
+			}
+		}
 	}
-	return []Event{{Kind: "stdout", Content: truncateRunes(text, 8000)}}
+	return nil
 }
 
 func (piJSONOutput) FinalText(raw string) (string, error) {
@@ -340,7 +611,36 @@ func piMessageText(message *piMessage) string {
 	return strings.Join(parts, "\n")
 }
 
+func piThinkingText(message *piMessage) string {
+	if message == nil || message.Role != "assistant" {
+		return ""
+	}
+	parts := make([]string, 0, len(message.Content))
+	for _, block := range message.Content {
+		if block.Type == "thinking" && strings.TrimSpace(block.Thinking) != "" {
+			parts = append(parts, block.Thinking)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
 func stringValue(value any) string {
 	text, _ := value.(string)
 	return text
+}
+
+func intValue(value any) (int, bool) {
+	switch typed := value.(type) {
+	case float64:
+		return int(typed), true
+	case int:
+		return typed, true
+	default:
+		return 0, false
+	}
+}
+
+func int64Value(value any) int64 {
+	number, _ := intValue(value)
+	return int64(number)
 }

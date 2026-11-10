@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -360,6 +361,13 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		sandboxKind = sandbox.ModeContainer
 		sandboxRef = l.Config.SandboxImageFor(claim.Agent.AdapterID)
 	}
+	initialBeatCtx, cancelInitialBeat := context.WithTimeout(parent, 10*time.Second)
+	if _, err := l.Client.RunHeartbeatWithSandbox(
+		initialBeatCtx, claim.RunID, claim.LeaseID, sandboxKind, sandboxRef,
+	); err != nil {
+		l.Logger.Warn("首次运行时心跳失败", "run_id", claim.RunID, "error", err)
+	}
+	cancelInitialBeat()
 	var heartbeatWG sync.WaitGroup
 	heartbeatCtx, stopHeartbeat := context.WithCancel(parent)
 	heartbeatWG.Add(1)
@@ -402,12 +410,51 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		}
 	}()
 
+	startedAt := time.Now()
+	startDetail := claim.Agent.AdapterID
+	if sandboxKind == "container" && sandboxRef != "" {
+		startDetail += " · 容器 " + sandboxRef
+	} else {
+		startDetail += " · 宿主直接执行"
+	}
+	events.add(structuredClientEvent(
+		"lifecycle", "启动 Agent CLI", startDetail, nil,
+	))
+
 	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
 		events.add(client.Event{
 			Kind: event.Kind, Content: l.Redactor.Redact(event.Content),
+			Payload: redactPayload(l.Redactor, event.Payload),
 		})
 		return nil
 	})
+
+	elapsed := time.Since(startedAt)
+	switch {
+	case cancelled.Load():
+		events.add(structuredClientEvent(
+			"error", "run 已取消", "用户取消了这次运行。",
+			map[string]any{"duration_ms": elapsed.Milliseconds()},
+		))
+	case runErr != nil:
+		code, message, _ := l.classifyRunError(runErr)
+		events.add(structuredClientEvent(
+			"error", "run 失败", code+": "+truncateRunes(message, 300),
+			map[string]any{"duration_ms": elapsed.Milliseconds()},
+		))
+	default:
+		events.add(structuredClientEvent(
+			"done", "run 完成", truncateRunes(result.Summary, 300),
+			map[string]any{
+				"duration_ms":       elapsed.Milliseconds(),
+				"input_tokens":      result.Usage.InputTokens,
+				"output_tokens":     result.Usage.OutputTokens,
+				"cache_read_tokens": result.Usage.CacheReadTokens,
+				"cost_usd":          result.Usage.CostUSD,
+				"tool_calls":        result.Usage.ToolCalls,
+			},
+		))
+	}
 
 	stopHeartbeat()
 	heartbeatWG.Wait()
@@ -598,6 +645,11 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 			Delivered: result.Delivered, Summary: result.Summary,
 			NextBrief: result.NextBrief, OpenQuestions: result.OpenQuestions,
 			Citations:          result.Citations,
+			InputTokens:        result.Usage.InputTokens,
+			OutputTokens:       result.Usage.OutputTokens,
+			CacheReadTokens:    result.Usage.CacheReadTokens,
+			CostUSD:            result.Usage.CostUSD,
+			ToolCalls:          result.Usage.ToolCalls,
 			RepositoryBranch:   result.RepositoryBranch,
 			RepositoryBaseline: result.RepositoryBaseline,
 			RepositoryHead:     result.RepositoryHead,
@@ -613,6 +665,61 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 		sleep(ctx, 500*time.Millisecond)
 	}
 	return lastErr
+}
+
+func structuredClientEvent(
+	eventType, title, detail string, extra map[string]any,
+) client.Event {
+	payload := map[string]any{"type": eventType, "title": title}
+	if strings.TrimSpace(detail) != "" {
+		payload["detail"] = detail
+	}
+	for key, value := range extra {
+		payload[key] = value
+	}
+	content := title
+	if detail != "" {
+		content = title + " — " + detail
+	}
+	return client.Event{
+		Kind: "status", Content: truncateRunes(content, 8000), Payload: payload,
+	}
+}
+
+func redactPayload(redactor *redact.Redactor, payload map[string]any) map[string]any {
+	if payload == nil {
+		return nil
+	}
+	redacted := make(map[string]any, len(payload))
+	for key, value := range payload {
+		redacted[key] = redactValue(redactor, value)
+	}
+	return redacted
+}
+
+func redactValue(redactor *redact.Redactor, value any) any {
+	switch typed := value.(type) {
+	case string:
+		return redactor.Redact(typed)
+	case map[string]any:
+		return redactPayload(redactor, typed)
+	case []any:
+		items := make([]any, len(typed))
+		for index, item := range typed {
+			items[index] = redactValue(redactor, item)
+		}
+		return items
+	default:
+		return value
+	}
+}
+
+func truncateRunes(value string, limit int) string {
+	runes := []rune(value)
+	if len(runes) <= limit {
+		return value
+	}
+	return string(runes[:limit]) + "…"
 }
 
 type eventBatcher struct {
