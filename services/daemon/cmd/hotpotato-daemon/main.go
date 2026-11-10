@@ -125,7 +125,11 @@ func main() {
 		if image != "" {
 			cliPath = hostRuntime
 		}
-		cli := adapter.NewForID(id, cliPath, spec.Args, timeout)
+		adapterArgs := spec.Args
+		if id == "claude" && image != "" {
+			adapterArgs = sandboxClaudeArgs(adapterArgs)
+		}
+		cli := adapter.NewForID(id, cliPath, adapterArgs, timeout)
 		if launcher != nil {
 			if image == "" {
 				logger.Warn("适配器没有沙箱镜像，将直接在本机执行", "adapter", id)
@@ -215,6 +219,29 @@ func main() {
 // Container images install the CLI under its Unix command name. Host discovery
 // on Windows resolves something like claude.exe or codex.cmd; passing that
 // name into the container makes the node entrypoint treat it as a JS module.
+func sandboxClaudeArgs(args []string) []string {
+	if hasArg(args, "--dangerously-skip-permissions") || hasArg(args, "--yolo") {
+		return args
+	}
+	out := append([]string{}, args...)
+	if !hasArg(out, "--permission-mode") {
+		out = append(out, "--permission-mode", "acceptEdits")
+	}
+	if !hasArg(out, "--allowedTools") && !hasArg(out, "--allowed-tools") {
+		out = append(out, "--allowedTools", "Bash Read Glob Grep Write Edit")
+	}
+	return out
+}
+
+func hasArg(args []string, name string) bool {
+	for _, arg := range args {
+		if arg == name || strings.HasPrefix(arg, name+"=") {
+			return true
+		}
+	}
+	return false
+}
+
 func containerExecutableName(cli string) string {
 	base := filepath.Base(strings.TrimSpace(cli))
 	switch strings.ToLower(filepath.Ext(base)) {

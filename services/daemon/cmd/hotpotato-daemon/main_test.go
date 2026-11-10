@@ -1,6 +1,30 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestSandboxClaudeArgsAllowTools(t *testing.T) {
+	args := sandboxClaudeArgs([]string{"-p"})
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"--permission-mode acceptEdits",
+		"--allowedTools Bash Read Glob Grep Write Edit",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("args missing %q: %v", want, args)
+		}
+	}
+	custom := sandboxClaudeArgs([]string{"-p", "--permission-mode", "default"})
+	if strings.Count(strings.Join(custom, " "), "--permission-mode") != 1 {
+		t.Fatalf("duplicate permission mode: %v", custom)
+	}
+	bypass := sandboxClaudeArgs([]string{"--dangerously-skip-permissions"})
+	if len(bypass) != 1 {
+		t.Fatalf("bypass args should be untouched: %v", bypass)
+	}
+}
 
 func TestContainerExecutableName(t *testing.T) {
 	cases := map[string]string{

@@ -1,6 +1,6 @@
 FROM node:22-alpine
 
-RUN apk add --no-cache git ca-certificates \
+RUN apk add --no-cache bash git ca-certificates \
     && npm install -g @anthropic-ai/claude-code
 
 ENV HOME=/tmp
