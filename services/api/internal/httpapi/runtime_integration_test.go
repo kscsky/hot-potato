@@ -518,3 +518,50 @@ func TestRuntimeCancellation(t *testing.T) {
 		t.Fatalf("second cancel = %+v", secondCancel)
 	}
 }
+
+func TestDaemonRunContextIncludesLatestComments(t *testing.T) {
+	env := newTestEnv(t)
+	client := env.client()
+	me := client.register("run-context@example.com")
+	workspace := client.createWorkspace("Run Context", "run-context-lab")
+	runtime := client.createRuntime(workspace.ID, "Context Host")
+	client.heartbeatRuntime(runtime.Token, "context-1")
+	agent := client.createBoundAgent(workspace.ID, "Context Runner", runtime.Runtime.ID)
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title:       "带评论的运行上下文",
+		Description: "运行期间新增评论应出现在转换上下文里。",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "执行"},
+			{HolderKind: "member", HolderID: me.User.ID, Title: "审核"},
+		},
+	}, nil)
+	claim := client.claimRun(runtime.Token)
+
+	var comment struct {
+		ID   string `json:"id"`
+		Body string `json:"body"`
+	}
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+"/comments",
+		map[string]any{"body": "按评论里说的，先补登录测试。"},
+		client.csrf, nil, http.StatusCreated, &comment)
+
+	var contextView daemonRunContextResponse
+	client.daemonJSON("GET", "/api/daemon/runs/"+claim.RunID+"/context?lease_id="+
+		claim.LeaseID, runtime.Token, nil, http.StatusOK, &contextView)
+	if contextView.Issue.Title != "带评论的运行上下文" ||
+		contextView.Turn.Title != "执行" {
+		t.Fatalf("context = %+v", contextView)
+	}
+	if len(contextView.Comments) != 1 ||
+		contextView.Comments[0].Body != "按评论里说的，先补登录测试。" ||
+		contextView.Comments[0].Author == "" {
+		t.Fatalf("comments = %+v", contextView.Comments)
+	}
+
+	errBody := client.daemonJSON("GET", "/api/daemon/runs/"+claim.RunID+
+		"/context?lease_id=00000000-0000-0000-0000-000000000000",
+		runtime.Token, nil, http.StatusConflict, nil)
+	if errBody == nil || errBody.Code != "stale_lease" {
+		t.Fatalf("wrong lease = %+v", errBody)
+	}
+}

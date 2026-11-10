@@ -13,8 +13,8 @@ import (
 )
 
 // runStdioOnce speaks one request frame and reads JSONL response frames. It is
-// used by harness profiles that expose a stdin/stdout protocol instead of a
-// single final assistant message, such as dsh --profile <name> --stdio.
+// experimental: the default DSH profile is headless, and no real quickwork
+// profile is bundled, so this path is only covered by stub-process tests.
 func (a *ClaudeCodeAdapter) runStdioOnce(
 	ctx context.Context,
 	inv Invocation,
@@ -126,7 +126,19 @@ func (a *ClaudeCodeAdapter) runStdioOnce(
 		})
 	}()
 
-	payload, err := json.Marshal(map[string]string{"type": "execute", "prompt": prompt})
+	cwd := inv.WorkDir
+	if a.CommandFactory != nil {
+		cwd = "/workspace"
+	}
+	payload, err := json.Marshal(struct {
+		V         int    `json:"v"`
+		Type      string `json:"type"`
+		RequestID string `json:"request_id"`
+		Cwd       string `json:"cwd"`
+		Prompt    string `json:"prompt"`
+	}{
+		V: 1, Type: "execute", RequestID: inv.RunID, Cwd: cwd, Prompt: prompt,
+	})
 	if err != nil {
 		process.KillTree(cmd.Process.Pid)
 		return "", fmt.Errorf("%w: %v", ErrStart, err)

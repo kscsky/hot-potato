@@ -31,8 +31,10 @@ type ClaudeCodeAdapter struct {
 	CLIPath        string
 	Args           []string
 	Timeout        time.Duration
+	ConvertTimeout time.Duration
 	Output         OutputFormat
 	StdioProtocol  bool
+	ContextLoader  HandoffContextLoader
 	CommandFactory func(inv Invocation, hostExecutable string, args []string) (*exec.Cmd, error)
 }
 
@@ -74,25 +76,28 @@ func (a *ClaudeCodeAdapter) Run(
 
 	result, parseErr := parseResult(finalText)
 	if parseErr == nil {
-		return result, nil
+		if validationErr := validateHandoff(&result, inv.HasNext); validationErr == nil {
+			return result, nil
+		} else {
+			parseErr = validationErr
+		}
 	}
 
 	handoffFile := readRunHandoff(inv.WorkDir, handoffBaseline)
 	if handoffFile != "" {
-		if result, fileErr := parseResult(handoffFile); fileErr == nil {
-			return result, nil
+		if fileResult, fileErr := parseResult(handoffFile); fileErr == nil {
+			if validationErr := validateHandoff(&fileResult, inv.HasNext); validationErr == nil {
+				return fileResult, nil
+			}
 		}
 	}
 
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		if errors.Is(ctxErr, context.DeadlineExceeded) {
-			return Result{}, fmt.Errorf("%w: %v", ErrTimeout, ctxErr)
-		}
-		return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctxErr)
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
 	}
 
 	if err := emit(Event{
-		Kind: "status", Content: "最终输出不是交接 JSON，正在转换为交接格式……",
+		Kind: "status", Content: "最终输出不是有效交接，正在转换为交接格式……",
 	}); err != nil {
 		return Result{}, err
 	}
@@ -102,17 +107,28 @@ func (a *ClaudeCodeAdapter) Run(
 		convertInv.WorkDir = convertDir
 		defer func() { _ = os.RemoveAll(convertDir) }()
 	}
+
+	conversionCtx, cancelConversion := conversionContext(ctx, a.convertTimeout())
+	comments := a.loadConvertComments(conversionCtx, inv, emit)
 	converted, convertErr := a.runOnce(
-		ctx, convertInv, buildHandoffConvertPrompt(inv, finalText, handoffFile), emit,
+		conversionCtx, convertInv,
+		buildHandoffConvertPrompt(inv, finalText, handoffFile, comments), emit,
 	)
+	cancelConversion()
+
+	var convertValidationErr error
 	if convertErr == nil {
-		if result, convertParseErr := parseResult(converted); convertParseErr == nil {
-			_ = emit(Event{Kind: "status", Content: "交接格式转换完成"})
-			return result, nil
+		if convertedResult, convertParseErr := parseResult(converted); convertParseErr == nil {
+			if validationErr := validateHandoff(&convertedResult, inv.HasNext); validationErr == nil {
+				_ = emit(Event{Kind: "status", Content: "交接格式转换完成"})
+				return convertedResult, nil
+			} else {
+				convertValidationErr = validationErr
+			}
 		}
 	}
 
-	if errors.Is(convertErr, ErrTimeout) || errors.Is(convertErr, ErrCancelled) {
+	if errors.Is(convertErr, ErrCancelled) && errors.Is(ctx.Err(), context.Canceled) {
 		return Result{}, convertErr
 	}
 
@@ -124,10 +140,38 @@ func (a *ClaudeCodeAdapter) Run(
 		Kind:    "status",
 		Content: "invalid_handoff: " + truncateRunes(tail, 2000),
 	})
-	if convertErr != nil {
+	switch {
+	case convertValidationErr != nil:
+		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, convertValidationErr)
+	case convertErr != nil:
 		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, convertErr)
+	default:
+		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, parseErr)
 	}
-	return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, parseErr)
+}
+
+func (a *ClaudeCodeAdapter) convertTimeout() time.Duration {
+	if a.ConvertTimeout > 0 {
+		return a.ConvertTimeout
+	}
+	return 60 * time.Second
+}
+
+func conversionContext(parent context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), timeout)
+	if errors.Is(parent.Err(), context.Canceled) {
+		cancel()
+		return ctx, func() {}
+	}
+	stop := context.AfterFunc(parent, func() {
+		if errors.Is(parent.Err(), context.Canceled) {
+			cancel()
+		}
+	})
+	return ctx, func() {
+		stop()
+		cancel()
+	}
 }
 
 func (a *ClaudeCodeAdapter) outputFormat() OutputFormat {

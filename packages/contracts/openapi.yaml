@@ -1784,6 +1784,41 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/daemon/runs/{runID}/context:
+    get:
+      operationId: daemonRunContext
+      summary: 获取运行结束时的任务上下文与最新评论
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: lease_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 运行上下文
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonRunContextResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/daemon/runs/{runID}/events:
     post:
       operationId: daemonEvents
@@ -9118,6 +9153,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DaemonPreviousHandoff'
             - type: 'null'
+        trigger_comment:
+          oneOf:
+            - $ref: '#/components/schemas/DaemonRunContextComment'
+            - type: 'null'
         repository:
           oneOf:
             - type: object
@@ -9152,6 +9191,49 @@ components:
         lease_expires_at:
           type: string
           format: date-time
+    DaemonRunContextComment:
+      type: object
+      required: [author, body, created_at]
+      properties:
+        author:
+          type: string
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    DaemonRunContextResponse:
+      type: object
+      required: [issue, turn, previous_summary, comments]
+      properties:
+        issue:
+          type: object
+          required: [id, title, description]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            description:
+              type: string
+        turn:
+          type: object
+          required: [id, position, title, brief]
+          properties:
+            id:
+              type: string
+            position:
+              type: integer
+            title:
+              type: string
+            brief:
+              type: string
+        previous_summary:
+          type: string
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaemonRunContextComment'
     DaemonEvent:
       type: object
       required: [seq, kind]

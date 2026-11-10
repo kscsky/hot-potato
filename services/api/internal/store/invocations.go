@@ -319,6 +319,7 @@ type DaemonInvocationContext struct {
 	AdapterID         string
 	Prompt            string
 	Source            string
+	SourceRef         string
 	ReplyRef          string
 	LeaseID           string
 	LeaseExpiresAt    time.Time
@@ -359,12 +360,12 @@ func (s *Store) ClaimDaemonInvocation(
 		RETURNING inv.id::text, inv.workspace_id::text, inv.issue_id::text,
 		          i.title, i.description, inv.agent_id::text, a.name,
 		          a.instructions, a.adapter_id, inv.prompt, inv.source,
-		          inv.reply_ref, inv.lease_id::text, inv.lease_expires_at
+		          inv.source_ref, inv.reply_ref, inv.lease_id::text, inv.lease_expires_at
 	`, runtimeID, lease.String()).Scan(
 		&rc.InvocationID, &rc.WorkspaceID, &rc.IssueID,
 		&rc.IssueTitle, &rc.IssueDescription, &rc.AgentID, &rc.AgentName,
 		&rc.AgentInstructions, &rc.AdapterID, &rc.Prompt, &rc.Source,
-		&rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
+		&rc.SourceRef, &rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {

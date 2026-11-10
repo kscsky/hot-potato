@@ -66,6 +66,11 @@ func TestInvocationsFromCommentsTriggersAndSlack(t *testing.T) {
 	if claim.Agent.AdapterID != "claude" || !strings.Contains(claim.Prompt, "请总结") {
 		t.Fatalf("claim adapter/prompt = %q / %q", claim.Agent.AdapterID, claim.Prompt)
 	}
+	if claim.TriggerComment == nil ||
+		strings.TrimSpace(claim.TriggerComment.Author) == "" ||
+		!strings.Contains(claim.TriggerComment.Body, "@Mash") {
+		t.Fatalf("trigger comment = %+v", claim.TriggerComment)
+	}
 	client.daemonJSON("POST",
 		"/api/daemon/invocations/"+*claim.InvocationID+"/complete", runtime.Token,
 		map[string]any{

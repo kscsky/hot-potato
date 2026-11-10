@@ -158,6 +158,28 @@ func main() {
 	api.Capabilities = repositories.Capabilities()
 	api.Adapters = adapterIDs
 	api.AdapterVersions = adapterVersions
+	for _, entry := range adapters {
+		cli, ok := entry.(*adapter.ClaudeCodeAdapter)
+		if !ok {
+			continue
+		}
+		cli.ContextLoader = func(
+			ctx context.Context, inv adapter.Invocation,
+		) ([]adapter.CommentRef, error) {
+			view, err := api.RunContext(ctx, inv.RunID, inv.LeaseID)
+			if err != nil {
+				return nil, err
+			}
+			comments := make([]adapter.CommentRef, 0, len(view.Comments))
+			for _, comment := range view.Comments {
+				comments = append(comments, adapter.CommentRef{
+					Author: comment.Author, Body: comment.Body,
+					CreatedAt: comment.CreatedAt,
+				})
+			}
+			return comments, nil
+		}
+	}
 	if cfg.SandboxMode == sandbox.ModeContainer {
 		api.SandboxKind = sandbox.ModeContainer
 		if images := cfg.SandboxImageList(); len(images) > 0 {

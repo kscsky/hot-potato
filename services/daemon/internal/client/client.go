@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -144,11 +145,18 @@ type ClaimRepository struct {
 	Baseline   string `json:"baseline"`
 }
 
+type TriggerComment struct {
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Claim struct {
 	Mode           string           `json:"mode"`
 	RunID          string           `json:"run_id"`
 	InvocationID   *string          `json:"invocation_id"`
 	Prompt         string           `json:"prompt"`
+	TriggerComment *TriggerComment  `json:"trigger_comment"`
 	WorkspaceID    string           `json:"workspace_id"`
 	Repository     *ClaimRepository `json:"repository"`
 	LeaseID        string           `json:"lease_id"`
@@ -259,6 +267,36 @@ func (c *Client) RunHeartbeatWithSandbox(
 		body["sandbox_ref"] = sandboxRef
 	}
 	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/heartbeat", body, &out)
+	return out, err
+}
+
+type RunContextComment struct {
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type RunContext struct {
+	Issue struct {
+		ID          string `json:"id"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	} `json:"issue"`
+	Turn struct {
+		ID       string `json:"id"`
+		Position int    `json:"position"`
+		Title    string `json:"title"`
+		Brief    string `json:"brief"`
+	} `json:"turn"`
+	PreviousSummary string              `json:"previous_summary"`
+	Comments        []RunContextComment `json:"comments"`
+}
+
+func (c *Client) RunContext(ctx context.Context, runID, leaseID string) (RunContext, error) {
+	var out RunContext
+	path := "/api/daemon/runs/" + url.PathEscape(runID) + "/context?lease_id=" +
+		url.QueryEscape(leaseID)
+	err := c.do(ctx, http.MethodGet, path, nil, &out)
 	return out, err
 }
 

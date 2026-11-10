@@ -94,6 +94,18 @@ func buildInvocationPrompt(inv Invocation) string {
 		builder.WriteString(inv.AgentInstructions)
 		builder.WriteString("\n")
 	}
+	if inv.TriggerComment != nil {
+		builder.WriteString("\n这条调用由一条评论触发")
+		if author := strings.TrimSpace(inv.TriggerComment.Author); author != "" {
+			builder.WriteString("，作者：")
+			builder.WriteString(author)
+		}
+		if !inv.TriggerComment.CreatedAt.IsZero() {
+			builder.WriteString("，时间：")
+			builder.WriteString(inv.TriggerComment.CreatedAt.Local().Format("2006-01-02 15:04"))
+		}
+		builder.WriteString("。调用内容就是这条评论的正文。\n")
+	}
 	builder.WriteString("\n调用内容：\n")
 	builder.WriteString(inv.TurnBrief)
 	builder.WriteString("\n\n")

@@ -871,6 +871,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/daemon/runs/{runID}/context": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 获取运行结束时的任务上下文与最新评论 */
+    get: operations["daemonRunContext"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/daemon/runs/{runID}/events": {
     parameters: {
       query?: never;
@@ -4091,6 +4108,7 @@ export interface components {
         [key: string]: unknown;
       };
       previous_handoff?: components["schemas"]["DaemonPreviousHandoff"] | null;
+      trigger_comment?: components["schemas"]["DaemonRunContextComment"] | null;
       repository?: {
         id: string;
         name: string;
@@ -4108,6 +4126,27 @@ export interface components {
       cancel_requested: boolean;
       /** Format: date-time */
       lease_expires_at: string;
+    };
+    DaemonRunContextComment: {
+      author: string;
+      body: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    DaemonRunContextResponse: {
+      issue: {
+        id: string;
+        title: string;
+        description: string;
+      };
+      turn: {
+        id: string;
+        position: number;
+        title: string;
+        brief: string;
+      };
+      previous_summary: string;
+      comments: components["schemas"]["DaemonRunContextComment"][];
     };
     DaemonEvent: {
       seq: number;
@@ -6217,6 +6256,38 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["DaemonRunHeartbeatResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonRunContext: {
+    parameters: {
+      query: {
+        lease_id: string;
+      };
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        runID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 运行上下文 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonRunContextResponse"];
             error: null;
           };
         };

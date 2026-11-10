@@ -53,6 +53,49 @@ func TestCLIHelper(t *testing.T) {
 		}
 		fmt.Fprintln(os.Stdout, "已把交接写入 HANDOFF.json。")
 		os.Exit(0)
+	case "missing-next-then-json":
+		if strings.Contains(lastHelperArg(), "交接格式转换器") {
+			fmt.Fprint(os.Stdout,
+				`{"delivered":"转换后的交付","summary":"转换后的摘要","next_brief":"下一棒继续","open_questions":[],"citations":[]}`)
+		} else {
+			fmt.Fprint(os.Stdout,
+				`{"delivered":"第一版交付","summary":"第一版摘要","next_brief":"","open_questions":[],"citations":[]}`)
+		}
+		os.Exit(0)
+	case "write-invalid-handoff":
+		if strings.Contains(lastHelperArg(), "交接格式转换器") {
+			fmt.Fprint(os.Stdout,
+				`{"delivered":"转换后的交付","summary":"转换后的摘要","next_brief":"下一棒继续","open_questions":[],"citations":[]}`)
+			os.Exit(0)
+		}
+		handoff := `{"delivered":"文件交付","summary":"文件里的摘要","next_brief":"","open_questions":[],"citations":[]}`
+		if err := os.WriteFile("HANDOFF.json", []byte(handoff), 0o600); err != nil {
+			fmt.Fprintln(os.Stderr, "write handoff failed:", err)
+			os.Exit(2)
+		}
+		fmt.Fprintln(os.Stdout, "文件已写入，但本棒没有输出交接 JSON。")
+		os.Exit(0)
+	case "prose-with-comment-check":
+		if strings.Contains(lastHelperArg(), "交接格式转换器") {
+			prompt := lastHelperArg()
+			if !strings.Contains(prompt, "最近评论（仅作参考上下文") ||
+				!strings.Contains(prompt, "参考评论内容") {
+				fmt.Fprintln(os.Stderr, "conversion prompt missing comment context")
+				os.Exit(3)
+			}
+			fmt.Fprint(os.Stdout,
+				`{"delivered":"带评论的转换","summary":"转换时带上了评论","next_brief":"继续","open_questions":[],"citations":[]}`)
+			os.Exit(0)
+		}
+		fmt.Fprintln(os.Stdout, "只有人类可读总结，没有交接 JSON。")
+		os.Exit(0)
+	case "prose-then-sleep":
+		if strings.Contains(lastHelperArg(), "交接格式转换器") {
+			time.Sleep(60 * time.Second)
+			os.Exit(0)
+		}
+		fmt.Fprintln(os.Stdout, "只有人类可读总结，没有交接 JSON。")
+		os.Exit(0)
 	case "stdio":
 		scanner := bufio.NewScanner(os.Stdin)
 		if !scanner.Scan() {
@@ -60,11 +103,15 @@ func TestCLIHelper(t *testing.T) {
 			os.Exit(2)
 		}
 		var request struct {
-			Type   string `json:"type"`
-			Prompt string `json:"prompt"`
+			V         int    `json:"v"`
+			Type      string `json:"type"`
+			RequestID string `json:"request_id"`
+			Cwd       string `json:"cwd"`
+			Prompt    string `json:"prompt"`
 		}
 		if err := json.Unmarshal(scanner.Bytes(), &request); err != nil ||
-			request.Type != "execute" || request.Prompt == "" {
+			request.V != 1 || request.Type != "execute" ||
+			request.RequestID == "" || request.Cwd == "" || request.Prompt == "" {
 			fmt.Fprintln(os.Stderr, "invalid execute frame")
 			os.Exit(2)
 		}
@@ -186,6 +233,34 @@ func TestParseResultHandlesProseAndFences(t *testing.T) {
 		if _, err := parseResult(output); err == nil {
 			t.Fatalf("expected strict handoff rejection for %q", output)
 		}
+	}
+}
+
+func TestValidateHandoffMirrorsAPIRules(t *testing.T) {
+	result := Result{Summary: "摘要", NextBrief: ""}
+	if err := validateHandoff(&result, true); err == nil {
+		t.Fatal("expected missing next_brief to fail")
+	}
+	result.NextBrief = "继续"
+	if err := validateHandoff(&result, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateHandoff(&result, false); err != nil {
+		t.Fatal(err)
+	}
+
+	result.Summary = strings.Repeat("摘", 4001)
+	if err := validateHandoff(&result, true); err == nil {
+		t.Fatal("expected oversized summary to fail")
+	}
+	result.Summary = "摘要"
+	result.OpenQuestions = make([]string, 51)
+	if err := validateHandoff(&result, true); err == nil {
+		t.Fatal("expected too many questions to fail")
+	}
+	result.OpenQuestions = []string{strings.Repeat("问", 501)}
+	if err := validateHandoff(&result, true); err == nil {
+		t.Fatal("expected oversized question to fail")
 	}
 }
 
@@ -316,8 +391,77 @@ func TestClaudeCodeAdapterConvertsProseHandoff(t *testing.T) {
 	if result.Summary != "转换后的摘要" || result.NextBrief != "继续" {
 		t.Fatalf("result = %+v", result)
 	}
-	if !events.hasPrefix("最终输出不是交接 JSON") {
+	if !events.hasPrefix("最终输出不是有效交接") {
 		t.Fatalf("conversion status event missing: %+v", events.events)
+	}
+}
+
+func TestClaudeCodeAdapterAddsCommentContextToConversion(t *testing.T) {
+	agent := newHelperAdapter("prose-with-comment-check", 10*time.Second)
+	agent.ContextLoader = func(
+		context.Context, Invocation,
+	) ([]CommentRef, error) {
+		return []CommentRef{{
+			Author: "Alice", Body: "参考评论内容",
+			CreatedAt: time.Date(2026, 11, 10, 10, 0, 0, 0, time.UTC),
+		}}, nil
+	}
+	result, err := agent.Run(context.Background(), Invocation{
+		Mode: "turn", RunID: "run-1", LeaseID: "lease-1",
+		WorkDir: t.TempDir(), AgentName: "Mash", HasNext: true,
+	}, func(Event) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Summary != "转换时带上了评论" {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestClaudeCodeAdapterConvertsMissingNextBrief(t *testing.T) {
+	events := &eventCollector{}
+	result, err := newHelperAdapter("missing-next-then-json", 10*time.Second).Run(
+		context.Background(),
+		Invocation{WorkDir: t.TempDir(), AgentName: "Mash", HasNext: true},
+		events.emit,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Summary != "转换后的摘要" || result.NextBrief != "下一棒继续" {
+		t.Fatalf("result = %+v", result)
+	}
+	if !events.hasPrefix("最终输出不是有效交接") {
+		t.Fatalf("conversion status event missing: %+v", events.events)
+	}
+}
+
+func TestClaudeCodeAdapterRejectsIncompleteHandoffFile(t *testing.T) {
+	result, err := newHelperAdapter("write-invalid-handoff", 10*time.Second).Run(
+		context.Background(),
+		Invocation{WorkDir: t.TempDir(), AgentName: "Mash", HasNext: true},
+		func(Event) error { return nil },
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Summary != "转换后的摘要" {
+		t.Fatalf("file fallback accepted an incomplete handoff: %+v", result)
+	}
+}
+
+func TestClaudeCodeAdapterConversionTimeout(t *testing.T) {
+	agent := newHelperAdapter("prose-then-sleep", 10*time.Second)
+	agent.ConvertTimeout = 300 * time.Millisecond
+	start := time.Now()
+	_, err := agent.Run(context.Background(), Invocation{
+		WorkDir: t.TempDir(), AgentName: "Mash", HasNext: true,
+	}, func(Event) error { return nil })
+	if !errors.Is(err, ErrInvalidHandoff) {
+		t.Fatalf("error = %v, want ErrInvalidHandoff", err)
+	}
+	if elapsed := time.Since(start); elapsed > 10*time.Second {
+		t.Fatalf("conversion timeout took too long: %s", elapsed)
 	}
 }
 
@@ -367,7 +511,7 @@ func TestStdioAdapterReadsResultFrame(t *testing.T) {
 	}
 	events := &eventCollector{}
 	result, err := agent.Run(context.Background(), Invocation{
-		WorkDir: t.TempDir(), AgentName: "Harness", HasNext: true,
+		RunID: "run-stdio", WorkDir: t.TempDir(), AgentName: "Harness", HasNext: true,
 	}, events.emit)
 	if err != nil {
 		t.Fatal(err)

@@ -1,11 +1,21 @@
 package adapter
 
-import "context"
+import (
+	"context"
+	"time"
+)
+
+type CommentTrigger struct {
+	Author    string
+	Body      string
+	CreatedAt time.Time
+}
 
 type Invocation struct {
 	Mode              string
 	RunID             string
 	WorkspaceID       string
+	LeaseID           string
 	IssueTitle        string
 	IssueDescription  string
 	TurnTitle         string
@@ -18,6 +28,7 @@ type Invocation struct {
 	PreviousQuestions []string
 	KnowledgeNote     string
 	SkillsNote        string
+	TriggerComment    *CommentTrigger
 	WorkDir           string
 	HasNext           bool
 }

@@ -42,24 +42,38 @@ type daemonRepository struct {
 }
 
 type daemonClaimResponse struct {
-	Mode            string                 `json:"mode"`
-	RunID           string                 `json:"run_id"`
-	WorkspaceID     string                 `json:"workspace_id"`
-	LeaseID         string                 `json:"lease_id"`
-	LeaseExpiresAt  time.Time              `json:"lease_expires_at"`
-	Attempt         int                    `json:"attempt"`
-	MaxAttempts     int                    `json:"max_attempts"`
-	HasNext         bool                   `json:"has_next"`
-	Issue           daemonIssue            `json:"issue"`
-	Turn            daemonTurn             `json:"turn"`
-	Agent           daemonAgent            `json:"agent"`
-	Runtime         daemonRuntime          `json:"runtime"`
-	KnowledgeNote   string                 `json:"knowledge_note"`
-	SkillsNote      string                 `json:"skills_note"`
-	Repository      *daemonRepository      `json:"repository"`
-	PreviousHandoff *daemonPreviousHandoff `json:"previous_handoff"`
-	InvocationID    *string                `json:"invocation_id"`
-	Prompt          string                 `json:"prompt"`
+	Mode            string                   `json:"mode"`
+	RunID           string                   `json:"run_id"`
+	WorkspaceID     string                   `json:"workspace_id"`
+	LeaseID         string                   `json:"lease_id"`
+	LeaseExpiresAt  time.Time                `json:"lease_expires_at"`
+	Attempt         int                      `json:"attempt"`
+	MaxAttempts     int                      `json:"max_attempts"`
+	HasNext         bool                     `json:"has_next"`
+	Issue           daemonIssue              `json:"issue"`
+	Turn            daemonTurn               `json:"turn"`
+	Agent           daemonAgent              `json:"agent"`
+	Runtime         daemonRuntime            `json:"runtime"`
+	KnowledgeNote   string                   `json:"knowledge_note"`
+	SkillsNote      string                   `json:"skills_note"`
+	Repository      *daemonRepository        `json:"repository"`
+	PreviousHandoff *daemonPreviousHandoff   `json:"previous_handoff"`
+	TriggerComment  *daemonRunContextComment `json:"trigger_comment,omitempty"`
+	InvocationID    *string                  `json:"invocation_id"`
+	Prompt          string                   `json:"prompt"`
+}
+
+type daemonRunContextComment struct {
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type daemonRunContextResponse struct {
+	Issue           daemonIssue               `json:"issue"`
+	Turn            daemonTurn                `json:"turn"`
+	PreviousSummary string                    `json:"previous_summary"`
+	Comments        []daemonRunContextComment `json:"comments"`
 }
 
 type daemonIssue struct {
@@ -259,7 +273,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		if invocation != nil {
 			invocationID := invocation.InvocationID
-			writeData(w, http.StatusOK, daemonClaimResponse{
+			response := daemonClaimResponse{
 				Mode: "invocation", InvocationID: &invocationID,
 				WorkspaceID: invocation.WorkspaceID, LeaseID: invocation.LeaseID,
 				LeaseExpiresAt: invocation.LeaseExpiresAt,
@@ -274,7 +288,19 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				},
 				Runtime: daemonRuntime{ID: runtime.ID, Name: runtime.Name},
 				Prompt:  invocation.Prompt,
-			})
+			}
+			if invocation.Source == "comment" && invocation.SourceRef != "" {
+				if comment, err := s.store.CommentByID(
+					r.Context(), s.store.Pool,
+					invocation.WorkspaceID, invocation.IssueID, invocation.SourceRef,
+				); err == nil {
+					response.TriggerComment = &daemonRunContextComment{
+						Author: comment.AuthorLabel, Body: comment.Body,
+						CreatedAt: comment.CreatedAt,
+					}
+				}
+			}
+			writeData(w, http.StatusOK, response)
 			return
 		}
 		if time.Now().After(deadline) {
@@ -287,6 +313,45 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 		case <-time.After(500 * time.Millisecond):
 		}
 	}
+}
+
+func (s *Server) handleDaemonRunContext(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	leaseID := strings.TrimSpace(r.URL.Query().Get("lease_id"))
+	if leaseID == "" {
+		s.writeServiceError(w, r, apperr.Validation(map[string]string{
+			"lease_id": "缺少 lease_id。",
+		}))
+		return
+	}
+	view, err := s.execution.ContextForRun(
+		r.Context(), runtime, r.PathValue("runID"), leaseID,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	comments := make([]daemonRunContextComment, 0, len(view.Comments))
+	for _, comment := range view.Comments {
+		comments = append(comments, daemonRunContextComment{
+			Author: comment.AuthorLabel, Body: comment.Body, CreatedAt: comment.CreatedAt,
+		})
+	}
+	writeData(w, http.StatusOK, daemonRunContextResponse{
+		Issue: daemonIssue{
+			ID: view.IssueID, Title: view.IssueTitle, Description: view.IssueDescription,
+		},
+		Turn: daemonTurn{
+			ID: view.TurnID, Title: view.TurnTitle, Brief: view.TurnBrief,
+			Position: view.TurnPosition,
+		},
+		PreviousSummary: view.PreviousSummary,
+		Comments:        comments,
+	})
 }
 
 func (s *Server) handleDaemonRunHeartbeat(w http.ResponseWriter, r *http.Request) {

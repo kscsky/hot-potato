@@ -151,6 +151,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		Mode:              "invocation",
 		RunID:             invocationID,
 		WorkspaceID:       claim.WorkspaceID,
+		LeaseID:           claim.LeaseID,
 		IssueTitle:        claim.Issue.Title,
 		IssueDescription:  claim.Issue.Description,
 		TurnTitle:         "直接调用",
@@ -158,6 +159,12 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		TurnPosition:      1,
 		AgentName:         claim.Agent.Name,
 		AgentInstructions: claim.Agent.Instructions,
+	}
+	if claim.TriggerComment != nil {
+		invocation.TriggerComment = &adapter.CommentTrigger{
+			Author: claim.TriggerComment.Author, Body: claim.TriggerComment.Body,
+			CreatedAt: claim.TriggerComment.CreatedAt,
+		}
 	}
 	dir, err := workdir.Prepare(l.Config.WorkRoot, invocation)
 	if err != nil {
@@ -277,6 +284,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	invocation := adapter.Invocation{
 		RunID:             claim.RunID,
 		WorkspaceID:       claim.WorkspaceID,
+		LeaseID:           claim.LeaseID,
 		IssueTitle:        claim.Issue.Title,
 		IssueDescription:  claim.Issue.Description,
 		TurnTitle:         claim.Turn.Title,
