@@ -53,6 +53,16 @@ func TestCLIHelper(t *testing.T) {
 		}
 		fmt.Fprintln(os.Stdout, "已把交接写入 HANDOFF.json。")
 		os.Exit(0)
+	case "delivered-only":
+		fmt.Fprint(os.Stdout, `{"delivered":"只有交付，没有摘要","open_questions":[]}`)
+		os.Exit(0)
+	case "invocation-prose-then-json":
+		if strings.Contains(lastHelperArg(), "调用结果格式转换器") {
+			fmt.Fprint(os.Stdout, `{"delivered":"转换交付","summary":"转换摘要"}`)
+		} else {
+			fmt.Fprintln(os.Stdout, "这里是直接调用的自然语言回复。")
+		}
+		os.Exit(0)
 	case "missing-next-then-json":
 		if strings.Contains(lastHelperArg(), "交接格式转换器") {
 			fmt.Fprint(os.Stdout,
@@ -393,6 +403,70 @@ func TestClaudeCodeAdapterConvertsProseHandoff(t *testing.T) {
 	}
 	if !events.hasPrefix("最终输出不是有效交接") {
 		t.Fatalf("conversion status event missing: %+v", events.events)
+	}
+}
+
+func TestClaudeCodeAdapterAcceptsDeliveredOnlyInvocation(t *testing.T) {
+	result, err := newHelperAdapter("delivered-only", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "invocation", WorkDir: t.TempDir(), AgentName: "Mash"},
+		func(Event) error { return nil },
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Delivered != "只有交付，没有摘要" || result.Summary != "" {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestClaudeCodeAdapterConvertsInvocationProse(t *testing.T) {
+	result, err := newHelperAdapter("invocation-prose-then-json", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "invocation", WorkDir: t.TempDir(), AgentName: "Mash"},
+		func(Event) error { return nil },
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Delivered != "转换交付" || result.Summary != "转换摘要" {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestClaudeCodeAdapterFallsBackToFreeTextInvocation(t *testing.T) {
+	events := &eventCollector{}
+	result, err := newHelperAdapter("invalid", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "invocation", WorkDir: t.TempDir(), AgentName: "Mash"},
+		events.emit,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(result.Delivered, "这里只有人类可读日志") {
+		t.Fatalf("result = %+v", result)
+	}
+	if !events.hasPrefix("调用结果按自由文本交付") {
+		t.Fatalf("fallback status missing: %+v", events.events)
+	}
+}
+
+func TestValidateInvocationResultAllowsFreeFormFields(t *testing.T) {
+	result, err := parseInvocationResult(`{"summary":"只有摘要"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validateInvocationResult(&result); err != nil {
+		t.Fatal(err)
+	}
+	result = Result{Delivered: "回复", OpenQuestions: make([]string, 51)}
+	if err := validateInvocationResult(&result); err != nil {
+		t.Fatal(err)
+	}
+	result = Result{}
+	if err := validateInvocationResult(&result); err == nil {
+		t.Fatal("expected empty invocation result to fail")
 	}
 }
 

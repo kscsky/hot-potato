@@ -68,15 +68,25 @@ func (a *ClaudeCodeAdapter) Run(
 		ctx, cancel = context.WithTimeout(ctx, a.Timeout)
 		defer cancel()
 	}
+	invocationMode := inv.Mode == "invocation"
+	parse := parseResult
+	validate := func(result *Result) error {
+		return validateHandoff(result, inv.HasNext)
+	}
+	if invocationMode {
+		parse = parseInvocationResult
+		validate = validateInvocationResult
+	}
+
 	handoffBaseline := snapshotRunHandoffs(inv.WorkDir)
 	finalText, err := a.runOnce(ctx, inv, buildPrompt(inv), emit)
 	if err != nil {
 		return Result{}, err
 	}
 
-	result, parseErr := parseResult(finalText)
+	result, parseErr := parse(finalText)
 	if parseErr == nil {
-		if validationErr := validateHandoff(&result, inv.HasNext); validationErr == nil {
+		if validationErr := validate(&result); validationErr == nil {
 			return result, nil
 		} else {
 			parseErr = validationErr
@@ -85,8 +95,8 @@ func (a *ClaudeCodeAdapter) Run(
 
 	handoffFile := readRunHandoff(inv.WorkDir, handoffBaseline)
 	if handoffFile != "" {
-		if fileResult, fileErr := parseResult(handoffFile); fileErr == nil {
-			if validationErr := validateHandoff(&fileResult, inv.HasNext); validationErr == nil {
+		if fileResult, fileErr := parse(handoffFile); fileErr == nil {
+			if validationErr := validate(&fileResult); validationErr == nil {
 				return fileResult, nil
 			}
 		}
@@ -96,9 +106,11 @@ func (a *ClaudeCodeAdapter) Run(
 		return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
 	}
 
-	if err := emit(Event{
-		Kind: "status", Content: "最终输出不是有效交接，正在转换为交接格式……",
-	}); err != nil {
+	statusText := "最终输出不是有效交接，正在转换为交接格式……"
+	if invocationMode {
+		statusText = "最终输出不是结构化调用结果，正在转换……"
+	}
+	if err := emit(Event{Kind: "status", Content: statusText}); err != nil {
 		return Result{}, err
 	}
 	convertInv := inv
@@ -110,17 +122,20 @@ func (a *ClaudeCodeAdapter) Run(
 
 	conversionCtx, cancelConversion := conversionContext(ctx, a.convertTimeout())
 	comments := a.loadConvertComments(conversionCtx, inv, emit)
+	convertPrompt := buildHandoffConvertPrompt(inv, finalText, handoffFile, comments)
+	if invocationMode {
+		convertPrompt = buildInvocationConvertPrompt(inv, finalText, handoffFile, comments)
+	}
 	converted, convertErr := a.runOnce(
-		conversionCtx, convertInv,
-		buildHandoffConvertPrompt(inv, finalText, handoffFile, comments), emit,
+		conversionCtx, convertInv, convertPrompt, emit,
 	)
 	cancelConversion()
 
 	var convertValidationErr error
 	if convertErr == nil {
-		if convertedResult, convertParseErr := parseResult(converted); convertParseErr == nil {
-			if validationErr := validateHandoff(&convertedResult, inv.HasNext); validationErr == nil {
-				_ = emit(Event{Kind: "status", Content: "交接格式转换完成"})
+		if convertedResult, convertParseErr := parse(converted); convertParseErr == nil {
+			if validationErr := validate(&convertedResult); validationErr == nil {
+				_ = emit(Event{Kind: "status", Content: "格式转换完成"})
 				return convertedResult, nil
 			} else {
 				convertValidationErr = validationErr
@@ -132,21 +147,44 @@ func (a *ClaudeCodeAdapter) Run(
 		return Result{}, convertErr
 	}
 
+	if invocationMode {
+		fallbackText := strings.TrimSpace(finalText)
+		if fallbackText == "" {
+			fallbackText = strings.TrimSpace(converted)
+		}
+		if fallbackText == "" {
+			fallbackText = strings.TrimSpace(handoffFile)
+		}
+		if fallbackText != "" {
+			fallback := Result{Delivered: fallbackText, OpenQuestions: []string{}}
+			if validationErr := validateInvocationResult(&fallback); validationErr == nil {
+				_ = emit(Event{Kind: "status", Content: "调用结果按自由文本交付"})
+				return fallback, nil
+			}
+		}
+	}
+
 	tail := finalText
 	if strings.TrimSpace(converted) != "" {
 		tail = converted
 	}
+	errorKind := "invalid_handoff"
+	var invalidErr error = ErrInvalidHandoff
+	if invocationMode {
+		errorKind = "invalid_invocation"
+		invalidErr = ErrInvalidInvocation
+	}
 	_ = emit(Event{
 		Kind:    "status",
-		Content: "invalid_handoff: " + truncateRunes(tail, 2000),
+		Content: errorKind + ": " + truncateRunes(tail, 2000),
 	})
 	switch {
 	case convertValidationErr != nil:
-		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, convertValidationErr)
+		return Result{}, fmt.Errorf("%w: %v", invalidErr, convertValidationErr)
 	case convertErr != nil:
-		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, convertErr)
+		return Result{}, fmt.Errorf("%w: %v", invalidErr, convertErr)
 	default:
-		return Result{}, fmt.Errorf("%w: %v", ErrInvalidHandoff, parseErr)
+		return Result{}, fmt.Errorf("%w: %v", invalidErr, parseErr)
 	}
 }
 

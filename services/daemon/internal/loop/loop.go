@@ -526,6 +526,8 @@ func (l *Loop) classifyRunError(err error) (code, message, outcome string) {
 		return "cli_start_failed", message, "failed"
 	case errors.Is(err, adapter.ErrInvalidHandoff):
 		return "invalid_handoff", message, "failed"
+	case errors.Is(err, adapter.ErrInvalidInvocation):
+		return "invalid_output", message, "failed"
 	case errors.Is(err, adapter.ErrTimeout):
 		return "timeout", message, "cancelled"
 	case errors.Is(err, adapter.ErrCancelled):
