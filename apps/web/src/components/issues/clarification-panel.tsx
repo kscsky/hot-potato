@@ -114,6 +114,13 @@ export function ClarificationPanel({
     await action(`${base}/more`);
   }
 
+  async function cancelPreflight() {
+    if (!session.invocation_id) return;
+    await action(
+      `/api/workspaces/${encodeURIComponent(slug)}/invocations/${encodeURIComponent(session.invocation_id)}/cancel`,
+    );
+  }
+
   useEffect(() => {
     if (session.status !== "clear" || autoCancelled) return;
     const interval = window.setInterval(
@@ -186,14 +193,25 @@ export function ClarificationPanel({
         {session.status === "checking" ? (
           <div className="flex items-start gap-3 rounded-[12px] bg-paper-deep px-4 py-3">
             <span className="mt-1 h-2 w-2 shrink-0 animate-pulse rounded-full bg-ember" />
-            <div>
+            <div className="flex-1">
               <p className="text-[13px] font-medium">
                 {session.agent_name}{" "}
                 正在读任务说明和团队记忆，判断能否直接开工。
               </p>
               <p className="mt-1 text-[12px] text-ink-muted">
-                预检只读、不写仓库，通常 30 秒内出结果。
+                预检只读、不写仓库，通常 30 秒内出结果，超过 3
+                分钟会被自动终止。卡住时可以取消后重试。
               </p>
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => void cancelPreflight()}
+                  disabled={busy || !session.invocation_id}
+                  className={buttonGhostClass}
+                >
+                  {busy ? "取消中…" : "取消预检"}
+                </button>
+              </div>
             </div>
           </div>
         ) : null}

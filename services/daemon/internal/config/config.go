@@ -25,6 +25,7 @@ type Config struct {
 	AutoAdapters       bool
 	AllowDangerousArgs bool
 	RunTimeout         time.Duration
+	ClarifyTimeout     time.Duration
 	InstanceID         string
 	SandboxMode        string
 	SandboxRuntime     string
@@ -55,6 +56,7 @@ type fileConfig struct {
 	Adapter            string                 `json:"adapter"`
 	Adapters           map[string]AdapterSpec `json:"adapters"`
 	AllowDangerousArgs bool                   `json:"allow_dangerous_args"`
+	ClarifyTimeout     string                 `json:"clarify_timeout"`
 	InstanceID         string                 `json:"instance_id"`
 	SandboxMode        string                 `json:"sandbox"`
 	SandboxRuntime     string                 `json:"sandbox_runtime"`
@@ -90,6 +92,7 @@ func Load(args []string) (Config, error) {
 	adaptersJSON := fs.String("adapters", "", `多适配器映射 JSON，例如 {"claude":{"cli":"claude","args":["-p"]}}`)
 	allowDangerous := fs.Bool("allow-dangerous-args", false, "允许包含危险自动批准参数的 CLI 配置")
 	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 30m")
+	clarifyTimeout := fs.Duration("clarify-timeout", 0, "预检/澄清单次超时，例如 3m")
 	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
 	sandboxRuntime := fs.String("sandbox-runtime", "", "容器运行时：docker 或 podman")
 	sandboxImage := fs.String("sandbox-image", "", "沙箱镜像（镜像内必须已安装 CLI）")
@@ -123,6 +126,7 @@ func Load(args []string) (Config, error) {
 		CLIArgs:        []string{"-p"},
 		Adapter:        "claude",
 		RunTimeout:     30 * time.Minute,
+		ClarifyTimeout: 3 * time.Minute,
 		InstanceID:     hostname + "-" + strconv.Itoa(os.Getpid()),
 		SandboxMode:    "none",
 		SandboxRuntime: "docker",
@@ -268,8 +272,18 @@ func Load(args []string) (Config, error) {
 	if *allowDangerous {
 		cfg.AllowDangerousArgs = true
 	}
+	if v := strings.TrimSpace(os.Getenv("HP_CLARIFY_TIMEOUT")); v != "" {
+		parsed, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("HP_CLARIFY_TIMEOUT 无效: %w", err)
+		}
+		cfg.ClarifyTimeout = parsed
+	}
 	if *runTimeout > 0 {
 		cfg.RunTimeout = *runTimeout
+	}
+	if *clarifyTimeout > 0 {
+		cfg.ClarifyTimeout = *clarifyTimeout
 	}
 	if *instanceID != "" {
 		cfg.InstanceID = *instanceID
@@ -376,6 +390,9 @@ func Load(args []string) (Config, error) {
 	if cfg.SandboxTimeout <= 0 {
 		return Config{}, errors.New("--sandbox-timeout 必须为正数")
 	}
+	if cfg.ClarifyTimeout <= 0 {
+		return Config{}, errors.New("--clarify-timeout 必须为正数")
+	}
 	if cfg.ExecutionMode != "worktree" && cfg.ExecutionMode != "direct" {
 		return Config{}, errors.New("--execution-mode 只能是 worktree 或 direct")
 	}
@@ -419,6 +436,11 @@ func applyFile(cfg *Config, file fileConfig) {
 	}
 	if file.AllowDangerousArgs {
 		cfg.AllowDangerousArgs = true
+	}
+	if file.ClarifyTimeout != "" {
+		if parsed, err := time.ParseDuration(file.ClarifyTimeout); err == nil {
+			cfg.ClarifyTimeout = parsed
+		}
 	}
 	if file.InstanceID != "" {
 		cfg.InstanceID = file.InstanceID

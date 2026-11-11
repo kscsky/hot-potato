@@ -162,6 +162,10 @@ func (c *Clarifications) Start(
 		case "checking", "questions", "confirm", "clear":
 			return nil, apperr.Conflict("clarification_active", "这一棒已经在澄清中。")
 		}
+		if existing.InvocationID != "" {
+			// 替换 failed 会话前，确保旧预检不会继续跑。
+			_, _ = c.Invocations.Cancel(ctx, workspaceID, existing.InvocationID)
+		}
 	}
 	agentName := strings.TrimSpace(turn.HolderLabelSnapshot)
 	if agentName == "" {
@@ -294,6 +298,11 @@ func (c *Clarifications) finish(
 	session.UpdatedAt = time.Now().UTC()
 	if err := c.save(ctx, workspaceID, issueID, session); err != nil {
 		return err
+	}
+	if session.InvocationID != "" {
+		// 还在跑的预检立刻取消，daemon 下一个心跳就会杀掉进程；
+		// 迟到的结果上报会被终态守卫丢弃。
+		_, _ = c.Invocations.Cancel(ctx, workspaceID, session.InvocationID)
 	}
 	if err := c.Issues.StartWithRuntime(
 		ctx, workspaceID, issueID, session.TurnID, session.RuntimeID, actor,
@@ -579,6 +588,10 @@ func failClarifyResult(
 	if err != nil || session == nil {
 		return err
 	}
+	if session.Status == "confirmed" || session.Status == "skipped" {
+		// 用户已经确认/跳过，迟到的失败上报不能覆盖终态。
+		return nil
+	}
 	session.Status = "failed"
 	session.Error = truncateRunes(message, 500)
 	session.UpdatedAt = time.Now().UTC()
@@ -625,6 +638,10 @@ func applyClarifyResult(
 	}
 	if session == nil {
 		return apperr.Conflict("clarification_not_found", "找不到这次澄清。")
+	}
+	if session.Status == "confirmed" || session.Status == "skipped" {
+		// 用户已经确认/跳过，迟到的预检结果直接丢弃。
+		return nil
 	}
 	if payload.Status == "questions" && session.Round >= session.MaxRounds {
 		for _, question := range payload.Questions {

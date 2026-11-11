@@ -190,7 +190,11 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	}
 	invocation.WorkDir = dir
 
-	runCtx, cancelRun := context.WithTimeout(parent, l.Config.RunTimeout)
+	timeout := l.Config.RunTimeout
+	if claim.Intent == "clarify" && l.Config.ClarifyTimeout > 0 {
+		timeout = l.Config.ClarifyTimeout
+	}
+	runCtx, cancelRun := context.WithTimeout(parent, timeout)
 	defer cancelRun()
 	var cancelled atomic.Bool
 	heartbeatCtx, stopHeartbeat := context.WithCancel(parent)
@@ -226,7 +230,16 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		}
 	}()
 
-	result, runErr := agent.Run(runCtx, invocation, func(adapter.Event) error { return nil })
+	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
+		if event.Kind == "stdout" {
+			l.Logger.Debug("调用输出", "invocation_id", invocationID,
+				"content", truncateRunes(event.Content, 500))
+		} else {
+			l.Logger.Info("调用事件", "invocation_id", invocationID,
+				"kind", event.Kind, "content", truncateRunes(event.Content, 500))
+		}
+		return nil
+	})
 	stopHeartbeat()
 	heartbeatWG.Wait()
 	if err := workdir.RemoveSkills(dir); err != nil {
