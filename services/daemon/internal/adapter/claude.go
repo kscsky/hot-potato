@@ -92,10 +92,39 @@ func (a *ClaudeCodeAdapter) Run(
 
 	if inv.Mode == "clarify" {
 		raw, clarifyErr := parseClarifyResult(finalText)
-		if clarifyErr != nil {
-			return Result{}, fmt.Errorf("%w: %v", ErrInvalidInvocation, clarifyErr)
+		if clarifyErr == nil {
+			return Result{Clarify: raw, Usage: totalUsage, OpenQuestions: []string{}}, nil
 		}
-		return Result{Clarify: raw, Usage: totalUsage, OpenQuestions: []string{}}, nil
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return Result{}, fmt.Errorf("%w: %v", ErrCancelled, ctx.Err())
+		}
+		// The model often produces the right content with broken JSON syntax
+		// (dropped comma, truncated object). Give it one repair pass instead of
+		// failing the whole preflight.
+		_ = emit(Event{Kind: "status", Content: "预检输出不是合法 JSON，正在修复格式……"})
+		convertInv := inv
+		convertDir, dirErr := os.MkdirTemp("", "hp-clarify-")
+		if dirErr == nil {
+			convertInv.WorkDir = convertDir
+			defer func() { _ = os.RemoveAll(convertDir) }()
+		}
+		conversionCtx, cancelConversion := conversionContext(ctx, a.convertTimeout())
+		converted, convertUsage, convertErr := a.runOnce(
+			conversionCtx, convertInv, buildClarifyConvertPrompt(inv, finalText),
+			func(Event) error { return nil },
+		)
+		totalUsage.Add(convertUsage)
+		cancelConversion()
+		if convertErr == nil {
+			if repaired, parseErr := parseClarifyResult(converted); parseErr == nil {
+				_ = emit(Event{Kind: "status", Content: "预检格式修复完成"})
+				return Result{Clarify: repaired, Usage: totalUsage, OpenQuestions: []string{}}, nil
+			}
+		}
+		if errors.Is(convertErr, ErrCancelled) && errors.Is(ctx.Err(), context.Canceled) {
+			return Result{}, convertErr
+		}
+		return Result{}, fmt.Errorf("%w: %v", ErrInvalidInvocation, clarifyErr)
 	}
 
 	result, parseErr := parse(finalText)

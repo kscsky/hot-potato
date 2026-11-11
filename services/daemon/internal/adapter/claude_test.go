@@ -53,6 +53,22 @@ func TestCLIHelper(t *testing.T) {
 		}
 		fmt.Fprintln(os.Stdout, "已把交接写入 HANDOFF.json。")
 		os.Exit(0)
+	case "clarify-valid":
+		fmt.Fprint(os.Stdout,
+			`{"status":"ready","message":"直接清楚","understanding":{"task":"t","decisions":[],"plan":[],"risks":[]},"assumptions":[]}`)
+		os.Exit(0)
+	case "clarify-broken-then-repaired":
+		if strings.Contains(lastHelperArg(), "预检结果格式转换器") {
+			fmt.Fprint(os.Stdout,
+				`{"status":"ready","message":"修复完成","understanding":{"task":"修复后的理解","decisions":[],"plan":[],"risks":[]},"assumptions":[]}`)
+		} else {
+			// 模拟真实故障：risks 数组后漏了逗号，JSON 语法损坏。
+			fmt.Fprint(os.Stdout, "{\"status\":\"ready\",\"message\":\"m\",\"understanding\":{\"task\":\"t\",\"decisions\":[],\"plan\":[],\"risks\":[\"a\"]}\n\n\"assumptions\":[]}")
+		}
+		os.Exit(0)
+	case "clarify-broken-unfixable":
+		fmt.Fprintln(os.Stdout, "预检助手的人类可读碎碎念，没有任何 JSON。")
+		os.Exit(0)
 	case "delivered-only":
 		fmt.Fprint(os.Stdout, `{"delivered":"只有交付，没有摘要","open_questions":[]}`)
 		os.Exit(0)
@@ -356,6 +372,59 @@ func TestClaudeCodeAdapterSuccess(t *testing.T) {
 	}
 	if result.Summary != "子进程交付" || result.NextBrief != "继续" {
 		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestClaudeCodeAdapterClarifyValidSkipsRepair(t *testing.T) {
+	events := &eventCollector{}
+	result, err := newHelperAdapter("clarify-valid", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "clarify", WorkDir: t.TempDir(), AgentName: "Mash"},
+		events.emit,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(result.Clarify, &payload); err != nil || payload.Status != "ready" {
+		t.Fatalf("clarify = %s, err = %v", result.Clarify, err)
+	}
+	if events.hasPrefix("预检输出不是合法 JSON") {
+		t.Fatalf("valid clarify output must not trigger repair: %+v", events.events)
+	}
+}
+
+func TestClaudeCodeAdapterRepairsMalformedClarify(t *testing.T) {
+	events := &eventCollector{}
+	result, err := newHelperAdapter("clarify-broken-then-repaired", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "clarify", WorkDir: t.TempDir(), AgentName: "Mash"},
+		events.emit,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(result.Clarify, &payload); err != nil || payload.Status != "ready" {
+		t.Fatalf("clarify = %s, err = %v", result.Clarify, err)
+	}
+	if !events.hasPrefix("预检输出不是合法 JSON") {
+		t.Fatalf("repair status event missing: %+v", events.events)
+	}
+}
+
+func TestClaudeCodeAdapterClarifyUnfixableFails(t *testing.T) {
+	_, err := newHelperAdapter("clarify-broken-unfixable", 10*time.Second).Run(
+		context.Background(),
+		Invocation{Mode: "clarify", WorkDir: t.TempDir(), AgentName: "Mash"},
+		func(Event) error { return nil },
+	)
+	if !errors.Is(err, ErrInvalidInvocation) {
+		t.Fatalf("error = %v, want ErrInvalidInvocation", err)
 	}
 }
 

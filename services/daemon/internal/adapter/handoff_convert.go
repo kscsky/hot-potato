@@ -211,6 +211,29 @@ func buildInvocationConvertPrompt(
 	return builder.String()
 }
 
+// buildClarifyConvertPrompt repairs a malformed preflight result. The model
+// usually produced the right content with a JSON syntax error (dropped comma,
+// truncated object); the converter rewrites it into the strict schema without
+// changing the decisions it contains.
+func buildClarifyConvertPrompt(inv Invocation, finalText string) string {
+	var builder strings.Builder
+	builder.WriteString("你是 Hot Potato 的预检结果格式转换器。\n")
+	builder.WriteString("只做格式修复：不要执行任务，不要读取或修改工作区文件，不要调用工具，不要反问。\n")
+	builder.WriteString("下面的原文是一次需求预检的输出，内容有效但 JSON 格式损坏（例如漏了逗号、对象被截断）。\n")
+	builder.WriteString("把原文的意图原样保留，修复成唯一一个合法 JSON 对象；不要新增或删除问题、决策、计划或风险。\n\n")
+	builder.WriteString("原文：\n")
+	builder.WriteString(truncateRunes(strings.TrimSpace(finalText), 12000))
+	builder.WriteString("\n\n")
+	builder.WriteString(fmt.Sprintf("上下文：任务「%s」的只读预检，不涉及执行。\n", inv.IssueTitle))
+	builder.WriteString("原文意图是提问时输出第一种，意图是确认清楚可以开工时输出第二种：\n")
+	builder.WriteString(`{"status":"questions","message":"一句话说明为什么还需要澄清","questions":[{"id":"q1","kind":"single","text":"问题","why":"为什么问","options":["选项A","选项B"],"allow_model_decide":true}]}`)
+	builder.WriteString("\n或\n")
+	builder.WriteString(`{"status":"ready","message":"一句话说明已理解","understanding":{"task":"对任务的理解","decisions":[{"from":"Q1","text":"关键决策"}],"plan":["计划交付"],"risks":["仍需接受的风险"]},"assumptions":["开工假设"]}`)
+	builder.WriteString("\nstatus 只能是 questions 或 ready；questions 状态必须至少有一个问题。\n")
+	builder.WriteString("最后提醒：整条回复只能包含这一个 JSON 对象，不能输出任何其他文字。")
+	return builder.String()
+}
+
 func yesNo(value bool) string {
 	if value {
 		return "是"
