@@ -583,6 +583,15 @@ func applyClarifyResult(
 	if session == nil {
 		return apperr.Conflict("clarification_not_found", "找不到这次澄清。")
 	}
+	if payload.Status == "questions" && session.Round >= session.MaxRounds {
+		for _, question := range payload.Questions {
+			if text := strings.TrimSpace(question.Text); text != "" {
+				payload.Assumptions = append(payload.Assumptions, "未澄清（已达轮次上限）："+text)
+			}
+		}
+		payload.Questions = nil
+		payload.Status = "ready"
+	}
 	session.Message = strings.TrimSpace(payload.Message)
 	session.UpdatedAt = time.Now().UTC()
 	if payload.Status == "questions" {

@@ -531,6 +531,9 @@ func (e *Execution) RecoverExpiredInvocations(ctx context.Context) {
 			_ = tx.Rollback(ctx)
 			continue
 		}
+		if invocation.Intent == IntentClarify {
+			_ = failClarifyResult(ctx, e.Store, tx, invocation, "运行时未在租约内上报进度。")
+		}
 		_ = e.Store.FinishInvocation(
 			ctx, tx, invocation.ID, "failed", "worker_lost", "运行时未在租约内上报进度。", nil,
 		)

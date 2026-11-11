@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -258,4 +259,77 @@ func TestClarificationFailSkip(t *testing.T) {
 	}
 	// 已结束的会话不能再次跳过。
 	client.do("POST", startURL+"/skip", nil, client.csrf, nil, http.StatusConflict, nil)
+}
+
+// TestClarificationRoundCap forces a session to its last round and verifies the
+// daemon can no longer open another question round: overflow questions are
+// folded into assumptions and the session lands on the confirmation step.
+func TestClarificationRoundCap(t *testing.T) {
+	env := newTestEnv(t)
+	env.issues.MockEnabled = false
+	client := env.client()
+	client.register("clarify-cap@example.com")
+	workspace := client.createWorkspace("Cap Lab", "cap-lab")
+	runtime := client.createRuntime(workspace.ID, "本机")
+	agent := client.createBoundAgent(workspace.ID, "订单助手", runtime.Runtime.ID)
+	client.heartbeatRuntime(runtime.Token, "clarify-cap-test")
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "轮次上限",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "订单模块"},
+		},
+	}, nil)
+	turn := issue.Turns[0]
+
+	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	var session clarificationResponse
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusOK, &session)
+
+	// 直接把会话推到最后一轮。
+	if _, err := env.store.Pool.Exec(context.Background(), `
+		UPDATE turn_clarifications
+		SET session = jsonb_set(session, '{round}', '5')
+		WHERE turn_id = $1::uuid
+	`, turn.ID); err != nil {
+		t.Fatalf("bump round: %v", err)
+	}
+
+	var claim daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &claim)
+	if claim.Intent != "clarify" || claim.InvocationID == nil {
+		t.Fatalf("claim = mode %q intent %q", claim.Mode, claim.Intent)
+	}
+	client.daemonJSON("POST", "/api/daemon/invocations/"+*claim.InvocationID+"/complete",
+		runtime.Token, map[string]any{
+			"lease_id": claim.LeaseID,
+			"result": map[string]any{
+				"clarify": map[string]any{
+					"status": "questions", "message": "还想再确认",
+					"questions": []map[string]any{{
+						"id": "q1", "kind": "text", "text": "还有什么遗漏？",
+					}},
+				},
+			},
+		}, http.StatusOK, nil)
+
+	var capped clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &capped)
+	if capped.Clarification == nil || capped.Clarification.Status != "clear" ||
+		len(capped.Clarification.Questions) != 0 {
+		t.Fatalf("capped session = %+v", capped.Clarification)
+	}
+	foundAssumption := false
+	for _, assumption := range capped.Clarification.Assumptions {
+		if strings.Contains(assumption, "还有什么遗漏？") {
+			foundAssumption = true
+		}
+	}
+	if !foundAssumption {
+		t.Fatalf("overflow question should become an assumption: %+v",
+			capped.Clarification.Assumptions)
+	}
 }
