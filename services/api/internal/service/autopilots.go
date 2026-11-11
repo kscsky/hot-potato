@@ -239,7 +239,7 @@ func (a *Autopilots) dispatch(
 	}
 	title := fmt.Sprintf("%s · %s", autopilot.Name, now.Format("2006-01-02 15:04"))
 	return a.Playbooks.Dispatch(ctx, autopilot.WorkspaceID, Actor{
-		UserID: userID, DisplayName: "Autopilot",
+		UserID: userID, DisplayName: "Autopilot", Automated: true,
 	}, autopilot.PlaybookID, DispatchInput{
 		Title:       title,
 		Description: "Autopilot 自动派发（" + autopilot.Cron + " " + autopilot.Timezone + "）",

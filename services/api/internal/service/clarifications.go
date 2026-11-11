@@ -78,7 +78,24 @@ func NewClarifications(st *store.Store, issues *Issues, invocations *Invocations
 func (c *Clarifications) Get(
 	ctx context.Context, workspaceID, issueID string,
 ) (*ClarifySession, error) {
-	raw, err := c.Store.IssueClarification(ctx, c.Store.Pool, workspaceID, issueID)
+	_, raw, err := c.Store.LatestTurnClarificationForIssue(
+		ctx, c.Store.Pool, workspaceID, issueID,
+	)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, apperr.Cause(err)
+	}
+	return decodeClarifySession(raw)
+}
+
+func (c *Clarifications) GetForTurn(
+	ctx context.Context, workspaceID, issueID, turnID string,
+) (*ClarifySession, error) {
+	raw, err := c.Store.TurnClarification(
+		ctx, c.Store.Pool, workspaceID, issueID, turnID,
+	)
 	if err != nil {
 		if store.IsNotFound(err) {
 			return nil, nil
@@ -97,14 +114,14 @@ func (c *Clarifications) Start(
 	if err != nil {
 		return nil, err
 	}
-	existing, err := c.Get(ctx, workspaceID, issueID)
+	existing, err := c.GetForTurn(ctx, workspaceID, issueID, turn.ID)
 	if err != nil {
 		return nil, err
 	}
 	if existing != nil {
 		switch existing.Status {
 		case "checking", "questions", "confirm", "clear":
-			return nil, apperr.Conflict("clarification_active", "这个任务已经在澄清中。")
+			return nil, apperr.Conflict("clarification_active", "这一棒已经在澄清中。")
 		}
 	}
 	agentName := strings.TrimSpace(turn.HolderLabelSnapshot)
@@ -230,8 +247,7 @@ func (c *Clarifications) finish(
 		return apperr.Conflict("clarification_not_ready", "当前还没有理解确认单。")
 	}
 	switch session.Status {
-	case "checking", "questions", "confirm", "clear":
-	default:
+	case "confirmed", "skipped":
 		return apperr.Conflict("clarification_finished", "这次澄清已经结束。")
 	}
 	previous := session.Status
@@ -330,7 +346,18 @@ func (c *Clarifications) validateStart(
 func (c *Clarifications) activeSession(
 	ctx context.Context, workspaceID, issueID string,
 ) (*ClarifySession, domain.Issue, domain.Turn, error) {
-	session, err := c.Get(ctx, workspaceID, issueID)
+	_, raw, err := c.Store.ActiveTurnClarificationForIssue(
+		ctx, c.Store.Pool, workspaceID, issueID,
+	)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return nil, domain.Issue{}, domain.Turn{}, apperr.NotFound(
+				"clarification_not_found", "找不到这次澄清。",
+			)
+		}
+		return nil, domain.Issue{}, domain.Turn{}, apperr.Cause(err)
+	}
+	session, err := decodeClarifySession(raw)
 	if err != nil {
 		return nil, domain.Issue{}, domain.Turn{}, err
 	}
@@ -359,7 +386,13 @@ func (c *Clarifications) enqueue(
 	ctx context.Context, workspaceID, actorID string,
 	issue domain.Issue, turn domain.Turn, session *ClarifySession,
 ) error {
-	prompt := buildClarifyInvocationPrompt(issue, turn, session)
+	previous, err := c.Store.LatestAcceptedHandoffBeforePosition(
+		ctx, c.Store.Pool, issue.ID, turn.Position,
+	)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	prompt := buildClarifyInvocationPrompt(issue, turn, session, previous)
 	ref := fmt.Sprintf("%s:clarify:%d:%d", issue.ID, session.Round, time.Now().UnixNano())
 	invocation, err := c.Invocations.Enqueue(ctx, InvocationRequest{
 		WorkspaceID: workspaceID, IssueID: issue.ID, AgentID: session.AgentID,
@@ -381,12 +414,25 @@ func (c *Clarifications) save(
 	if err != nil {
 		return apperr.Internal()
 	}
-	if err := c.Store.SetIssueClarification(
-		ctx, c.Store.Pool, workspaceID, issueID, raw,
+	if err := c.Store.SetTurnClarification(
+		ctx, c.Store.Pool, workspaceID, issueID, session.TurnID, raw,
 	); err != nil {
 		return apperr.Cause(err)
 	}
-	return nil
+	return c.Store.InsertOutboxEvent(
+		ctx, c.Store.Pool, workspaceID, issueID, "clarification.updated",
+		clarificationEventPayload(issueID, session),
+	)
+}
+
+func clarificationEventPayload(issueID string, session *ClarifySession) map[string]any {
+	return map[string]any{
+		"issue_id":      issueID,
+		"status":        session.Status,
+		"round":         session.Round,
+		"turn_id":       session.TurnID,
+		"invocation_id": session.InvocationID,
+	}
 }
 
 func decodeClarifySession(raw []byte) (*ClarifySession, error) {
@@ -420,7 +466,7 @@ func trimNonEmpty(values []string) []string {
 }
 
 func buildClarifyInvocationPrompt(
-	issue domain.Issue, turn domain.Turn, session *ClarifySession,
+	issue domain.Issue, turn domain.Turn, session *ClarifySession, previous *domain.Handoff,
 ) string {
 	contextJSON, _ := json.Marshal(session)
 	var builder strings.Builder
@@ -438,6 +484,25 @@ func buildClarifyInvocationPrompt(
 		builder.WriteString("本棒说明：")
 		builder.WriteString(turn.Brief)
 		builder.WriteString("\n")
+	}
+	if previous != nil {
+		builder.WriteString("\n上一棒已验收的交付（本棒必须在此基础上继续，不要重复已完成的部分）：\n")
+		builder.WriteString("摘要：")
+		builder.WriteString(truncateRunes(previous.Summary, 4000))
+		builder.WriteString("\n")
+		if strings.TrimSpace(previous.NextBrief) != "" {
+			builder.WriteString("交给本棒的说明：")
+			builder.WriteString(truncateRunes(previous.NextBrief, 2000))
+			builder.WriteString("\n")
+		}
+		if len(previous.OpenQuestions) > 0 {
+			builder.WriteString("上一棒留下的未决问题：\n")
+			for _, question := range previous.OpenQuestions {
+				builder.WriteString("- ")
+				builder.WriteString(truncateRunes(question, 500))
+				builder.WriteString("\n")
+			}
+		}
 	}
 	builder.WriteString("已有澄清状态：\n")
 	builder.WriteString(truncateRunes(string(contextJSON), 12000))
@@ -458,18 +523,18 @@ func failClarifyResult(
 	ctx context.Context, st *store.Store, tx store.DB,
 	invocation domain.Invocation, message string,
 ) error {
-	raw, err := st.IssueClarificationForUpdate(
-		ctx, tx, invocation.WorkspaceID, invocation.IssueID,
+	turnID, raw, err := st.TurnClarificationByInvocationForUpdate(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, invocation.ID,
 	)
 	if err != nil {
+		if store.IsNotFound(err) {
+			return nil
+		}
 		return apperr.Cause(err)
 	}
 	session, err := decodeClarifySession(raw)
 	if err != nil || session == nil {
 		return err
-	}
-	if session.InvocationID != "" && session.InvocationID != invocation.ID {
-		return nil
 	}
 	session.Status = "failed"
 	session.Error = truncateRunes(message, 500)
@@ -478,8 +543,14 @@ func failClarifyResult(
 	if err != nil {
 		return apperr.Internal()
 	}
-	return st.SetIssueClarification(
-		ctx, tx, invocation.WorkspaceID, invocation.IssueID, encoded,
+	if err := st.SetTurnClarification(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, turnID, encoded,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	return st.InsertOutboxEvent(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, "clarification.updated",
+		clarificationEventPayload(invocation.IssueID, session),
 	)
 }
 
@@ -496,10 +567,13 @@ func applyClarifyResult(
 	if payload.Status != "questions" && payload.Status != "ready" {
 		return apperr.Validation(map[string]string{"status": "预检状态只能是 questions 或 ready。"})
 	}
-	stored, err := st.IssueClarificationForUpdate(
-		ctx, tx, invocation.WorkspaceID, invocation.IssueID,
+	turnID, stored, err := st.TurnClarificationByInvocationForUpdate(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, invocation.ID,
 	)
 	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Conflict("clarification_stale", "这次预检已经被新的轮次替换。")
+		}
 		return apperr.Cause(err)
 	}
 	session, err := decodeClarifySession(stored)
@@ -508,9 +582,6 @@ func applyClarifyResult(
 	}
 	if session == nil {
 		return apperr.Conflict("clarification_not_found", "找不到这次澄清。")
-	}
-	if session.InvocationID != "" && session.InvocationID != invocation.ID {
-		return apperr.Conflict("clarification_stale", "这次预检已经被新的轮次替换。")
 	}
 	session.Message = strings.TrimSpace(payload.Message)
 	session.UpdatedAt = time.Now().UTC()
@@ -569,7 +640,13 @@ func applyClarifyResult(
 	if err != nil {
 		return apperr.Internal()
 	}
-	return st.SetIssueClarification(
-		ctx, tx, invocation.WorkspaceID, invocation.IssueID, encoded,
+	if err := st.SetTurnClarification(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, turnID, encoded,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	return st.InsertOutboxEvent(
+		ctx, tx, invocation.WorkspaceID, invocation.IssueID, "clarification.updated",
+		clarificationEventPayload(invocation.IssueID, session),
 	)
 }

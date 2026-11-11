@@ -271,16 +271,14 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					OpenQuestions: previous.OpenQuestions,
 				}
 			}
-			if runCtx.TurnPosition == 1 {
-				if raw, err := s.store.IssueClarification(
-					r.Context(), s.store.Pool, runCtx.WorkspaceID, runCtx.IssueID,
-				); err == nil && len(raw) > 0 {
-					var state struct {
-						Status string `json:"status"`
-					}
-					if json.Unmarshal(raw, &state) == nil && state.Status == "confirmed" {
-						response.Clarification = json.RawMessage(raw)
-					}
+			if raw, err := s.store.TurnClarification(
+				r.Context(), s.store.Pool, runCtx.WorkspaceID, runCtx.IssueID, runCtx.TurnID,
+			); err == nil && len(raw) > 0 {
+				var state struct {
+					Status string `json:"status"`
+				}
+				if json.Unmarshal(raw, &state) == nil && state.Status == "confirmed" {
+					response.Clarification = json.RawMessage(raw)
 				}
 			}
 			writeData(w, http.StatusOK, response)
@@ -310,10 +308,28 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				Prompt:  invocation.Prompt, Intent: invocation.Intent,
 			}
 			if invocation.Intent == "clarify" {
-				if raw, err := s.store.IssueClarification(
-					r.Context(), s.store.Pool, invocation.WorkspaceID, invocation.IssueID,
-				); err == nil && len(raw) > 0 {
+				turnID, raw, err := s.store.TurnClarificationByInvocation(
+					r.Context(), s.store.Pool,
+					invocation.WorkspaceID, invocation.IssueID, invocationID,
+				)
+				if err == nil && len(raw) > 0 {
 					response.Clarification = json.RawMessage(raw)
+					if turn, turnErr := s.store.TurnByID(
+						r.Context(), s.store.Pool, invocation.IssueID, turnID,
+					); turnErr == nil {
+						response.Turn = daemonTurn{
+							ID: turn.ID, Position: turn.Position,
+							Title: turn.Title, Brief: turn.Brief,
+						}
+						if previous, handoffErr := s.store.LatestAcceptedHandoffBeforePosition(
+							r.Context(), s.store.Pool, invocation.IssueID, turn.Position,
+						); handoffErr == nil && previous != nil {
+							response.PreviousHandoff = &daemonPreviousHandoff{
+								Summary: previous.Summary, NextBrief: previous.NextBrief,
+								OpenQuestions: previous.OpenQuestions,
+							}
+						}
+					}
 				}
 			}
 			if invocation.Source == "comment" && invocation.SourceRef != "" {

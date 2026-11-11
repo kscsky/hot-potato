@@ -157,6 +157,25 @@ func buildClarifyPrompt(inv Invocation) string {
 		builder.WriteString(inv.AgentInstructions)
 		builder.WriteString("\n")
 	}
+	if strings.TrimSpace(inv.PreviousSummary) != "" {
+		builder.WriteString("\n上一棒已验收的交付（本棒必须在此基础上继续，不要重复已完成的部分）：\n")
+		builder.WriteString("摘要：")
+		builder.WriteString(truncateRunes(inv.PreviousSummary, 4000))
+		builder.WriteString("\n")
+		if strings.TrimSpace(inv.PreviousNextBrief) != "" {
+			builder.WriteString("交给本棒的说明：")
+			builder.WriteString(truncateRunes(inv.PreviousNextBrief, 2000))
+			builder.WriteString("\n")
+		}
+		if len(inv.PreviousQuestions) > 0 {
+			builder.WriteString("上一棒留下的未决问题：\n")
+			for _, question := range inv.PreviousQuestions {
+				builder.WriteString("- ")
+				builder.WriteString(truncateRunes(question, 500))
+				builder.WriteString("\n")
+			}
+		}
+	}
 	if strings.TrimSpace(inv.ClarifyContext) != "" {
 		builder.WriteString("\n当前澄清会话（含已回答问题与历史轮次）：\n")
 		builder.WriteString(truncateRunes(inv.ClarifyContext, 12000))

@@ -45,6 +45,7 @@ type testEnv struct {
 	base         string
 	store        *store.Store
 	execution    *service.Execution
+	issues       *service.Issues
 	autopilots   *service.Autopilots
 	integrations *service.Integrations
 	artifacts    *service.Artifacts
@@ -180,6 +181,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 
 	return &testEnv{
 		t: t, base: server.URL, store: db, execution: execution,
+		issues: issues,
 		autopilots: autopilots, integrations: integrations, artifacts: artifacts,
 		channels: channels,
 	}

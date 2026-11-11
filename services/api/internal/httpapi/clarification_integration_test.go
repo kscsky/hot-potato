@@ -1,0 +1,261 @@
+package httpapi
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+)
+
+// TestClarificationPerTurnFlow walks the full pre-execution clarification
+// loop on a two-leg agent relay: preflight questions, answers, confirmation,
+// per-turn session isolation, confirmed context injection into the run claim,
+// and previous-handoff chaining into the next turn's preflight.
+func TestClarificationPerTurnFlow(t *testing.T) {
+	env := newTestEnv(t)
+	env.issues.MockEnabled = false
+	client := env.client()
+	client.register("clarify@example.com")
+	workspace := client.createWorkspace("Clarify Lab", "clarify-lab")
+	runtime := client.createRuntime(workspace.ID, "本机")
+	agentA := client.createBoundAgent(workspace.ID, "订单助手", runtime.Runtime.ID)
+	agentB := client.createBoundAgent(workspace.ID, "库存助手", runtime.Runtime.ID)
+	client.heartbeatRuntime(runtime.Token, "clarify-test")
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "电商改造",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agentA.ID, Title: "订单模块"},
+			{HolderKind: "agent", HolderID: agentB.ID, Title: "库存模块"},
+		},
+	}, nil)
+	turn1 := issue.Turns[0]
+	turn2 := issue.Turns[1]
+	if turn1.State != "waiting" ||
+		turn1.WaitingReason == nil || *turn1.WaitingReason != "needs_start" {
+		t.Fatalf("turn1 = %q reason %v, want waiting/needs_start", turn1.State, turn1.WaitingReason)
+	}
+	if issue.LatestRun != nil {
+		t.Fatalf("needs_start turn must not create a run: %+v", issue.LatestRun)
+	}
+
+	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	var session clarificationResponse
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn1.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusOK, &session)
+	if session.Clarification == nil || session.Clarification.Status != "checking" ||
+		session.Clarification.TurnID != turn1.ID {
+		t.Fatalf("started session = %+v", session.Clarification)
+	}
+
+	// 重复开始同一棒的澄清要冲突。
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn1.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusConflict, nil)
+
+	var claim daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &claim)
+	if claim.Mode != "invocation" || claim.Intent != "clarify" || claim.InvocationID == nil {
+		t.Fatalf("claim = mode %q intent %q", claim.Mode, claim.Intent)
+	}
+	if claim.Turn.ID != turn1.ID || len(claim.Clarification) == 0 {
+		t.Fatalf("clarify claim turn/clarification = %+v", claim.Turn)
+	}
+
+	client.daemonJSON("POST", "/api/daemon/invocations/"+*claim.InvocationID+"/complete",
+		runtime.Token, map[string]any{
+			"lease_id": claim.LeaseID,
+			"result": map[string]any{
+				"clarify": map[string]any{
+					"status": "questions", "message": "需要先对齐范围",
+					"questions": []map[string]any{{
+						"id": "q1", "kind": "single",
+						"text": "改造范围只含订单模块吗？", "why": "决定本棒边界",
+						"options": []string{"只含订单", "订单加支付"},
+					}},
+				},
+			},
+		}, http.StatusOK, nil)
+
+	var asking clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn1.ID, nil, "", nil, http.StatusOK, &asking)
+	if asking.Clarification == nil || asking.Clarification.Status != "questions" ||
+		len(asking.Clarification.Questions) != 1 {
+		t.Fatalf("questions session = %+v", asking.Clarification)
+	}
+	// 第 2 棒还没有会话。
+	var none clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn2.ID, nil, "", nil, http.StatusOK, &none)
+	if none.Clarification != nil {
+		t.Fatalf("turn2 session should be empty, got %+v", none.Clarification)
+	}
+
+	var answered clarificationResponse
+	client.do("POST", startURL+"/answers", map[string]any{
+		"answers": []map[string]any{{"question_id": "q1", "values": []string{"只含订单"}}},
+	}, client.csrf, nil, http.StatusOK, &answered)
+	if answered.Clarification == nil || answered.Clarification.Status != "checking" ||
+		answered.Clarification.Round != 2 {
+		t.Fatalf("answered session = %+v", answered.Clarification)
+	}
+
+	var claim2 daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &claim2)
+	if claim2.Intent != "clarify" || claim2.InvocationID == nil {
+		t.Fatalf("round2 claim = mode %q intent %q", claim2.Mode, claim2.Intent)
+	}
+	client.daemonJSON("POST", "/api/daemon/invocations/"+*claim2.InvocationID+"/complete",
+		runtime.Token, map[string]any{
+			"lease_id": claim2.LeaseID,
+			"result": map[string]any{
+				"clarify": map[string]any{
+					"status": "ready", "message": "需求已清楚",
+					"understanding": map[string]any{
+						"task": "只改造订单模块",
+						"decisions": []map[string]any{{
+							"from": "q1", "text": "范围限订单模块",
+						}},
+						"plan": []string{"交付订单服务"}, "risks": []string{},
+					},
+					"assumptions": []string{"库存接口已存在"},
+				},
+			},
+		}, http.StatusOK, nil)
+
+	var ready clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn1.ID, nil, "", nil, http.StatusOK, &ready)
+	if ready.Clarification == nil || ready.Clarification.Status != "confirm" ||
+		ready.Clarification.Understanding == nil ||
+		ready.Clarification.Understanding.Task != "只改造订单模块" {
+		t.Fatalf("ready session = %+v", ready.Clarification)
+	}
+
+	client.do("POST", startURL+"/confirm", nil, client.csrf, nil, http.StatusOK, nil)
+	client.waitForTurn(workspace.ID, issue.Issue.ID, turn1.ID, "running")
+	runs := client.userRuns(workspace.ID, issue.Issue.ID)
+	if len(runs.Runs) != 1 || runs.Runs[0].Status != "queued" {
+		t.Fatalf("runs after confirm = %+v", runs.Runs)
+	}
+
+	// 确认后的澄清会话要注入本棒的 run 上下文。
+	runClaim := client.claimRun(runtime.Token)
+	if runClaim.Mode != "turn" || !strings.Contains(string(runClaim.Clarification), "只改造订单模块") {
+		t.Fatalf("run claim clarification = %s", runClaim.Clarification)
+	}
+
+	client.daemonJSON("POST", "/api/daemon/runs/"+runClaim.RunID+"/complete", runtime.Token,
+		map[string]any{
+			"lease_id": runClaim.LeaseID,
+			"result": map[string]any{
+				"delivered": "订单模块完成", "summary": "订单服务已交付。",
+				"next_brief": "库存模块请复用订单的仓储层。",
+			},
+		}, http.StatusOK, nil)
+	client.approve(workspace.ID, issue.Issue.ID, turn1.ID)
+
+	// 手动开始模式下，第 2 棒批准后停在 needs_start，而不是自动开跑。
+	detail := client.getIssue(workspace.ID, issue.Issue.ID)
+	var second *turnDTO
+	for index := range detail.Turns {
+		if detail.Turns[index].ID == turn2.ID {
+			second = &detail.Turns[index]
+		}
+	}
+	if second == nil || second.State != "waiting" ||
+		second.WaitingReason == nil || *second.WaitingReason != "needs_start" {
+		t.Fatalf("turn2 after approve = %+v, want waiting/needs_start", second)
+	}
+
+	// 第 2 棒开自己的澄清会话，不与第 1 棒冲突。
+	var session2 clarificationResponse
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn2.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusOK, &session2)
+	if session2.Clarification == nil || session2.Clarification.TurnID != turn2.ID {
+		t.Fatalf("turn2 session = %+v", session2.Clarification)
+	}
+	// 第 1 棒的会话独立存档，仍是 confirmed。
+	var archived clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn1.ID, nil, "", nil, http.StatusOK, &archived)
+	if archived.Clarification == nil || archived.Clarification.Status != "confirmed" {
+		t.Fatalf("turn1 archived session = %+v", archived.Clarification)
+	}
+
+	// 第 2 棒的预检要带上第 1 棒已验收的交付。
+	var claim3 daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &claim3)
+	if claim3.Intent != "clarify" || claim3.Turn.ID != turn2.ID {
+		t.Fatalf("turn2 clarify claim = mode %q turn %q", claim3.Mode, claim3.Turn.ID)
+	}
+	if claim3.PreviousHandoff == nil ||
+		!strings.Contains(claim3.PreviousHandoff.Summary, "订单服务已交付") {
+		t.Fatalf("turn2 preflight previous handoff = %+v", claim3.PreviousHandoff)
+	}
+}
+
+// TestClarificationFailSkip covers the escape hatch after a failed preflight:
+// the session moves to failed, then the user can still skip and start the turn.
+func TestClarificationFailSkip(t *testing.T) {
+	env := newTestEnv(t)
+	env.issues.MockEnabled = false
+	client := env.client()
+	client.register("clarify-fail@example.com")
+	workspace := client.createWorkspace("Fail Lab", "fail-lab")
+	runtime := client.createRuntime(workspace.ID, "本机")
+	agent := client.createBoundAgent(workspace.ID, "订单助手", runtime.Runtime.ID)
+	client.heartbeatRuntime(runtime.Token, "clarify-fail-test")
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "失败的预检",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "订单模块"},
+		},
+	}, nil)
+	turn := issue.Turns[0]
+
+	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	var session clarificationResponse
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusOK, &session)
+
+	var claim daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &claim)
+	if claim.Intent != "clarify" || claim.InvocationID == nil {
+		t.Fatalf("claim = mode %q intent %q", claim.Mode, claim.Intent)
+	}
+
+	client.daemonJSON("POST", "/api/daemon/invocations/"+*claim.InvocationID+"/fail",
+		runtime.Token, map[string]any{
+			"lease_id":      claim.LeaseID,
+			"error_code":    "cli_exit",
+			"error_message": "预检进程退出",
+			"outcome":       "failed",
+		}, http.StatusOK, nil)
+
+	var failed clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &failed)
+	if failed.Clarification == nil || failed.Clarification.Status != "failed" ||
+		failed.Clarification.Error == "" {
+		t.Fatalf("failed session = %+v", failed.Clarification)
+	}
+
+	// 确认按钮在 failed 状态下仍不可用。
+	client.do("POST", startURL+"/confirm", nil, client.csrf, nil, http.StatusConflict, nil)
+
+	// 跳过预检后任务开始执行。
+	client.do("POST", startURL+"/skip", nil, client.csrf, nil, http.StatusOK, nil)
+	client.waitForTurn(workspace.ID, issue.Issue.ID, turn.ID, "running")
+
+	var skipped clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &skipped)
+	if skipped.Clarification == nil || skipped.Clarification.Status != "skipped" {
+		t.Fatalf("skipped session = %+v", skipped.Clarification)
+	}
+	// 已结束的会话不能再次跳过。
+	client.do("POST", startURL+"/skip", nil, client.csrf, nil, http.StatusConflict, nil)
+}

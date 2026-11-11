@@ -29,6 +29,7 @@ type Actor struct {
 	DisplayName    string
 	CanManage      bool
 	IsIssueCreator bool
+	Automated      bool
 }
 
 type CreateTurnInput struct {
@@ -206,7 +207,7 @@ func (s *Issues) CreateWithSource(
 		source.RepositoryID = &repositoryID
 	}
 	issue, err := s.Store.CreateIssue(
-		ctx, tx, workspaceID, title, description, actor.UserID, source,
+		ctx, tx, workspaceID, title, description, actor.UserID, actor.Automated, source,
 	)
 	if err != nil {
 		return "", apperr.Cause(err)
@@ -590,7 +591,7 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 		return apperr.Cause(err)
 	}
 
-	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled})
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled && !issue.AutoStart})
 	reason := waitingReasonPointer(activation.Reason)
 	if err := s.Store.ReassignTurn(
 		ctx, tx, turn.ID, string(holder.Kind), holder.ID, holder.Label, holder.Color,
@@ -1019,7 +1020,7 @@ func (s *Issues) applyActivation(
 			return err
 		}
 	}
-	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled})
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled && !issue.AutoStart})
 	state := string(activation.State)
 	reason := waitingReasonPointer(activation.Reason)
 

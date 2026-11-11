@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 
 	"hotpotato/api/internal/apperr"
 	"hotpotato/api/internal/service"
@@ -26,7 +27,17 @@ func (s *Server) handleGetClarification(w http.ResponseWriter, r *http.Request) 
 		s.writeServiceError(w, r, apperr.WorkspaceNotFound())
 		return
 	}
-	session, err := s.clarifications.Get(r.Context(), workspace.ID, r.PathValue("id"))
+	var (
+		session *service.ClarifySession
+		err     error
+	)
+	if turnID := strings.TrimSpace(r.URL.Query().Get("turn_id")); turnID != "" {
+		session, err = s.clarifications.GetForTurn(
+			r.Context(), workspace.ID, r.PathValue("id"), turnID,
+		)
+	} else {
+		session, err = s.clarifications.Get(r.Context(), workspace.ID, r.PathValue("id"))
+	}
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return

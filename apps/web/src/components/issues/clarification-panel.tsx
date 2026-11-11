@@ -204,6 +204,32 @@ export function ClarificationPanel({
           </div>
         ) : null}
 
+        {session.status === "failed" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                void action(`${base}/start`, {
+                  turn_id: session.turn_id,
+                  runtime_id: session.runtime_id,
+                })
+              }
+              disabled={busy}
+              className={buttonSecondaryClass}
+            >
+              {busy ? "重试中…" : "重新预检"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void skip()}
+              disabled={busy}
+              className={buttonGhostClass}
+            >
+              跳过预检，直接开始执行
+            </button>
+          </div>
+        ) : null}
+
         {session.history.length > 0 && session.status !== "confirm" ? (
           <details className="rounded-[12px] border border-line bg-paper px-4 py-3">
             <summary className="cursor-pointer text-[12px] font-medium text-ink-muted">

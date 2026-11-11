@@ -290,7 +290,7 @@ func (s *Store) SetInvocationIntent(
 		    promotion_status = CASE WHEN $3 = 'answer' THEN 'none' ELSE 'pending' END,
 		    promotion_error = NULL
 		WHERE id = $1::uuid AND workspace_id = $2::uuid
-	`, workspaceID, invocationID, intent, promotedTurnID, promotedBy, playbookID, projectID)
+	`, invocationID, workspaceID, intent, promotedTurnID, promotedBy, playbookID, projectID)
 	return err
 }
 

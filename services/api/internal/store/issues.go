@@ -11,6 +11,7 @@ import (
 
 const issueColumns = `
 	i.id::text, i.workspace_id::text, i.title, i.description, i.status,
+	i.auto_start,
 	COALESCE(i.created_by::text, ''), COALESCE(i.squad_id::text, ''),
 	COALESCE(i.playbook_id::text, ''), COALESCE(i.playbook_version, 0),
 	COALESCE((SELECT s.name FROM squads s WHERE s.id = i.squad_id), ''),
@@ -39,7 +40,7 @@ func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) er
 	var squadID, playbookID, projectID, repositoryID string
 	err := row.Scan(
 		&issue.ID, &issue.WorkspaceID, &issue.Title, &issue.Description, &issue.Status,
-		&issue.CreatedBy, &squadID, &playbookID, &issue.PlaybookVersion,
+		&issue.AutoStart, &issue.CreatedBy, &squadID, &playbookID, &issue.PlaybookVersion,
 		&issue.SquadName, &issue.PlaybookName, &projectID, &issue.ProjectName, &repositoryID,
 		&issue.RepositoryBranch, &issue.RepositoryBaseline, &issue.KnowledgeDisabled,
 		&issue.KnowledgeInjectedAt, &issue.CreatedAt, &issue.UpdatedAt,
@@ -84,19 +85,20 @@ type IssueSource struct {
 func (s *Store) CreateIssue(
 	ctx context.Context, db DB,
 	workspaceID, title, description, createdBy string,
+	autoStart bool,
 	source IssueSource,
 ) (domain.Issue, error) {
 	var issueID string
 	err := db.QueryRow(ctx, `
 		INSERT INTO issues (
-			workspace_id, title, description, status, created_by,
+			workspace_id, title, description, status, auto_start, created_by,
 			squad_id, playbook_id, playbook_version, project_id, repository_id,
 			repository_branch, repository_baseline
 		)
-		VALUES ($1::uuid, $2, $3, 'active', $4::uuid, $5::uuid, $6::uuid, $7,
-		        $8::uuid, $9::uuid, $10, $11)
+		VALUES ($1::uuid, $2, $3, 'active', $4, $5::uuid, $6::uuid, $7::uuid, $8,
+		        $9::uuid, $10::uuid, $11, $12)
 		RETURNING id::text
-	`, workspaceID, title, description, createdBy,
+	`, workspaceID, title, description, autoStart, createdBy,
 		source.SquadID, source.PlaybookID, nullIfZero(source.PlaybookVersion),
 		source.ProjectID, source.RepositoryID, nullString(source.RepositoryBranch),
 		nullString(source.RepositoryBaseline),
@@ -212,6 +214,16 @@ func (s *Store) TurnByIDForUpdate(ctx context.Context, db DB, issueID, turnID st
 		&turn.State, &turn.WaitingReason, &turn.StartedAt, &turn.CompletedAt,
 		&turn.CreatedAt, &turn.UpdatedAt,
 	)
+	return turn, err
+}
+
+func (s *Store) TurnByID(ctx context.Context, db DB, issueID, turnID string) (domain.Turn, error) {
+	var turn domain.Turn
+	err := scanTurn(db.QueryRow(ctx, `
+		SELECT `+turnColumns+`
+		FROM turns t
+		WHERE t.id = $1::uuid AND t.issue_id = $2::uuid
+	`, turnID, issueID), &turn)
 	return turn, err
 }
 
@@ -523,39 +535,4 @@ func deref(value *string) string {
 		return ""
 	}
 	return *value
-}
-
-func (s *Store) IssueClarification(
-	ctx context.Context, db DB, workspaceID, issueID string,
-) ([]byte, error) {
-	var raw []byte
-	err := db.QueryRow(ctx, `
-		SELECT COALESCE(clarification, 'null'::jsonb)
-		FROM issues
-		WHERE id = $1::uuid AND workspace_id = $2::uuid
-	`, issueID, workspaceID).Scan(&raw)
-	return raw, err
-}
-
-func (s *Store) IssueClarificationForUpdate(
-	ctx context.Context, db DB, workspaceID, issueID string,
-) ([]byte, error) {
-	var raw []byte
-	err := db.QueryRow(ctx, `
-		SELECT COALESCE(clarification, 'null'::jsonb)
-		FROM issues
-		WHERE id = $1::uuid AND workspace_id = $2::uuid
-		FOR UPDATE
-	`, issueID, workspaceID).Scan(&raw)
-	return raw, err
-}
-
-func (s *Store) SetIssueClarification(
-	ctx context.Context, db DB, workspaceID, issueID string, raw []byte,
-) error {
-	_, err := db.Exec(ctx, `
-		UPDATE issues SET clarification = $3::jsonb, updated_at = now()
-		WHERE id = $1::uuid AND workspace_id = $2::uuid
-	`, issueID, workspaceID, raw)
-	return err
 }

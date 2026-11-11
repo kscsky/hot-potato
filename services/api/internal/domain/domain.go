@@ -177,6 +177,7 @@ type Issue struct {
 	Title               string
 	Description         string
 	Status              string
+	AutoStart           bool
 	CreatedBy           string
 	SquadID             *string
 	PlaybookID          *string

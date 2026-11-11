@@ -70,6 +70,7 @@ export function useClarification(
       apiFetch<ClarificationResponse>(
         `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(issueId)}/clarification`,
       ),
-    refetchInterval: active ? 2500 : false,
+    // SSE 推送 clarification.updated；轮询只做断线兜底。
+    refetchInterval: active ? 10000 : false,
   });
 }

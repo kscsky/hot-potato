@@ -36,6 +36,11 @@ export function useIssueEvents(
         }
         return;
       }
+      if (parsed.type?.startsWith("clarification.")) {
+        void queryClient.invalidateQueries({
+          queryKey: ["clarification", slug, issueId],
+        });
+      }
       void queryClient.invalidateQueries({
         queryKey: ["issue", slug, issueId],
       });

@@ -164,6 +164,16 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	if claim.Intent == "clarify" {
 		invocation.Mode = "clarify"
 		invocation.ClarifyContext = string(claim.Clarification)
+		if claim.Turn.ID != "" {
+			invocation.TurnTitle = claim.Turn.Title
+			invocation.TurnBrief = claim.Turn.Brief
+			invocation.TurnPosition = claim.Turn.Position
+		}
+		if claim.PreviousHandoff != nil {
+			invocation.PreviousSummary = claim.PreviousHandoff.Summary
+			invocation.PreviousNextBrief = claim.PreviousHandoff.NextBrief
+			invocation.PreviousQuestions = claim.PreviousHandoff.OpenQuestions
+		}
 	}
 	if claim.TriggerComment != nil {
 		invocation.TriggerComment = &adapter.CommentTrigger{

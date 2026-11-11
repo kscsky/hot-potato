@@ -463,6 +463,7 @@ func (e *Execution) applyCreateIssuePromotionWithConfig(
 	actor := Actor{
 		UserID: actorID, DisplayName: user.DisplayName,
 		CanManage: membership.CanManage(), IsIssueCreator: issue.CreatedBy == actorID,
+		Automated: true,
 	}
 	newIssueID, err := e.Playbooks.Dispatch(
 		ctx, invocation.WorkspaceID, actor, playbookID,
