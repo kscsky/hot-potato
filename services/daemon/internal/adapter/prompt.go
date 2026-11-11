@@ -6,6 +6,9 @@ import (
 )
 
 func buildPrompt(inv Invocation) string {
+	if inv.Mode == "clarify" {
+		return buildClarifyPrompt(inv)
+	}
 	if inv.Mode == "invocation" {
 		return buildInvocationPrompt(inv)
 	}
@@ -31,6 +34,11 @@ func buildPrompt(inv Invocation) string {
 	if strings.TrimSpace(inv.AgentInstructions) != "" {
 		builder.WriteString("你的职责：")
 		builder.WriteString(inv.AgentInstructions)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.ClarificationContext) != "" {
+		builder.WriteString("\n【已确认的需求澄清】以下是用户确认过的理解、决策和风险，必须作为本棒的执行上下文：\n")
+		builder.WriteString(truncateRunes(inv.ClarificationContext, 12000))
 		builder.WriteString("\n")
 	}
 	if strings.TrimSpace(inv.PreviousSummary) != "" {
@@ -121,5 +129,49 @@ func buildInvocationPrompt(inv Invocation) string {
 	builder.WriteString("你的最终回复必须只包含下面这一个 JSON 对象：从 { 开始、到 } 结束，不要输出 JSON 以外的任何文字、标题或代码块围栏。\n")
 	builder.WriteString(`{"delivered":"完整回复内容","summary":"一句话摘要","next_brief":"","open_questions":[],"citations":[]}`)
 	builder.WriteString("\n最后提醒：整条回复只能包含上面这个 JSON 对象。")
+	return builder.String()
+}
+
+func buildClarifyPrompt(inv Invocation) string {
+	var builder strings.Builder
+	builder.WriteString("你是 Hot Potato 的需求预检助手。这是一次只读预检：不要执行任务，不要修改文件，不要创建交接包，不要推进路线。\n")
+	builder.WriteString("目标是在开工前判断需求是否足够清晰；不清晰时只提出最必要的结构化问题。\n\n")
+	builder.WriteString("任务：")
+	builder.WriteString(inv.IssueTitle)
+	builder.WriteString("\n")
+	if strings.TrimSpace(inv.IssueDescription) != "" {
+		builder.WriteString("任务说明：")
+		builder.WriteString(inv.IssueDescription)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.TurnTitle) != "" {
+		builder.WriteString(fmt.Sprintf("当前第 %d 棒：%s\n", inv.TurnPosition, inv.TurnTitle))
+	}
+	if strings.TrimSpace(inv.TurnBrief) != "" {
+		builder.WriteString("本棒说明：")
+		builder.WriteString(inv.TurnBrief)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.AgentInstructions) != "" {
+		builder.WriteString("智能体职责：")
+		builder.WriteString(inv.AgentInstructions)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.ClarifyContext) != "" {
+		builder.WriteString("\n当前澄清会话（含已回答问题与历史轮次）：\n")
+		builder.WriteString(truncateRunes(inv.ClarifyContext, 12000))
+		builder.WriteString("\n")
+	}
+	builder.WriteString("\n规则：\n")
+	builder.WriteString("1. 最多 5 轮；简单任务直接 ready，不要为了问而问。\n")
+	builder.WriteString("2. 问题必须能改变执行结果；每题必须给出 why，说明为什么问。\n")
+	builder.WriteString("3. 选项优先给 2–5 个具体选项；需要输入自由文本时用 text。\n")
+	builder.WriteString("4. 不要问已经回答过的问题；信息足够时输出 ready。\n")
+	builder.WriteString("5. 只读预检，不要调用会写文件或执行命令的工具。\n\n")
+	builder.WriteString("你的最终回复必须只包含下面两种 JSON 之一，不要输出任何其他文字：\n")
+	builder.WriteString(`{"status":"questions","message":"一句话说明为什么还需要澄清","questions":[{"id":"q1","kind":"single","text":"问题","why":"为什么问","options":["选项A","选项B"],"allow_model_decide":true}]}`)
+	builder.WriteString("\n或\n")
+	builder.WriteString(`{"status":"ready","message":"一句话说明已理解","understanding":{"task":"对任务的理解","decisions":[{"from":"Q1","text":"关键决策"}],"plan":["计划交付"],"risks":["仍需接受的风险"]},"assumptions":["开工假设"]}`)
+	builder.WriteString("\n最后提醒：整条回复只能包含上面这一个 JSON 对象。")
 	return builder.String()
 }

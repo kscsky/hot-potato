@@ -50,7 +50,7 @@ export function InvocationPanel({
   const [error, setError] = useState<string | null>(null);
 
   const items = (invocations.data?.invocations ?? []).filter(
-    (item) => item.source !== "chat",
+    (item) => item.source !== "chat" && item.source !== "clarify",
   );
   if (items.length === 0) return null;
 

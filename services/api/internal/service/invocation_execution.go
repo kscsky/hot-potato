@@ -41,6 +41,7 @@ type InvocationResult struct {
 	NextBrief     string
 	OpenQuestions []string
 	Citations     []string
+	Clarify       json.RawMessage
 }
 
 func (e *Execution) CompleteInvocation(
@@ -53,12 +54,14 @@ func (e *Execution) CompleteInvocation(
 	if body == "" {
 		body = summary
 	}
-	if body == "" {
-		return apperr.Validation(map[string]string{
-			"delivered": "调用结果不能为空。",
-		})
+	if len(result.Clarify) == 0 {
+		if body == "" {
+			return apperr.Validation(map[string]string{
+				"delivered": "调用结果不能为空。",
+			})
+		}
+		body = truncateRunes(body, 8000)
 	}
-	body = truncateRunes(body, 8000)
 
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
@@ -72,6 +75,25 @@ func (e *Execution) CompleteInvocation(
 	}
 	if invocation.Status != "running" {
 		return runStateChanged()
+	}
+	if invocation.Intent == IntentClarify {
+		payload := result.Clarify
+		if len(payload) == 0 {
+			payload = []byte(body)
+		}
+		if len(payload) == 0 {
+			return apperr.Validation(map[string]string{"clarify": "预检结果为空。"})
+		}
+		if err := applyClarifyResult(ctx, e.Store, tx, invocation, payload); err != nil {
+			return err
+		}
+		if err := e.Store.SaveInvocationResult(ctx, tx, invocation.ID, payload); err != nil {
+			return apperr.Cause(err)
+		}
+		if err := e.Store.FinishInvocation(ctx, tx, invocation.ID, "done", "", "", nil); err != nil {
+			return apperr.Cause(err)
+		}
+		return tx.Commit(ctx)
 	}
 	questions := make([]string, 0, len(result.OpenQuestions))
 	for _, question := range result.OpenQuestions {
@@ -197,6 +219,11 @@ func (e *Execution) FailInvocation(
 	}
 	if invocation.Status != "running" {
 		return runStateChanged()
+	}
+	if invocation.Intent == IntentClarify {
+		if err := failClarifyResult(ctx, e.Store, tx, invocation, message); err != nil {
+			return err
+		}
 	}
 	if err := e.Store.FinishInvocation(ctx, tx, invocation.ID, status, code, message, nil); err != nil {
 		return apperr.Cause(err)

@@ -161,6 +161,10 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		AgentName:         claim.Agent.Name,
 		AgentInstructions: claim.Agent.Instructions,
 	}
+	if claim.Intent == "clarify" {
+		invocation.Mode = "clarify"
+		invocation.ClarifyContext = string(claim.Clarification)
+	}
 	if claim.TriggerComment != nil {
 		invocation.TriggerComment = &adapter.CommentTrigger{
 			Author: claim.TriggerComment.Author, Body: claim.TriggerComment.Body,
@@ -245,6 +249,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 				NextBrief:     l.Redactor.Redact(result.NextBrief),
 				OpenQuestions: questions,
 				Citations:     result.Citations,
+				Clarify:       result.Clarify,
 			})
 		if err != nil {
 			l.Logger.Error("提交调用结果失败", "invocation_id", invocationID, "error", err)
@@ -283,19 +288,20 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		return
 	}
 	invocation := adapter.Invocation{
-		RunID:             claim.RunID,
-		WorkspaceID:       claim.WorkspaceID,
-		LeaseID:           claim.LeaseID,
-		IssueTitle:        claim.Issue.Title,
-		IssueDescription:  claim.Issue.Description,
-		TurnTitle:         claim.Turn.Title,
-		TurnBrief:         claim.Turn.Brief,
-		TurnPosition:      claim.Turn.Position,
-		AgentName:         claim.Agent.Name,
-		AgentInstructions: claim.Agent.Instructions,
-		KnowledgeNote:     claim.KnowledgeNote,
-		SkillsNote:        claim.SkillsNote,
-		HasNext:           claim.HasNext,
+		RunID:                claim.RunID,
+		WorkspaceID:          claim.WorkspaceID,
+		LeaseID:              claim.LeaseID,
+		IssueTitle:           claim.Issue.Title,
+		IssueDescription:     claim.Issue.Description,
+		TurnTitle:            claim.Turn.Title,
+		TurnBrief:            claim.Turn.Brief,
+		TurnPosition:         claim.Turn.Position,
+		AgentName:            claim.Agent.Name,
+		AgentInstructions:    claim.Agent.Instructions,
+		KnowledgeNote:        claim.KnowledgeNote,
+		SkillsNote:           claim.SkillsNote,
+		ClarificationContext: string(claim.Clarification),
+		HasNext:              claim.HasNext,
 	}
 	if claim.PreviousHandoff != nil {
 		invocation.PreviousSummary = claim.PreviousHandoff.Summary

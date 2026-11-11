@@ -17,6 +17,8 @@ import {
 import { useIssueEvents } from "@/lib/hooks/use-issue-events";
 import { ArtifactsPanel } from "@/components/issues/artifacts-panel";
 import { CurrentTurnPanel } from "@/components/issues/current-turn-panel";
+import { ClarificationPanel } from "@/components/issues/clarification-panel";
+import { useClarification } from "@/lib/hooks/clarification";
 import { CommentThread } from "@/components/issues/comment-thread";
 import { InvocationPanel } from "@/components/issues/invocation-panel";
 import { IssueLinks } from "@/components/issues/issue-links";
@@ -58,6 +60,7 @@ export default function IssueDetailPage() {
   const repositories = useRepositories(slug);
   const artifacts = useIssueArtifacts(slug, issueId);
   const comments = useComments(slug, issueId);
+  const clarification = useClarification(slug, issueId, issue.isSuccess);
   const [tab, setTab] = useState<IssueTab>("log");
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -146,10 +149,19 @@ export default function IssueDetailPage() {
   const canStartRun = canManage || detail.issue.created_by === me.data?.user.id;
   const agentWaiting =
     current?.holder_kind === "agent" && current?.state === "waiting";
+  const clarificationSession = clarification.data?.clarification ?? null;
+  const clarificationActive = Boolean(
+    agentWaiting &&
+    clarificationSession &&
+    ["checking", "questions", "confirm", "clear", "failed"].includes(
+      clarificationSession.status,
+    ),
+  );
   const showRuntimePicker = Boolean(
     detail.issue.status === "active" &&
     canStartRun &&
     agentWaiting &&
+    !clarificationActive &&
     onlineRuntimes.length > 0,
   );
   const showSetupGuide =
@@ -348,14 +360,34 @@ export default function IssueDetailPage() {
         </div>
 
         <div className="issue-main">
-          <CurrentTurnPanel
-            slug={slug}
-            detail={detail}
-            role={membership.role}
-            userId={me.data?.user.id ?? ""}
-            onRefresh={() => void issue.refetch()}
-            runtimePickAvailable={showRuntimePicker}
-          />
+          {clarificationActive ? null : (
+            <CurrentTurnPanel
+              slug={slug}
+              detail={detail}
+              role={membership.role}
+              userId={me.data?.user.id ?? ""}
+              onRefresh={() => void issue.refetch()}
+              runtimePickAvailable={showRuntimePicker}
+            />
+          )}
+
+          {clarificationActive && clarificationSession ? (
+            <ClarificationPanel
+              key={`${clarificationSession.invocation_id}-${clarificationSession.round}-${clarificationSession.status}`}
+              slug={slug}
+              issueId={detail.issue.id}
+              session={clarificationSession}
+              onStarted={() => {
+                setTab("log");
+                void issue.refetch();
+                void clarification.refetch();
+              }}
+              onRefresh={() => {
+                void issue.refetch();
+                void clarification.refetch();
+              }}
+            />
+          ) : null}
 
           {showRuntimePicker && current ? (
             <RuntimePicker

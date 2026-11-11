@@ -157,6 +157,8 @@ type Claim struct {
 	InvocationID   *string          `json:"invocation_id"`
 	Prompt         string           `json:"prompt"`
 	TriggerComment *TriggerComment  `json:"trigger_comment"`
+	Intent         string           `json:"intent"`
+	Clarification  json.RawMessage  `json:"clarification"`
 	WorkspaceID    string           `json:"workspace_id"`
 	Repository     *ClaimRepository `json:"repository"`
 	LeaseID        string           `json:"lease_id"`
@@ -220,11 +222,12 @@ func (c *Client) InvocationHeartbeat(
 }
 
 type InvocationResult struct {
-	Delivered     string   `json:"delivered"`
-	Summary       string   `json:"summary"`
-	NextBrief     string   `json:"next_brief"`
-	OpenQuestions []string `json:"open_questions"`
-	Citations     []string `json:"citations"`
+	Delivered     string          `json:"delivered"`
+	Summary       string          `json:"summary"`
+	NextBrief     string          `json:"next_brief"`
+	OpenQuestions []string        `json:"open_questions"`
+	Citations     []string        `json:"citations"`
+	Clarify       json.RawMessage `json:"clarify,omitempty"`
 }
 
 func (c *Client) CompleteInvocation(

@@ -1,6 +1,7 @@
 package adapter
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 )
@@ -33,6 +34,35 @@ func parseInvocationResult(output string) (Result, error) {
 		lastErr = errors.New("no invocation result object found")
 	}
 	return Result{}, lastErr
+}
+
+// parseClarifyResult extracts the strict JSON object used by the read-only
+// preflight invocation. It must not be converted into a handoff.
+func parseClarifyResult(output string) ([]byte, error) {
+	trimmed := strings.TrimSpace(output)
+	if trimmed == "" {
+		return nil, errors.New("empty clarify output")
+	}
+	candidates := jsonObjectCandidates(trimmed)
+	for index := len(candidates) - 1; index >= 0; index-- {
+		var payload struct {
+			Status    string            `json:"status"`
+			Questions []json.RawMessage `json:"questions"`
+		}
+		if err := json.Unmarshal([]byte(candidates[index]), &payload); err != nil {
+			continue
+		}
+		switch payload.Status {
+		case "questions":
+			if len(payload.Questions) == 0 {
+				continue
+			}
+			return []byte(candidates[index]), nil
+		case "ready":
+			return []byte(candidates[index]), nil
+		}
+	}
+	return nil, errors.New("output contains no clarify result")
 }
 
 func validateInvocationResult(result *Result) error {

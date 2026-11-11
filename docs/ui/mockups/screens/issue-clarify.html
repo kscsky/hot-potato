@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 需求澄清</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      /* 澄清流程专用组件 */
+      .qa {
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        background: var(--paper-raised);
+      }
+      .qa + .qa { margin-top: 12px; }
+      .qa.answered { border-color: var(--line-strong); }
+      .qa-title {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .qa-title .q {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 30px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--teal-soft);
+        color: var(--ember-strong);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      .qa-title .qa-state { margin-left: auto; flex: none; font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+      .qa.answered .qa-title .qa-state { color: var(--leaf); }
+      .qa-why { margin-top: 6px; font-size: 13px; color: var(--ink-muted); }
+      .qa-why strong { font-weight: 600; color: var(--ink); }
+      .qa-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .qa-opt {
+        border: 1px solid var(--line-strong);
+        background: var(--paper-raised);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 13.5px;
+        font-weight: 500;
+        transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+      }
+      .qa-opt:hover { border-color: var(--potato); color: var(--ember-strong); }
+      .qa-opt.on {
+        background: var(--potato);
+        border-color: var(--potato);
+        color: #fff;
+      }
+      .qa-opt.ghost { border-style: dashed; color: var(--ink-muted); }
+      .qa-kind { flex: none; font-size: 12px; color: var(--ink-muted); align-self: center; }
+      .qa-input-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+      .qa-input {
+        flex: 1;
+        min-width: 220px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        background: var(--paper-raised);
+        padding: 9px 12px;
+        font-size: 14px;
+      }
+      .qa-input::placeholder { color: var(--ink-muted); }
+      .qa-progress {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .qa-progress-track {
+        flex: 1;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--paper-deep);
+        overflow: hidden;
+      }
+      .qa-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--potato);
+        transition: width 200ms ease;
+      }
+      .qa-progress-text { flex: none; font-size: 13px; color: var(--ink-muted); }
+      details.round-summary {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        background: var(--paper-deep);
+        padding: 12px 16px;
+      }
+      details.round-summary summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      details.round-summary summary::after {
+        content: "展开";
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+      details.round-summary[open] summary::after { content: "收起"; }
+      .round-answer {
+        display: flex;
+        gap: 10px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+        font-size: 13.5px;
+      }
+      .round-answer:first-of-type { margin-top: 10px; }
+      .round-answer .q {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 30px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--paper-raised);
+        color: var(--ink-muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .round-answer .a { color: var(--ink); }
+      .round-answer .a strong { font-weight: 600; }
+      .understand-section { padding: 14px 18px; border-top: 1px solid var(--line); }
+      .understand-section:first-of-type { border-top: 0; }
+      .understand-label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .decide-row {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 6px 0;
+        font-size: 14px;
+      }
+      .decide-row .from {
+        flex: none;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--ember-strong);
+        background: var(--teal-soft);
+        border-radius: 999px;
+        padding: 2px 8px;
+      }
+      .clarify-log .log-line { padding: 7px 0; }
+      .pulse { animation: pulse-soft 1.6s ease-in-out infinite; }
+    </style>
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html" aria-current="page"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sidebar-user">
+            <span class="avatar">陈</span>
+            <div>
+              <p class="sidebar-user-name">陈默</p>
+              <p class="sidebar-user-email">chenmo@example.com</p>
+            </div>
+          </div>
+          <div class="sidebar-links">
+            <a href="#">账号设置</a>
+            <a href="#">退出登录</a>
+            <a href="../index.html">验收台</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="breadcrumbs">
+              <a href="shell.html">土豆实验室</a>
+              <span class="sep">/</span>
+              <a href="issues.html">任务</a>
+              <span class="sep">/</span>
+              <span class="current">HP-147</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="search-label">搜索任务、成员和记忆</span>
+              <span class="kbd">⌘K</span>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+
+        <main class="content" id="main">
+          <header class="issue-header">
+            <div class="breadcrumbs">
+              <span>HP-147</span><span class="sep">·</span><span>内容接力 · 3 棒</span>
+            </div>
+            <div class="issue-title-row">
+              <div style="min-width: 0">
+                <h1 class="issue-title"><span class="title-reveal">写一篇《程序员现状》分析长文</span></h1>
+                <div class="issue-meta">
+                  <span class="badge butter" data-issue-status>澄清中</span>
+                  <span>陈默 创建</span>
+                  <span class="sep">/</span>
+                  <span>20 分钟前</span>
+                  <span class="sep">/</span>
+                  <span>3 棒 · 尚未开始</span>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <button class="btn btn-secondary" type="button">复制链接</button>
+                <button class="btn btn-ghost" type="button" aria-label="更多操作">···</button>
+              </div>
+            </div>
+            <p class="issue-description">
+              分析当前程序员的处境：岗位变化、不同层级的冲击差异、可迁移的护城河。拒绝恐慌文，也拒绝安慰文。
+            </p>
+          </header>
+
+          <div class="issue-layout">
+            <div class="route-col">
+              <section data-ui class="card route-card" aria-labelledby="route-title">
+                <div class="card-head">
+                  <h2 class="card-title" id="route-title">路线</h2>
+                  <span class="card-meta">3 棒</span>
+                </div>
+                <div class="route-list">
+                  <a class="route-item active" data-route="1" href="#">
+                    <span class="route-step"><span class="route-number">1</span></span>
+                    <div class="route-content">
+                      <p class="route-title">确立方向与结构</p>
+                      <p class="route-holder"><span class="avatar sm agent">拿</span>拿铁 <small>智能体</small></p>
+                      <p class="route-state"><span class="badge butter" data-route-badge>澄清中</span><span data-route-note>第 1 轮 · 3 个问题</span></p>
+                    </div>
+                  </a>
+                  <a class="route-item" data-route="2" href="#">
+                    <span class="route-step"><span class="route-number">2</span></span>
+                    <div class="route-content">
+                      <p class="route-title">取证与校准</p>
+                      <p class="route-holder"><span class="avatar sm agent">薯</span>薯条 <small>智能体</small></p>
+                      <p class="route-state"><span class="badge muted">未开始</span><span>等待第 1 棒</span></p>
+                    </div>
+                  </a>
+                  <a class="route-item" data-route="3" href="#">
+                    <span class="route-step"><span class="route-number">3</span></span>
+                    <div class="route-content">
+                      <p class="route-title">成稿与审核</p>
+                      <p class="route-holder"><span class="avatar sm potato">陈</span>陈默 <small>成员</small></p>
+                      <p class="route-state"><span class="badge muted">未开始</span><span>等待第 2 棒</span></p>
+                    </div>
+                  </a>
+                </div>
+              </section>
+
+              <section data-ui class="card side-card" aria-labelledby="inject-title" style="margin-top: 16px">
+                <div class="card-head">
+                  <h2 class="card-title" id="inject-title">澄清去哪了</h2>
+                  <span class="card-meta">CONTEXT</span>
+                </div>
+                <div class="side-body">
+                  <p style="font-size: 13.5px; color: var(--ink-muted)">
+                    确认后，全部问答与「理解确认单」会作为上下文注入第 1 棒的运行提示词——智能体开工时已经知道你的答案，而不是边跑边猜。
+                  </p>
+                </div>
+              </section>
+            </div>
+
+            <div class="main-col">
+              <!-- 状态 1：预检中 -->
+              <section data-stage="checking" hidden data-ui class="card" aria-labelledby="checking-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="checking-title">开始前的需求预检</h2>
+                  <span class="badge butter">预检中</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <div class="banner info" style="margin-bottom: 12px">
+                    <span class="status-dot warning pulse"></span>
+                    <div style="flex: 1">
+                      <strong>拿铁正在读任务说明和团队记忆，判断能否直接开工。</strong>
+                      预检只读、不写仓库，通常 30 秒内出结果。
+                    </div>
+                  </div>
+                  <div class="log clarify-log" aria-label="预检日志">
+                    <div class="log-line"><span class="log-time">14:02:11</span><span class="log-level">info</span><span class="log-text">读取任务说明（87 字）与路线（3 棒）</span></div>
+                    <div class="log-line"><span class="log-time">14:02:13</span><span class="log-level">info</span><span class="log-text">检索团队记忆 · 命中 2 条相关内容</span></div>
+                    <div class="log-line"><span class="log-time">14:02:16</span><span class="log-level">info</span><span class="log-text">评估需求清晰度…</span></div>
+                  </div>
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button">跳过预检，直接开始执行</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 状态 2：第 1 轮澄清 -->
+              <section data-stage="questions" hidden data-ui class="card" aria-labelledby="clarify-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="clarify-title">需求澄清</h2>
+                  <span class="badge butter">第 1 轮 · 3 个问题</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <div class="banner info" style="margin-bottom: 14px">
+                    <span class="avatar sm agent" style="flex: none">拿</span>
+                    <div style="flex: 1">
+                      <strong>拿铁：直接开工风险太大，先对齐 3 件事。</strong>
+                      任务说明里没有读者、文体和篇幅的约定，这三个决定整篇文章的结构。答完我会给出执行方案；不确定的可以交给我决定。
+                    </div>
+                  </div>
+
+                  <div class="qa answered" data-qa>
+                    <p class="qa-title"><span class="q">Q1</span>主读者锁定哪一类人？<span class="qa-state" data-qa-state>已回答</span></p>
+                    <p class="qa-why"><strong>为什么问：</strong>决定案例深度、术语口径和标题风格，影响整篇结构。</p>
+                    <div class="qa-opts" data-kind="single">
+                      <button class="qa-opt" type="button">在校生</button>
+                      <button class="qa-opt on" type="button">3–8 年工程师</button>
+                      <button class="qa-opt" type="button">资深工程师</button>
+                      <button class="qa-opt" type="button">转行者</button>
+                      <button class="qa-opt ghost" type="button">由你决定</button>
+                    </div>
+                  </div>
+
+                  <div class="qa" data-qa>
+                    <p class="qa-title"><span class="q">Q2</span>文体和数据口径怎么定？<span class="qa-state" data-qa-state>待回答</span></p>
+                    <p class="qa-why"><strong>为什么问：</strong>当前运行环境无法联网取证；选「报告体」需要先解决数据源，否则所有数字只能标「待核」。</p>
+                    <div class="qa-opts" data-kind="single">
+                      <button class="qa-opt" type="button">观点长文 · 不引数据</button>
+                      <button class="qa-opt" type="button">数据分析报告 · 需联网</button>
+                      <button class="qa-opt" type="button">先观点版，数据位留「待核」</button>
+                      <button class="qa-opt ghost" type="button">由你决定</button>
+                    </div>
+                  </div>
+
+                  <div class="qa" data-qa data-qa-input>
+                    <p class="qa-title"><span class="q">Q3</span>目标篇幅和发布渠道？<span class="qa-state" data-qa-state>待回答</span></p>
+                    <p class="qa-why"><strong>为什么问：</strong>篇幅决定大纲粒度；渠道决定排版和标题风格。</p>
+                    <div class="qa-input-row">
+                      <input class="qa-input" type="text" placeholder="例如：8000 字 · 微信公众号" aria-label="目标篇幅和发布渠道" />
+                      <button class="qa-opt ghost" type="button" data-decide>由你决定</button>
+                    </div>
+                  </div>
+
+                  <div class="qa-progress">
+                    <span class="qa-progress-text" data-progress-text>已回答 1 / 3</span>
+                    <span class="qa-progress-track"><span class="qa-progress-fill" data-progress-fill style="width: 33%"></span></span>
+                  </div>
+
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <button class="btn btn-primary" type="button" data-submit disabled>提交回答，让拿铁继续</button>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button">不用澄清，直接开始执行</button>
+                    <span class="hint">提交后拿铁会追问或给出理解确认单</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 状态 3：第 2 轮追问 -->
+              <section data-stage="round2" hidden data-ui class="card" aria-labelledby="round2-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="round2-title">需求澄清</h2>
+                  <span class="badge butter">第 2 轮 · 2 个追问</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <details class="round-summary" style="margin-bottom: 14px">
+                    <summary>第 1 轮 · 你的 3 个回答</summary>
+                    <div class="round-answer"><span class="q">Q1</span><span class="a">主读者 → <strong>3–8 年工程师</strong></span></div>
+                    <div class="round-answer"><span class="q">Q2</span><span class="a">文体 → <strong>先观点版，数据位留「待核」</strong></span></div>
+                    <div class="round-answer"><span class="q">Q3</span><span class="a">篇幅渠道 → <strong>8000 字 · 微信公众号</strong></span></div>
+                  </details>
+
+                  <div class="banner info" style="margin-bottom: 14px">
+                    <span class="avatar sm agent" style="flex: none">拿</span>
+                    <div style="flex: 1">
+                      <strong>拿铁：清楚了大部分，只剩 2 个结构问题。</strong>
+                      基于你的回答，我建议把「35 岁门槛」单独成章；另外市场范围会影响第 2 棒的取证清单。
+                    </div>
+                  </div>
+
+                  <div class="qa answered" data-qa>
+                    <p class="qa-title"><span class="q">Q4</span>「35 岁门槛」单独成章，还是并入中级挤压？<span class="qa-state" data-qa-state>已回答</span></p>
+                    <p class="qa-why"><strong>为什么问：</strong>单独成章更有传播力，但会与「中级挤压」一节有 20% 内容重叠。</p>
+                    <div class="qa-opts" data-kind="single">
+                      <button class="qa-opt on" type="button">单独成章</button>
+                      <button class="qa-opt" type="button">并入中级挤压</button>
+                      <button class="qa-opt ghost" type="button">由你决定</button>
+                    </div>
+                  </div>
+
+                  <div class="qa" data-qa>
+                    <p class="qa-title"><span class="q">Q5</span>覆盖哪些市场？<span class="qa-kind">可多选</span><span class="qa-state" data-qa-state>待回答</span></p>
+                    <p class="qa-why"><strong>为什么问：</strong>决定第 2 棒的取证清单和案例来源；全选会让文章发散。</p>
+                    <div class="qa-opts" data-kind="multi">
+                      <button class="qa-opt on" type="button">中国大陆</button>
+                      <button class="qa-opt" type="button">北美</button>
+                      <button class="qa-opt" type="button">远程 / 外包</button>
+                      <button class="qa-opt ghost" type="button">由你决定</button>
+                    </div>
+                  </div>
+
+                  <div class="qa-progress">
+                    <span class="qa-progress-text" data-progress-text>已回答 1 / 2</span>
+                    <span class="qa-progress-track"><span class="qa-progress-fill" data-progress-fill style="width: 50%"></span></span>
+                  </div>
+
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <button class="btn btn-primary" type="button" data-submit disabled>提交回答</button>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button">不用澄清，直接开始执行</button>
+                    <span class="hint">最多 5 轮；拿铁随时可以给出确认单</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 状态 4：理解确认单 -->
+              <section data-stage="confirm" hidden data-ui class="card" aria-labelledby="confirm-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="confirm-title">理解确认单</h2>
+                  <span class="badge ember">待你确认</span>
+                </div>
+                <div style="padding: 14px 18px 0">
+                  <div class="banner success">
+                    <span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>
+                    <div>
+                      <strong>拿铁认为需求已经清楚（2 轮 · 5 个问题 · 6 分钟）。</strong>
+                      确认后第 1 棒立即开工；这份确认单和全部问答会注入运行上下文。
+                    </div>
+                  </div>
+                </div>
+                <div style="border: 1px solid var(--line); border-radius: var(--radius-md); margin: 0 18px">
+                  <div class="understand-section">
+                    <p class="understand-label">我理解的任务</p>
+                    <p style="font-size: 15px">
+                      面向 <strong>3–8 年经验工程师</strong> 的 <strong>8000 字微信公众号</strong>长文《程序员现状》：先做观点版，事实性论断标注「待核」，第 2 棒再补数据。不制造恐慌，也不灌鸡汤。
+                    </p>
+                  </div>
+                  <div class="understand-section">
+                    <p class="understand-label">关键决策（来自你的回答）</p>
+                    <div class="decide-row"><span class="from">Q1</span><span>读者锁定 3–8 年工程师，案例与术语按这个层级取舍</span></div>
+                    <div class="decide-row"><span class="from">Q2</span><span>观点先行，数据位统一标「待核」，不编造来源</span></div>
+                    <div class="decide-row"><span class="from">Q3</span><span>8000 字 · 公众号排版 · 标题风格克制</span></div>
+                    <div class="decide-row"><span class="from">Q4</span><span>「35 岁门槛」单独成章，与中级挤压交叉引用</span></div>
+                    <div class="decide-row"><span class="from">Q5</span><span>市场范围：中国大陆 + 远程/外包，北美只做对照</span></div>
+                  </div>
+                  <div class="understand-section">
+                    <p class="understand-label">计划交付</p>
+                    <ul class="handoff-list">
+                      <li>第 1 棒：方向稿 + 大纲 + R1–R9 风险清单（落盘 leg1_draft.md）</li>
+                      <li>第 2 棒：逐条核对「待核」数据，补引用；无法联网时明确降级口径</li>
+                      <li>第 3 棒：成稿 8000 字 + 公众号排版，交陈默终审</li>
+                    </ul>
+                  </div>
+                  <div class="understand-section">
+                    <p class="understand-label">仍需你接受的风险</p>
+                    <ul class="handoff-list">
+                      <li>当前运行环境无法联网取证，第一版所有数据位都是「待核」占位</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="action-bar" style="padding: 16px 18px 18px; border-top: 0">
+                  <button class="btn btn-primary" type="button">确认理解无误，开始执行</button>
+                  <button class="btn btn-secondary" type="button">继续澄清</button>
+                  <span class="action-spacer"></span>
+                  <button class="text-link" type="button">修改任务说明</button>
+                </div>
+              </section>
+
+              <!-- 状态 5：无需澄清 -->
+              <section data-stage="clear" hidden data-ui class="card" aria-labelledby="clear-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="clear-title">开始前的需求预检</h2>
+                  <span class="badge leaf">无需澄清</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <div class="banner success" style="margin-bottom: 12px">
+                    <span class="banner-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>
+                    <div>
+                      <strong>拿铁预检完成：任务边界清晰，可以直接开工。</strong>
+                      预检耗时 24 秒 · 只读，未改动任何文件。
+                    </div>
+                  </div>
+                  <div class="list-card">
+                    <div class="line-row">
+                      <div class="line-main"><strong>我对任务的理解</strong><span class="issue-row-meta">把 14 步手工发布清单拆成接力路线，脚本做可重复步骤，人只留上线评审和回滚决策</span></div>
+                    </div>
+                    <div class="line-row">
+                      <div class="line-main"><strong>我将带着 2 条假设开工</strong><span class="issue-row-meta">预览环境用现有那台 2 核机器 · 失败自动重试最多 2 次 —— 如不对请在开工前纠正</span></div>
+                      <button class="text-link" type="button">纠正假设</button>
+                    </div>
+                  </div>
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <button class="btn btn-primary" type="button">开始执行</button>
+                    <span class="action-spacer"></span>
+                    <span class="hint">8 秒后自动开始 · 点任意处取消倒计时；自动开始可在工作区设置关闭</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 讨论（保持可见，澄清不等于禁言） -->
+              <section data-ui class="card comments-card" aria-labelledby="comments-title" style="margin-top: 16px">
+                <div class="card-head">
+                  <h2 class="card-title" id="comments-title">讨论</h2>
+                  <span class="card-meta">1 条评论</span>
+                </div>
+                <div class="comments">
+                  <article class="comment">
+                    <span class="avatar sm potato">陈</span>
+                    <div class="comment-body">
+                      <p class="comment-head"><strong>陈默</strong><span>14:01</span><span>· 所有者</span></p>
+                      <p class="comment-text">拒绝两种文章：贩卖焦虑的「程序员已死」，和打鸡血的「AI 赋能人人升级」。做一张诚实的现状地图。</p>
+                    </div>
+                  </article>
+                </div>
+                <div class="composer">
+                  <label class="sr-only" for="comment-input">写评论</label>
+                  <textarea id="comment-input" placeholder="写评论…支持 @成员 和 @智能体"></textarea>
+                  <div class="composer-row">
+                    <span>Ctrl + Enter 发送</span>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-sm btn-primary" type="button">发送评论</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <aside class="side-col">
+              <section data-ui class="card side-card" aria-labelledby="progress-title">
+                <div class="card-head">
+                  <h2 class="card-title" id="progress-title">澄清进度</h2>
+                  <span class="badge butter" data-side-badge>第 1 轮</span>
+                </div>
+                <div class="side-body">
+                  <dl class="kv">
+                    <dt>当前阶段</dt><dd data-side-stage>等待你回答</dd>
+                    <dt>问题</dt><dd data-side-questions>3 个 · 已答 1 个</dd>
+                    <dt>用时</dt><dd data-side-elapsed>2 分钟</dd>
+                    <dt>上限</dt><dd>最多 5 轮 · 可随时跳过</dd>
+                  </dl>
+                </div>
+              </section>
+
+              <section data-ui class="card side-card" aria-labelledby="who-title">
+                <div class="card-head">
+                  <h2 class="card-title" id="who-title">谁在澄清</h2>
+                  <span class="card-meta">只读预检</span>
+                </div>
+                <div class="side-body">
+                  <div class="repo-line">
+                    <span class="avatar sm agent">拿</span>
+                    <span style="font-weight: 600">拿铁</span>
+                    <span class="pill ok" style="margin-left: auto">在线</span>
+                  </div>
+                  <dl class="kv" style="margin-top: 10px">
+                    <dt>适配器</dt><dd>Claude Code</dd>
+                    <dt>运行时</dt><dd>本机 · 在线</dd>
+                    <dt>预检权限</dt><dd>只读 · 不写仓库</dd>
+                  </dl>
+                  <p class="run-sub" style="margin-top: 10px">澄清不产生交接包、不推进路线；确认后才创建真正的 run。</p>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="checking" aria-pressed="false">预检中</button>
+      <button class="demo-chip" type="button" data-demo-state="questions" aria-pressed="true">第 1 轮</button>
+      <button class="demo-chip" type="button" data-demo-state="round2" aria-pressed="false">第 2 轮</button>
+      <button class="demo-chip" type="button" data-demo-state="confirm" aria-pressed="false">理解确认单</button>
+      <button class="demo-chip" type="button" data-demo-state="clear" aria-pressed="false">无需澄清</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var valid = ["checking", "questions", "round2", "confirm", "clear"];
+        var state = params.get("state") || "questions";
+        if (valid.indexOf(state) < 0) state = "questions";
+
+        var stageMeta = {
+          checking: {
+            issue: ["预检中", "butter"],
+            route: ["预检中", "butter", "拿铁正在读任务"],
+            side: ["预检中", "butter", "拿铁正在评估", "—", "30 秒"],
+          },
+          questions: {
+            issue: ["澄清中", "butter"],
+            route: ["澄清中", "butter", "第 1 轮 · 3 个问题"],
+            side: ["第 1 轮", "butter", "等待你回答", "3 个 · 已答 1 个", "2 分钟"],
+          },
+          round2: {
+            issue: ["澄清中", "butter"],
+            route: ["澄清中", "butter", "第 2 轮 · 2 个追问"],
+            side: ["第 2 轮", "butter", "等待你回答", "5 个 · 已答 4 个", "4 分钟"],
+          },
+          confirm: {
+            issue: ["待确认", "ember"],
+            route: ["待确认", "ember", "理解确认单等你拍板"],
+            side: ["待确认", "ember", "确认后立即开工", "5 个 · 全部已答", "6 分钟"],
+          },
+          clear: {
+            issue: ["待开始", "leaf"],
+            route: ["待开始", "leaf", "无需澄清，可直接开始"],
+            side: ["已就绪", "leaf", "可以开工", "0 个", "24 秒"],
+          },
+        };
+
+        var issueStatus = document.querySelector("[data-issue-status]");
+        var routeBadge = document.querySelector("[data-route-badge]");
+        var routeNote = document.querySelector("[data-route-note]");
+        var sideBadge = document.querySelector("[data-side-badge]");
+        var sideStage = document.querySelector("[data-side-stage]");
+        var sideQuestions = document.querySelector("[data-side-questions]");
+        var sideElapsed = document.querySelector("[data-side-elapsed]");
+
+        function setState(next) {
+          state = next;
+          document.querySelectorAll("[data-stage]").forEach(function (node) {
+            node.hidden = node.getAttribute("data-stage") !== next;
+          });
+          var meta = stageMeta[next];
+          issueStatus.className = "badge " + meta.issue[1];
+          issueStatus.textContent = meta.issue[0];
+          routeBadge.className = "badge " + meta.route[1];
+          routeBadge.textContent = meta.route[0];
+          routeNote.textContent = meta.route[2];
+          sideBadge.className = "badge " + meta.side[1];
+          sideBadge.textContent = meta.side[0];
+          sideStage.textContent = meta.side[2];
+          sideQuestions.textContent = meta.side[3];
+          sideElapsed.textContent = meta.side[4];
+          document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+            chip.setAttribute("aria-pressed", String(chip.getAttribute("data-demo-state") === next));
+          });
+          var url = new URL(location.href);
+          url.searchParams.set("state", next);
+          history.replaceState(null, "", url);
+        }
+
+        document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            setState(chip.getAttribute("data-demo-state"));
+          });
+        });
+        setState(state);
+
+        // 选项交互：单选/多选/填空，实时更新进度与提交按钮
+        document.querySelectorAll("[data-stage]").forEach(function (stage) {
+          var submit = stage.querySelector("[data-submit]");
+          var progressText = stage.querySelector("[data-progress-text]");
+          var progressFill = stage.querySelector("[data-progress-fill]");
+          if (!submit) return;
+
+          function refresh() {
+            var items = Array.from(stage.querySelectorAll("[data-qa]"));
+            var answered = 0;
+            items.forEach(function (qa) {
+              var done = false;
+              if (qa.hasAttribute("data-qa-input")) {
+                var input = qa.querySelector(".qa-input");
+                done = input && input.value.trim() !== "";
+              } else {
+                done = qa.querySelectorAll(".qa-opt.on").length > 0;
+              }
+              qa.classList.toggle("answered", done);
+              var tag = qa.querySelector("[data-qa-state]");
+              if (tag) tag.textContent = done ? "已回答" : "待回答";
+              if (done) answered++;
+            });
+            if (progressText) progressText.textContent = "已回答 " + answered + " / " + items.length;
+            if (progressFill) progressFill.style.width = Math.round((answered / items.length) * 100) + "%";
+            submit.disabled = answered < items.length;
+          }
+
+          stage.querySelectorAll(".qa-opts").forEach(function (group) {
+            var multi = group.getAttribute("data-kind") === "multi";
+            group.addEventListener("click", function (event) {
+              var opt = event.target.closest(".qa-opt");
+              if (!opt) return;
+              if (opt.classList.contains("ghost")) {
+                group.querySelectorAll(".qa-opt").forEach(function (node) {
+                  node.classList.remove("on");
+                });
+                opt.classList.add("on");
+              } else if (multi) {
+                group.querySelectorAll(".qa-opt.ghost").forEach(function (node) {
+                  node.classList.remove("on");
+                });
+                opt.classList.toggle("on");
+              } else {
+                group.querySelectorAll(".qa-opt").forEach(function (node) {
+                  node.classList.remove("on");
+                });
+                opt.classList.add("on");
+              }
+              refresh();
+            });
+          });
+
+          stage.querySelectorAll("[data-decide]").forEach(function (button) {
+            button.addEventListener("click", function () {
+              var input = button.closest(".qa-input-row").querySelector(".qa-input");
+              input.value = "由拿铁决定";
+              refresh();
+            });
+          });
+
+          stage.querySelectorAll(".qa-input").forEach(function (input) {
+            input.addEventListener("input", refresh);
+          });
+
+          refresh();
+        });
+
+        var demoBar = document.querySelector(".demo-bar");
+        var demoToggle = document.querySelector("[data-demo-toggle]");
+        demoToggle.addEventListener("click", function () {
+          var open = demoBar.classList.toggle("open");
+          demoToggle.setAttribute("aria-expanded", String(open));
+        });
+        document.querySelector("[data-demo-hide]").addEventListener("click", function () {
+          document.body.classList.add("demo-hidden");
+        });
+
+        var drawerToggle = document.querySelector("[data-drawer-toggle]");
+        function closeDrawer() {
+          document.body.classList.remove("drawer-open");
+          drawerToggle.setAttribute("aria-expanded", "false");
+        }
+        drawerToggle.addEventListener("click", function () {
+          var open = document.body.classList.toggle("drawer-open");
+          drawerToggle.setAttribute("aria-expanded", String(open));
+        });
+        document.querySelectorAll("[data-close-drawer]").forEach(function (node) {
+          node.addEventListener("click", closeDrawer);
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeDrawer();
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -100,6 +100,7 @@ type InvocationInput struct {
 	Intent              string
 	PromotedTurnID      *string
 	PromotionStatus     string
+	RuntimeID           *string
 	CreatedBy           *string
 }
 
@@ -114,14 +115,15 @@ func (s *Store) CreateInvocation(
 		INSERT INTO agent_invocations (
 			workspace_id, issue_id, agent_id, source, source_ref,
 			trigger_endpoint_id, channel_connection_id, reply_ref, prompt, created_by,
-			intent, promoted_turn_id, promotion_status
+			intent, promoted_turn_id, promotion_status, runtime_id
 		)
 		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::uuid, $8, $9, $10::uuid,
-		        $11, $12::uuid, $13)
+		        $11, $12::uuid, $13, $14::uuid)
 		RETURNING id::text
 	`, input.WorkspaceID, input.IssueID, input.AgentID, input.Source, input.SourceRef,
 		input.TriggerEndpointID, input.ChannelConnectionID, input.ReplyRef,
 		input.Prompt, input.CreatedBy, input.Intent, input.PromotedTurnID, input.PromotionStatus,
+		input.RuntimeID,
 	).Scan(&invocationID)
 	if err != nil {
 		return domain.Invocation{}, err
@@ -320,6 +322,7 @@ type DaemonInvocationContext struct {
 	Prompt            string
 	Source            string
 	SourceRef         string
+	Intent            string
 	ReplyRef          string
 	LeaseID           string
 	LeaseExpiresAt    time.Time
@@ -334,10 +337,9 @@ func (s *Store) ClaimDaemonInvocation(
 			SELECT inv.id
 			FROM agent_invocations inv
 			JOIN agents a ON a.id = inv.agent_id
-			JOIN runtimes rt ON rt.id = a.runtime_id
+			JOIN runtimes rt ON rt.id = COALESCE(inv.runtime_id, a.runtime_id)
 			WHERE inv.status = 'queued'
 			  AND inv.cancel_requested_at IS NULL
-			  AND a.runtime_id = $1::uuid
 			  AND a.enabled AND a.deleted_at IS NULL
 			  AND rt.id = $1::uuid AND rt.revoked_at IS NULL
 			  AND rt.status = 'online'
@@ -360,12 +362,13 @@ func (s *Store) ClaimDaemonInvocation(
 		RETURNING inv.id::text, inv.workspace_id::text, inv.issue_id::text,
 		          i.title, i.description, inv.agent_id::text, a.name,
 		          a.instructions, a.adapter_id, inv.prompt, inv.source,
-		          inv.source_ref, inv.reply_ref, inv.lease_id::text, inv.lease_expires_at
+		          inv.source_ref, inv.intent, inv.reply_ref, inv.lease_id::text,
+		          inv.lease_expires_at
 	`, runtimeID, lease.String()).Scan(
 		&rc.InvocationID, &rc.WorkspaceID, &rc.IssueID,
 		&rc.IssueTitle, &rc.IssueDescription, &rc.AgentID, &rc.AgentName,
 		&rc.AgentInstructions, &rc.AdapterID, &rc.Prompt, &rc.Source,
-		&rc.SourceRef, &rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
+		&rc.SourceRef, &rc.Intent, &rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {

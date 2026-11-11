@@ -524,3 +524,38 @@ func deref(value *string) string {
 	}
 	return *value
 }
+
+func (s *Store) IssueClarification(
+	ctx context.Context, db DB, workspaceID, issueID string,
+) ([]byte, error) {
+	var raw []byte
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE(clarification, 'null'::jsonb)
+		FROM issues
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+	`, issueID, workspaceID).Scan(&raw)
+	return raw, err
+}
+
+func (s *Store) IssueClarificationForUpdate(
+	ctx context.Context, db DB, workspaceID, issueID string,
+) ([]byte, error) {
+	var raw []byte
+	err := db.QueryRow(ctx, `
+		SELECT COALESCE(clarification, 'null'::jsonb)
+		FROM issues
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+		FOR UPDATE
+	`, issueID, workspaceID).Scan(&raw)
+	return raw, err
+}
+
+func (s *Store) SetIssueClarification(
+	ctx context.Context, db DB, workspaceID, issueID string, raw []byte,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE issues SET clarification = $3::jsonb, updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid
+	`, issueID, workspaceID, raw)
+	return err
+}

@@ -223,14 +223,30 @@ func sandboxClaudeArgs(args []string) []string {
 	if hasArg(args, "--dangerously-skip-permissions") || hasArg(args, "--yolo") {
 		return args
 	}
-	out := append([]string{}, args...)
-	if !hasArg(out, "--permission-mode") {
-		out = append(out, "--permission-mode", "acceptEdits")
+	mode := ""
+	out := make([]string, 0, len(args)+4)
+	for index := 0; index < len(args); index++ {
+		arg := args[index]
+		if arg == "--permission-mode" && index+1 < len(args) {
+			mode = args[index+1]
+			index++
+			continue
+		}
+		if strings.HasPrefix(arg, "--permission-mode=") {
+			mode = strings.TrimPrefix(arg, "--permission-mode=")
+			continue
+		}
+		out = append(out, arg)
 	}
+	// Variadic options such as --allowedTools must not be last: the prompt is
+	// appended after these args, and Claude would consume it as a tool name.
 	if !hasArg(out, "--allowedTools") && !hasArg(out, "--allowed-tools") {
 		out = append(out, "--allowedTools", "Bash Read Glob Grep Write Edit")
 	}
-	return out
+	if mode == "" {
+		mode = "acceptEdits"
+	}
+	return append(out, "--permission-mode", mode)
 }
 
 func hasArg(args []string, name string) bool {

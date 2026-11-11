@@ -54,6 +54,7 @@ const waitingLabels: Record<string, string> = {
   repository_busy: "仓库忙",
   repository_unsupported: "能力不足",
   adapter_unavailable: "适配器不可用",
+  needs_start: "等待开始",
 };
 
 export function waitingLabel(reason: string | null | undefined): string {

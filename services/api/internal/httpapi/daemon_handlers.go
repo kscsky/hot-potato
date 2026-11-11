@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -59,6 +60,8 @@ type daemonClaimResponse struct {
 	Repository      *daemonRepository        `json:"repository"`
 	PreviousHandoff *daemonPreviousHandoff   `json:"previous_handoff"`
 	TriggerComment  *daemonRunContextComment `json:"trigger_comment,omitempty"`
+	Clarification   json.RawMessage          `json:"clarification,omitempty"`
+	Intent          string                   `json:"intent,omitempty"`
 	InvocationID    *string                  `json:"invocation_id"`
 	Prompt          string                   `json:"prompt"`
 }
@@ -268,6 +271,18 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					OpenQuestions: previous.OpenQuestions,
 				}
 			}
+			if runCtx.TurnPosition == 1 {
+				if raw, err := s.store.IssueClarification(
+					r.Context(), s.store.Pool, runCtx.WorkspaceID, runCtx.IssueID,
+				); err == nil && len(raw) > 0 {
+					var state struct {
+						Status string `json:"status"`
+					}
+					if json.Unmarshal(raw, &state) == nil && state.Status == "confirmed" {
+						response.Clarification = json.RawMessage(raw)
+					}
+				}
+			}
 			writeData(w, http.StatusOK, response)
 			return
 		}
@@ -292,7 +307,14 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					AdapterID:    invocation.AdapterID,
 				},
 				Runtime: daemonRuntime{ID: runtime.ID, Name: runtime.Name},
-				Prompt:  invocation.Prompt,
+				Prompt:  invocation.Prompt, Intent: invocation.Intent,
+			}
+			if invocation.Intent == "clarify" {
+				if raw, err := s.store.IssueClarification(
+					r.Context(), s.store.Pool, invocation.WorkspaceID, invocation.IssueID,
+				); err == nil && len(raw) > 0 {
+					response.Clarification = json.RawMessage(raw)
+				}
 			}
 			if invocation.Source == "comment" && invocation.SourceRef != "" {
 				if comment, err := s.store.CommentByID(
@@ -468,11 +490,12 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 type daemonInvocationCompleteRequest struct {
 	LeaseID string `json:"lease_id"`
 	Result  struct {
-		Delivered     string   `json:"delivered"`
-		Summary       string   `json:"summary"`
-		NextBrief     string   `json:"next_brief"`
-		OpenQuestions []string `json:"open_questions"`
-		Citations     []string `json:"citations"`
+		Delivered     string          `json:"delivered"`
+		Summary       string          `json:"summary"`
+		NextBrief     string          `json:"next_brief"`
+		OpenQuestions []string        `json:"open_questions"`
+		Citations     []string        `json:"citations"`
+		Clarify       json.RawMessage `json:"clarify,omitempty"`
 	} `json:"result"`
 }
 
@@ -522,7 +545,7 @@ func (s *Server) handleDaemonInvocationComplete(w http.ResponseWriter, r *http.R
 		service.InvocationResult{
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
-			Citations: req.Result.Citations,
+			Citations: req.Result.Citations, Clarify: req.Result.Clarify,
 		},
 	); err != nil {
 		s.writeServiceError(w, r, err)

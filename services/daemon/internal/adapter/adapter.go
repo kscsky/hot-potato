@@ -2,6 +2,7 @@ package adapter
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -12,25 +13,27 @@ type CommentTrigger struct {
 }
 
 type Invocation struct {
-	Mode              string
-	RunID             string
-	WorkspaceID       string
-	LeaseID           string
-	IssueTitle        string
-	IssueDescription  string
-	TurnTitle         string
-	TurnBrief         string
-	TurnPosition      int
-	AgentName         string
-	AgentInstructions string
-	PreviousSummary   string
-	PreviousNextBrief string
-	PreviousQuestions []string
-	KnowledgeNote     string
-	SkillsNote        string
-	TriggerComment    *CommentTrigger
-	WorkDir           string
-	HasNext           bool
+	Mode                 string
+	RunID                string
+	WorkspaceID          string
+	LeaseID              string
+	IssueTitle           string
+	IssueDescription     string
+	TurnTitle            string
+	TurnBrief            string
+	TurnPosition         int
+	AgentName            string
+	AgentInstructions    string
+	PreviousSummary      string
+	PreviousNextBrief    string
+	PreviousQuestions    []string
+	KnowledgeNote        string
+	SkillsNote           string
+	ClarifyContext       string
+	ClarificationContext string
+	TriggerComment       *CommentTrigger
+	WorkDir              string
+	HasNext              bool
 }
 
 type Usage struct {
@@ -54,15 +57,16 @@ func (u Usage) TotalTokens() int64 {
 }
 
 type Result struct {
-	Delivered          string   `json:"delivered"`
-	Summary            string   `json:"summary"`
-	NextBrief          string   `json:"next_brief"`
-	OpenQuestions      []string `json:"open_questions"`
-	Citations          []string `json:"citations"`
-	RepositoryBranch   string   `json:"-"`
-	RepositoryBaseline string   `json:"-"`
-	RepositoryHead     string   `json:"-"`
-	Usage              Usage    `json:"-"`
+	Delivered          string          `json:"delivered"`
+	Summary            string          `json:"summary"`
+	NextBrief          string          `json:"next_brief"`
+	OpenQuestions      []string        `json:"open_questions"`
+	Citations          []string        `json:"citations"`
+	RepositoryBranch   string          `json:"-"`
+	RepositoryBaseline string          `json:"-"`
+	RepositoryHead     string          `json:"-"`
+	Usage              Usage           `json:"-"`
+	Clarify            json.RawMessage `json:"-"`
 }
 
 type Event struct {

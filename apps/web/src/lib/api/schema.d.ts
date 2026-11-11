@@ -648,6 +648,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/clarification": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Current clarification session for an issue, or null */
+    get: operations["getClarification"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/clarification/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start a read-only clarification preflight for a waiting agent turn */
+    post: operations["startClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/clarification/answers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit answers for the current clarification round */
+    post: operations["answerClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/clarification/more": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask the agent for another clarification round */
+    post: operations["continueClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/clarification/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm the understanding sheet and start the run */
+    post: operations["confirmClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/clarification/skip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip clarification and start the run immediately */
+    post: operations["skipClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/comments": {
     parameters: {
       query?: never;
@@ -2746,6 +2848,7 @@ export interface components {
       | "repository_busy"
       | "repository_unsupported"
       | "adapter_unavailable"
+      | "needs_start"
       | null;
     /** @enum {string} */
     IssueStatus: "draft" | "active" | "done" | "cancelled";
@@ -3437,7 +3540,14 @@ export interface components {
       agent_id: string;
       agent_name: string;
       /** @enum {string} */
-      source: "comment" | "webhook" | "slack" | "telegram" | "lark" | "chat";
+      source:
+        | "comment"
+        | "webhook"
+        | "slack"
+        | "telegram"
+        | "lark"
+        | "chat"
+        | "clarify";
       source_ref: string;
       prompt: string;
       /** @enum {string} */
@@ -4193,6 +4303,76 @@ export interface components {
     };
     DaemonStatusResponse: {
       status: string;
+    };
+    StartClarificationRequest: {
+      turn_id: string;
+      runtime_id: string;
+    };
+    ClarificationAnswersRequest: {
+      answers: components["schemas"]["ClarifyAnswer"][];
+    };
+    ClarifyQuestion: {
+      id: string;
+      /** @enum {string} */
+      kind: "single" | "multi" | "text";
+      text: string;
+      why: string;
+      options: string[];
+      allow_model_decide: boolean;
+    };
+    ClarifyAnswer: {
+      question_id: string;
+      values: string[];
+      model_decide: boolean;
+    };
+    ClarifyDecision: {
+      from: string;
+      text: string;
+    };
+    ClarifyUnderstanding: {
+      task: string;
+      decisions: components["schemas"]["ClarifyDecision"][];
+      plan: string[];
+      risks: string[];
+    };
+    ClarifyRound: {
+      round: number;
+      message: string;
+      questions: components["schemas"]["ClarifyQuestion"][];
+      answers: components["schemas"]["ClarifyAnswer"][];
+    };
+    ClarifySession: {
+      /** @enum {string} */
+      status:
+        | "checking"
+        | "questions"
+        | "confirm"
+        | "clear"
+        | "confirmed"
+        | "skipped"
+        | "failed";
+      round: number;
+      max_rounds: number;
+      agent_id: string;
+      agent_name: string;
+      runtime_id: string;
+      runtime_name: string;
+      turn_id: string;
+      invocation_id: string;
+      message: string;
+      questions: components["schemas"]["ClarifyQuestion"][];
+      history: components["schemas"]["ClarifyRound"][];
+      understanding: components["schemas"]["ClarifyUnderstanding"] | null;
+      assumptions: string[];
+      error?: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    ClarificationEnvelope: {
+      data: {
+        clarification: components["schemas"]["ClarifySession"] | null;
+      };
+      error: null;
     };
   };
   responses: {
@@ -5799,6 +5979,217 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  getClarification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Clarification session or null */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClarificationEnvelope"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  startClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartClarificationRequest"];
+      };
+    };
+    responses: {
+      /** @description Preflight enqueued; session returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClarificationEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  answerClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClarificationAnswersRequest"];
+      };
+    };
+    responses: {
+      /** @description Answers accepted; next preflight round enqueued */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClarificationEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  continueClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Another round enqueued */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClarificationEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  confirmClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Run started */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonStatusResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  skipClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Run started */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonStatusResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listComments: {

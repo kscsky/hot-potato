@@ -590,7 +590,7 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 		return apperr.Cause(err)
 	}
 
-	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled})
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled})
 	reason := waitingReasonPointer(activation.Reason)
 	if err := s.Store.ReassignTurn(
 		ctx, tx, turn.ID, string(holder.Kind), holder.ID, holder.Label, holder.Color,
@@ -1019,7 +1019,7 @@ func (s *Issues) applyActivation(
 			return err
 		}
 	}
-	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled})
+	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled})
 	state := string(activation.State)
 	reason := waitingReasonPointer(activation.Reason)
 

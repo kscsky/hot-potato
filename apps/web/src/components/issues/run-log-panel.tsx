@@ -116,9 +116,7 @@ function handoffLogContent(content: string): boolean {
   if (!trimmed.startsWith("{")) return false;
   try {
     const value = JSON.parse(trimmed) as Record<string, unknown>;
-    return (
-      "delivered" in value || "summary" in value || "next_brief" in value
-    );
+    return "delivered" in value || "summary" in value || "next_brief" in value;
   } catch {
     return false;
   }
@@ -134,7 +132,10 @@ function runTotals(run: Run, events: RunEvent[]) {
   let durationMs = 0;
   if (run.started_at) {
     const end = run.finished_at ? new Date(run.finished_at) : new Date();
-    durationMs = Math.max(0, end.getTime() - new Date(run.started_at).getTime());
+    durationMs = Math.max(
+      0,
+      end.getTime() - new Date(run.started_at).getTime(),
+    );
   }
   if (tokens === 0 && cost === 0 && tools === 0) {
     for (const event of events) {
@@ -351,9 +352,7 @@ export function RunLogPanel({
                 <div className="col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-start-3 sm:row-start-1">
                   <div
                     className={
-                      log.type === "error"
-                        ? "text-[#ee9a92]"
-                        : "text-[#d7e4e6]"
+                      log.type === "error" ? "text-[#ee9a92]" : "text-[#d7e4e6]"
                     }
                   >
                     {log.title}
@@ -391,7 +390,8 @@ export function RunLogPanel({
       {showSummary && !events.isPending ? (
         <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 rounded-[8px] bg-paper-deep px-2.5 py-2 text-[12px] text-ink-muted">
           <span>
-            合计 <strong className="font-semibold text-ink">
+            合计{" "}
+            <strong className="font-semibold text-ink">
               {formatTokens(totals.tokens)}
             </strong>{" "}
             tokens
@@ -410,7 +410,9 @@ export function RunLogPanel({
           </span>
           <span>
             工具调用{" "}
-            <strong className="font-semibold text-ink">{totals.tools} 次</strong>
+            <strong className="font-semibold text-ink">
+              {totals.tools} 次
+            </strong>
           </span>
         </div>
       ) : null}
@@ -426,7 +428,8 @@ export function RunLogPanel({
       ) : null}
 
       <p className="mt-3 text-[12px] leading-relaxed text-ink-muted">
-        日志在服务端和 daemon 双层脱敏，结构化事件按类型展示，单条上限 8000 字符。
+        日志在服务端和 daemon 双层脱敏，结构化事件按类型展示，单条上限 8000
+        字符。
       </p>
     </div>
   );

@@ -20,133 +20,136 @@ type Pinger interface {
 }
 
 type Dependencies struct {
-	DB            Pinger
-	Store         *store.Store
-	Hub           *realtime.Hub
-	Auth          *service.Auth
-	Accounts      *service.Accounts
-	Invitations   *service.Invitations
-	Workspaces    *service.Workspaces
-	Agents        *service.Agents
-	Issues        *service.Issues
-	Squads        *service.Squads
-	Playbooks     *service.Playbooks
-	Projects      *service.Projects
-	Knowledge     *service.Knowledge
-	Skills        *service.Skills
-	Autopilots    *service.Autopilots
-	Repositories  *service.Repositories
-	Artifacts     *service.Artifacts
-	Integrations  *service.Integrations
-	IssueLinks    *service.IssueLinks
-	Runtimes      *service.Runtimes
-	Execution     *service.Execution
-	Invocations   *service.Invocations
-	Triggers      *service.TriggerEndpoints
-	Channels      *service.Channels
-	Chat          *service.Chat
-	Tokens        *service.Tokens
-	CLI           *service.CLI
-	Devices       *service.Devices
-	Storage       *service.StorageService
-	VCS           *service.VCS
-	SaaS          *service.Organizations
-	Comments      *service.Comments
-	Inbox         *service.Inbox
-	Notifications *service.Notifications
-	Metrics       *observability.Metrics
-	Reporter      observability.Reporter
-	AuthLimiter   ratelimit.Limiter
-	WriteLimiter  ratelimit.Limiter
+	DB             Pinger
+	Store          *store.Store
+	Hub            *realtime.Hub
+	Auth           *service.Auth
+	Accounts       *service.Accounts
+	Invitations    *service.Invitations
+	Workspaces     *service.Workspaces
+	Agents         *service.Agents
+	Issues         *service.Issues
+	Squads         *service.Squads
+	Playbooks      *service.Playbooks
+	Projects       *service.Projects
+	Knowledge      *service.Knowledge
+	Skills         *service.Skills
+	Autopilots     *service.Autopilots
+	Repositories   *service.Repositories
+	Artifacts      *service.Artifacts
+	Integrations   *service.Integrations
+	IssueLinks     *service.IssueLinks
+	Runtimes       *service.Runtimes
+	Execution      *service.Execution
+	Invocations    *service.Invocations
+	Triggers       *service.TriggerEndpoints
+	Channels       *service.Channels
+	Chat           *service.Chat
+	Tokens         *service.Tokens
+	CLI            *service.CLI
+	Devices        *service.Devices
+	Storage        *service.StorageService
+	VCS            *service.VCS
+	SaaS           *service.Organizations
+	Comments       *service.Comments
+	Clarifications *service.Clarifications
+	Inbox          *service.Inbox
+	Notifications  *service.Notifications
+	Metrics        *observability.Metrics
+	Reporter       observability.Reporter
+	AuthLimiter    ratelimit.Limiter
+	WriteLimiter   ratelimit.Limiter
 }
 
 type Server struct {
-	cfg           config.Config
-	db            Pinger
-	store         *store.Store
-	hub           *realtime.Hub
-	logger        *slog.Logger
-	auth          *service.Auth
-	accounts      *service.Accounts
-	invitations   *service.Invitations
-	workspaces    *service.Workspaces
-	agents        *service.Agents
-	issues        *service.Issues
-	squads        *service.Squads
-	playbooks     *service.Playbooks
-	projects      *service.Projects
-	knowledge     *service.Knowledge
-	skills        *service.Skills
-	autopilots    *service.Autopilots
-	repositories  *service.Repositories
-	artifacts     *service.Artifacts
-	integrations  *service.Integrations
-	issueLinks    *service.IssueLinks
-	runtimes      *service.Runtimes
-	execution     *service.Execution
-	invocations   *service.Invocations
-	triggers      *service.TriggerEndpoints
-	channels      *service.Channels
-	chat          *service.Chat
-	tokens        *service.Tokens
-	cli           *service.CLI
-	devices       *service.Devices
-	storage       *service.StorageService
-	vcs           *service.VCS
-	saas          *service.Organizations
-	comments      *service.Comments
-	inbox         *service.Inbox
-	notifications *service.Notifications
-	metrics       *observability.Metrics
-	reporter      observability.Reporter
-	startedAt     time.Time
-	authLimiter   ratelimit.Limiter
-	writeLimiter  ratelimit.Limiter
+	cfg            config.Config
+	db             Pinger
+	store          *store.Store
+	hub            *realtime.Hub
+	logger         *slog.Logger
+	auth           *service.Auth
+	accounts       *service.Accounts
+	invitations    *service.Invitations
+	workspaces     *service.Workspaces
+	agents         *service.Agents
+	issues         *service.Issues
+	squads         *service.Squads
+	playbooks      *service.Playbooks
+	projects       *service.Projects
+	knowledge      *service.Knowledge
+	skills         *service.Skills
+	autopilots     *service.Autopilots
+	repositories   *service.Repositories
+	artifacts      *service.Artifacts
+	integrations   *service.Integrations
+	issueLinks     *service.IssueLinks
+	runtimes       *service.Runtimes
+	execution      *service.Execution
+	invocations    *service.Invocations
+	triggers       *service.TriggerEndpoints
+	channels       *service.Channels
+	chat           *service.Chat
+	tokens         *service.Tokens
+	cli            *service.CLI
+	devices        *service.Devices
+	storage        *service.StorageService
+	vcs            *service.VCS
+	saas           *service.Organizations
+	comments       *service.Comments
+	clarifications *service.Clarifications
+	inbox          *service.Inbox
+	notifications  *service.Notifications
+	metrics        *observability.Metrics
+	reporter       observability.Reporter
+	startedAt      time.Time
+	authLimiter    ratelimit.Limiter
+	writeLimiter   ratelimit.Limiter
 }
 
 func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 	return &Server{
-		cfg:           cfg,
-		db:            deps.DB,
-		store:         deps.Store,
-		hub:           deps.Hub,
-		logger:        logger,
-		auth:          deps.Auth,
-		accounts:      deps.Accounts,
-		invitations:   deps.Invitations,
-		workspaces:    deps.Workspaces,
-		agents:        deps.Agents,
-		issues:        deps.Issues,
-		squads:        deps.Squads,
-		playbooks:     deps.Playbooks,
-		projects:      deps.Projects,
-		knowledge:     deps.Knowledge,
-		skills:        deps.Skills,
-		autopilots:    deps.Autopilots,
-		repositories:  deps.Repositories,
-		artifacts:     deps.Artifacts,
-		integrations:  deps.Integrations,
-		issueLinks:    deps.IssueLinks,
-		runtimes:      deps.Runtimes,
-		execution:     deps.Execution,
-		invocations:   deps.Invocations,
-		triggers:      deps.Triggers,
-		channels:      deps.Channels,
-		chat:          deps.Chat,
-		tokens:        deps.Tokens,
-		cli:           deps.CLI,
-		devices:       deps.Devices,
-		storage:       deps.Storage,
-		vcs:           deps.VCS,
-		saas:          deps.SaaS,
-		comments:      deps.Comments,
-		inbox:         deps.Inbox,
-		notifications: deps.Notifications,
-		metrics:       deps.Metrics,
-		reporter:      deps.Reporter,
-		startedAt:     time.Now().UTC(),
-		authLimiter:   firstLimiter(deps.AuthLimiter, 20),
-		writeLimiter:  firstLimiter(deps.WriteLimiter, 60),
+		cfg:            cfg,
+		db:             deps.DB,
+		store:          deps.Store,
+		hub:            deps.Hub,
+		logger:         logger,
+		auth:           deps.Auth,
+		accounts:       deps.Accounts,
+		invitations:    deps.Invitations,
+		workspaces:     deps.Workspaces,
+		agents:         deps.Agents,
+		issues:         deps.Issues,
+		squads:         deps.Squads,
+		playbooks:      deps.Playbooks,
+		projects:       deps.Projects,
+		knowledge:      deps.Knowledge,
+		skills:         deps.Skills,
+		autopilots:     deps.Autopilots,
+		repositories:   deps.Repositories,
+		artifacts:      deps.Artifacts,
+		integrations:   deps.Integrations,
+		issueLinks:     deps.IssueLinks,
+		runtimes:       deps.Runtimes,
+		execution:      deps.Execution,
+		invocations:    deps.Invocations,
+		triggers:       deps.Triggers,
+		channels:       deps.Channels,
+		chat:           deps.Chat,
+		tokens:         deps.Tokens,
+		cli:            deps.CLI,
+		devices:        deps.Devices,
+		storage:        deps.Storage,
+		vcs:            deps.VCS,
+		saas:           deps.SaaS,
+		comments:       deps.Comments,
+		clarifications: deps.Clarifications,
+		inbox:          deps.Inbox,
+		notifications:  deps.Notifications,
+		metrics:        deps.Metrics,
+		reporter:       deps.Reporter,
+		startedAt:      time.Now().UTC(),
+		authLimiter:    firstLimiter(deps.AuthLimiter, 20),
+		writeLimiter:   firstLimiter(deps.WriteLimiter, 60),
 	}
 }
 
@@ -323,6 +326,12 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign", issueRoute(s.handleAssignTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/start", issueRoute(s.handleStartTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip", issueRoute(s.handleSkipTurn))
+		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/clarification", issueRoute(s.handleGetClarification))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/start", issueRoute(s.handleStartClarification))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/answers", issueRoute(s.handleClarificationAnswers))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/more", issueRoute(s.handleMoreClarification))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/confirm", issueRoute(s.handleConfirmClarification))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/skip", issueRoute(s.handleSkipClarification))
 		if s.store != nil && s.hub != nil {
 			mux.Handle("GET /api/workspaces/{ws}/issues/{id}/events", issueRoute(s.handleIssueEvents))
 		}

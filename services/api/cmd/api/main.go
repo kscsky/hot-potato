@@ -222,14 +222,15 @@ func run() error {
 			cfg.GitHubWebhookSecret, cfg.GitHubAPIBase, cfg.GitHubOAuthBase,
 			cfg.PublicURL, cfg.WebOrigin,
 		),
-		SaaS:          saas,
-		Comments:      service.NewComments(db),
-		Inbox:         service.NewInbox(db),
-		Notifications: service.NewNotifications(db),
-		Metrics:       metrics,
-		Reporter:      reporter,
-		AuthLimiter:   authLimiter,
-		WriteLimiter:  writeLimiter,
+		SaaS:           saas,
+		Comments:       service.NewComments(db),
+		Clarifications: service.NewClarifications(db, issues, invocations),
+		Inbox:          service.NewInbox(db),
+		Notifications:  service.NewNotifications(db),
+		Metrics:        metrics,
+		Reporter:       reporter,
+		AuthLimiter:    authLimiter,
+		WriteLimiter:   writeLimiter,
 	}
 
 	server := &http.Server{

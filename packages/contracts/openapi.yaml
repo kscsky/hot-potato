@@ -1337,6 +1337,186 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/issues/{id}/clarification:
+    get:
+      operationId: getClarification
+      summary: Current clarification session for an issue, or null
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Clarification session or null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClarificationEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/issues/{id}/clarification/start:
+    post:
+      operationId: startClarification
+      summary: Start a read-only clarification preflight for a waiting agent turn
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartClarificationRequest'
+      responses:
+        '200':
+          description: Preflight enqueued; session returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClarificationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/clarification/answers:
+    post:
+      operationId: answerClarification
+      summary: Submit answers for the current clarification round
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClarificationAnswersRequest'
+      responses:
+        '200':
+          description: Answers accepted; next preflight round enqueued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClarificationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/clarification/more:
+    post:
+      operationId: continueClarification
+      summary: Ask the agent for another clarification round
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Another round enqueued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClarificationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/clarification/confirm:
+    post:
+      operationId: confirmClarification
+      summary: Confirm the understanding sheet and start the run
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Run started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonStatusResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/clarification/skip:
+    post:
+      operationId: skipClarification
+      summary: Skip clarification and start the run immediately
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Run started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonStatusResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/issues/{id}/comments:
     get:
       operationId: listComments
@@ -6352,7 +6532,7 @@ components:
       enum: [pending, ready, running, review, waiting, done, skipped]
     WaitingReason:
       type: [string, 'null']
-      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, repository_missing, repository_busy, repository_unsupported, adapter_unavailable, null]
+      enum: [no_agent, agent_disabled, agent_deleted, agent_failed, no_holder, runtime_offline, no_runtime, repository_missing, repository_busy, repository_unsupported, adapter_unavailable, needs_start, null]
     IssueStatus:
       type: string
       enum: [draft, active, done, cancelled]
@@ -7781,7 +7961,7 @@ components:
           type: string
         source:
           type: string
-          enum: [comment, webhook, slack, telegram, lark, chat]
+          enum: [comment, webhook, slack, telegram, lark, chat, clarify]
         source_ref:
           type: string
         prompt:
@@ -9326,3 +9506,176 @@ components:
       properties:
         status:
           type: string
+
+    StartClarificationRequest:
+      type: object
+      required: [turn_id, runtime_id]
+      properties:
+        turn_id:
+          type: string
+        runtime_id:
+          type: string
+
+    ClarificationAnswersRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyAnswer'
+
+    ClarifyQuestion:
+      type: object
+      required: [id, kind, text, why, options, allow_model_decide]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [single, multi, text]
+        text:
+          type: string
+        why:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        allow_model_decide:
+          type: boolean
+
+    ClarifyAnswer:
+      type: object
+      required: [question_id, values, model_decide]
+      properties:
+        question_id:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+        model_decide:
+          type: boolean
+
+    ClarifyDecision:
+      type: object
+      required: [from, text]
+      properties:
+        from:
+          type: string
+        text:
+          type: string
+
+    ClarifyUnderstanding:
+      type: object
+      required: [task, decisions, plan, risks]
+      properties:
+        task:
+          type: string
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyDecision'
+        plan:
+          type: array
+          items:
+            type: string
+        risks:
+          type: array
+          items:
+            type: string
+
+    ClarifyRound:
+      type: object
+      required: [round, message, questions, answers]
+      properties:
+        round:
+          type: integer
+        message:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyQuestion'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyAnswer'
+
+    ClarifySession:
+      type: object
+      required:
+        - status
+        - round
+        - max_rounds
+        - agent_id
+        - agent_name
+        - runtime_id
+        - runtime_name
+        - turn_id
+        - invocation_id
+        - message
+        - questions
+        - history
+        - understanding
+        - assumptions
+        - updated_at
+      properties:
+        status:
+          type: string
+          enum: [checking, questions, confirm, clear, confirmed, skipped, failed]
+        round:
+          type: integer
+        max_rounds:
+          type: integer
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        runtime_id:
+          type: string
+        runtime_name:
+          type: string
+        turn_id:
+          type: string
+        invocation_id:
+          type: string
+        message:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyQuestion'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarifyRound'
+        understanding:
+          oneOf:
+            - $ref: '#/components/schemas/ClarifyUnderstanding'
+            - type: 'null'
+        assumptions:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+
+    ClarificationEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          type: object
+          required: [clarification]
+          properties:
+            clarification:
+              oneOf:
+                - $ref: '#/components/schemas/ClarifySession'
+                - type: 'null'
+        error:
+          type: 'null'

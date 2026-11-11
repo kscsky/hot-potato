@@ -167,6 +167,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	deps.Chat = service.NewChat(db, invocations)
 	execution.Replier = channels
 	deps.Comments = service.NewComments(db)
+	deps.Clarifications = service.NewClarifications(db, issues, invocations)
 	deps.Inbox = service.NewInbox(db)
 	deps.Notifications = service.NewNotifications(db)
 	server := httptest.NewServer(New(cfg, deps, logger).Handler())

@@ -88,7 +88,8 @@ export function CurrentTurnPanel({
       : null;
   const runtimeWaiting =
     current.waiting_reason === "no_runtime" ||
-    current.waiting_reason === "runtime_offline";
+    current.waiting_reason === "runtime_offline" ||
+    current.waiting_reason === "needs_start";
   const stop =
     current.state === "waiting" && !(runtimeWaiting && runtimePickAvailable)
       ? waitingDetail(current.waiting_reason, slug)

@@ -90,6 +90,14 @@ func (a *ClaudeCodeAdapter) Run(
 		return result, nil
 	}
 
+	if inv.Mode == "clarify" {
+		raw, clarifyErr := parseClarifyResult(finalText)
+		if clarifyErr != nil {
+			return Result{}, fmt.Errorf("%w: %v", ErrInvalidInvocation, clarifyErr)
+		}
+		return Result{Clarify: raw, Usage: totalUsage, OpenQuestions: []string{}}, nil
+	}
+
 	result, parseErr := parse(finalText)
 	if parseErr == nil {
 		if validationErr := validate(&result); validationErr == nil {

@@ -51,6 +51,7 @@ const (
 	ReasonRepositoryBusy        WaitingReason = "repository_busy"
 	ReasonRepositoryUnsupported WaitingReason = "repository_unsupported"
 	ReasonAdapterUnavailable    WaitingReason = "adapter_unavailable"
+	ReasonNeedsStart            WaitingReason = "needs_start"
 )
 
 type Holder struct {
@@ -68,6 +69,7 @@ type Holder struct {
 
 type Options struct {
 	MockEnabled bool
+	ManualStart bool
 }
 
 func (h Holder) Assigned() bool {
@@ -104,6 +106,8 @@ func Activate(holder Holder, opts Options) Activation {
 		return Activation{State: StateWaiting, Reason: ReasonAdapterUnavailable}
 	case !holder.RuntimeBound && !opts.MockEnabled:
 		return Activation{State: StateWaiting, Reason: ReasonNoRuntime}
+	case opts.ManualStart:
+		return Activation{State: StateWaiting, Reason: ReasonNeedsStart}
 	default:
 		return Activation{State: StateRunning, NeedsRun: true}
 	}
@@ -237,7 +241,7 @@ func ValidWaitingReason(reason WaitingReason) bool {
 	case ReasonNoAgent, ReasonAgentDisabled, ReasonAgentDeleted, ReasonAgentFailed,
 		ReasonNoHolder, ReasonRuntimeOffline, ReasonNoRuntime,
 		ReasonRepositoryMissing, ReasonRepositoryBusy, ReasonRepositoryUnsupported,
-		ReasonAdapterUnavailable:
+		ReasonAdapterUnavailable, ReasonNeedsStart:
 		return true
 	default:
 		return false

@@ -40,6 +40,7 @@ type InvocationRequest struct {
 	ReplyRef            string
 	Intent              string
 	PromotedTurnID      *string
+	RuntimeID           *string
 	CreatedBy           *string
 }
 
@@ -47,6 +48,7 @@ const (
 	IntentAnswer       = "answer"
 	IntentPromoteTurn  = "promote_turn"
 	IntentCreateIssue  = "create_issue"
+	IntentClarify      = "clarify"
 	promotionNone      = "none"
 	promotionPending   = "pending"
 	promotionApplied   = "applied"
@@ -56,11 +58,12 @@ const (
 
 var invocationSources = map[string]bool{
 	"comment": true, "webhook": true, "slack": true,
-	"telegram": true, "lark": true, "chat": true,
+	"telegram": true, "lark": true, "chat": true, "clarify": true,
 }
 
 var invocationIntents = map[string]bool{
 	IntentAnswer: true, IntentPromoteTurn: true, IntentCreateIssue: true,
+	IntentClarify: true,
 }
 
 func normalizeInvocationIntent(raw string) (string, bool) {
@@ -72,7 +75,7 @@ func normalizeInvocationIntent(raw string) (string, bool) {
 }
 
 func promotionStatusFor(intent string) string {
-	if intent == IntentAnswer {
+	if intent == IntentAnswer || intent == IntentClarify {
 		return promotionNone
 	}
 	return promotionPending
@@ -143,7 +146,8 @@ func (i *Invocations) Enqueue(
 		ChannelConnectionID: req.ChannelConnectionID,
 		ReplyRef:            req.ReplyRef, Prompt: prompt,
 		Intent: intent, PromotedTurnID: req.PromotedTurnID,
-		PromotionStatus: promotionStatusFor(intent), CreatedBy: req.CreatedBy,
+		PromotionStatus: promotionStatusFor(intent), RuntimeID: req.RuntimeID,
+		CreatedBy: req.CreatedBy,
 	})
 	if err != nil {
 		if store.IsUniqueViolation(err) {

@@ -162,11 +162,17 @@ export function RuntimePicker({
     setError(null);
     try {
       await apiFetch(
-        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turnId)}/start`,
-        { method: "POST", body: { runtime_id: selected } },
+        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/clarification/start`,
+        {
+          method: "POST",
+          body: { turn_id: turnId, runtime_id: selected },
+        },
       );
       await queryClient.invalidateQueries({
         queryKey: ["issue", slug, detail.issue.id],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["clarification", slug, detail.issue.id],
       });
       await queryClient.invalidateQueries({ queryKey: ["issues", slug] });
       await queryClient.invalidateQueries({ queryKey: ["runs", slug] });
