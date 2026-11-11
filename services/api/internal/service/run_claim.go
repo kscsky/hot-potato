@@ -44,6 +44,7 @@ func (e *Execution) Heartbeat(
 		return 0, apperr.Cause(err)
 	}
 	reactivated := 0
+	var pendingPreflight [][2]string
 	for _, turn := range turns {
 		if !adapterAvailable(turn.AdapterID, adapters) {
 			reason := string(relay.ReasonAdapterUnavailable)
@@ -95,6 +96,33 @@ func (e *Execution) Heartbeat(
 			}
 			continue
 		}
+		if !turn.AutoStart && maxAttempt == 0 &&
+			e.ManualGateActive != nil && e.ManualGateActive() {
+			// 人工任务还没跑过：运行时恢复后不要直接开跑，回到待开始，
+			// 由预检流程接管（环境就绪时会自动发起预检）。
+			reason := string(relay.ReasonNeedsStart)
+			if err := e.Store.SetWaitingTurnReason(ctx, tx, turn.TurnID, reason); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			payload := map[string]any{
+				"turn_id":     turn.TurnID,
+				"runtime_id":  runtime.ID,
+				"reason":      reason,
+				"actor_label": runtime.Name + " 已上线，等待开始",
+			}
+			if err := e.Store.InsertActivity(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "system", nil, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			if err := e.Store.InsertOutboxEvent(
+				ctx, tx, turn.WorkspaceID, turn.IssueID, "turn.waiting", payload,
+			); err != nil {
+				return 0, apperr.Cause(err)
+			}
+			pendingPreflight = append(pendingPreflight, [2]string{turn.WorkspaceID, turn.IssueID})
+			continue
+		}
 		if err := e.Store.ActivateTurn(ctx, tx, turn.TurnID, string(relay.StateRunning), nil, nil); err != nil {
 			return 0, apperr.Cause(err)
 		}
@@ -126,6 +154,11 @@ func (e *Execution) Heartbeat(
 
 	if err := tx.Commit(ctx); err != nil {
 		return 0, apperr.Cause(err)
+	}
+	if e.AutoPreflight != nil {
+		for _, pending := range pendingPreflight {
+			e.AutoPreflight(ctx, pending[0], pending[1])
+		}
 	}
 	return reactivated, nil
 }

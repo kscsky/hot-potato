@@ -75,6 +75,45 @@ func NewClarifications(st *store.Store, issues *Issues, invocations *Invocations
 	return &Clarifications{Store: st, Issues: issues, Invocations: invocations}
 }
 
+// AutoPreflightRecovered is the Execution.AutoPreflight hook: a runtime came
+// back online and parked a manual issue at needs_start — start the preflight
+// right away when the environment is usable.
+func (c *Clarifications) AutoPreflightRecovered(ctx context.Context, workspaceID, issueID string) {
+	c.MaybeAutoPreflight(ctx, workspaceID, issueID, Actor{CanManage: true, Automated: true})
+}
+
+// MaybeAutoPreflight starts the clarification session on its own when a manual
+// issue parks at needs_start even though the agent already has an online
+// runtime: everything needed is known, so waiting for a click adds nothing.
+// Best-effort — any failure leaves the turn parked for a manual start.
+func (c *Clarifications) MaybeAutoPreflight(
+	ctx context.Context, workspaceID, issueID string, actor Actor,
+) {
+	issue, err := c.Store.IssueByID(ctx, c.Store.Pool, workspaceID, issueID)
+	if err != nil || issue.AutoStart {
+		return
+	}
+	turns, err := c.Store.TurnsForIssue(ctx, c.Store.Pool, issueID)
+	if err != nil {
+		return
+	}
+	for _, turn := range turns {
+		if turn.State != "waiting" || turn.WaitingReason == nil ||
+			*turn.WaitingReason != "needs_start" ||
+			turn.HolderKind != "agent" || turn.HolderID == "" {
+			continue
+		}
+		execution, err := c.Store.AgentExecution(ctx, c.Store.Pool, workspaceID, turn.HolderID)
+		if err != nil || execution.RuntimeID == nil || !execution.RuntimeOnline ||
+			execution.Deleted || !execution.Enabled ||
+			!adapterAvailable(execution.AdapterID, execution.RuntimeAdapters) {
+			return
+		}
+		_, _ = c.Start(ctx, workspaceID, issueID, turn.ID, *execution.RuntimeID, actor)
+		return
+	}
+}
+
 func (c *Clarifications) Get(
 	ctx context.Context, workspaceID, issueID string,
 ) (*ClarifySession, error) {
@@ -394,10 +433,14 @@ func (c *Clarifications) enqueue(
 	}
 	prompt := buildClarifyInvocationPrompt(issue, turn, session, previous)
 	ref := fmt.Sprintf("%s:clarify:%d:%d", issue.ID, session.Round, time.Now().UnixNano())
+	var createdBy *string
+	if actorID != "" {
+		createdBy = &actorID
+	}
 	invocation, err := c.Invocations.Enqueue(ctx, InvocationRequest{
 		WorkspaceID: workspaceID, IssueID: issue.ID, AgentID: session.AgentID,
 		Prompt: prompt, Source: "clarify", SourceRef: ref,
-		Intent: IntentClarify, RuntimeID: &session.RuntimeID, CreatedBy: &actorID,
+		Intent: IntentClarify, RuntimeID: &session.RuntimeID, CreatedBy: createdBy,
 	})
 	if err != nil {
 		return err

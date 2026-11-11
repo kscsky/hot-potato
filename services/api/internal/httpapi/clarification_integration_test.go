@@ -40,13 +40,12 @@ func TestClarificationPerTurnFlow(t *testing.T) {
 	}
 
 	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	// 承接人有在线运行时，创建后预检自动发起，无需手动点开始。
 	var session clarificationResponse
-	client.do("POST", startURL+"/start", map[string]any{
-		"turn_id": turn1.ID, "runtime_id": runtime.Runtime.ID,
-	}, client.csrf, nil, http.StatusOK, &session)
+	client.do("GET", startURL+"?turn_id="+turn1.ID, nil, "", nil, http.StatusOK, &session)
 	if session.Clarification == nil || session.Clarification.Status != "checking" ||
 		session.Clarification.TurnID != turn1.ID {
-		t.Fatalf("started session = %+v", session.Clarification)
+		t.Fatalf("auto-started session = %+v", session.Clarification)
 	}
 
 	// 重复开始同一棒的澄清要冲突。
@@ -169,12 +168,14 @@ func TestClarificationPerTurnFlow(t *testing.T) {
 		t.Fatalf("turn2 after approve = %+v, want waiting/needs_start", second)
 	}
 
-	// 第 2 棒开自己的澄清会话，不与第 1 棒冲突。
-	var session2 clarificationResponse
+	// 第 2 棒批准后自动开自己的澄清会话，不与第 1 棒冲突。
 	client.do("POST", startURL+"/start", map[string]any{
 		"turn_id": turn2.ID, "runtime_id": runtime.Runtime.ID,
-	}, client.csrf, nil, http.StatusOK, &session2)
-	if session2.Clarification == nil || session2.Clarification.TurnID != turn2.ID {
+	}, client.csrf, nil, http.StatusConflict, nil)
+	var session2 clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn2.ID, nil, "", nil, http.StatusOK, &session2)
+	if session2.Clarification == nil || session2.Clarification.TurnID != turn2.ID ||
+		session2.Clarification.Status != "checking" {
 		t.Fatalf("turn2 session = %+v", session2.Clarification)
 	}
 	// 第 1 棒的会话独立存档，仍是 confirmed。
@@ -218,10 +219,12 @@ func TestClarificationFailSkip(t *testing.T) {
 	turn := issue.Turns[0]
 
 	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	// 承接人有在线运行时，预检自动发起。
 	var session clarificationResponse
-	client.do("POST", startURL+"/start", map[string]any{
-		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
-	}, client.csrf, nil, http.StatusOK, &session)
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &session)
+	if session.Clarification == nil || session.Clarification.Status != "checking" {
+		t.Fatalf("auto-started session = %+v", session.Clarification)
+	}
 
 	var claim daemonClaimResponse
 	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
@@ -283,10 +286,12 @@ func TestClarificationRoundCap(t *testing.T) {
 	turn := issue.Turns[0]
 
 	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	// 承接人有在线运行时，预检自动发起。
 	var session clarificationResponse
-	client.do("POST", startURL+"/start", map[string]any{
-		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
-	}, client.csrf, nil, http.StatusOK, &session)
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &session)
+	if session.Clarification == nil || session.Clarification.Status != "checking" {
+		t.Fatalf("auto-started session = %+v", session.Clarification)
+	}
 
 	// 直接把会话推到最后一轮。
 	if _, err := env.store.Pool.Exec(context.Background(), `
@@ -332,4 +337,51 @@ func TestClarificationRoundCap(t *testing.T) {
 		t.Fatalf("overflow question should become an assumption: %+v",
 			capped.Clarification.Assumptions)
 	}
+}
+
+// TestClarificationNoAutoPreflightOffline verifies the parked path: without an
+// online runtime the turn stays at needs_start with no session, and manual
+// start is rejected until a runtime comes online.
+func TestClarificationNoAutoPreflightOffline(t *testing.T) {
+	env := newTestEnv(t)
+	env.issues.MockEnabled = false
+	client := env.client()
+	client.register("clarify-offline@example.com")
+	workspace := client.createWorkspace("Offline Lab", "offline-lab")
+	runtime := client.createRuntime(workspace.ID, "离线机")
+	agent := client.createBoundAgent(workspace.ID, "订单助手", runtime.Runtime.ID)
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "离线任务",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "订单模块"},
+		},
+	}, nil)
+	turn := issue.Turns[0]
+	if turn.State != "waiting" ||
+		turn.WaitingReason == nil || *turn.WaitingReason != "runtime_offline" {
+		t.Fatalf("turn = %q reason %v, want waiting/runtime_offline", turn.State, turn.WaitingReason)
+	}
+
+	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	var none clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &none)
+	if none.Clarification != nil {
+		t.Fatalf("offline runtime must not auto-start, got %+v", none.Clarification)
+	}
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusBadRequest, nil)
+
+	// 运行时上线后：人工任务回到待开始，并自动发起预检。
+	client.heartbeatRuntime(runtime.Token, "clarify-offline-test")
+	var session clarificationResponse
+	client.do("GET", startURL+"?turn_id="+turn.ID, nil, "", nil, http.StatusOK, &session)
+	if session.Clarification == nil || session.Clarification.Status != "checking" {
+		t.Fatalf("session after runtime recovery = %+v", session.Clarification)
+	}
+	// 已自动开始，手动点开始要冲突。
+	client.do("POST", startURL+"/start", map[string]any{
+		"turn_id": turn.ID, "runtime_id": runtime.Runtime.ID,
+	}, client.csrf, nil, http.StatusConflict, nil)
 }

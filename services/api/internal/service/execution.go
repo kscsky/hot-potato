@@ -34,6 +34,13 @@ type Execution struct {
 	EventRetentionDays int
 	lastCleanup        time.Time
 	CommentLimiter     ratelimit.Limiter
+	// AutoPreflight, when set, is invoked after a runtime comes back online for
+	// each manual issue whose turn was parked at needs_start instead of being
+	// force-run. Wired in main to Clarifications.MaybeAutoPreflight.
+	AutoPreflight func(ctx context.Context, workspaceID, issueID string)
+	// ManualGateActive reports whether manual issues must pass the start gate;
+	// disabled in mock mode so tests keep the auto-run behavior.
+	ManualGateActive func() bool
 }
 
 func NewExecution(st *store.Store) *Execution {

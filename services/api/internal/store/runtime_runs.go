@@ -355,12 +355,13 @@ type RuntimeTurn struct {
 	Title       string
 	AgentID     string
 	AdapterID   string
+	AutoStart   bool
 }
 
 func (s *Store) WaitingTurnsForRuntime(ctx context.Context, db DB, runtimeID string) ([]RuntimeTurn, error) {
 	rows, err := db.Query(ctx, `
 		SELECT t.id::text, t.issue_id::text, i.workspace_id::text, t.position, t.title,
-		       t.holder_id::text, a.adapter_id
+		       t.holder_id::text, a.adapter_id, i.auto_start
 		FROM turns t
 		JOIN agents a ON a.id = t.holder_id
 		JOIN issues i ON i.id = t.issue_id
@@ -398,6 +399,7 @@ func (s *Store) WaitingTurnsForRuntime(ctx context.Context, db DB, runtimeID str
 		if err := rows.Scan(
 			&turn.TurnID, &turn.IssueID, &turn.WorkspaceID,
 			&turn.Position, &turn.Title, &turn.AgentID, &turn.AdapterID,
+			&turn.AutoStart,
 		); err != nil {
 			return nil, err
 		}

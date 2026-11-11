@@ -169,6 +169,8 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 	execution.Replier = channels
 	deps.Comments = service.NewComments(db)
 	deps.Clarifications = service.NewClarifications(db, issues, invocations)
+	execution.AutoPreflight = deps.Clarifications.AutoPreflightRecovered
+	execution.ManualGateActive = func() bool { return !issues.MockEnabled }
 	deps.Inbox = service.NewInbox(db)
 	deps.Notifications = service.NewNotifications(db)
 	server := httptest.NewServer(New(cfg, deps, logger).Handler())
@@ -181,7 +183,7 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 
 	return &testEnv{
 		t: t, base: server.URL, store: db, execution: execution,
-		issues: issues,
+		issues:     issues,
 		autopilots: autopilots, integrations: integrations, artifacts: artifacts,
 		channels: channels,
 	}

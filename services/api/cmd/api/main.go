@@ -232,6 +232,8 @@ func run() error {
 		AuthLimiter:    authLimiter,
 		WriteLimiter:   writeLimiter,
 	}
+	execution.AutoPreflight = deps.Clarifications.AutoPreflightRecovered
+	execution.ManualGateActive = func() bool { return !issues.MockEnabled }
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

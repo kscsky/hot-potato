@@ -379,6 +379,7 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, err)
 		return
 	}
+	s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, issueID, actor)
 	detail, err := s.issues.Get(r.Context(), workspace.ID, issueID)
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -467,6 +468,9 @@ func (s *Server) handlePassTurn(w http.ResponseWriter, r *http.Request) {
 			OpenQuestions: req.OpenQuestions,
 		},
 	)
+	if err == nil {
+		s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, r.PathValue("id"), actor)
+	}
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }
 
@@ -476,6 +480,9 @@ func (s *Server) handleApproveTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.issues.Approve(r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor)
+	if err == nil {
+		s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, r.PathValue("id"), actor)
+	}
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }
 
@@ -493,6 +500,9 @@ func (s *Server) handleAssignTurn(w http.ResponseWriter, r *http.Request) {
 		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor,
 		service.AssignInput{HolderKind: req.HolderKind, HolderID: req.HolderID},
 	)
+	if err == nil {
+		s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, r.PathValue("id"), actor)
+	}
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }
 
