@@ -21,6 +21,7 @@ services/api/*.exe
 services/api/data/
 services/daemon/hotpotato-daemon
 services/daemon/hotpotato-daemon.exe
+services/daemon/*.exe~
 apps/desktop/resources/daemon/
 apps/mobile/.expo/
 apps/mobile/.expo-export/
