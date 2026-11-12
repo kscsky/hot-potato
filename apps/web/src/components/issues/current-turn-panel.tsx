@@ -435,7 +435,10 @@ function ReviewSection({
   const { error, setError, handle } = useCommandError(onRefresh);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
-  const [resending, setResending] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnReason, setReturnReason] = useState("");
+  const [returnResume, setReturnResume] = useState(true);
+  const [returning, setReturning] = useState(false);
   const handoff = turn.handoff;
 
   async function approve() {
@@ -455,22 +458,24 @@ function ReviewSection({
     }
   }
 
-  async function sendBack() {
-    setResending(true);
+  async function returnTurn() {
+    setReturning(true);
     setError(null);
     try {
       const updated = await apiFetch<IssueDetail>(
-        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/assign`,
+        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/return`,
         {
           method: "POST",
-          body: { holder_kind: "agent", holder_id: turn.holder_id },
+          body: { reason: returnReason, resume: returnResume },
         },
       );
       commit(updated);
+      setReturnOpen(false);
+      setReturnReason("");
     } catch (err) {
       handle(err);
     } finally {
-      setResending(false);
+      setReturning(false);
     }
   }
 
@@ -523,12 +528,62 @@ function ReviewSection({
                 ? `已接受于 ${formatDateTime(handoff.accepted_at)}`
                 : "等待人工审核"}
             </p>
+            {handoff.returned_at && handoff.returned_reason ? (
+              <div className="rounded-[10px] bg-warning-soft px-3.5 py-3 text-sm leading-relaxed">
+                <p className="text-[12px] font-semibold text-[#865814]">
+                  上次退出于 {formatDateTime(handoff.returned_at)}
+                </p>
+                <p className="mt-1">{handoff.returned_reason}</p>
+              </div>
+            ) : null}
           </div>
         ) : (
           <p className="mt-2 text-sm text-ink-muted">没有记录到交接内容。</p>
         )}
 
         {error ? <FormError>{error}</FormError> : null}
+
+        {returnOpen ? (
+          <div className="mt-3 rounded-[12px] bg-paper-deep p-3.5">
+            <label htmlFor="return-reason" className="block text-sm font-medium">
+              退回原因（会带给 {turn.holder_label}）
+            </label>
+            <textarea
+              id="return-reason"
+              rows={3}
+              value={returnReason}
+              onChange={(event) => setReturnReason(event.target.value)}
+              className={inputClass}
+              placeholder="说清楚哪里不对、要改成什么样。"
+            />
+            <label className="mt-2 flex items-center gap-2 text-[13px] text-ink-muted">
+              <input
+                type="checkbox"
+                checked={returnResume}
+                onChange={(event) => setReturnResume(event.target.checked)}
+              />
+              沿用上次的运行文件，在其基础上修正
+            </label>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] bg-danger px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                onClick={returnTurn}
+                disabled={returning || returnReason.trim() === ""}
+              >
+                {returning ? "正在退回…" : `退回给 ${turn.holder_label}`}
+              </button>
+              <button
+                type="button"
+                className={buttonSecondaryClass}
+                onClick={() => setReturnOpen(false)}
+                disabled={returning}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {canManage ? (
           <ManageActions
@@ -580,10 +635,10 @@ function ReviewSection({
           <button
             type="button"
             className={buttonSecondaryClass}
-            onClick={sendBack}
-            disabled={resending}
+            onClick={() => setReturnOpen(!returnOpen)}
+            aria-expanded={returnOpen}
           >
-            {resending ? "正在退回…" : `退回给 ${turn.holder_label}`}
+            退回给 {turn.holder_label}
           </button>
         ) : null}
         <span className="ml-auto max-w-[220px] text-right text-[13px] text-[#577077]">
@@ -607,14 +662,105 @@ function WaitingActions({
   turn: Turn;
   onRefresh: () => void;
 }) {
+  const canRetry =
+    turn.waiting_reason === "agent_failed" && turn.holder_kind === "agent";
   return (
-    <AssignAndSkip
-      slug={slug}
-      detail={detail}
-      turn={turn}
-      onRefresh={onRefresh}
-      defaultOpen
-    />
+    <div className="space-y-4">
+      {canRetry ? (
+        <RetryActions slug={slug} detail={detail} turn={turn} onRefresh={onRefresh} />
+      ) : null}
+      <AssignAndSkip
+        slug={slug}
+        detail={detail}
+        turn={turn}
+        onRefresh={onRefresh}
+        defaultOpen
+      />
+    </div>
+  );
+}
+
+function RetryActions({
+  slug,
+  detail,
+  turn,
+  onRefresh,
+}: {
+  slug: string;
+  detail: IssueDetail;
+  turn: Turn;
+  onRefresh: () => void;
+}) {
+  const commit = useCommit(slug, detail.issue.id);
+  const { error, setError, handle } = useCommandError(onRefresh);
+  const [note, setNote] = useState("");
+  const [pending, setPending] = useState<"resume" | "fresh" | null>(null);
+  const failedRun =
+    detail.latest_run &&
+    detail.latest_run.turn_id === turn.id &&
+    detail.latest_run.status === "failed"
+      ? detail.latest_run
+      : null;
+
+  async function retry(resume: boolean) {
+    setPending(resume ? "resume" : "fresh");
+    setError(null);
+    try {
+      const updated = await apiFetch<IssueDetail>(
+        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/retry`,
+        { method: "POST", body: { resume, note } },
+      );
+      commit(updated);
+      setNote("");
+    } catch (err) {
+      handle(err);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="rounded-[12px] border border-line bg-paper-deep p-4">
+      <p className="text-sm font-semibold">重试这一棒</p>
+      {failedRun?.error_message ? (
+        <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+          上次失败：{failedRun.error_message}
+        </p>
+      ) : null}
+      <label htmlFor="retry-note" className="mt-3 block text-sm font-medium">
+        补充说明（可选，会带给 {turn.holder_label}）
+      </label>
+      <textarea
+        id="retry-note"
+        rows={2}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        className={inputClass}
+        placeholder="例如：换个思路重试，或忽略上次的临时错误。"
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className={buttonPrimaryClass}
+          onClick={() => retry(true)}
+          disabled={pending !== null}
+        >
+          {pending === "resume" ? "正在续跑…" : "带上下文续跑"}
+        </button>
+        <button
+          type="button"
+          className={buttonSecondaryClass}
+          onClick={() => retry(false)}
+          disabled={pending !== null}
+        >
+          {pending === "fresh" ? "正在重试…" : "全新重试"}
+        </button>
+        <span className="text-[12px] text-ink-muted">
+          续跑会沿用上次的运行文件与失败原因，让智能体接着修。
+        </span>
+      </div>
+      {error ? <FormError>{error}</FormError> : null}
+    </div>
   );
 }
 

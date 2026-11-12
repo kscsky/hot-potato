@@ -23,3 +23,9 @@ func IsUniqueViolation(err error) bool {
 func IsNotFound(err error) bool {
 	return errors.Is(err, pgx.ErrNoRows)
 }
+
+// IsInvalidUUID reports malformed text cast to uuid (SQLSTATE 22P02).
+func IsInvalidUUID(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "22P02"
+}

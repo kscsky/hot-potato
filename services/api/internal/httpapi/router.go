@@ -34,6 +34,8 @@ type Dependencies struct {
 	Projects       *service.Projects
 	Knowledge      *service.Knowledge
 	Skills         *service.Skills
+	Usage          *service.Usage
+	MCP            *service.MCP
 	Autopilots     *service.Autopilots
 	Repositories   *service.Repositories
 	Artifacts      *service.Artifacts
@@ -78,6 +80,8 @@ type Server struct {
 	projects       *service.Projects
 	knowledge      *service.Knowledge
 	skills         *service.Skills
+	usage          *service.Usage
+	mcp            *service.MCP
 	autopilots     *service.Autopilots
 	repositories   *service.Repositories
 	artifacts      *service.Artifacts
@@ -124,6 +128,8 @@ func New(cfg config.Config, deps Dependencies, logger *slog.Logger) *Server {
 		projects:       deps.Projects,
 		knowledge:      deps.Knowledge,
 		skills:         deps.Skills,
+		usage:          deps.Usage,
+		mcp:            deps.MCP,
 		autopilots:     deps.Autopilots,
 		repositories:   deps.Repositories,
 		artifacts:      deps.Artifacts,
@@ -326,6 +332,8 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign", issueRoute(s.handleAssignTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/start", issueRoute(s.handleStartTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip", issueRoute(s.handleSkipTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/return", issueRoute(s.handleReturnTurn))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/retry", issueRoute(s.handleRetryTurn))
 		mux.Handle("GET /api/workspaces/{ws}/issues/{id}/clarification", issueRoute(s.handleGetClarification))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/start", issueRoute(s.handleStartClarification))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/answers", issueRoute(s.handleClarificationAnswers))
@@ -451,6 +459,8 @@ func (s *Server) Handler() http.Handler {
 			invocationRoute(s.handleCancelInvocation))
 		mux.Handle("POST /api/workspaces/{ws}/invocations/{id}/promote",
 			invocationRoute(s.handlePromoteInvocation))
+		mux.Handle("GET /api/workspaces/{ws}/invocations/{id}/events",
+			invocationRoute(s.handleListInvocationEvents))
 	}
 
 	if s.triggers != nil {
@@ -552,6 +562,27 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("PUT /api/workspaces/{ws}/agents/{id}/skills", skillRoute(s.handleReplaceAgentSkills))
 	}
 
+	if s.usage != nil {
+		usageRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/usage", usageRoute(s.handleGetWorkspaceUsage))
+	}
+
+	if s.mcp != nil {
+		mcpRoute := func(h http.HandlerFunc) http.Handler {
+			return s.requireUser(s.requireWorkspace(h))
+		}
+		mux.Handle("GET /api/workspaces/{ws}/mcp-servers", mcpRoute(s.handleListMCPServers))
+		mux.Handle("POST /api/workspaces/{ws}/mcp-servers",
+			s.notInDemo(s.requireVerified(mcpRoute(s.handleCreateMCPServer))))
+		mux.Handle("PATCH /api/workspaces/{ws}/mcp-servers/{id}", mcpRoute(s.handleUpdateMCPServer))
+		mux.Handle("DELETE /api/workspaces/{ws}/mcp-servers/{id}", mcpRoute(s.handleArchiveMCPServer))
+		mux.Handle("POST /api/workspaces/{ws}/mcp-servers/{id}/enabled", mcpRoute(s.handleSetMCPServerEnabled))
+		mux.Handle("PUT /api/workspaces/{ws}/mcp-servers/{id}/agents", mcpRoute(s.handleReplaceMCPServerAgents))
+		mux.Handle("POST /api/workspaces/{ws}/mcp-servers/{id}/probe", mcpRoute(s.handleProbeMCPServer))
+	}
+
 	if s.autopilots != nil {
 		autopilotRoute := func(h http.HandlerFunc) http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
@@ -630,12 +661,18 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/daemon/runs/{runID}/complete", daemon(s.handleDaemonComplete))
 		mux.Handle("POST /api/daemon/runs/{runID}/fail", daemon(s.handleDaemonFail))
 		mux.Handle("POST /api/daemon/runs/{runID}/comments", daemon(s.handleDaemonComment))
+		mux.Handle("POST /api/daemon/invocations/{invocationID}/events",
+			daemon(s.handleDaemonInvocationEvents))
 		mux.Handle("POST /api/daemon/invocations/{invocationID}/heartbeat",
 			daemon(s.handleDaemonInvocationHeartbeat))
 		mux.Handle("POST /api/daemon/invocations/{invocationID}/complete",
 			daemon(s.handleDaemonInvocationComplete))
 		mux.Handle("POST /api/daemon/invocations/{invocationID}/fail",
 			daemon(s.handleDaemonInvocationFail))
+		if s.mcp != nil {
+			mux.Handle("POST /api/daemon/mcp-probes/{jobID}/result",
+				daemon(s.handleDaemonMCPProbeResult))
+		}
 		if s.artifacts != nil {
 			mux.Handle("POST /api/daemon/runs/{runID}/artifacts", daemon(s.handleDaemonArtifact))
 		}

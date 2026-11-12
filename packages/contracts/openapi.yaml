@@ -1008,6 +1008,74 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/return:
+    post:
+      operationId: returnTurn
+      summary: Return a reviewed handoff to its holder with a reason
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnTurnRequest'
+      responses:
+        '200':
+          description: Turn returned; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/retry:
+    post:
+      operationId: retryTurn
+      summary: Retry a failed agent turn, optionally resuming the previous workspace
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryTurnRequest'
+      responses:
+        '200':
+          description: Retry run created; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/issues/{id}/events:
     get:
       operationId: issueEvents
@@ -2726,6 +2794,44 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/workspaces/{ws}/invocations/{id}/events:
+    get:
+      operationId: listInvocationEvents
+      summary: 按序号分页读取调用日志（预检/旁路调用）
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - name: after
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: 调用日志
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InvocationEventsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/trigger-endpoints:
     get:
       operationId: listTriggerEndpoints
@@ -3086,6 +3192,42 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/daemon/invocations/{invocationID}/events:
+    post:
+      operationId: daemonInvocationEvents
+      summary: 批量上传调用日志（按 seq 幂等）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: invocationID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonEventsRequest'
+      responses:
+        '200':
+          description: 已接收
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonEventsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/daemon/invocations/{invocationID}/complete:
     post:
       operationId: daemonInvocationComplete
@@ -3114,6 +3256,26 @@ paths:
                       type: string
                     summary:
                       type: string
+                    next_brief:
+                      type: string
+                    open_questions:
+                      type: array
+                      items:
+                        type: string
+                    citations:
+                      type: array
+                      items:
+                        type: string
+                    input_tokens:
+                      type: integer
+                    output_tokens:
+                      type: integer
+                    cache_read_tokens:
+                      type: integer
+                    cost_usd:
+                      type: number
+                    tool_calls:
+                      type: integer
       responses:
         '200':
           description: 已提交
@@ -3152,6 +3314,44 @@ paths:
       responses:
         '200':
           description: 已上报
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/daemon/mcp-probes/{jobID}/result:
+    post:
+      operationId: daemonMCPProbeResult
+      summary: 上报 MCP 探测结果（幂等）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: jobID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DaemonMCPProbeResultRequest'
+      responses:
+        '200':
+          description: 已记录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DaemonStatusResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -5476,6 +5676,263 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/mcp-servers:
+    get:
+      operationId: listMCPServers
+      summary: List workspace MCP servers
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: MCP servers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServersResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMCPServer
+      summary: Create an MCP server
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPServerRequest'
+      responses:
+        '201':
+          description: MCP server created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServer'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/mcp-servers/{id}:
+    patch:
+      operationId: updateMCPServer
+      summary: Update an MCP server
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPServerRequest'
+      responses:
+        '200':
+          description: MCP server updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServer'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteMCPServer
+      summary: Archive an MCP server
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: MCP server archived
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OkResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/mcp-servers/{id}/enabled:
+    post:
+      operationId: setMCPServerEnabled
+      summary: Enable or disable an MCP server
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPEnabledRequest'
+      responses:
+        '200':
+          description: MCP server updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServer'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/mcp-servers/{id}/agents:
+    put:
+      operationId: replaceMCPServerAgents
+      summary: Replace MCP server agent bindings
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPAgentsRequest'
+      responses:
+        '200':
+          description: Bindings updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServer'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/mcp-servers/{id}/probe:
+    post:
+      operationId: probeMCPServer
+      summary: Queue an MCP server probe job
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '202':
+          description: Probe queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPProbeJob'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/usage:
+    get:
+      operationId: getWorkspaceUsage
+      summary: Workspace usage summary aggregated from runs and agent invocations
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 90
+            default: 30
+      responses:
+        '200':
+          description: Usage summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UsageResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/skills:
     get:
       operationId: listSkills
@@ -7241,6 +7698,27 @@ components:
         reason:
           type: string
           maxLength: 500
+    ReturnTurnRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        resume:
+          type: boolean
+          default: true
+    RetryTurnRequest:
+      type: object
+      required: [resume]
+      properties:
+        resume:
+          type: boolean
+          default: true
+        note:
+          type: string
+          maxLength: 500
 
     Handoff:
       type: object
@@ -7265,6 +7743,12 @@ components:
         accepted_at:
           $ref: '#/components/schemas/NullableTime'
         accepted_by:
+          $ref: '#/components/schemas/NullableString'
+        returned_reason:
+          type: string
+        returned_at:
+          $ref: '#/components/schemas/NullableTime'
+        returned_by:
           $ref: '#/components/schemas/NullableString'
         created_at:
           type: string
@@ -7947,7 +8431,7 @@ components:
 
     Invocation:
       type: object
-      required: [id, workspace_id, issue_id, agent_id, agent_name, source, source_ref, prompt, intent, promotion_status, promotion_error, promoted_turn_id, promoted_issue_id, status, result_comment_id, error_code, error_message, created_by, created_at, finished_at]
+      required: [id, workspace_id, issue_id, agent_id, agent_name, source, source_ref, prompt, intent, promotion_status, promotion_error, promoted_turn_id, promoted_issue_id, status, result_comment_id, error_code, error_message, input_tokens, output_tokens, cache_read_tokens, cost_usd, tool_calls, usage_reported, created_by, created_at, finished_at]
       properties:
         id:
           type: string
@@ -7989,6 +8473,18 @@ components:
           $ref: '#/components/schemas/NullableString'
         error_message:
           $ref: '#/components/schemas/NullableString'
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cache_read_tokens:
+          type: integer
+        cost_usd:
+          type: number
+        tool_calls:
+          type: integer
+        usage_reported:
+          type: boolean
         created_by:
           $ref: '#/components/schemas/NullableString'
         created_at:
@@ -8643,6 +9139,251 @@ components:
           items:
             $ref: '#/components/schemas/Skill'
 
+    UsageTotals:
+      type: object
+      required: [input_tokens, output_tokens, cache_read_tokens, total_tokens, cost_usd, tool_calls, executions, succeeded, failed, cancelled, active, avg_duration_ms, reported, unreported]
+      properties:
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cache_read_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+        cost_usd:
+          type: number
+        tool_calls:
+          type: integer
+        executions:
+          type: integer
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+        cancelled:
+          type: integer
+        active:
+          type: integer
+        avg_duration_ms:
+          type: [number, 'null']
+        reported:
+          type: integer
+        unreported:
+          type: integer
+
+    UsageAgent:
+      type: object
+      required: [agent_id, name, adapter_id, executions, input_tokens, output_tokens, cache_read_tokens, total_tokens, cost_usd, tool_calls, avg_duration_ms, last_activity_at, reported, unreported]
+      properties:
+        agent_id:
+          type: string
+        name:
+          type: string
+        adapter_id:
+          type: string
+        executions:
+          type: integer
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cache_read_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+        cost_usd:
+          type: number
+        tool_calls:
+          type: integer
+        avg_duration_ms:
+          type: [number, 'null']
+        last_activity_at:
+          type: [string, 'null']
+          format: date-time
+        reported:
+          type: integer
+        unreported:
+          type: integer
+
+    UsagePurpose:
+      type: object
+      required: [purpose, executions, total_tokens, cost_usd]
+      properties:
+        purpose:
+          type: string
+          enum: [task_execution, clarification, invocation]
+        executions:
+          type: integer
+        total_tokens:
+          type: integer
+        cost_usd:
+          type: number
+
+    UsageResponse:
+      type: object
+      required: [days, since, totals, agents, purposes]
+      properties:
+        days:
+          type: integer
+        since:
+          type: string
+          format: date-time
+        totals:
+          $ref: '#/components/schemas/UsageTotals'
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageAgent'
+        purposes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsagePurpose'
+
+    MCPAgentBinding:
+      type: object
+      required: [agent_id, agent_name, adapter_id, runtime_name, runtime_mcp]
+      properties:
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        adapter_id:
+          type: string
+        runtime_name:
+          type: string
+        runtime_mcp:
+          type: boolean
+
+    MCPServer:
+      type: object
+      required: [id, name, transport, command, url, env_keys, header_keys, enabled, status, status_detail, tools, last_probe_at, last_ok_at, created_at, updated_at, agents]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        transport:
+          type: string
+          enum: [stdio, sse]
+        command:
+          type: string
+        url:
+          type: string
+        env_keys:
+          type: array
+          items:
+            type: string
+        header_keys:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        status:
+          type: string
+          enum: [unverified, ok, error]
+        status_detail:
+          type: string
+        tools:
+          type: array
+          items:
+            type: string
+        last_probe_at:
+          type: [string, 'null']
+          format: date-time
+        last_ok_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPAgentBinding'
+
+    MCPServersResponse:
+      type: object
+      required: [servers]
+      properties:
+        servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPServer'
+
+    MCPServerRequest:
+      type: object
+      required: [name, transport]
+      properties:
+        name:
+          type: string
+        transport:
+          type: string
+          enum: [stdio, sse]
+        command:
+          type: string
+        url:
+          type: string
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+
+    MCPEnabledRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    MCPAgentsRequest:
+      type: object
+      required: [agent_ids]
+      properties:
+        agent_ids:
+          type: array
+          items:
+            type: string
+
+    MCPProbeJob:
+      type: object
+      required: [id, mcp_server_id, status, created_at, finished_at]
+      properties:
+        id:
+          type: string
+        mcp_server_id:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, done, failed]
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+
+    DaemonMCPProbeResultRequest:
+      type: object
+      required: [lease_id, tools, error]
+      properties:
+        lease_id:
+          type: string
+        tools:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+
     SkillRequest:
       type: object
       required: [name, content]
@@ -9217,6 +9958,14 @@ components:
           type: string
         repository_head:
           type: string
+        resume_from_run_id:
+          $ref: '#/components/schemas/NullableString'
+        resume_mode:
+          type: string
+          enum: ['', fresh, resume]
+        retry_context:
+          type: object
+          additionalProperties: true
         created_at:
           type: string
           format: date-time
@@ -9255,6 +10004,35 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunEvent'
+        next_after:
+          type: integer
+    InvocationEvent:
+      type: object
+      required: [id, seq, kind, content, payload, created_at]
+      properties:
+        id:
+          type: integer
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [status, stdout, stderr, heartbeat]
+        content:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    InvocationEventsResponse:
+      type: object
+      required: [events, next_after]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvocationEvent'
         next_after:
           type: integer
     DaemonHeartbeatRequest:
@@ -9309,7 +10087,15 @@ components:
       properties:
         mode:
           type: string
-          enum: [turn, invocation]
+          enum: [turn, invocation, mcp_probe]
+        mcp_servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaemonMCPConfig'
+        mcp_probe:
+          oneOf:
+            - $ref: '#/components/schemas/DaemonMCPProbe'
+            - type: 'null'
         invocation_id:
           $ref: '#/components/schemas/NullableString'
         prompt:
@@ -9366,6 +10152,54 @@ components:
                 baseline:
                   type: string
             - type: 'null'
+    DaemonMCPConfig:
+      type: object
+      required: [server_id, name, transport, command, url, env, headers]
+      properties:
+        server_id:
+          type: string
+        name:
+          type: string
+        transport:
+          type: string
+          enum: [stdio, sse]
+        command:
+          type: string
+        url:
+          type: string
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+
+    DaemonMCPProbe:
+      type: object
+      required: [job_id, server_id, transport, command, url, env, headers]
+      properties:
+        job_id:
+          type: string
+        server_id:
+          type: string
+        transport:
+          type: string
+          enum: [stdio, sse]
+        command:
+          type: string
+        url:
+          type: string
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+
     DaemonLeaseRequest:
       type: object
       required: [lease_id]

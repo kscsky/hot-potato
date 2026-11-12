@@ -265,6 +265,16 @@
                     <button class="btn btn-sm btn-secondary" type="button" id="stop-action">处理</button>
                   </div>
 
+                  <div class="card" id="resume-panel" hidden style="margin: 0 18px 16px; padding: 16px 18px; background: #f1f5f6">
+                    <p style="font-size: 13px; font-weight: 600; color: #61747b">带上下文重试会带上这些，不从零开始</p>
+                    <ul class="handoff-list" style="margin-top: 10px; font-size: 13.5px">
+                      <li>运行目录里已产出的 3 个文件（smoke-report.md、issue.diff、notify-check.ts），重试时原样保留，智能体接着改。</li>
+                      <li>失败原因和最后 20 行运行日志注入提示词——它知道自己上次卡在哪。</li>
+                      <li>未提交的交接草稿（如有）作为参考上下文。</li>
+                    </ul>
+                    <p class="text-muted" style="margin-top: 10px; font-size: 12px">「全新重试」会清空运行目录重新开始；两种重试都保留失败 run 的记录。</p>
+                  </div>
+
                   <div id="running-panel" hidden style="padding: 18px">
                     <div class="banner info" style="margin-bottom: 12px">
                       <span class="status-dot warning"></span>
@@ -292,7 +302,7 @@
 
                     <div class="handoff-section">
                       <p class="handoff-label">交付摘要</p>
-                      <p class="handoff-tldr">
+                      <p class="handoff-tldr" data-field="handoff-summary">
                         方向已锁定并经自检复现，风险全部写明。
                       </p>
                       <details class="handoff-section-fold" open>
@@ -372,6 +382,16 @@
                     <span class="action-spacer"></span>
                     <button class="btn btn-ghost" type="button" data-action-secondary="3" hidden>新建后续任务</button>
                     <span class="hint" id="action-hint">批准后第 4 棒会立即激活</span>
+                  </div>
+
+                  <div id="return-panel" hidden style="margin: 0 18px 18px; padding: 16px 18px; border-radius: 12px; background: #f1f5f6">
+                    <p style="font-size: 13px; font-weight: 600; color: #61747b">退回原因（会注入重跑这一棒的提示词）</p>
+                    <textarea class="input" rows="3" style="margin-top: 10px; width: 100%; resize: vertical" placeholder="例如：摘要里的 R3 算术互斥没有真正解决，请先统一「小节数」和「时长」的口径再重跑。"></textarea>
+                    <p class="text-muted" style="margin-top: 8px; font-size: 12px">写清楚哪里不满意，智能体重跑时直接看到，不用重猜。留空则只带交接包退回。</p>
+                    <div style="display: flex; gap: 8px; margin-top: 12px">
+                      <button class="btn btn-primary" type="button" id="return-confirm">确认退回，重跑这一棒</button>
+                      <button class="btn btn-secondary" type="button" id="return-cancel">取消</button>
+                    </div>
                   </div>
                 </section>
 
@@ -1098,6 +1118,8 @@
           if (setupGuide) setupGuide.hidden = state !== "no_runtime";
           var pickRuntime = document.querySelector("[data-pick-runtime]");
           if (pickRuntime) pickRuntime.hidden = state !== "pick_runtime";
+          document.getElementById("resume-panel").hidden = state !== "agent_failed";
+          document.getElementById("return-panel").hidden = true;
         }
 
         document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
@@ -1171,6 +1193,27 @@
             button.textContent = "已复制";
             window.setTimeout(function () { button.textContent = "复制"; }, 1600);
           });
+        });
+
+        document.querySelectorAll("[data-action-secondary]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            if (button.textContent.trim() === "退回修改") {
+              var panel = document.getElementById("return-panel");
+              panel.hidden = !panel.hidden;
+              if (!panel.hidden) {
+                var textarea = panel.querySelector("textarea");
+                if (textarea) textarea.focus();
+              }
+            }
+          });
+        });
+        document.getElementById("return-cancel").addEventListener("click", function () {
+          document.getElementById("return-panel").hidden = true;
+        });
+        document.getElementById("return-confirm").addEventListener("click", function () {
+          var panel = document.getElementById("return-panel");
+          panel.hidden = true;
+          actionHint.textContent = "已退回（演示）：退回原因会随这一棒重新派发";
         });
 
         document.getElementById("action-primary").addEventListener("click", function () {

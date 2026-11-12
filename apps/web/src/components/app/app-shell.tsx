@@ -89,6 +89,7 @@ function navGroups(slug: string, saas: boolean): NavGroup[] {
       items: [
         { href: `/w/${slug}/knowledge`, label: "团队记忆" },
         { href: `/w/${slug}/skills`, label: "技能" },
+        { href: `/w/${slug}/mcp`, label: "MCP 服务器" },
         { href: `/w/${slug}/autopilots`, label: "自动派发" },
         { href: `/w/${slug}/adapters`, label: "适配器" },
       ],
@@ -107,7 +108,10 @@ function navGroups(slug: string, saas: boolean): NavGroup[] {
     },
     {
       title: "设置",
-      items: [{ href: `/w/${slug}/settings`, label: "工作区设置" }],
+      items: [
+        { href: `/w/${slug}/settings`, label: "工作区设置" },
+        { href: `/w/${slug}/usage`, label: "用量" },
+      ],
     },
   ];
 }

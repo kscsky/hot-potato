@@ -160,6 +160,7 @@ func main() {
 
 	api := client.New(cfg.ServerURL, cfg.RuntimeToken)
 	api.Capabilities = repositories.Capabilities()
+	api.Capabilities["mcp"] = true
 	api.Adapters = adapterIDs
 	api.AdapterVersions = adapterVersions
 	for _, entry := range adapters {

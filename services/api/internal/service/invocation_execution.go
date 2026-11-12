@@ -36,12 +36,17 @@ func (e *Execution) InvocationHeartbeat(
 }
 
 type InvocationResult struct {
-	Delivered     string
-	Summary       string
-	NextBrief     string
-	OpenQuestions []string
-	Citations     []string
-	Clarify       json.RawMessage
+	Delivered       string
+	Summary         string
+	NextBrief       string
+	OpenQuestions   []string
+	Citations       []string
+	Clarify         json.RawMessage
+	InputTokens     int64
+	OutputTokens    int64
+	CacheReadTokens int64
+	CostUSD         float64
+	ToolCalls       int
 }
 
 func (e *Execution) CompleteInvocation(
@@ -75,6 +80,15 @@ func (e *Execution) CompleteInvocation(
 	}
 	if invocation.Status != "running" {
 		return runStateChanged()
+	}
+	if err := e.Store.SetInvocationUsage(ctx, tx, invocation.ID, store.InvocationUsage{
+		InputTokens:     result.InputTokens,
+		OutputTokens:    result.OutputTokens,
+		CacheReadTokens: result.CacheReadTokens,
+		CostUSD:         result.CostUSD,
+		ToolCalls:       result.ToolCalls,
+	}); err != nil {
+		return apperr.Cause(err)
 	}
 	if invocation.Intent == IntentClarify {
 		payload := result.Clarify

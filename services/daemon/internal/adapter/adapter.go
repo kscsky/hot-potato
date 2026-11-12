@@ -12,6 +12,17 @@ type CommentTrigger struct {
 	CreatedAt time.Time
 }
 
+// MCPServer is one MCP server resolved for the agent running this invocation,
+// with secrets already decrypted by the API.
+type MCPServer struct {
+	Name      string
+	Transport string
+	Command   string
+	URL       string
+	Env       map[string]string
+	Headers   map[string]string
+}
+
 type Invocation struct {
 	Mode                 string
 	RunID                string
@@ -32,6 +43,10 @@ type Invocation struct {
 	ClarifyContext       string
 	ClarificationContext string
 	TriggerComment       *CommentTrigger
+	MCPServers           []MCPServer
+	ResumeMode           string
+	ResumeFromRunID      string
+	RetryContext         map[string]any
 	WorkDir              string
 	HasNext              bool
 }

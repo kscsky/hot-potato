@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -204,6 +205,12 @@ func (s *Store) CreateQueuedRun(
 	return err
 }
 
+type RunRetry struct {
+	FromRunID *string
+	Mode      string
+	Context   map[string]any
+}
+
 func (s *Store) CreateInjectedRun(
 	ctx context.Context,
 	db DB,
@@ -211,20 +218,28 @@ func (s *Store) CreateInjectedRun(
 	runtimeID *string,
 	attempt, maxAttempts int,
 	knowledgeNote, skillsNote string,
+	retry RunRetry,
 ) (string, error) {
 	if err := s.CheckRunQuota(ctx, db, workspaceID, agentID); err != nil {
 		return "", err
 	}
+	contextJSON, err := json.Marshal(retry.Context)
+	if err != nil {
+		contextJSON = []byte("{}")
+	}
 	var runID string
-	err := db.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		INSERT INTO runs (
 			workspace_id, issue_id, turn_id, agent_id, runtime_id,
-			status, attempt, max_attempts, knowledge_note, skills_note
+			status, attempt, max_attempts, knowledge_note, skills_note,
+			resume_from_run_id, resume_mode, retry_context
 		)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9,
+		        $10::uuid, $11, $12::jsonb)
 		RETURNING id::text
 	`, workspaceID, issueID, turnID, agentID, runtimeID,
-		attempt, maxAttempts, knowledgeNote, skillsNote).Scan(&runID)
+		attempt, maxAttempts, knowledgeNote, skillsNote,
+		retry.FromRunID, retry.Mode, string(contextJSON)).Scan(&runID)
 	return runID, err
 }
 

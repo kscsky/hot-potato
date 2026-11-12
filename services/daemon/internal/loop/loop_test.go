@@ -74,6 +74,7 @@ func (f *fakeAPI) handler() http.Handler {
 		}
 		f.claimSent = true
 		writeData(w, map[string]any{
+			"mode": "turn",
 			"run_id": "run-1", "lease_id": "11111111-1111-4111-8111-111111111111",
 			"lease_expires_at": time.Now().Add(time.Minute),
 			"attempt":          1, "max_attempts": 2, "has_next": true,

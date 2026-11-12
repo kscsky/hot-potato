@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api/client";
 import type {
   Agent,
   AgentsResponse,
+  InvocationEventsResponse,
   IssueDetail,
   IssueListResponse,
   MembersResponse,
@@ -58,6 +59,26 @@ export function useRunEvents(
         ),
       ),
     enabled: Boolean(runId),
+    refetchInterval: active ? 2_000 : false,
+    staleTime: 0,
+  });
+}
+
+export function useInvocationEvents(
+  slug: string,
+  invocationId: string | null | undefined,
+  active: boolean,
+) {
+  return useQuery({
+    queryKey: ["invocation-events", slug, invocationId],
+    queryFn: () =>
+      apiFetch<InvocationEventsResponse>(
+        workspacePath(
+          slug,
+          `/invocations/${encodeURIComponent(invocationId ?? "")}/events?after=0&limit=500`,
+        ),
+      ),
+    enabled: Boolean(invocationId),
     refetchInterval: active ? 2_000 : false,
     staleTime: 0,
   });

@@ -41,16 +41,19 @@ type issueDTO struct {
 }
 
 type handoffDTO struct {
-	ID            string     `json:"id"`
-	TurnID        string     `json:"turn_id"`
-	AuthorKind    string     `json:"author_kind"`
-	AuthorID      string     `json:"author_id"`
-	Summary       string     `json:"summary"`
-	NextBrief     string     `json:"next_brief"`
-	OpenQuestions []string   `json:"open_questions"`
-	AcceptedAt    *time.Time `json:"accepted_at"`
-	AcceptedBy    *string    `json:"accepted_by"`
-	CreatedAt     time.Time  `json:"created_at"`
+	ID             string     `json:"id"`
+	TurnID         string     `json:"turn_id"`
+	AuthorKind     string     `json:"author_kind"`
+	AuthorID       string     `json:"author_id"`
+	Summary        string     `json:"summary"`
+	NextBrief      string     `json:"next_brief"`
+	OpenQuestions  []string   `json:"open_questions"`
+	AcceptedAt     *time.Time `json:"accepted_at"`
+	AcceptedBy     *string    `json:"accepted_by"`
+	ReturnedReason string     `json:"returned_reason"`
+	ReturnedAt     *time.Time `json:"returned_at"`
+	ReturnedBy     *string    `json:"returned_by"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 type turnDTO struct {
@@ -151,6 +154,53 @@ type skipRequest struct {
 	Reason string `json:"reason"`
 }
 
+type returnTurnRequest struct {
+	Reason string `json:"reason"`
+	Resume bool   `json:"resume"`
+}
+
+type retryTurnRequest struct {
+	Resume bool   `json:"resume"`
+	Note   string `json:"note"`
+}
+
+func (s *Server) handleReturnTurn(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	var req returnTurnRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	err := s.issues.ReturnTurn(
+		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor,
+		req.Reason, req.Resume,
+	)
+	if err == nil {
+		s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, r.PathValue("id"), actor)
+	}
+	s.respondWithIssueDetail(w, r, workspace.ID, err)
+}
+
+func (s *Server) handleRetryTurn(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	var req retryTurnRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	err := s.issues.RetryTurn(
+		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor,
+		req.Resume, req.Note,
+	)
+	s.respondWithIssueDetail(w, r, workspace.ID, err)
+}
+
 func (s *Server) issueActor(r *http.Request) (service.Actor, bool) {
 	user, ok := userFrom(r.Context())
 	if !ok {
@@ -198,16 +248,19 @@ func toHandoffDTO(handoff domain.Handoff) handoffDTO {
 		questions = []string{}
 	}
 	return handoffDTO{
-		ID:            handoff.ID,
-		TurnID:        handoff.TurnID,
-		AuthorKind:    handoff.AuthorKind,
-		AuthorID:      handoff.AuthorID,
-		Summary:       handoff.Summary,
-		NextBrief:     handoff.NextBrief,
-		OpenQuestions: questions,
-		AcceptedAt:    handoff.AcceptedAt,
-		AcceptedBy:    handoff.AcceptedBy,
-		CreatedAt:     handoff.CreatedAt,
+		ID:             handoff.ID,
+		TurnID:         handoff.TurnID,
+		AuthorKind:     handoff.AuthorKind,
+		AuthorID:       handoff.AuthorID,
+		Summary:        handoff.Summary,
+		NextBrief:      handoff.NextBrief,
+		OpenQuestions:  questions,
+		AcceptedAt:     handoff.AcceptedAt,
+		AcceptedBy:     handoff.AcceptedBy,
+		ReturnedReason: handoff.ReturnedReason,
+		ReturnedAt:     handoff.ReturnedAt,
+		ReturnedBy:     handoff.ReturnedBy,
+		CreatedAt:      handoff.CreatedAt,
 	}
 }
 

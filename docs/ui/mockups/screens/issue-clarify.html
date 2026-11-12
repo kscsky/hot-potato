@@ -363,13 +363,16 @@
                     <span class="status-dot warning pulse"></span>
                     <div style="flex: 1">
                       <strong>拿铁正在读任务说明和团队记忆，判断能否直接开工。</strong>
-                      预检只读、不写仓库，通常 30 秒内出结果。
+                      预检由 daemon 强制只读（不只是提示词约定），不写仓库，通常 30 秒内出结果。
                     </div>
                   </div>
                   <div class="log clarify-log" aria-label="预检日志">
-                    <div class="log-line"><span class="log-time">14:02:11</span><span class="log-level">info</span><span class="log-text">读取任务说明（87 字）与路线（3 棒）</span></div>
-                    <div class="log-line"><span class="log-time">14:02:13</span><span class="log-level">info</span><span class="log-text">检索团队记忆 · 命中 2 条相关内容</span></div>
-                    <div class="log-line"><span class="log-time">14:02:16</span><span class="log-level">info</span><span class="log-text">评估需求清晰度…</span></div>
+                    <div class="log-evt"><span class="log-time">14:02:10</span><span class="log-tag lifecycle">启动</span><div class="log-evt-body"><div class="log-evt-title">启动预检</div><div class="log-evt-detail">invocation=clarify · dhs · 只读工具集</div></div><span class="log-evt-meta"></span></div>
+                    <div class="log-evt"><span class="log-time">14:02:11</span><span class="log-tag tool">工具</span><div class="log-evt-body"><div class="log-evt-title">Read</div><div class="log-evt-detail">ISSUE.md · 任务说明（87 字）与路线（3 棒）</div></div><span class="log-evt-meta">0.3s</span></div>
+                    <div class="log-evt"><span class="log-time">14:02:13</span><span class="log-tag knowledge">检索</span><div class="log-evt-body"><div class="log-evt-title">团队记忆检索</div><div class="log-evt-detail">命中 2 条相关内容</div></div><span class="log-evt-meta">1.2s</span></div>
+                    <div class="log-evt"><span class="log-time">14:02:16</span><span class="log-tag think">思考</span><div class="log-evt-body"><div class="log-evt-title">评估需求清晰度…</div></div><span class="log-evt-meta"></span></div>
+                    <div class="log-evt"><span class="log-time">14:02:41</span><span class="log-tag heartbeat">心跳</span><div class="log-evt-body"><div class="log-evt-title">执行中 · 进程存活</div><div class="log-evt-detail">已运行 31s · 静默执行器不输出流式日志时每 30 秒上报一次</div></div><span class="log-evt-meta">每 30s</span></div>
+                    <div class="log-evt"><span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待事件…</div></div><span class="log-evt-meta"></span></div>
                   </div>
                   <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
                     <span class="action-spacer"></span>
@@ -429,6 +432,17 @@
                     <span class="qa-progress-text" data-progress-text>已回答 1 / 3</span>
                     <span class="qa-progress-track"><span class="qa-progress-fill" data-progress-fill style="width: 33%"></span></span>
                   </div>
+
+                  <details class="round-summary" style="margin-top: 14px">
+                    <summary>预检日志 · 拿铁是怎么得出这 3 个问题的</summary>
+                    <div class="log clarify-log" style="margin-top: 10px" aria-label="预检日志">
+                      <div class="log-evt"><span class="log-time">14:02:10</span><span class="log-tag lifecycle">启动</span><div class="log-evt-body"><div class="log-evt-title">启动预检</div><div class="log-evt-detail">invocation=clarify · 只读工具集</div></div><span class="log-evt-meta"></span></div>
+                      <div class="log-evt"><span class="log-time">14:02:11</span><span class="log-tag tool">工具</span><div class="log-evt-body"><div class="log-evt-title">Read</div><div class="log-evt-detail">ISSUE.md · 任务说明与路线</div></div><span class="log-evt-meta">0.3s</span></div>
+                      <div class="log-evt"><span class="log-time">14:02:13</span><span class="log-tag knowledge">检索</span><div class="log-evt-body"><div class="log-evt-title">团队记忆检索</div><div class="log-evt-detail">命中 2 条相关内容</div></div><span class="log-evt-meta">1.2s</span></div>
+                      <div class="log-evt"><span class="log-time">14:02:41</span><span class="log-tag heartbeat">心跳</span><div class="log-evt-body"><div class="log-evt-title">执行中 · 进程存活</div><div class="log-evt-detail">已运行 31s</div></div><span class="log-evt-meta">每 30s</span></div>
+                      <div class="log-evt"><span class="log-time">14:03:02</span><span class="log-tag done">完成</span><div class="log-evt-body"><div class="log-evt-title">产出 3 个澄清问题</div><div class="log-evt-detail">round 1 · 耗时 52s</div></div><span class="log-evt-meta">52s</span></div>
+                    </div>
+                  </details>
 
                   <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
                     <button class="btn btn-primary" type="button" data-submit disabled>提交回答，让拿铁继续</button>

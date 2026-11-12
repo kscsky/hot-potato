@@ -1,0 +1,179 @@
+// Package mcpprobe verifies an MCP server by speaking just enough of the
+// protocol to list its tools: initialize, notifications/initialized,
+// tools/list. Stdio transport uses newline-delimited JSON-RPC.
+package mcpprobe
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"strings"
+	"time"
+
+	"hotpotato/daemon/internal/process"
+)
+
+const (
+	probeTimeout    = 15 * time.Second
+	maxResponseSize = 1 << 20
+)
+
+type Config struct {
+	Transport string
+	Command   string
+	URL       string
+	Env       map[string]string
+	Headers   map[string]string
+}
+
+// Probe connects to the server and returns its tool names.
+func Probe(ctx context.Context, cfg Config) ([]string, error) {
+	switch cfg.Transport {
+	case "stdio":
+		return probeStdio(ctx, cfg)
+	default:
+		return nil, fmt.Errorf("暂不支持探测 %s 传输方式的 MCP 服务器", cfg.Transport)
+	}
+}
+
+type rpcRequest struct {
+	JSONRPC string `json:"jsonrpc"`
+	ID      int    `json:"id,omitempty"`
+	Method  string `json:"method"`
+	Params  any    `json:"params,omitempty"`
+}
+
+type rpcResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      int             `json:"id"`
+	Result  json.RawMessage `json:"result"`
+	Error   *struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func probeStdio(ctx context.Context, cfg Config) ([]string, error) {
+	parts := strings.Fields(cfg.Command)
+	if len(parts) == 0 {
+		return nil, errors.New("启动命令为空")
+	}
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, parts[0], parts[1:]...)
+	env := process.SafeEnv()
+	for key, value := range cfg.Env {
+		env = append(env, key+"="+value)
+	}
+	cmd.Env = env
+	process.Configure(cmd)
+
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("无法启动 MCP 服务器进程: %v", err)
+	}
+	defer func() {
+		_ = stdin.Close()
+		if cmd.Process != nil {
+			process.KillTree(cmd.Process.Pid)
+		}
+		_ = cmd.Wait()
+	}()
+
+	reader := bufio.NewReaderSize(stdout, 64*1024)
+	write := func(message rpcRequest) error {
+		payload, err := json.Marshal(message)
+		if err != nil {
+			return err
+		}
+		if _, err := stdin.Write(append(payload, '\n')); err != nil {
+			return fmt.Errorf("无法写入 MCP 服务器: %v", err)
+		}
+		return nil
+	}
+	call := func(id int, method string, params any) (json.RawMessage, error) {
+		if err := write(rpcRequest{JSONRPC: "2.0", ID: id, Method: method, Params: params}); err != nil {
+			return nil, err
+		}
+		for {
+			line, err := readLine(reader)
+			if err != nil {
+				return nil, err
+			}
+			var response rpcResponse
+			if err := json.Unmarshal(line, &response); err != nil {
+				continue
+			}
+			if response.ID != id {
+				continue
+			}
+			if response.Error != nil {
+				return nil, fmt.Errorf("MCP 服务器返回错误: %s", response.Error.Message)
+			}
+			return response.Result, nil
+		}
+	}
+
+	if _, err := call(1, "initialize", map[string]any{
+		"protocolVersion": "2024-11-05",
+		"capabilities":    map[string]any{},
+		"clientInfo":      map[string]string{"name": "hotpotato-probe", "version": "1"},
+	}); err != nil {
+		return nil, fmt.Errorf("MCP 初始化失败: %v", err)
+	}
+	if err := write(rpcRequest{JSONRPC: "2.0", Method: "notifications/initialized"}); err != nil {
+		return nil, err
+	}
+	result, err := call(2, "tools/list", map[string]any{})
+	if err != nil {
+		return nil, fmt.Errorf("获取工具列表失败: %v", err)
+	}
+
+	var listing struct {
+		Tools []struct {
+			Name string `json:"name"`
+		} `json:"tools"`
+	}
+	if err := json.Unmarshal(result, &listing); err != nil {
+		return nil, fmt.Errorf("工具列表响应无法解析: %v", err)
+	}
+	names := make([]string, 0, len(listing.Tools))
+	for _, tool := range listing.Tools {
+		if tool.Name != "" {
+			names = append(names, tool.Name)
+		}
+	}
+	return names, nil
+}
+
+func readLine(reader *bufio.Reader) ([]byte, error) {
+	var line []byte
+	for {
+		fragment, isPrefix, err := reader.ReadLine()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil, errors.New("MCP 服务器提前结束了连接")
+			}
+			return nil, err
+		}
+		line = append(line, fragment...)
+		if len(line) > maxResponseSize {
+			return nil, errors.New("MCP 服务器响应过大")
+		}
+		if !isPrefix {
+			return line, nil
+		}
+	}
+}

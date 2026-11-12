@@ -15,6 +15,8 @@ import type {
   AttachmentsResponse,
   SkillsResponse,
   SquadsResponse,
+  UsageResponse,
+  MCPServersResponse,
 } from "@/lib/api/types";
 
 function workspacePath(slug: string, suffix: string) {
@@ -54,6 +56,24 @@ export function useSkills(slug: string) {
   return useQuery({
     queryKey: ["skills", slug],
     queryFn: () => apiFetch<SkillsResponse>(workspacePath(slug, "/skills")),
+  });
+}
+
+export function useMCPServers(slug: string) {
+  return useQuery({
+    queryKey: ["mcp-servers", slug],
+    queryFn: () =>
+      apiFetch<MCPServersResponse>(workspacePath(slug, "/mcp-servers")),
+    refetchInterval: 15_000,
+  });
+}
+
+export function useUsage(slug: string, days: number) {
+  return useQuery({
+    queryKey: ["usage", slug, days],
+    queryFn: () =>
+      apiFetch<UsageResponse>(workspacePath(slug, `/usage?days=${days}`)),
+    staleTime: 30_000,
   });
 }
 

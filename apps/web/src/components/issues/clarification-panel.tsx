@@ -8,6 +8,8 @@ import {
   type ClarifyQuestion,
   type ClarifySession,
 } from "@/lib/hooks/clarification";
+import { useAgent } from "@/lib/hooks/workspace-data";
+import { InvocationLogPanel } from "@/components/issues/invocation-log-panel";
 import {
   buttonGhostClass,
   buttonPrimaryClass,
@@ -49,6 +51,14 @@ export function ClarificationPanel({
   const [error, setError] = useState<string | null>(null);
   const [autoCancelled, setAutoCancelled] = useState(false);
   const [countdown, setCountdown] = useState(8);
+  const agent = useAgent(slug, session.agent_id);
+  const adapterId = agent.data?.adapter_id ?? "";
+  const enforcedReadOnly = adapterId === "claude" || adapterId === "codex";
+  const readOnlyNote = adapterId
+    ? enforcedReadOnly
+      ? "只读，不写仓库，不推进路线（已强制只读工具）"
+      : "只读，不写仓库，不推进路线（提示词约束，未强制）"
+    : "只读，不写仓库，不推进路线";
 
   const base = `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(issueId)}/clarification`;
 
@@ -175,8 +185,7 @@ export function ClarificationPanel({
             需求预检
           </h2>
           <p className="mt-0.5 text-[12px] text-ink-muted">
-            {session.agent_name} · {session.runtime_name} ·
-            只读，不写仓库，不推进路线
+            {session.agent_name} · {session.runtime_name} · {readOnlyNote}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -214,6 +223,31 @@ export function ClarificationPanel({
               </div>
             </div>
           </div>
+        ) : null}
+
+        {session.status === "checking" && session.invocation_id ? (
+          <InvocationLogPanel
+            slug={slug}
+            invocationId={session.invocation_id}
+            active
+            emptyText="预检已派发，等待 daemon 认领…"
+          />
+        ) : null}
+
+        {session.status !== "checking" && session.invocation_id ? (
+          <details className="rounded-[12px] border border-line bg-paper px-4 py-3">
+            <summary className="cursor-pointer text-[12px] font-medium text-ink-muted">
+              查看预检过程
+            </summary>
+            <div className="mt-3">
+              <InvocationLogPanel
+                slug={slug}
+                invocationId={session.invocation_id}
+                active={false}
+                emptyText="这一轮预检没有留下日志。"
+              />
+            </div>
+          </details>
         ) : null}
 
         {session.status === "failed" ? (

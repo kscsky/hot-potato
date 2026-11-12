@@ -490,6 +490,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Return a reviewed handoff to its holder with a reason */
+    post: operations["returnTurn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Retry a failed agent turn, optionally resuming the previous workspace */
+    post: operations["retryTurn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/events": {
     parameters: {
       query?: never;
@@ -1302,6 +1336,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/invocations/{id}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 按序号分页读取调用日志（预检/旁路调用） */
+    get: operations["listInvocationEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/trigger-endpoints": {
     parameters: {
       query?: never;
@@ -1409,6 +1460,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/daemon/invocations/{invocationID}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 批量上传调用日志（按 seq 幂等） */
+    post: operations["daemonInvocationEvents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/daemon/invocations/{invocationID}/complete": {
     parameters: {
       query?: never;
@@ -1437,6 +1505,23 @@ export interface paths {
     put?: never;
     /** 上报非回合调用失败 */
     post: operations["daemonInvocationFail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/daemon/mcp-probes/{jobID}/result": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 上报 MCP 探测结果（幂等） */
+    post: operations["daemonMCPProbeResult"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2432,6 +2517,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/mcp-servers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List workspace MCP servers */
+    get: operations["listMCPServers"];
+    put?: never;
+    /** Create an MCP server */
+    post: operations["createMCPServer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/mcp-servers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Archive an MCP server */
+    delete: operations["deleteMCPServer"];
+    options?: never;
+    head?: never;
+    /** Update an MCP server */
+    patch: operations["updateMCPServer"];
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/mcp-servers/{id}/enabled": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enable or disable an MCP server */
+    post: operations["setMCPServerEnabled"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/mcp-servers/{id}/agents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace MCP server agent bindings */
+    put: operations["replaceMCPServerAgents"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/mcp-servers/{id}/probe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Queue an MCP server probe job */
+    post: operations["probeMCPServer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Workspace usage summary aggregated from runs and agent invocations */
+    get: operations["getWorkspaceUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/skills": {
     parameters: {
       query?: never;
@@ -3202,6 +3391,16 @@ export interface components {
     SkipRequest: {
       reason: string;
     };
+    ReturnTurnRequest: {
+      reason: string;
+      /** @default true */
+      resume: boolean;
+    };
+    RetryTurnRequest: {
+      /** @default true */
+      resume: boolean;
+      note?: string;
+    };
     Handoff: {
       id: string;
       turn_id: string;
@@ -3212,6 +3411,9 @@ export interface components {
       open_questions: string[];
       accepted_at?: components["schemas"]["NullableTime"];
       accepted_by?: components["schemas"]["NullableString"];
+      returned_reason?: string;
+      returned_at?: components["schemas"]["NullableTime"];
+      returned_by?: components["schemas"]["NullableString"];
       /** Format: date-time */
       created_at: string;
     };
@@ -3563,6 +3765,12 @@ export interface components {
       result_comment_id: components["schemas"]["NullableString"];
       error_code: components["schemas"]["NullableString"];
       error_message: components["schemas"]["NullableString"];
+      input_tokens: number;
+      output_tokens: number;
+      cache_read_tokens: number;
+      cost_usd: number;
+      tool_calls: number;
+      usage_reported: boolean;
       created_by: components["schemas"]["NullableString"];
       /** Format: date-time */
       created_at: string;
@@ -3872,6 +4080,122 @@ export interface components {
     SkillsResponse: {
       skills: components["schemas"]["Skill"][];
     };
+    UsageTotals: {
+      input_tokens: number;
+      output_tokens: number;
+      cache_read_tokens: number;
+      total_tokens: number;
+      cost_usd: number;
+      tool_calls: number;
+      executions: number;
+      succeeded: number;
+      failed: number;
+      cancelled: number;
+      active: number;
+      avg_duration_ms: number | null;
+      reported: number;
+      unreported: number;
+    };
+    UsageAgent: {
+      agent_id: string;
+      name: string;
+      adapter_id: string;
+      executions: number;
+      input_tokens: number;
+      output_tokens: number;
+      cache_read_tokens: number;
+      total_tokens: number;
+      cost_usd: number;
+      tool_calls: number;
+      avg_duration_ms: number | null;
+      /** Format: date-time */
+      last_activity_at: string | null;
+      reported: number;
+      unreported: number;
+    };
+    UsagePurpose: {
+      /** @enum {string} */
+      purpose: "task_execution" | "clarification" | "invocation";
+      executions: number;
+      total_tokens: number;
+      cost_usd: number;
+    };
+    UsageResponse: {
+      days: number;
+      /** Format: date-time */
+      since: string;
+      totals: components["schemas"]["UsageTotals"];
+      agents: components["schemas"]["UsageAgent"][];
+      purposes: components["schemas"]["UsagePurpose"][];
+    };
+    MCPAgentBinding: {
+      agent_id: string;
+      agent_name: string;
+      adapter_id: string;
+      runtime_name: string;
+      runtime_mcp: boolean;
+    };
+    MCPServer: {
+      id: string;
+      name: string;
+      /** @enum {string} */
+      transport: "stdio" | "sse";
+      command: string;
+      url: string;
+      env_keys: string[];
+      header_keys: string[];
+      enabled: boolean;
+      /** @enum {string} */
+      status: "unverified" | "ok" | "error";
+      status_detail: string;
+      tools: string[];
+      /** Format: date-time */
+      last_probe_at: string | null;
+      /** Format: date-time */
+      last_ok_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      agents: components["schemas"]["MCPAgentBinding"][];
+    };
+    MCPServersResponse: {
+      servers: components["schemas"]["MCPServer"][];
+    };
+    MCPServerRequest: {
+      name: string;
+      /** @enum {string} */
+      transport: "stdio" | "sse";
+      command?: string;
+      url?: string;
+      env?: {
+        [key: string]: string;
+      };
+      headers?: {
+        [key: string]: string;
+      };
+    };
+    MCPEnabledRequest: {
+      enabled: boolean;
+    };
+    MCPAgentsRequest: {
+      agent_ids: string[];
+    };
+    MCPProbeJob: {
+      id: string;
+      mcp_server_id: string;
+      /** @enum {string} */
+      status: "pending" | "running" | "done" | "failed";
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
+    DaemonMCPProbeResultRequest: {
+      lease_id: string;
+      tools: string[];
+      error: string;
+    };
     SkillRequest: {
       name: string;
       description?: string;
@@ -4152,6 +4476,12 @@ export interface components {
       repository_branch?: string;
       repository_baseline?: string;
       repository_head?: string;
+      resume_from_run_id?: components["schemas"]["NullableString"];
+      /** @enum {string} */
+      resume_mode?: "" | "fresh" | "resume";
+      retry_context?: {
+        [key: string]: unknown;
+      };
       /** Format: date-time */
       created_at: string;
     };
@@ -4172,6 +4502,22 @@ export interface components {
     };
     RunEventsResponse: {
       events: components["schemas"]["RunEvent"][];
+      next_after: number;
+    };
+    InvocationEvent: {
+      id: number;
+      seq: number;
+      /** @enum {string} */
+      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      content: string;
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      created_at: string;
+    };
+    InvocationEventsResponse: {
+      events: components["schemas"]["InvocationEvent"][];
       next_after: number;
     };
     DaemonHeartbeatRequest: {
@@ -4200,7 +4546,9 @@ export interface components {
     };
     DaemonClaim: {
       /** @enum {string} */
-      mode?: "turn" | "invocation";
+      mode?: "turn" | "invocation" | "mcp_probe";
+      mcp_servers?: components["schemas"]["DaemonMCPConfig"][];
+      mcp_probe?: components["schemas"]["DaemonMCPProbe"] | null;
       invocation_id?: components["schemas"]["NullableString"];
       prompt?: string;
       run_id: string;
@@ -4233,6 +4581,34 @@ export interface components {
         branch: string;
         baseline: string;
       } | null;
+    };
+    DaemonMCPConfig: {
+      server_id: string;
+      name: string;
+      /** @enum {string} */
+      transport: "stdio" | "sse";
+      command: string;
+      url: string;
+      env: {
+        [key: string]: string;
+      };
+      headers: {
+        [key: string]: string;
+      };
+    };
+    DaemonMCPProbe: {
+      job_id: string;
+      server_id: string;
+      /** @enum {string} */
+      transport: "stdio" | "sse";
+      command: string;
+      url: string;
+      env: {
+        [key: string]: string;
+      };
+      headers: {
+        [key: string]: string;
+      };
     };
     DaemonLeaseRequest: {
       lease_id: string;
@@ -5620,6 +5996,84 @@ export interface operations {
     };
     responses: {
       /** @description Turn skipped; full aggregate returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDetailEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  returnTurn: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+        turn: components["parameters"]["Turn"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReturnTurnRequest"];
+      };
+    };
+    responses: {
+      /** @description Turn returned; full aggregate returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDetailEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  retryTurn: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+        turn: components["parameters"]["Turn"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RetryTurnRequest"];
+      };
+    };
+    responses: {
+      /** @description Retry run created; full aggregate returned */
       200: {
         headers: {
           [name: string]: unknown;
@@ -7478,6 +7932,38 @@ export interface operations {
       409: components["responses"]["Conflict"];
     };
   };
+  listInvocationEvents: {
+    parameters: {
+      query?: {
+        after?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 调用日志 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["InvocationEventsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   listTriggerEndpoints: {
     parameters: {
       query?: never;
@@ -7863,6 +8349,40 @@ export interface operations {
       409: components["responses"]["Conflict"];
     };
   };
+  daemonInvocationEvents: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        invocationID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonEventsRequest"];
+      };
+    };
+    responses: {
+      /** @description 已接收 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonEventsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   daemonInvocationComplete: {
     parameters: {
       query?: never;
@@ -7879,6 +8399,14 @@ export interface operations {
           result: {
             delivered: string;
             summary: string;
+            next_brief?: string;
+            open_questions?: string[];
+            citations?: string[];
+            input_tokens?: number;
+            output_tokens?: number;
+            cache_read_tokens?: number;
+            cost_usd?: number;
+            tool_calls?: number;
           };
         };
       };
@@ -7923,6 +8451,41 @@ export interface operations {
         };
         content?: never;
       };
+      401: components["responses"]["Unauthorized"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  daemonMCPProbeResult: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        jobID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DaemonMCPProbeResultRequest"];
+      };
+    };
+    responses: {
+      /** @description 已记录 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DaemonStatusResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       409: components["responses"]["Conflict"];
     };
@@ -10444,6 +11007,284 @@ export interface operations {
           };
         };
       };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listMCPServers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description MCP servers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServersResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createMCPServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MCPServerRequest"];
+      };
+    };
+    responses: {
+      /** @description MCP server created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServer"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  deleteMCPServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description MCP server archived */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OkResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateMCPServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MCPServerRequest"];
+      };
+    };
+    responses: {
+      /** @description MCP server updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServer"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  setMCPServerEnabled: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MCPEnabledRequest"];
+      };
+    };
+    responses: {
+      /** @description MCP server updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServer"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  replaceMCPServerAgents: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MCPAgentsRequest"];
+      };
+    };
+    responses: {
+      /** @description Bindings updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServer"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  probeMCPServer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Probe queued */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPProbeJob"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getWorkspaceUsage: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Usage summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["UsageResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
     };

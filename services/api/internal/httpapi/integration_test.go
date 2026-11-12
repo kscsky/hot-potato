@@ -121,6 +121,8 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		IssueLinks:   service.NewIssueLinks(db),
 		Knowledge:    knowledgeService,
 		Skills:       service.NewSkills(db),
+		Usage:        service.NewUsage(db),
+		MCP:          service.NewMCP(db, cfg.SessionSecret),
 		Repositories: service.NewRepositories(db),
 		Artifacts:    artifacts,
 	}

@@ -640,9 +640,9 @@ window.HP_MOCKUP = {
       },
       actions: {
         mode: "waiting",
-        primary: "重新发起这一棒",
-        secondary: ["改派", "跳过"],
-        hint: "重试会从新的运行开始，不会覆盖失败记录",
+        primary: "带上下文重试",
+        secondary: ["改派", "全新重试", "跳过"],
+        hint: "续跑会带上已产出文件、失败日志和交接草稿，不覆盖失败记录",
       },
       run: {
         label: "运行失败",
@@ -659,7 +659,7 @@ window.HP_MOCKUP = {
       artifacts: "partial",
       stop: {
         title: "为什么停住：智能体运行失败",
-        copy: "环境检查通过，但通知链路在 30 秒内没有收到事件。可以先看运行日志，再决定重试还是改派。",
+        copy: "环境检查通过，但通知链路在 30 秒内没有收到事件。可以先看运行日志，再决定带上下文重试、全新重试还是改派。",
         tone: "danger",
         action: "查看失败日志",
       },

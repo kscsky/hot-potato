@@ -44,32 +44,35 @@ type runtimeResponse struct {
 }
 
 type runDTO struct {
-	ID                 string     `json:"id"`
-	IssueID            string     `json:"issue_id"`
-	TurnID             string     `json:"turn_id"`
-	AgentID            string     `json:"agent_id"`
-	RuntimeID          *string    `json:"runtime_id"`
-	RuntimeName        string     `json:"runtime_name"`
-	Status             string     `json:"status"`
-	Attempt            int        `json:"attempt"`
-	MaxAttempts        int        `json:"max_attempts"`
-	ErrorCode          *string    `json:"error_code"`
-	ErrorMessage       *string    `json:"error_message"`
-	StartedAt          *time.Time `json:"started_at"`
-	FinishedAt         *time.Time `json:"finished_at"`
-	CancelRequestedAt  *time.Time `json:"cancel_requested_at"`
-	SandboxKind        string     `json:"sandbox_kind"`
-	SandboxRef         string     `json:"sandbox_ref"`
-	InputTokens        int64      `json:"input_tokens"`
-	OutputTokens       int64      `json:"output_tokens"`
-	CacheReadTokens    int64      `json:"cache_read_tokens"`
-	CostUSD            float64    `json:"cost_usd"`
-	ToolCalls          int        `json:"tool_calls"`
-	RepositoryID       *string    `json:"repository_id"`
-	RepositoryBranch   string     `json:"repository_branch"`
-	RepositoryBaseline string     `json:"repository_baseline"`
-	RepositoryHead     string     `json:"repository_head"`
-	CreatedAt          time.Time  `json:"created_at"`
+	ID                 string         `json:"id"`
+	IssueID            string         `json:"issue_id"`
+	TurnID             string         `json:"turn_id"`
+	AgentID            string         `json:"agent_id"`
+	RuntimeID          *string        `json:"runtime_id"`
+	RuntimeName        string         `json:"runtime_name"`
+	Status             string         `json:"status"`
+	Attempt            int            `json:"attempt"`
+	MaxAttempts        int            `json:"max_attempts"`
+	ErrorCode          *string        `json:"error_code"`
+	ErrorMessage       *string        `json:"error_message"`
+	StartedAt          *time.Time     `json:"started_at"`
+	FinishedAt         *time.Time     `json:"finished_at"`
+	CancelRequestedAt  *time.Time     `json:"cancel_requested_at"`
+	SandboxKind        string         `json:"sandbox_kind"`
+	SandboxRef         string         `json:"sandbox_ref"`
+	InputTokens        int64          `json:"input_tokens"`
+	OutputTokens       int64          `json:"output_tokens"`
+	CacheReadTokens    int64          `json:"cache_read_tokens"`
+	CostUSD            float64        `json:"cost_usd"`
+	ToolCalls          int            `json:"tool_calls"`
+	RepositoryID       *string        `json:"repository_id"`
+	RepositoryBranch   string         `json:"repository_branch"`
+	RepositoryBaseline string         `json:"repository_baseline"`
+	RepositoryHead     string         `json:"repository_head"`
+	ResumeFromRunID    *string        `json:"resume_from_run_id"`
+	ResumeMode         string         `json:"resume_mode"`
+	RetryContext       map[string]any `json:"retry_context"`
+	CreatedAt          time.Time      `json:"created_at"`
 }
 
 type runsResponse struct {
@@ -136,8 +139,17 @@ func toRunDTO(run domain.Run) runDTO {
 		OutputTokens: run.OutputTokens, CacheReadTokens: run.CacheReadTokens,
 		CostUSD: run.CostUSD, ToolCalls: run.ToolCalls, RepositoryID: run.RepositoryID,
 		RepositoryBranch: run.RepositoryBranch, RepositoryBaseline: run.RepositoryBaseline,
-		RepositoryHead: run.RepositoryHead, CreatedAt: run.CreatedAt,
+		RepositoryHead:  run.RepositoryHead,
+		ResumeFromRunID: run.ResumeFromRunID, ResumeMode: run.ResumeMode,
+		RetryContext: retryContextOrEmpty(run.RetryContext), CreatedAt: run.CreatedAt,
 	}
+}
+
+func retryContextOrEmpty(context map[string]any) map[string]any {
+	if context == nil {
+		return map[string]any{}
+	}
+	return context
 }
 
 func toRunEventDTO(event domain.RunEvent) runEventDTO {

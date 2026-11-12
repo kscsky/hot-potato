@@ -158,6 +158,9 @@ type Run struct {
 	CacheReadTokens    int64
 	CostUSD            float64
 	ToolCalls          int
+	ResumeFromRunID    *string
+	ResumeMode         string
+	RetryContext       map[string]any
 	CreatedAt          time.Time
 }
 
@@ -169,6 +172,16 @@ type RunEvent struct {
 	Content   string
 	Payload   map[string]any
 	CreatedAt time.Time
+}
+
+type InvocationEvent struct {
+	ID           int64
+	InvocationID string
+	Seq          int
+	Kind         string
+	Content      string
+	Payload      map[string]any
+	CreatedAt    time.Time
 }
 
 type Issue struct {
@@ -582,6 +595,12 @@ type Invocation struct {
 	ResultCommentID     *string
 	ErrorCode           string
 	ErrorMessage        string
+	InputTokens         int64
+	OutputTokens        int64
+	CacheReadTokens     int64
+	CostUSD             float64
+	ToolCalls           int
+	UsageReported       bool
 	CreatedBy           *string
 	CreatedAt           time.Time
 	FinishedAt          *time.Time
@@ -703,16 +722,19 @@ type Turn struct {
 }
 
 type Handoff struct {
-	ID            string
-	TurnID        string
-	AuthorKind    string
-	AuthorID      string
-	Summary       string
-	NextBrief     string
-	OpenQuestions []string
-	AcceptedAt    *time.Time
-	AcceptedBy    *string
-	CreatedAt     time.Time
+	ID             string
+	TurnID         string
+	AuthorKind     string
+	AuthorID       string
+	Summary        string
+	NextBrief      string
+	OpenQuestions  []string
+	AcceptedAt     *time.Time
+	AcceptedBy     *string
+	ReturnedReason string
+	ReturnedAt     *time.Time
+	ReturnedBy     *string
+	CreatedAt      time.Time
 }
 
 type Activity struct {
@@ -787,4 +809,58 @@ type IssueSummary struct {
 	TurnCount int
 	DoneCount int
 	Current   *TurnSummary
+}
+
+type MCPServer struct {
+	ID            string
+	WorkspaceID   string
+	Name          string
+	Transport     string // stdio | sse
+	Command       string
+	URL           string
+	EnvKeys       []string
+	HeaderKeys    []string
+	Enabled       bool
+	Status        string // unverified | ok | error
+	StatusDetail  string
+	Tools         []string
+	LastProbeAt   *time.Time
+	LastOKAt      *time.Time
+	CreatedBy     *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	ArchivedAt    *time.Time
+	AgentBindings []MCPAgentBinding
+}
+
+type MCPAgentBinding struct {
+	AgentID     string
+	AgentName   string
+	AdapterID   string
+	RuntimeName string
+	RuntimeMCP  bool
+}
+
+// MCPResolvedConfig is the decrypted server config handed to the daemon.
+type MCPResolvedConfig struct {
+	ServerID  string
+	Name      string
+	Transport string
+	Command   string
+	URL       string
+	Env       map[string]string
+	Headers   map[string]string
+}
+
+type MCPProbeJob struct {
+	ID          string
+	WorkspaceID string
+	MCPServerID string
+	Status      string
+	RuntimeID   *string
+	LeaseID     string
+	Tools       []string
+	Error       string
+	CreatedAt   time.Time
+	FinishedAt  *time.Time
 }

@@ -71,6 +71,25 @@ func (s *Store) ListIssueArtifacts(ctx context.Context, db DB, issueID string) (
 	return artifacts, rows.Err()
 }
 
+func (s *Store) ListRunArtifactNames(ctx context.Context, db DB, runID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT name FROM run_artifacts WHERE run_id = $1::uuid ORDER BY created_at ASC
+	`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	names := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
 const attachmentColumns = `
 	a.id::text, a.workspace_id::text, a.issue_id::text, COALESCE(a.comment_id::text, ''),
 	a.uploaded_by::text, a.name, a.mime_type, a.size_bytes, a.sha256, a.storage_key, a.created_at

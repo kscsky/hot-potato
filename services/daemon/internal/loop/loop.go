@@ -12,6 +12,7 @@ import (
 	"hotpotato/daemon/internal/adapter"
 	"hotpotato/daemon/internal/client"
 	"hotpotato/daemon/internal/config"
+	"hotpotato/daemon/internal/mcpprobe"
 	"hotpotato/daemon/internal/redact"
 	"hotpotato/daemon/internal/repository"
 	"hotpotato/daemon/internal/sandbox"
@@ -72,6 +73,10 @@ func (l *Loop) Run(ctx context.Context) {
 		}
 		if claim.Mode == "invocation" {
 			l.executeInvocation(loopCtx, claim)
+			continue
+		}
+		if claim.Mode == "mcp_probe" {
+			l.executeMCPProbe(loopCtx, claim)
 			continue
 		}
 		l.execute(loopCtx, claim)
@@ -181,6 +186,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 			CreatedAt: claim.TriggerComment.CreatedAt,
 		}
 	}
+	invocation.MCPServers = claimMCPServers(claim)
 	dir, err := workdir.Prepare(l.Config.WorkRoot, invocation)
 	if err != nil {
 		l.Logger.Error("创建调用目录失败", "invocation_id", invocationID, "error", err)
@@ -189,6 +195,21 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		return
 	}
 	invocation.WorkDir = dir
+
+	events := newInvocationEventBatcher(l.Client, invocationID, claim.LeaseID, l.Redactor, l.Logger)
+	startDetail := claim.Agent.AdapterID
+	if claim.Intent == "clarify" {
+		switch claim.Agent.AdapterID {
+		case "claude", "codex":
+			startDetail += " · 只读预检（已强制只读工具）"
+		default:
+			startDetail += " · 只读预检（提示词约束，未强制）"
+		}
+	}
+	events.add(structuredClientEvent("lifecycle", "启动 Agent CLI", startDetail, nil))
+	if note := mcpSupportNote(claim.Agent.AdapterID, invocation.MCPServers); note != "" {
+		events.add(structuredClientEvent("status", "MCP 配置未注入", note, nil))
+	}
 
 	timeout := l.Config.RunTimeout
 	if claim.Intent == "clarify" && l.Config.ClarifyTimeout > 0 {
@@ -230,6 +251,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		}
 	}()
 
+	startedAt := time.Now()
 	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
 		if event.Kind == "stdout" {
 			l.Logger.Debug("调用输出", "invocation_id", invocationID,
@@ -238,10 +260,42 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 			l.Logger.Info("调用事件", "invocation_id", invocationID,
 				"kind", event.Kind, "content", truncateRunes(event.Content, 500))
 		}
+		events.add(client.Event{
+			Kind: event.Kind, Content: l.Redactor.Redact(event.Content),
+			Payload: redactPayload(l.Redactor, event.Payload),
+		})
 		return nil
 	})
 	stopHeartbeat()
 	heartbeatWG.Wait()
+
+	elapsed := time.Since(startedAt)
+	switch {
+	case cancelled.Load():
+		events.add(structuredClientEvent(
+			"error", "调用已取消", "用户取消了这次调用。",
+			map[string]any{"duration_ms": elapsed.Milliseconds()},
+		))
+	case runErr != nil:
+		code, message, _ := l.classifyRunError(runErr)
+		events.add(structuredClientEvent(
+			"error", "调用失败", code+": "+truncateRunes(message, 300),
+			map[string]any{"duration_ms": elapsed.Milliseconds()},
+		))
+	default:
+		events.add(structuredClientEvent(
+			"done", "调用完成", truncateRunes(result.Summary, 300),
+			map[string]any{
+				"duration_ms":       elapsed.Milliseconds(),
+				"input_tokens":      result.Usage.InputTokens,
+				"output_tokens":     result.Usage.OutputTokens,
+				"cache_read_tokens": result.Usage.CacheReadTokens,
+				"cost_usd":          result.Usage.CostUSD,
+				"tool_calls":        result.Usage.ToolCalls,
+			},
+		))
+	}
+	events.close()
 	if err := workdir.RemoveSkills(dir); err != nil {
 		l.Logger.Warn("清理技能文件失败", "invocation_id", invocationID, "error", err)
 	}
@@ -269,14 +323,74 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		err := l.Client.CompleteInvocation(finishCtx, invocationID, claim.LeaseID,
 			client.InvocationResult{
 				Delivered: result.Delivered, Summary: result.Summary,
-				NextBrief:     l.Redactor.Redact(result.NextBrief),
-				OpenQuestions: questions,
-				Citations:     result.Citations,
-				Clarify:       result.Clarify,
+				NextBrief:       l.Redactor.Redact(result.NextBrief),
+				OpenQuestions:   questions,
+				Citations:       result.Citations,
+				Clarify:         result.Clarify,
+				InputTokens:     result.Usage.InputTokens,
+				OutputTokens:    result.Usage.OutputTokens,
+				CacheReadTokens: result.Usage.CacheReadTokens,
+				CostUSD:         result.Usage.CostUSD,
+				ToolCalls:       result.Usage.ToolCalls,
 			})
 		if err != nil {
 			l.Logger.Error("提交调用结果失败", "invocation_id", invocationID, "error", err)
 		}
+	}
+}
+
+func claimMCPServers(claim *client.Claim) []adapter.MCPServer {
+	if len(claim.MCPServers) == 0 {
+		return nil
+	}
+	servers := make([]adapter.MCPServer, 0, len(claim.MCPServers))
+	for _, server := range claim.MCPServers {
+		servers = append(servers, adapter.MCPServer{
+			Name: server.Name, Transport: server.Transport,
+			Command: server.Command, URL: server.URL,
+			Env: server.Env, Headers: server.Headers,
+		})
+	}
+	return servers
+}
+
+// mcpSupportNote warns once per run when the selected adapter cannot receive
+// MCP configuration; only the Claude CLI gets --mcp-config today.
+func mcpSupportNote(adapterID string, servers []adapter.MCPServer) string {
+	if len(servers) == 0 || adapterID == "claude" {
+		return ""
+	}
+	names := make([]string, 0, len(servers))
+	for _, server := range servers {
+		names = append(names, server.Name)
+	}
+	return "适配器 " + adapterID + " 暂不支持注入 MCP 配置，已跳过: " + strings.Join(names, ", ")
+}
+
+func (l *Loop) executeMCPProbe(parent context.Context, claim *client.Claim) {
+	if claim.MCPProbe == nil {
+		l.Logger.Warn("MCP 探测 claim 缺少任务内容")
+		return
+	}
+	probe := claim.MCPProbe
+	l.Logger.Info("开始探测 MCP 服务器", "job_id", probe.JobID, "transport", probe.Transport)
+	tools, err := mcpprobe.Probe(parent, mcpprobe.Config{
+		Transport: probe.Transport, Command: probe.Command,
+		URL: probe.URL, Env: probe.Env, Headers: probe.Headers,
+	})
+	probeErr := ""
+	if err != nil {
+		probeErr = err.Error()
+		l.Logger.Warn("MCP 服务器探测失败", "job_id", probe.JobID, "error", err)
+	} else {
+		l.Logger.Info("MCP 服务器探测成功", "job_id", probe.JobID, "tools", len(tools))
+	}
+	reportCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if reportErr := l.Client.ReportMCPProbeResult(
+		reportCtx, probe.JobID, claim.LeaseID, tools, probeErr,
+	); reportErr != nil {
+		l.Logger.Error("提交 MCP 探测结果失败", "job_id", probe.JobID, "error", reportErr)
 	}
 }
 
@@ -331,6 +445,12 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		invocation.PreviousNextBrief = claim.PreviousHandoff.NextBrief
 		invocation.PreviousQuestions = claim.PreviousHandoff.OpenQuestions
 	}
+	if claim.Resume != nil {
+		invocation.ResumeMode = claim.Resume.Mode
+		invocation.ResumeFromRunID = claim.Resume.FromRunID
+		invocation.RetryContext = claim.Resume.Context
+	}
+	invocation.MCPServers = claimMCPServers(claim)
 	var repoWorkspace *repository.Workspace
 	var dir string
 	if claim.Repository != nil {
@@ -371,6 +491,16 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 			l.Logger.Error("创建运行目录失败", "run_id", claim.RunID, "error", err)
 			l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed")
 			return
+		}
+		if invocation.ResumeMode == "resume" && invocation.ResumeFromRunID != "" {
+			if err := workdir.Resume(l.Config.WorkRoot, invocation.ResumeFromRunID, dir); err != nil {
+				l.Logger.Warn("续跑目录复制失败，按全新目录继续",
+					"run_id", claim.RunID, "from", invocation.ResumeFromRunID, "error", err)
+			} else if err := workdir.WriteMetadata(dir, invocation); err != nil {
+				l.Logger.Error("写入运行上下文失败", "run_id", claim.RunID, "error", err)
+				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed")
+				return
+			}
 		}
 	}
 	invocation.WorkDir = dir
@@ -461,6 +591,14 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	addEvent(structuredClientEvent(
 		"lifecycle", "启动 Agent CLI", startDetail, nil,
 	))
+	if note := mcpSupportNote(claim.Agent.AdapterID, invocation.MCPServers); note != "" {
+		addEvent(structuredClientEvent("status", "MCP 配置未注入", note, nil))
+	}
+	if invocation.ResumeMode == "resume" && invocation.ResumeFromRunID != "" {
+		addEvent(structuredClientEvent(
+			"lifecycle", "续跑", "已沿用上一次运行的文件与上下文。", nil,
+		))
+	}
 
 	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
 		addEvent(client.Event{
@@ -764,14 +902,16 @@ func truncateRunes(value string, limit int) string {
 }
 
 type eventBatcher struct {
-	client   *client.Client
-	claim    *client.Claim
-	redactor *redact.Redactor
-	logger   *slog.Logger
-	events   chan client.Event
-	done     chan struct{}
-	mu       sync.Mutex
-	closed   bool
+	client       *client.Client
+	runID        string
+	leaseID      string
+	invocationID string
+	redactor     *redact.Redactor
+	logger       *slog.Logger
+	events       chan client.Event
+	done         chan struct{}
+	mu           sync.Mutex
+	closed       bool
 }
 
 func newEventBatcher(
@@ -780,8 +920,27 @@ func newEventBatcher(
 	redactor *redact.Redactor,
 	logger *slog.Logger,
 ) *eventBatcher {
+	return newBatcher(api, claim.RunID, claim.LeaseID, "", redactor, logger)
+}
+
+func newInvocationEventBatcher(
+	api *client.Client,
+	invocationID, leaseID string,
+	redactor *redact.Redactor,
+	logger *slog.Logger,
+) *eventBatcher {
+	return newBatcher(api, "", leaseID, invocationID, redactor, logger)
+}
+
+func newBatcher(
+	api *client.Client,
+	runID, leaseID, invocationID string,
+	redactor *redact.Redactor,
+	logger *slog.Logger,
+) *eventBatcher {
 	batcher := &eventBatcher{
-		client: api, claim: claim, redactor: redactor, logger: logger,
+		client: api, runID: runID, leaseID: leaseID, invocationID: invocationID,
+		redactor: redactor, logger: logger,
 		events: make(chan client.Event, 512),
 		done:   make(chan struct{}),
 	}
@@ -823,9 +982,18 @@ func (b *eventBatcher) run() {
 		if len(batch) == 0 {
 			return
 		}
+		logAttr, logID := "run_id", b.runID
+		if b.invocationID != "" {
+			logAttr, logID = "invocation_id", b.invocationID
+		}
 		for attempt := 0; attempt < 3; attempt++ {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			_, err := b.client.Events(ctx, b.claim.RunID, b.claim.LeaseID, batch)
+			var err error
+			if b.invocationID != "" {
+				_, err = b.client.InvocationEvents(ctx, b.invocationID, b.leaseID, batch)
+			} else {
+				_, err = b.client.Events(ctx, b.runID, b.leaseID, batch)
+			}
 			cancel()
 			if err == nil {
 				batch = batch[:0]
@@ -833,13 +1001,13 @@ func (b *eventBatcher) run() {
 			}
 			var apiErr *client.APIError
 			if errors.As(err, &apiErr) {
-				b.logger.Warn("日志上传被拒绝", "run_id", b.claim.RunID, "code", apiErr.Code)
+				b.logger.Warn("日志上传被拒绝", logAttr, logID, "code", apiErr.Code)
 				batch = batch[:0]
 				return
 			}
 			time.Sleep(300 * time.Millisecond)
 		}
-		b.logger.Warn("日志上传失败，已丢弃这一批", "run_id", b.claim.RunID)
+		b.logger.Warn("日志上传失败，已丢弃这一批", logAttr, logID)
 		batch = batch[:0]
 	}
 

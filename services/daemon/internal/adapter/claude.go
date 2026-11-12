@@ -287,7 +287,16 @@ func (a *ClaudeCodeAdapter) runOnce(
 		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
 	}
 	defer cleanupPrompt()
-	args := append(append([]string{}, a.Args...), argument)
+	baseArgs := a.Args
+	if inv.Mode == "clarify" {
+		baseArgs = clarifyReadOnlyArgs(a.Name(), a.Args)
+	}
+	baseArgs, cleanupMCP, err := a.prepareMCPArgs(inv, baseArgs)
+	if err != nil {
+		return "", Usage{}, fmt.Errorf("%w: %v", ErrStart, err)
+	}
+	defer cleanupMCP()
+	args := append(append([]string{}, baseArgs...), argument)
 	format := a.outputFormat()
 	format.Reset()
 

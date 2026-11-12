@@ -207,6 +207,8 @@ func run() error {
 		IssueLinks:   service.NewIssueLinks(db),
 		Knowledge:    knowledgeService,
 		Skills:       service.NewSkills(db),
+		Usage:        service.NewUsage(db),
+		MCP:          service.NewMCP(db, cfg.SessionSecret),
 		Runtimes:     service.NewRuntimes(db),
 		Execution:    execution,
 		Invocations:  invocations,

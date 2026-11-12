@@ -36,6 +36,22 @@ const turnReturningColumns = `
 	state, waiting_reason, started_at, completed_at, created_at, updated_at
 `
 
+const handoffColumns = `
+	id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
+	open_questions, accepted_at, accepted_by::text,
+	COALESCE(returned_reason, ''), returned_at, returned_by::text, created_at
+`
+
+func scanHandoff(row interface{ Scan(dest ...any) error }, handoff *domain.Handoff) error {
+	return row.Scan(
+		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
+		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+		&handoff.AcceptedAt, &handoff.AcceptedBy,
+		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
+		&handoff.CreatedAt,
+	)
+}
+
 func scanIssue(row interface{ Scan(dest ...any) error }, issue *domain.Issue) error {
 	var squadID, playbookID, projectID, repositoryID string
 	err := row.Scan(
@@ -343,30 +359,27 @@ func (s *Store) CreateHandoff(
 			accepted_at, accepted_by
 		)
 		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, CASE WHEN $7 THEN now() ELSE NULL END, $8::uuid)
-		RETURNING id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
-		          open_questions, accepted_at, accepted_by::text, created_at
-	`, turnID, authorKind, authorID, summary, nextBrief, questions, accepted, acceptedBy).Scan(
+		RETURNING `+handoffColumns,
+		turnID, authorKind, authorID, summary, nextBrief, questions, accepted, acceptedBy,
+	).Scan(
 		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
 		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
-		&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
+		&handoff.AcceptedAt, &handoff.AcceptedBy,
+		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
+		&handoff.CreatedAt,
 	)
 	return handoff, err
 }
 
 func (s *Store) LatestHandoffForTurn(ctx context.Context, db DB, turnID string) (domain.Handoff, error) {
 	var handoff domain.Handoff
-	err := db.QueryRow(ctx, `
-		SELECT id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
-		       open_questions, accepted_at, accepted_by::text, created_at
+	err := scanHandoff(db.QueryRow(ctx, `
+		SELECT `+handoffColumns+`
 		FROM handoffs
 		WHERE turn_id = $1::uuid
 		ORDER BY created_at DESC
 		LIMIT 1
-	`, turnID).Scan(
-		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
-		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
-		&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
-	)
+	`, turnID), &handoff)
 	return handoff, err
 }
 
@@ -383,7 +396,8 @@ func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID strin
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT ON (h.turn_id)
 		       h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
-		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text, h.created_at
+		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text,
+		       COALESCE(h.returned_reason, ''), h.returned_at, h.returned_by::text, h.created_at
 		FROM handoffs h
 		JOIN turns t ON t.id = h.turn_id
 		WHERE t.issue_id = $1::uuid
@@ -397,16 +411,23 @@ func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID strin
 	handoffs := map[string]domain.Handoff{}
 	for rows.Next() {
 		var handoff domain.Handoff
-		if err := rows.Scan(
-			&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
-			&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
-			&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
-		); err != nil {
+		if err := scanHandoff(rows, &handoff); err != nil {
 			return nil, err
 		}
 		handoffs[handoff.TurnID] = handoff
 	}
 	return handoffs, rows.Err()
+}
+
+func (s *Store) ReturnHandoff(
+	ctx context.Context, db DB, handoffID, reason, returnedBy string,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE handoffs
+		SET returned_reason = $2, returned_at = now(), returned_by = $3::uuid
+		WHERE id = $1::uuid
+	`, handoffID, reason, returnedBy)
+	return err
 }
 
 func (s *Store) ActivitiesForIssue(ctx context.Context, db DB, issueID string, limit int) ([]domain.Activity, error) {

@@ -32,6 +32,12 @@ type invocationDTO struct {
 	ResultCommentID *string    `json:"result_comment_id"`
 	ErrorCode       *string    `json:"error_code"`
 	ErrorMessage    *string    `json:"error_message"`
+	InputTokens     int64      `json:"input_tokens"`
+	OutputTokens    int64      `json:"output_tokens"`
+	CacheReadTokens int64      `json:"cache_read_tokens"`
+	CostUSD         float64    `json:"cost_usd"`
+	ToolCalls       int        `json:"tool_calls"`
+	UsageReported   bool       `json:"usage_reported"`
 	CreatedBy       *string    `json:"created_by"`
 	CreatedAt       time.Time  `json:"created_at"`
 	FinishedAt      *time.Time `json:"finished_at"`
@@ -118,7 +124,13 @@ func toInvocationDTO(invocation domain.Invocation) invocationDTO {
 		Status:          invocation.Status,
 		ResultCommentID: invocation.ResultCommentID,
 		ErrorCode:       errorCode, ErrorMessage: errorMessage,
-		CreatedBy: invocation.CreatedBy, CreatedAt: invocation.CreatedAt,
+		InputTokens:     invocation.InputTokens,
+		OutputTokens:    invocation.OutputTokens,
+		CacheReadTokens: invocation.CacheReadTokens,
+		CostUSD:         invocation.CostUSD,
+		ToolCalls:       invocation.ToolCalls,
+		UsageReported:   invocation.UsageReported,
+		CreatedBy:       invocation.CreatedBy, CreatedAt: invocation.CreatedAt,
 		FinishedAt: invocation.FinishedAt,
 	}
 }
@@ -268,6 +280,54 @@ func (s *Server) handleGetInvocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeData(w, http.StatusOK, toInvocationDTO(invocation))
+}
+
+func (s *Server) handleListInvocationEvents(w http.ResponseWriter, r *http.Request) {
+	workspace, _, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	after, _ := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	events, err := s.execution.ListInvocationEvents(
+		r.Context(), workspace.ID, r.PathValue("id"), after, limit,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	items := make([]invocationEventDTO, 0, len(events))
+	next := after
+	for _, event := range events {
+		items = append(items, toInvocationEventDTO(event))
+		next = int64(event.Seq)
+	}
+	writeData(w, http.StatusOK, invocationEventsResponse{Events: items, NextAfter: next})
+}
+
+type invocationEventDTO struct {
+	ID        int64          `json:"id"`
+	Seq       int            `json:"seq"`
+	Kind      string         `json:"kind"`
+	Content   string         `json:"content"`
+	Payload   map[string]any `json:"payload"`
+	CreatedAt time.Time      `json:"created_at"`
+}
+
+type invocationEventsResponse struct {
+	Events    []invocationEventDTO `json:"events"`
+	NextAfter int64                `json:"next_after"`
+}
+
+func toInvocationEventDTO(event domain.InvocationEvent) invocationEventDTO {
+	payload := event.Payload
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	return invocationEventDTO{
+		ID: event.ID, Seq: event.Seq, Kind: event.Kind,
+		Content: event.Content, Payload: payload, CreatedAt: event.CreatedAt,
+	}
 }
 
 func (s *Server) handleCancelInvocation(w http.ResponseWriter, r *http.Request) {

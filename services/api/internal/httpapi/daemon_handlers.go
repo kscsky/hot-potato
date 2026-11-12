@@ -42,6 +42,12 @@ type daemonRepository struct {
 	Baseline   string `json:"baseline"`
 }
 
+type daemonResume struct {
+	FromRunID string         `json:"from_run_id"`
+	Mode      string         `json:"mode"`
+	Context   map[string]any `json:"context"`
+}
+
 type daemonClaimResponse struct {
 	Mode            string                   `json:"mode"`
 	RunID           string                   `json:"run_id"`
@@ -59,11 +65,34 @@ type daemonClaimResponse struct {
 	SkillsNote      string                   `json:"skills_note"`
 	Repository      *daemonRepository        `json:"repository"`
 	PreviousHandoff *daemonPreviousHandoff   `json:"previous_handoff"`
+	Resume          *daemonResume            `json:"resume,omitempty"`
 	TriggerComment  *daemonRunContextComment `json:"trigger_comment,omitempty"`
 	Clarification   json.RawMessage          `json:"clarification,omitempty"`
 	Intent          string                   `json:"intent,omitempty"`
 	InvocationID    *string                  `json:"invocation_id"`
 	Prompt          string                   `json:"prompt"`
+	MCPServers      []daemonMCPConfig        `json:"mcp_servers,omitempty"`
+	MCPProbe        *daemonMCPProbe          `json:"mcp_probe,omitempty"`
+}
+
+type daemonMCPConfig struct {
+	ServerID  string            `json:"server_id"`
+	Name      string            `json:"name"`
+	Transport string            `json:"transport"`
+	Command   string            `json:"command"`
+	URL       string            `json:"url"`
+	Env       map[string]string `json:"env"`
+	Headers   map[string]string `json:"headers"`
+}
+
+type daemonMCPProbe struct {
+	JobID     string            `json:"job_id"`
+	ServerID  string            `json:"server_id"`
+	Transport string            `json:"transport"`
+	Command   string            `json:"command"`
+	URL       string            `json:"url"`
+	Env       map[string]string `json:"env"`
+	Headers   map[string]string `json:"headers"`
 }
 
 type daemonRunContextComment struct {
@@ -271,6 +300,18 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					OpenQuestions: previous.OpenQuestions,
 				}
 			}
+			if runCtx.ResumeMode != "" {
+				resume := daemonResume{
+					Mode: runCtx.ResumeMode, Context: runCtx.RetryContext,
+				}
+				if resume.Context == nil {
+					resume.Context = map[string]any{}
+				}
+				if runCtx.ResumeFromRunID != nil {
+					resume.FromRunID = *runCtx.ResumeFromRunID
+				}
+				response.Resume = &resume
+			}
 			if raw, err := s.store.TurnClarification(
 				r.Context(), s.store.Pool, runCtx.WorkspaceID, runCtx.IssueID, runCtx.TurnID,
 			); err == nil && len(raw) > 0 {
@@ -281,6 +322,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					response.Clarification = json.RawMessage(raw)
 				}
 			}
+			response.MCPServers = s.daemonMCPConfigs(r, runCtx.WorkspaceID, runCtx.AgentID)
 			writeData(w, http.StatusOK, response)
 			return
 		}
@@ -343,8 +385,38 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
+			response.MCPServers = s.daemonMCPConfigs(r, invocation.WorkspaceID, invocation.AgentID)
 			writeData(w, http.StatusOK, response)
 			return
+		}
+		if s.mcp != nil && runtime.Capabilities["mcp"] {
+			probe, err := s.store.ClaimMCPProbe(r.Context(), runtime)
+			if err != nil {
+				s.writeServiceError(w, r, err)
+				return
+			}
+			if probe != nil {
+				env, err := s.mcp.DecryptMap(probe.EnvCiphertext)
+				if err != nil {
+					s.writeServiceError(w, r, apperr.Internal())
+					return
+				}
+				headers, err := s.mcp.DecryptMap(probe.HeadersCiphertext)
+				if err != nil {
+					s.writeServiceError(w, r, apperr.Internal())
+					return
+				}
+				writeData(w, http.StatusOK, daemonClaimResponse{
+					Mode: "mcp_probe", WorkspaceID: probe.Job.WorkspaceID,
+					LeaseID: probe.Job.LeaseID,
+					MCPProbe: &daemonMCPProbe{
+						JobID: probe.Job.ID, ServerID: probe.Job.MCPServerID,
+						Transport: probe.Transport, Command: probe.Command,
+						URL: probe.URL, Env: env, Headers: headers,
+					},
+				})
+				return
+			}
 		}
 		if time.Now().After(deadline) {
 			w.WriteHeader(http.StatusNoContent)
@@ -506,13 +578,46 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 type daemonInvocationCompleteRequest struct {
 	LeaseID string `json:"lease_id"`
 	Result  struct {
-		Delivered     string          `json:"delivered"`
-		Summary       string          `json:"summary"`
-		NextBrief     string          `json:"next_brief"`
-		OpenQuestions []string        `json:"open_questions"`
-		Citations     []string        `json:"citations"`
-		Clarify       json.RawMessage `json:"clarify,omitempty"`
+		Delivered       string          `json:"delivered"`
+		Summary         string          `json:"summary"`
+		NextBrief       string          `json:"next_brief"`
+		OpenQuestions   []string        `json:"open_questions"`
+		Citations       []string        `json:"citations"`
+		Clarify         json.RawMessage `json:"clarify,omitempty"`
+		InputTokens     int64           `json:"input_tokens"`
+		OutputTokens    int64           `json:"output_tokens"`
+		CacheReadTokens int64           `json:"cache_read_tokens"`
+		CostUSD         float64         `json:"cost_usd"`
+		ToolCalls       int             `json:"tool_calls"`
 	} `json:"result"`
+}
+
+func (s *Server) handleDaemonInvocationEvents(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonEventsRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	inputs := make([]service.RunEventInput, 0, len(req.Events))
+	for _, event := range req.Events {
+		inputs = append(inputs, service.RunEventInput{
+			Seq: event.Seq, Kind: event.Kind,
+			Content: event.Content, Payload: event.Payload,
+		})
+	}
+	accepted, err := s.execution.AppendInvocationEvents(
+		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID, inputs,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, daemonEventsResponse{Accepted: accepted})
 }
 
 type daemonInvocationFailRequest struct {
@@ -562,6 +667,9 @@ func (s *Server) handleDaemonInvocationComplete(w http.ResponseWriter, r *http.R
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
 			Citations: req.Result.Citations, Clarify: req.Result.Clarify,
+			InputTokens: req.Result.InputTokens, OutputTokens: req.Result.OutputTokens,
+			CacheReadTokens: req.Result.CacheReadTokens, CostUSD: req.Result.CostUSD,
+			ToolCalls: req.Result.ToolCalls,
 		},
 	); err != nil {
 		s.writeServiceError(w, r, err)
@@ -593,4 +701,62 @@ func (s *Server) handleDaemonInvocationFail(w http.ResponseWriter, r *http.Reque
 
 func invalidDaemonIdentity() *apperr.Error {
 	return apperr.New(401, "invalid_runtime_token", "运行时令牌无效或已撤销。")
+}
+
+// daemonMCPConfigs resolves the bound MCP servers for an agent on the claim
+// path; failures degrade to no config instead of blocking the run.
+func (s *Server) daemonMCPConfigs(r *http.Request, workspaceID, agentID string) []daemonMCPConfig {
+	if s.mcp == nil {
+		return nil
+	}
+	configs, err := s.mcp.AgentConfigs(r.Context(), workspaceID, agentID)
+	if err != nil {
+		s.logger.WarnContext(r.Context(), "resolve agent mcp configs failed",
+			"workspace_id", workspaceID, "agent_id", agentID, "error", err)
+		return nil
+	}
+	items := make([]daemonMCPConfig, 0, len(configs))
+	for _, config := range configs {
+		items = append(items, daemonMCPConfig{
+			ServerID: config.ServerID, Name: config.Name,
+			Transport: config.Transport, Command: config.Command,
+			URL: config.URL, Env: config.Env, Headers: config.Headers,
+		})
+	}
+	return items
+}
+
+type daemonMCPProbeResultRequest struct {
+	LeaseID string   `json:"lease_id"`
+	Tools   []string `json:"tools"`
+	Error   string   `json:"error"`
+}
+
+func (s *Server) handleDaemonMCPProbeResult(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req daemonMCPProbeResultRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	if len(req.Error) > 2000 {
+		req.Error = req.Error[:2000]
+	}
+	recorded, err := s.store.CompleteMCPProbe(
+		r.Context(), s.store.Pool, runtime,
+		r.PathValue("jobID"), req.LeaseID, req.Tools, req.Error,
+	)
+	if err != nil {
+		s.writeServiceError(w, r, apperr.Cause(err))
+		return
+	}
+	if !recorded {
+		s.writeServiceError(w, r, apperr.Conflict("stale_lease", "探测租约已失效，结果被忽略。"))
+		return
+	}
+	writeData(w, http.StatusOK, daemonStatusResponse{Status: "recorded"})
 }

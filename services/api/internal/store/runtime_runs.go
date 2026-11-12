@@ -32,6 +32,9 @@ type DaemonRunContext struct {
 	RepositoryBaseBranch string
 	RepositoryBranch     string
 	RepositoryBaseline   string
+	ResumeFromRunID      *string
+	ResumeMode           string
+	RetryContext         map[string]any
 }
 
 func (s *Store) ClaimDaemonRun(
@@ -41,6 +44,8 @@ func (s *Store) ClaimDaemonRun(
 	lease time.Duration,
 ) (*DaemonRunContext, error) {
 	var rc DaemonRunContext
+	var resumeFromRunID string
+	var retryContext []byte
 	err := db.QueryRow(ctx, `
 		SELECT r.id::text, r.workspace_id::text, r.issue_id::text, r.turn_id::text,
 		       r.agent_id::text, r.runtime_id::text, rt.name, a.name, t.title, t.brief,
@@ -52,7 +57,8 @@ func (s *Store) ClaimDaemonRun(
 		       i.title, i.description, t.position, a.instructions, a.adapter_id,
 		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.execution_mode, ''),
 		       COALESCE(repo.default_branch, ''), COALESCE(i.repository_branch, ''),
-		       COALESCE(i.repository_baseline, '')
+		       COALESCE(i.repository_baseline, ''),
+		       COALESCE(r.resume_from_run_id::text, ''), r.resume_mode, r.retry_context
 		FROM runs r
 		JOIN agents a ON a.id = r.agent_id
 		JOIN turns t ON t.id = r.turn_id
@@ -81,12 +87,20 @@ func (s *Store) ClaimDaemonRun(
 		&rc.AgentInstructions, &rc.AgentAdapterID,
 		&rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
 		&rc.RepositoryBaseBranch, &rc.RepositoryBranch, &rc.RepositoryBaseline,
+		&resumeFromRunID, &rc.ResumeMode, &retryContext,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
 		return nil, err
+	}
+	if resumeFromRunID != "" {
+		rc.ResumeFromRunID = &resumeFromRunID
+	}
+	rc.RetryContext = map[string]any{}
+	if len(retryContext) > 0 {
+		_ = json.Unmarshal(retryContext, &rc.RetryContext)
 	}
 
 	if err := db.QueryRow(ctx, `
@@ -119,11 +133,14 @@ const runColumns = `
 	r.input_tokens, r.output_tokens, r.cache_read_tokens,
 	r.cost_usd::double precision, r.tool_calls,
 	COALESCE(r.repository_id::text, ''), r.repository_branch,
-	r.repository_baseline, r.repository_head, r.created_at
+	r.repository_baseline, r.repository_head,
+	COALESCE(r.resume_from_run_id::text, ''), r.resume_mode, r.retry_context,
+	r.created_at
 `
 
 func scanRun(row interface{ Scan(dest ...any) error }, run *domain.Run) error {
-	var repositoryID string
+	var repositoryID, resumeFromRunID string
+	var retryContext []byte
 	err := row.Scan(
 		&run.ID, &run.WorkspaceID, &run.IssueID, &run.TurnID, &run.AgentID,
 		&run.RuntimeID, &run.RuntimeName, &run.Status, &run.Attempt, &run.MaxAttempts,
@@ -133,13 +150,21 @@ func scanRun(row interface{ Scan(dest ...any) error }, run *domain.Run) error {
 		&run.InputTokens, &run.OutputTokens, &run.CacheReadTokens,
 		&run.CostUSD, &run.ToolCalls,
 		&repositoryID, &run.RepositoryBranch, &run.RepositoryBaseline,
-		&run.RepositoryHead, &run.CreatedAt,
+		&run.RepositoryHead, &resumeFromRunID, &run.ResumeMode, &retryContext,
+		&run.CreatedAt,
 	)
 	if err != nil {
 		return err
 	}
 	if repositoryID != "" {
 		run.RepositoryID = &repositoryID
+	}
+	if resumeFromRunID != "" {
+		run.ResumeFromRunID = &resumeFromRunID
+	}
+	run.RetryContext = map[string]any{}
+	if len(retryContext) > 0 {
+		_ = json.Unmarshal(retryContext, &run.RetryContext)
 	}
 	return nil
 }
@@ -415,20 +440,16 @@ func (s *Store) LatestAcceptedHandoffBeforePosition(
 	position int,
 ) (*domain.Handoff, error) {
 	var handoff domain.Handoff
-	err := db.QueryRow(ctx, `
-		SELECT h.id::text, h.turn_id::text, h.author_kind, h.author_id::text,
-		       h.summary, h.next_brief, h.open_questions, h.accepted_at,
-		       h.accepted_by::text, h.created_at
+	err := scanHandoff(db.QueryRow(ctx, `
+		SELECT h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
+		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text,
+		       COALESCE(h.returned_reason, ''), h.returned_at, h.returned_by::text, h.created_at
 		FROM handoffs h
 		JOIN turns t ON t.id = h.turn_id
 		WHERE t.issue_id = $1::uuid AND t.position < $2 AND h.accepted_at IS NOT NULL
 		ORDER BY t.position DESC, h.created_at DESC
 		LIMIT 1
-	`, issueID, position).Scan(
-		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
-		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
-		&handoff.AcceptedAt, &handoff.AcceptedBy, &handoff.CreatedAt,
-	)
+	`, issueID, position), &handoff)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, nil
@@ -436,6 +457,23 @@ func (s *Store) LatestAcceptedHandoffBeforePosition(
 		return nil, err
 	}
 	return &handoff, nil
+}
+
+// LatestFinishedRunForTurn returns the most recent finished run of a turn so
+// return/retry can reuse its workspace and surface what happened.
+func (s *Store) LatestFinishedRunForTurn(
+	ctx context.Context, db DB, turnID string,
+) (domain.Run, error) {
+	var run domain.Run
+	err := scanRun(db.QueryRow(ctx, `
+		SELECT `+runColumns+`
+		FROM runs r
+		LEFT JOIN runtimes rt ON rt.id = r.runtime_id
+		WHERE r.turn_id = $1::uuid AND r.status IN ('succeeded', 'failed', 'cancelled')
+		ORDER BY r.created_at DESC, r.id DESC
+		LIMIT 1
+	`, turnID), &run)
+	return run, err
 }
 
 func (s *Store) SetRunRepositoryMetadata(

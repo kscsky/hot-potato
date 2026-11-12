@@ -41,6 +41,9 @@ func buildPrompt(inv Invocation) string {
 		builder.WriteString(truncateRunes(inv.ClarificationContext, 12000))
 		builder.WriteString("\n")
 	}
+	if len(inv.RetryContext) > 0 {
+		builder.WriteString(retryContextSection(inv))
+	}
 	if strings.TrimSpace(inv.PreviousSummary) != "" {
 		builder.WriteString("上一棒交接摘要：")
 		builder.WriteString(inv.PreviousSummary)
@@ -84,6 +87,64 @@ func buildPrompt(inv Invocation) string {
 	builder.WriteString("你的最终回复必须只包含下面这一个 JSON 对象：从 { 开始、到 } 结束，不要输出 JSON 以外的任何文字、标题或代码块围栏。\n")
 	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[],"citations":[]}`)
 	builder.WriteString("\n最后提醒：整条回复只能包含上面这个 JSON 对象。")
+	return builder.String()
+}
+
+// retryContextSection renders the return/retry context the API persisted on
+// the run so the agent knows why it is running again and what already exists.
+func retryContextSection(inv Invocation) string {
+	context := inv.RetryContext
+	var builder strings.Builder
+	kind, _ := context["kind"].(string)
+	if kind == "return" {
+		builder.WriteString("\n【审核退回】你的上一次交付被人工退回，必须按退回原因修正后重新交付：\n")
+		if reason, _ := context["returned_reason"].(string); strings.TrimSpace(reason) != "" {
+			builder.WriteString("退回原因：")
+			builder.WriteString(truncateRunes(reason, 1000))
+			builder.WriteString("\n")
+		}
+	} else {
+		builder.WriteString("\n【失败重试】上一次执行没有成功，这次是人工触发的重试：\n")
+		if note, _ := context["note"].(string); strings.TrimSpace(note) != "" {
+			builder.WriteString("重试补充说明：")
+			builder.WriteString(truncateRunes(note, 500))
+			builder.WriteString("\n")
+		}
+		if code, _ := context["error_code"].(string); code != "" {
+			builder.WriteString("上次失败原因：")
+			builder.WriteString(code)
+			if message, _ := context["error_message"].(string); strings.TrimSpace(message) != "" {
+				builder.WriteString(" — ")
+				builder.WriteString(truncateRunes(message, 500))
+			}
+			builder.WriteString("\n")
+		}
+	}
+	if inv.ResumeMode == "resume" {
+		builder.WriteString("本次运行沿用上一次的运行目录与文件，直接在其基础上继续，不要从头重做。\n")
+	} else {
+		builder.WriteString("本次运行使用全新目录；如需上次的产物，按下文清单重新生成。\n")
+	}
+	if artifacts, ok := context["artifacts"].([]any); ok && len(artifacts) > 0 {
+		builder.WriteString("上次已上传的产物文件：\n")
+		for _, artifact := range artifacts {
+			if name, ok := artifact.(string); ok {
+				builder.WriteString("- ")
+				builder.WriteString(name)
+				builder.WriteString("\n")
+			}
+		}
+	}
+	if tail, ok := context["log_tail"].([]any); ok && len(tail) > 0 {
+		builder.WriteString("上次运行结尾的日志：\n")
+		for _, line := range tail {
+			if text, ok := line.(string); ok {
+				builder.WriteString("> ")
+				builder.WriteString(text)
+				builder.WriteString("\n")
+			}
+		}
+	}
 	return builder.String()
 }
 

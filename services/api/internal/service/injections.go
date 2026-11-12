@@ -26,6 +26,20 @@ func (i *Injections) EnqueueRun(
 	runtimeID *string,
 	attempt, maxAttempts int,
 ) error {
+	return i.EnqueueRunWithRetry(
+		ctx, db, workspaceID, issueID, turnID, agentID, runtimeID,
+		attempt, maxAttempts, store.RunRetry{},
+	)
+}
+
+func (i *Injections) EnqueueRunWithRetry(
+	ctx context.Context,
+	db store.DB,
+	workspaceID, issueID, turnID, agentID string,
+	runtimeID *string,
+	attempt, maxAttempts int,
+	retry store.RunRetry,
+) error {
 	issue, err := i.Store.IssueByID(ctx, db, workspaceID, issueID)
 	if err != nil {
 		return apperr.Cause(err)
@@ -51,7 +65,7 @@ func (i *Injections) EnqueueRun(
 	)
 	runID, err := i.Store.CreateInjectedRun(
 		ctx, db, workspaceID, issueID, turnID, agentID, runtimeID,
-		attempt, maxAttempts, note, skillsNote,
+		attempt, maxAttempts, note, skillsNote, retry,
 	)
 	if err != nil {
 		return apperr.Cause(err)

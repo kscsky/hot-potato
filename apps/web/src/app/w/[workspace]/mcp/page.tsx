@@ -1,0 +1,595 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { ApiError, apiFetch } from "@/lib/api/client";
+import type { MCPAgentBinding, MCPServer } from "@/lib/api/types";
+import { useMe } from "@/lib/auth/use-me";
+import { useMCPServers } from "@/lib/hooks/platform";
+import { useAgents } from "@/lib/hooks/workspace-data";
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  FormError,
+  inputClass,
+} from "@/components/ui/form";
+
+function parseKeyValueLines(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    out[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+  }
+  return out;
+}
+
+function statusBadge(server: MCPServer) {
+  if (!server.enabled) {
+    return { label: "已停用", className: "bg-paper-deep text-ink-muted" };
+  }
+  switch (server.status) {
+    case "ok":
+      return { label: "正常", className: "bg-teal-soft text-ember-strong" };
+    case "error":
+      return { label: "异常", className: "bg-danger-soft text-danger" };
+    default:
+      return { label: "未验证", className: "bg-paper-deep text-ink-muted" };
+  }
+}
+
+export default function MCPPage() {
+  const params = useParams<{ workspace: string }>();
+  const slug = params.workspace;
+  const me = useMe();
+  const servers = useMCPServers(slug);
+  const agents = useAgents(slug);
+  const queryClient = useQueryClient();
+  const membership = me.data?.memberships.find(
+    (item) => item.workspace_slug === slug,
+  );
+  const canManage =
+    membership?.role === "owner" || membership?.role === "admin";
+
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<MCPServer | null>(null);
+  const [name, setName] = useState("");
+  const [transport, setTransport] = useState<"stdio" | "sse">("stdio");
+  const [command, setCommand] = useState("");
+  const [url, setUrl] = useState("");
+  const [envText, setEnvText] = useState("");
+  const [headersText, setHeadersText] = useState("");
+  const [bindingFor, setBindingFor] = useState<MCPServer | null>(null);
+  const [bindingIds, setBindingIds] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function workspaceApi(suffix: string) {
+    return `/api/workspaces/${encodeURIComponent(slug)}${suffix}`;
+  }
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["mcp-servers", slug] });
+  }
+
+  function openCreate() {
+    setEditing(null);
+    setName("");
+    setTransport("stdio");
+    setCommand("");
+    setUrl("");
+    setEnvText("");
+    setHeadersText("");
+    setError(null);
+    setEditorOpen(true);
+  }
+
+  function openEdit(server: MCPServer) {
+    setEditing(server);
+    setName(server.name);
+    setTransport(server.transport);
+    setCommand(server.command);
+    setUrl(server.url);
+    // 密钥只保存不显示；留空表示不修改。
+    setEnvText("");
+    setHeadersText("");
+    setError(null);
+    setEditorOpen(true);
+  }
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const body: Record<string, unknown> = { name, transport };
+      if (transport === "stdio") {
+        body.command = command;
+      } else {
+        body.url = url;
+      }
+      if (!editing) {
+        body.env = parseKeyValueLines(envText);
+        if (transport === "sse") {
+          body.headers = parseKeyValueLines(headersText);
+        }
+      } else {
+        if (envText.trim() !== "") {
+          body.env = parseKeyValueLines(envText);
+        }
+        if (transport === "sse" && headersText.trim() !== "") {
+          body.headers = parseKeyValueLines(headersText);
+        }
+      }
+      const path = editing
+        ? workspaceApi(`/mcp-servers/${encodeURIComponent(editing.id)}`)
+        : workspaceApi("/mcp-servers");
+      await apiFetch(path, {
+        method: editing ? "PATCH" : "POST",
+        body,
+      });
+      await refresh();
+      setEditorOpen(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "保存失败，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runAction(
+    action: () => Promise<unknown>,
+    fallback: string,
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await refresh();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : fallback);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function probe(server: MCPServer) {
+    return runAction(
+      () =>
+        apiFetch(
+          workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}/probe`),
+          { method: "POST" },
+        ),
+      "探测请求失败，请重试。",
+    );
+  }
+
+  function toggleEnabled(server: MCPServer) {
+    return runAction(
+      () =>
+        apiFetch(
+          workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}/enabled`),
+          { method: "POST", body: { enabled: !server.enabled } },
+        ),
+      "操作失败，请重试。",
+    );
+  }
+
+  function archive(server: MCPServer) {
+    return runAction(
+      () =>
+        apiFetch(workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}`), {
+          method: "DELETE",
+        }),
+      "删除失败，请重试。",
+    );
+  }
+
+  function openBinding(server: MCPServer) {
+    setBindingFor(server);
+    setBindingIds((server.agents ?? []).map((agent) => agent.agent_id));
+    setError(null);
+  }
+
+  async function saveBinding() {
+    if (!bindingFor) return;
+    await runAction(
+      () =>
+        apiFetch(
+          workspaceApi(
+            `/mcp-servers/${encodeURIComponent(bindingFor.id)}/agents`,
+          ),
+          { method: "PUT", body: { agent_ids: bindingIds } },
+        ),
+      "保存绑定失败，请重试。",
+    );
+    setBindingFor(null);
+  }
+
+  const list = servers.data?.servers ?? [];
+  const agentList = agents.data?.agents ?? [];
+
+  return (
+    <div className="hp-rise">
+      <div className="flex flex-wrap items-end justify-between gap-7">
+        <div>
+          <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
+            <span className="hp-title-reveal">MCP 服务器。</span>
+          </h1>
+          <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
+            登记工作区可用的 MCP 工具服务器，探测成功后按智能体下发。配置由
+            daemon 在运行时注入，密钥只在创建时写入、不再回显。
+          </p>
+        </div>
+        {canManage ? (
+          <button
+            type="button"
+            className={buttonPrimaryClass}
+            onClick={openCreate}
+          >
+            添加服务器
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-5 rounded-[14px] bg-paper-raised px-4 py-3 text-[13px] leading-relaxed text-ink-muted">
+        探测由绑定了这些智能体的运行时在线执行：daemon 上报
+        <span className="mx-1 font-mono text-[12px]">mcp</span>
+        能力后才会收到探测任务；没有在线运行时时，状态会保持「未验证」。
+      </div>
+
+      {error && !editorOpen ? <FormError>{error}</FormError> : null}
+
+      {editorOpen ? (
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
+          <h2 className="font-display text-xl font-semibold">
+            {editing ? "编辑 MCP 服务器" : "添加 MCP 服务器"}
+          </h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mcp-name" className="block text-sm font-medium">
+                名称
+              </label>
+              <input
+                id="mcp-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={120}
+                className={inputClass}
+                placeholder="例如 company-search"
+              />
+            </div>
+            <div>
+              <span className="block text-sm font-medium">传输方式</span>
+              <div className="mt-1 flex gap-1.5">
+                {(["stdio", "sse"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={transport === value}
+                    onClick={() => setTransport(value)}
+                    className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                      transport === value
+                        ? "bg-slate text-white"
+                        : "bg-paper text-ink-muted hover:bg-teal-soft hover:text-ink"
+                    }`}
+                  >
+                    {value === "stdio" ? "stdio（本地命令）" : "SSE（远程 URL）"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="mt-3">
+            {transport === "stdio" ? (
+              <>
+                <label
+                  htmlFor="mcp-command"
+                  className="block text-sm font-medium"
+                >
+                  启动命令
+                </label>
+                <input
+                  id="mcp-command"
+                  value={command}
+                  onChange={(event) => setCommand(event.target.value)}
+                  className={`${inputClass} font-mono`}
+                  placeholder="npx -y @modelcontextprotocol/server-filesystem /data"
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="mcp-url" className="block text-sm font-medium">
+                  服务器 URL
+                </label>
+                <input
+                  id="mcp-url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  className={`${inputClass} font-mono`}
+                  placeholder="https://mcp.example.com/sse"
+                />
+              </>
+            )}
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mcp-env" className="block text-sm font-medium">
+                环境变量（每行 KEY=VALUE）
+              </label>
+              <textarea
+                id="mcp-env"
+                value={envText}
+                onChange={(event) => setEnvText(event.target.value)}
+                rows={4}
+                className={`${inputClass} font-mono`}
+                placeholder={
+                  editing ? "留空表示不修改已保存的密钥" : "API_KEY=sk-..."
+                }
+              />
+            </div>
+            {transport === "sse" ? (
+              <div>
+                <label
+                  htmlFor="mcp-headers"
+                  className="block text-sm font-medium"
+                >
+                  请求头（每行 KEY=VALUE）
+                </label>
+                <textarea
+                  id="mcp-headers"
+                  value={headersText}
+                  onChange={(event) => setHeadersText(event.target.value)}
+                  rows={4}
+                  className={`${inputClass} font-mono`}
+                  placeholder={
+                    editing
+                      ? "留空表示不修改已保存的请求头"
+                      : "Authorization=Bearer ..."
+                  }
+                />
+              </div>
+            ) : null}
+          </div>
+          {error ? <FormError>{error}</FormError> : null}
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              disabled={
+                busy ||
+                name.trim() === "" ||
+                (transport === "stdio"
+                  ? command.trim() === ""
+                  : url.trim() === "")
+              }
+              onClick={save}
+            >
+              保存
+            </button>
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() => setEditorOpen(false)}
+            >
+              取消
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {bindingFor ? (
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
+          <h2 className="font-display text-xl font-semibold">
+            绑定智能体：{bindingFor.name}
+          </h2>
+          <p className="mt-1 text-[13px] text-ink-muted">
+            被选中的智能体在每次运行/调用时会拿到这个服务器的配置。
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {agentList.length === 0 ? (
+              <p className="text-[13px] text-ink-muted">
+                工作区还没有智能体。
+              </p>
+            ) : (
+              agentList.map((agent) => {
+                const selected = bindingIds.includes(agent.id);
+                return (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setBindingIds((current) =>
+                        selected
+                          ? current.filter((id) => id !== agent.id)
+                          : [...current, agent.id],
+                      )
+                    }
+                    className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                      selected
+                        ? "bg-slate text-white"
+                        : "bg-paper text-ink-muted hover:bg-teal-soft hover:text-ink"
+                    }`}
+                  >
+                    {agent.name}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              disabled={busy}
+              onClick={saveBinding}
+            >
+              保存绑定
+            </button>
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() => setBindingFor(null)}
+            >
+              取消
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="mt-7">
+        {servers.isPending ? (
+          <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+            <div className="h-44 animate-pulse rounded-lg bg-line/40" />
+            <div className="h-44 animate-pulse rounded-lg bg-line/40" />
+          </div>
+        ) : servers.isError ? (
+          <div className="rounded-lg border border-line bg-paper-raised p-6">
+            <p className="text-ink-muted">MCP 服务器加载失败。</p>
+            <button
+              type="button"
+              onClick={() => servers.refetch()}
+              className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm font-medium hover:border-potato"
+            >
+              重试
+            </button>
+          </div>
+        ) : list.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-line p-8 text-center">
+            <h2 className="font-display text-xl font-semibold">
+              还没有 MCP 服务器。
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+              添加一个 MCP 服务器并探测可用性，然后把工具下发给需要的智能体。
+            </p>
+          </div>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {list.map((server) => {
+              const badge = statusBadge(server);
+              return (
+                <li key={server.id} className="rounded-[18px] bg-paper-raised p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
+                        {server.name}
+                      </h2>
+                      <p className="mt-1 font-mono text-[12px] text-ink-muted">
+                        {server.transport === "stdio" ? server.command : server.url}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                  </div>
+                  {server.status === "error" && server.status_detail ? (
+                    <p className="mt-2 rounded-[10px] bg-danger-soft px-3 py-2 text-[12px] leading-relaxed text-danger">
+                      {server.status_detail}
+                    </p>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(server.tools ?? []).length === 0 ? (
+                      <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                        {server.status === "ok" ? "没有工具" : "工具待探测"}
+                      </span>
+                    ) : (
+                      (server.tools ?? []).map((tool) => (
+                        <span
+                          key={tool}
+                          className="rounded-full bg-teal-soft px-2.5 py-1 font-mono text-[11px] font-medium text-ember-strong"
+                        >
+                          {tool}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(server.agents ?? []).length === 0 ? (
+                      <span className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                        未绑定智能体
+                      </span>
+                    ) : (
+                      (server.agents ?? []).map((agent: MCPAgentBinding) => (
+                        <span
+                          key={agent.agent_id}
+                          className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink"
+                        >
+                          {agent.agent_name}
+                          {agent.runtime_mcp
+                            ? ""
+                            : "（运行时未上报 mcp 能力）"}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  {(server.env_keys ?? []).length > 0 ||
+                  (server.header_keys ?? []).length > 0 ? (
+                    <p className="mt-2 text-[12px] text-ink-muted">
+                      密钥：
+                      {[...(server.env_keys ?? []), ...(server.header_keys ?? [])].join(
+                        "、",
+                      )}
+                      （已保存，不再显示）
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-[12px] text-ink-muted">
+                    {server.last_probe_at
+                      ? `最近探测 ${new Date(server.last_probe_at).toLocaleString()}`
+                      : "还没有探测过"}
+                  </p>
+                  {canManage ? (
+                    <div className="mt-3 flex flex-wrap gap-3 text-[12px]">
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        onClick={() => openEdit(server)}
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        disabled={busy || !server.enabled}
+                        onClick={() => probe(server)}
+                      >
+                        重新探测
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        onClick={() => openBinding(server)}
+                      >
+                        绑定智能体
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        disabled={busy}
+                        onClick={() => toggleEnabled(server)}
+                      >
+                        {server.enabled ? "停用" : "启用"}
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-danger hover:underline"
+                        disabled={busy}
+                        onClick={() => archive(server)}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

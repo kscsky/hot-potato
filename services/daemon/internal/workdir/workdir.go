@@ -35,6 +35,57 @@ func Prepare(root string, inv adapter.Invocation) (string, error) {
 	return dir, nil
 }
 
+// Resume copies the previous run's workspace into dir so a retried run keeps
+// the files the earlier attempt produced. Metadata files are excluded; the
+// caller rewrites them for the new run.
+func Resume(root, fromRunID, dir string) error {
+	if fromRunID == "" {
+		return nil
+	}
+	source := filepath.Join(root, fromRunID)
+	info, err := os.Stat(source)
+	if err != nil || !info.IsDir() {
+		return nil
+	}
+	return copyDir(source, dir)
+}
+
+func copyDir(source, target string) error {
+	entries, err := os.ReadDir(source)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if name == "ISSUE.md" || name == "SKILLS.md" || name == "PREVIOUS_HANDOFF.json" {
+			continue
+		}
+		src := filepath.Join(source, name)
+		dst := filepath.Join(target, name)
+		if entry.IsDir() {
+			if err := os.MkdirAll(dst, 0o700); err != nil {
+				return err
+			}
+			if err := copyDir(src, dst); err != nil {
+				return err
+			}
+			continue
+		}
+		data, err := os.ReadFile(src)
+		if err != nil {
+			return err
+		}
+		mode := os.FileMode(0o600)
+		if info, err := entry.Info(); err == nil && info.Mode().Perm()&0o111 != 0 {
+			mode = 0o700
+		}
+		if err := os.WriteFile(dst, data, mode); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // WriteMetadata writes the per-run context files into an existing directory.
 // Repository worktrees use it and remove these files before committing.
 func WriteMetadata(dir string, inv adapter.Invocation) error {

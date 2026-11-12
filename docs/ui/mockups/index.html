@@ -890,6 +890,10 @@
             <div class="state-links">
               <a href="screens/skills.html">正常</a><a href="screens/skills.html?state=empty">空态</a><a href="screens/skills.html?state=loading">加载</a><a href="screens/skills.html?state=error">错误</a>
             </div>
+            <h3 style="margin-top: 18px">MCP 服务器</h3>
+            <div class="state-links">
+              <a href="screens/mcp.html">正常</a><a href="screens/mcp.html?state=add">添加</a><a href="screens/mcp.html?state=empty">空态</a><a href="screens/mcp.html?state=loading">加载</a><a href="screens/mcp.html?state=error">错误</a>
+            </div>
             <h3 style="margin-top: 18px">自动派发</h3>
             <div class="state-links">
               <a href="screens/autopilots.html">正常</a><a href="screens/autopilots.html?state=create">新建</a><a href="screens/autopilots.html?state=empty">空态</a><a href="screens/autopilots.html?state=loading">加载</a><a href="screens/autopilots.html?state=error">错误</a>
@@ -909,6 +913,31 @@
           <div class="state-panel" style="padding-top: 0">
             <div class="state-links">
               <a href="screens/settings.html">正常</a><a href="screens/settings.html?state=confirm_delete">确认删除</a><a href="screens/settings.html?state=loading">加载</a><a href="screens/settings.html?state=error">错误</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
+          <div class="mock-copy" style="min-height: 0; padding-bottom: 28px">
+            <h2>本轮新增：工具能力、可观测与失败恢复。</h2>
+            <p>MCP 服务器管理（注册/密钥/工具探测/绑定智能体，daemon 下发配置）；工作区用量汇总（token/成本/耗时，区分「未上报」和 0）；澄清预检结构化日志（含心跳，问答页可回看）；审核退回带原因（注入重跑提示词）；失败带上下文重试（保留产物+失败日志+交接草稿）。</p>
+          </div>
+          <div class="state-panel" style="padding-top: 0">
+            <h3>MCP 服务器</h3>
+            <div class="state-links">
+              <a href="screens/mcp.html">正常</a><a href="screens/mcp.html?state=add">添加</a><a href="screens/mcp.html?state=empty">空态</a>
+            </div>
+            <h3 style="margin-top: 18px">用量</h3>
+            <div class="state-links">
+              <a href="screens/usage.html">正常</a><a href="screens/usage.html?state=empty">空态</a><a href="screens/usage.html?state=loading">加载</a><a href="screens/usage.html?state=error">错误</a>
+            </div>
+            <h3 style="margin-top: 18px">预检日志</h3>
+            <div class="state-links">
+              <a href="screens/issue-clarify.html?state=checking">预检中</a><a href="screens/issue-clarify.html?state=questions">问答页回看日志</a>
+            </div>
+            <h3 style="margin-top: 18px">退回原因与失败续跑</h3>
+            <div class="state-links">
+              <a href="screens/issue-detail.html?state=review">待审核（点「退回修改」展开原因框）</a><a href="screens/issue-detail.html?state=agent_failed">执行失败（带上下文重试）</a>
             </div>
           </div>
         </article>

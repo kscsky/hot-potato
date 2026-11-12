@@ -24,7 +24,9 @@ const invocationColumns = `
 	COALESCE(inv.promoted_turn_id::text, ''), COALESCE(inv.promoted_issue_id::text, ''),
 	COALESCE(inv.promotion_playbook_id::text, ''),
 	COALESCE(inv.promotion_project_id::text, ''),
-	COALESCE(inv.result, 'null'::jsonb)
+	COALESCE(inv.result, 'null'::jsonb),
+	inv.input_tokens, inv.output_tokens, inv.cache_read_tokens,
+	inv.cost_usd::double precision, inv.tool_calls, inv.usage_reported
 `
 
 const invocationJoins = `
@@ -48,6 +50,8 @@ func scanInvocation(row interface {
 		&invocation.Intent, &invocation.PromotionStatus, &invocation.PromotionError,
 		&promotedBy, &promotedTurnID, &promotedIssueID,
 		&promotionPlaybookID, &promotionProjectID, &invocation.Result,
+		&invocation.InputTokens, &invocation.OutputTokens, &invocation.CacheReadTokens,
+		&invocation.CostUSD, &invocation.ToolCalls, &invocation.UsageReported,
 	); err != nil {
 		return err
 	}
@@ -276,6 +280,32 @@ func (s *Store) SaveInvocationResult(
 	_, err := db.Exec(ctx, `
 		UPDATE agent_invocations SET result = $2::jsonb WHERE id = $1::uuid
 	`, invocationID, payload)
+	return err
+}
+
+type InvocationUsage struct {
+	InputTokens     int64
+	OutputTokens    int64
+	CacheReadTokens int64
+	CostUSD         float64
+	ToolCalls       int
+}
+
+func (u InvocationUsage) Reported() bool {
+	return u.InputTokens != 0 || u.OutputTokens != 0 ||
+		u.CacheReadTokens != 0 || u.CostUSD != 0 || u.ToolCalls != 0
+}
+
+func (s *Store) SetInvocationUsage(
+	ctx context.Context, db DB, invocationID string, usage InvocationUsage,
+) error {
+	_, err := db.Exec(ctx, `
+		UPDATE agent_invocations
+		SET input_tokens = $2, output_tokens = $3, cache_read_tokens = $4,
+		    cost_usd = $5, tool_calls = $6, usage_reported = $7
+		WHERE id = $1::uuid
+	`, invocationID, usage.InputTokens, usage.OutputTokens, usage.CacheReadTokens,
+		usage.CostUSD, usage.ToolCalls, usage.Reported())
 	return err
 }
 

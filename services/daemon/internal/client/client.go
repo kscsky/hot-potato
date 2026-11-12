@@ -151,6 +151,32 @@ type TriggerComment struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type ClaimResume struct {
+	FromRunID string         `json:"from_run_id"`
+	Mode      string         `json:"mode"`
+	Context   map[string]any `json:"context"`
+}
+
+type ClaimMCPServer struct {
+	ServerID  string            `json:"server_id"`
+	Name      string            `json:"name"`
+	Transport string            `json:"transport"`
+	Command   string            `json:"command"`
+	URL       string            `json:"url"`
+	Env       map[string]string `json:"env"`
+	Headers   map[string]string `json:"headers"`
+}
+
+type ClaimMCPProbe struct {
+	JobID     string            `json:"job_id"`
+	ServerID  string            `json:"server_id"`
+	Transport string            `json:"transport"`
+	Command   string            `json:"command"`
+	URL       string            `json:"url"`
+	Env       map[string]string `json:"env"`
+	Headers   map[string]string `json:"headers"`
+}
+
 type Claim struct {
 	Mode           string           `json:"mode"`
 	RunID          string           `json:"run_id"`
@@ -161,6 +187,9 @@ type Claim struct {
 	Clarification  json.RawMessage  `json:"clarification"`
 	WorkspaceID    string           `json:"workspace_id"`
 	Repository     *ClaimRepository `json:"repository"`
+	Resume         *ClaimResume     `json:"resume"`
+	MCPServers     []ClaimMCPServer `json:"mcp_servers"`
+	MCPProbe       *ClaimMCPProbe   `json:"mcp_probe"`
 	LeaseID        string           `json:"lease_id"`
 	LeaseExpiresAt time.Time        `json:"lease_expires_at"`
 	Attempt        int              `json:"attempt"`
@@ -202,13 +231,22 @@ func (c *Client) Claim(ctx context.Context, wait time.Duration) (*Claim, error) 
 		}
 		return nil, err
 	}
-	if out.RunID == "" && (out.InvocationID == nil || *out.InvocationID == "") {
+	if out.Mode == "" {
 		return nil, nil
 	}
-	if out.Mode == "" {
-		out.Mode = "turn"
-	}
 	return &out, nil
+}
+
+// ReportMCPProbeResult uploads the outcome of an MCP probe job; a 409 means
+// the lease expired and the result was discarded.
+func (c *Client) ReportMCPProbeResult(
+	ctx context.Context, jobID, leaseID string, tools []string, probeErr string,
+) error {
+	if tools == nil {
+		tools = []string{}
+	}
+	return c.do(ctx, http.MethodPost, "/api/daemon/mcp-probes/"+jobID+"/result",
+		map[string]any{"lease_id": leaseID, "tools": tools, "error": probeErr}, nil)
 }
 
 func (c *Client) InvocationHeartbeat(
@@ -222,12 +260,17 @@ func (c *Client) InvocationHeartbeat(
 }
 
 type InvocationResult struct {
-	Delivered     string          `json:"delivered"`
-	Summary       string          `json:"summary"`
-	NextBrief     string          `json:"next_brief"`
-	OpenQuestions []string        `json:"open_questions"`
-	Citations     []string        `json:"citations"`
-	Clarify       json.RawMessage `json:"clarify,omitempty"`
+	Delivered       string          `json:"delivered"`
+	Summary         string          `json:"summary"`
+	NextBrief       string          `json:"next_brief"`
+	OpenQuestions   []string        `json:"open_questions"`
+	Citations       []string        `json:"citations"`
+	Clarify         json.RawMessage `json:"clarify,omitempty"`
+	InputTokens     int64           `json:"input_tokens"`
+	OutputTokens    int64           `json:"output_tokens"`
+	CacheReadTokens int64           `json:"cache_read_tokens"`
+	CostUSD         float64         `json:"cost_usd"`
+	ToolCalls       int             `json:"tool_calls"`
 }
 
 func (c *Client) CompleteInvocation(
@@ -315,6 +358,17 @@ func (c *Client) Events(ctx context.Context, runID, leaseID string, events []Eve
 		Accepted int `json:"accepted"`
 	}
 	err := c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/events",
+		map[string]any{"lease_id": leaseID, "events": events}, &out)
+	return out.Accepted, err
+}
+
+func (c *Client) InvocationEvents(
+	ctx context.Context, invocationID, leaseID string, events []Event,
+) (int, error) {
+	var out struct {
+		Accepted int `json:"accepted"`
+	}
+	err := c.do(ctx, http.MethodPost, "/api/daemon/invocations/"+invocationID+"/events",
 		map[string]any{"lease_id": leaseID, "events": events}, &out)
 	return out.Accepted, err
 }
