@@ -166,6 +166,26 @@ func (c *Clarifications) Start(
 			// 替换 failed 会话前，确保旧预检不会继续跑。
 			_, _ = c.Invocations.Cancel(ctx, workspaceID, existing.InvocationID)
 		}
+		if existing.Status == "failed" {
+			// 失败的轮次要重试，不是重来：保留历史回答，只重跑坏掉的这一轮。
+			existing.Status = "checking"
+			existing.Error = ""
+			existing.Message = ""
+			existing.Questions = []ClarifyQuestion{}
+			existing.RuntimeID = runtime.ID
+			existing.RuntimeName = runtime.Name
+			existing.UpdatedAt = time.Now().UTC()
+			if err := c.save(ctx, workspaceID, issueID, existing); err != nil {
+				return nil, err
+			}
+			if err := c.enqueue(ctx, workspaceID, actor.UserID, issue, turn, existing); err != nil {
+				existing.Status = "failed"
+				existing.Error = err.Error()
+				_ = c.save(ctx, workspaceID, issueID, existing)
+				return nil, err
+			}
+			return existing, nil
+		}
 	}
 	agentName := strings.TrimSpace(turn.HolderLabelSnapshot)
 	if agentName == "" {

@@ -219,6 +219,12 @@ export function ClarificationPanel({
         {session.status === "failed" ? (
           <div className="rounded-[12px] border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] text-danger">
             {session.error || "预检失败。"}
+            {session.history.length > 0 ? (
+              <p className="mt-1 text-[12px]">
+                已完成的 {session.history.length}{" "}
+                轮回答会保留，只重试失败的这一轮，不需要重新澄清。
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -235,7 +241,7 @@ export function ClarificationPanel({
               disabled={busy}
               className={buttonSecondaryClass}
             >
-              {busy ? "重试中…" : "重新预检"}
+              {busy ? "重试中…" : "重试这一轮"}
             </button>
             <button
               type="button"
