@@ -26,6 +26,7 @@ import {
   waitingLabel,
 } from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
+import { HandoffSummary } from "./handoff-summary";
 
 type CurrentTurnPanelProps = {
   slug: string;
@@ -355,7 +356,7 @@ function CompletedTurn({
         <div className="space-y-3 px-6 py-5 text-sm leading-relaxed">
           <div className="rounded-[12px] bg-[#f1f5f6] p-[18px]">
             <p className="text-[13px] font-semibold text-[#61747b]">最终交付</p>
-            <p className="mt-2">{handoff.summary}</p>
+            <HandoffSummary summary={handoff.summary} />
           </div>
           {handoff.next_brief ? (
             <div>
@@ -485,9 +486,7 @@ function ReviewSection({
               <p className="text-[13px] font-semibold text-[#61747b]">
                 交付摘要
               </p>
-              <p className="mt-2 text-[15px] leading-[1.75]">
-                {handoff.summary}
-              </p>
+              <HandoffSummary summary={handoff.summary} />
             </div>
             {handoff.next_brief ? (
               <div>

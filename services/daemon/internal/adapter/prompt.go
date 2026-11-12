@@ -70,6 +70,10 @@ func buildPrompt(inv Invocation) string {
 		builder.WriteString("\n")
 	}
 	builder.WriteString("\n输出长度限制：summary 最多 4000 个字符，next_brief 最多 2000 个字符；open_questions 最多 50 条、每条最多 500 个字符。超出限制会被服务端拒绝。\n")
+	builder.WriteString("交付格式约定（必须遵守，摘要会直接展示给评审人）：\n")
+	builder.WriteString("- delivered：一句话说明这一棒交付了什么，30 字以内。\n")
+	builder.WriteString("- summary：第一行是一句话结论；随后最多 6 个要点，每个要点独占一行并以「- 」开头；涉及风险的要点以「- 风险：」开头。不要输出大段密集文字，技术细节放进运行目录的产物文件并在要点里点名文件。\n")
+	builder.WriteString("- next_brief：写给下一棒执行者，同样分点、每点一行。\n")
 	builder.WriteString("如果使用了团队记忆，请在 citations 中列出引用的编号（例如 [\"M1\",\"M2\"]）；没有使用则留空数组。\n")
 	builder.WriteString("运行目录中的 PREVIOUS_HANDOFF.json 是上一棒的输入，不要把它当作本棒输出文件。你只能修改当前运行目录中的文件；文件产物可以保留，但交接信息不要只写进 HANDOFF.json 或其他文件。\n")
 	if inv.HasNext {

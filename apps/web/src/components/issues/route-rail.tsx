@@ -1,4 +1,5 @@
 import type { Turn } from "@/lib/api/types";
+import { parseHandoffSummary } from "@/lib/handoff";
 import { formatDateTime, holderKindLabel, relativeTime } from "@/lib/issues";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import { TurnStateBadge, waitingLabel } from "@/components/ui/turn-state-badge";
@@ -98,7 +99,7 @@ export function RouteRail({ turns, currentTurnId }: RouteRailProps) {
                         来自 {turn.holder_label} 的交接
                       </summary>
                       <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-ink-muted">
-                        <p>{turn.handoff.summary}</p>
+                        <p>{parseHandoffSummary(turn.handoff.summary).tldr}</p>
                         {turn.handoff.next_brief ? (
                           <p>
                             <span className="font-medium text-ink">

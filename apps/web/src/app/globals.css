@@ -260,6 +260,23 @@
   }
 }
 
+.handoff-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.handoff-fold-chevron {
+  width: 0;
+  height: 0;
+  border-left: 5px solid #829ba3;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 0.15s ease;
+}
+
+.handoff-fold[open] .handoff-fold-chevron {
+  transform: rotate(90deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

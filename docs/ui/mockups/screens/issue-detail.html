@@ -292,9 +292,34 @@
 
                     <div class="handoff-section">
                       <p class="handoff-label">交付摘要</p>
-                      <p class="handoff-body" data-field="handoff-summary">
-                        冒烟脚本已在预览环境跑通：登录、创建任务、触发一条接力、收到通知，全部符合验收清单。预览环境使用 release candidate 2026.11.05-rc2。
+                      <p class="handoff-tldr">
+                        方向已锁定并经自检复现，风险全部写明。
                       </p>
+                      <details class="handoff-section-fold" open>
+                        <summary><span class="handoff-fold-dot"></span>语义切口</summary>
+                        <p>核心动机 A4–F4–E4–D4 全下行，全曲从 4 音剥蚀到单音 D；和声两次延迟解决（b22/b34 预期 Dm 处进 Bb 的 deceptive 终止），尾声 b57 挂留 D4→导音 C#4，b58 才安静落回 Dm(add9) 长尾——「不得不承认」。</p>
+                      </details>
+                      <details class="handoff-section-fold">
+                        <summary><span class="handoff-fold-dot"></span>曲式</summary>
+                        <p>D 小调 4/4 主速 68BPM。P0 前奏 b0–7（大留白，右手仅露半个动机）；P1 主歌 b8–23（哀降低音线 D–C–B♭–A，a+a′）；P2 副歌 b24–35（织体打开宽音区滚奏，b29 全曲高点 F5 vel88 当小节内立即回落=克制）；P2′ 变奏副歌 b36–47；P3 尾声 b48–59。力度全域 32–90，音域 A1–F5，GM program 0 单钢琴，动机原创无引用。</p>
+                      </details>
+                      <details class="handoff-section-fold">
+                        <summary><span class="handoff-fold-dot"></span>数据链</summary>
+                        <p>compose.py → out/score.json → make_midi.py → out/the_fact_you_left.mid → verify_midi.py。环境验证 mido/pretty_midi 不可用，已按预案退化为手写标准库字节流；独立解析自检通过（3739 字节/3 轨/5 marker/3 tempo 点/无卡键无孤儿 note-off/实际时长≈214.5s）。</p>
+                      </details>
+                      <div class="handoff-section-fold risk-fold" open>
+                        <div class="risk-title">主要风险</div>
+                        <div class="risk-list">
+                          <span class="risk-tag">R1</span><span>本环境无法试听，忧郁/克制成立与否尚未被耳朵验证</span>
+                          <span class="risk-tag">R2</span><span>标题解读全权自主（调性/BPM/高点位置），若与你心中所指不符是动机级返工</span>
+                          <span class="risk-tag">R3</span><span>假设「64–80 小节」与「2.5–3.5 分钟@66–72BPM」算术互斥</span>
+                          <span class="risk-tag">R4</span><span>副歌整段反复仍可能显冗</span>
+                          <span class="risk-tag">R5</span><span>纯 .mid 无踏板/rubato，别拿 GM 直听定罪最终听感</span>
+                          <span class="risk-tag">R6</span><span>个别内声部音程偏涩</span>
+                          <span class="risk-tag">R7</span><span>尾部长尾可能被视为拖沓</span>
+                          <span class="risk-tag">R8</span><span>中文 track name 在老播放器或乱码</span>
+                        </div>
+                      </div>
                     </div>
 
                     <div class="handoff-section">
