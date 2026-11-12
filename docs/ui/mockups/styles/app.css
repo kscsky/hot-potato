@@ -1885,6 +1885,18 @@ body.demo-hidden .demo-bar {
 .log-tag.think { color: #9eb2b8; }
 .log-tag.error { color: #ee9a92; background: rgba(182, 72, 67, 0.22); }
 .log-tag.done { color: #83ceb0; background: rgba(64, 145, 108, 0.2); }
+.log-tag.heartbeat { color: #edc77f; background: rgba(201, 162, 75, 0.16); }
+.log-tag.file { color: #8fd0c2; background: rgba(79, 170, 152, 0.16); }
+
+.log-silent-note {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(237, 199, 127, 0.4);
+  border-radius: 8px;
+  color: #edc77f;
+  font-size: 12px;
+  line-height: 1.6;
+}
 
 .log-evt-body {
   min-width: 0;

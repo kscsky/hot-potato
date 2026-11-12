@@ -419,6 +419,45 @@ window.HP_MOCKUP = {
       logMode: "running",
     },
 
+    running_silent: {
+      issueStatus: { label: "进行中", tone: "ember" },
+      route3: { state: "running", badge: "执行中", tone: "ember", note: "已运行 9 分钟" },
+      route4: { state: "pending", badge: "未开始", tone: "muted", note: "尚未开始" },
+      turn: {
+        mode: "running",
+        stateBadge: "执行中",
+        stateTone: "ember",
+        title: "生成钢琴曲 MIDI 与校验脚本",
+        brief:
+          "dhs 正在编写 MIDI 生成与校验脚本。该执行器（dsh headless）运行期间不输出流式日志，daemon 每 30 秒上报一次心跳与工作目录文件活动，用它确认进度。",
+        holderNote: "kscsky · 在线",
+      },
+      actions: {
+        mode: "running",
+        primary: "取消运行",
+        secondary: [],
+        hint: "静默执行器以心跳和文件活动展示进度，不是卡住",
+      },
+      run: {
+        label: "正在执行",
+        tone: "ember",
+        sub: "run_ea849842 · 已运行 09:32",
+        status: "运行中 · 心跳正常",
+        runtime: "kscsky · 在线",
+        runtimeDot: "online",
+        sandbox: "宿主直接执行",
+        lease: "剩余 24 秒 · 自动续租",
+        note: "dsh headless 不产生流式事件；超时上限 60 分钟。",
+        error: null,
+      },
+      artifacts: "partial",
+      showStopBanner: false,
+      showHandoff: false,
+      showRunning: false,
+      showFinal: false,
+      logMode: "silent",
+    },
+
     no_agent: {
       issueStatus: { label: "等待负责人", tone: "butter" },
       route3: { state: "waiting", badge: "未绑定", tone: "butter", note: "没有可执行的智能体" },

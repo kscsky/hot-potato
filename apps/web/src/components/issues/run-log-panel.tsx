@@ -54,6 +54,16 @@ const logTags: Record<
     color: "#83ceb0",
     background: "rgba(64,145,108,0.2)",
   },
+  heartbeat: {
+    label: "心跳",
+    color: "#edc77f",
+    background: "rgba(201,162,75,0.16)",
+  },
+  file: {
+    label: "文件",
+    color: "#8fd0c2",
+    background: "rgba(79,170,152,0.16)",
+  },
   error: {
     label: "失败",
     color: "#ee9a92",
@@ -210,11 +220,14 @@ export function RunLogPanel({
   const executor = run.runtime_name ? run.runtime_name : "Mock Runner";
   const status = statusLabels[run.status] ?? run.status;
   const sandbox =
-    run.sandbox_kind === "container"
-      ? `容器 · ${run.sandbox_ref || "node:22-alpine"}`
+    run.sandbox_kind === "container" && run.sandbox_ref
+      ? `容器 · ${run.sandbox_ref}`
       : "宿主直接执行";
   const visibleEvents = (events.data?.events ?? []).filter(
     (event) => !handoffLogContent(event.content),
+  );
+  const silentMode = visibleEvents.some(
+    (event) => structuredLog(event)?.type === "heartbeat",
   );
   const totals = runTotals(run, visibleEvents);
   const showSummary = run.status === "succeeded" || run.status === "failed";
@@ -306,81 +319,101 @@ export function RunLogPanel({
             ) : null}
           </p>
         ) : (
-          visibleEvents.map((event) => {
-            const log = structuredLog(event);
-            if (!log) {
+          <>
+            {silentMode ? (
+              <p className="mb-2 rounded-[8px] border border-dashed border-[rgba(237,199,127,0.4)] px-2.5 py-2 text-[12px] leading-relaxed text-[#edc77f]">
+                该执行器不输出流式日志 · daemon 每 30
+                秒上报一次心跳与工作目录文件活动
+              </p>
+            ) : null}
+            {visibleEvents.map((event) => {
+              const log = structuredLog(event);
+              if (!log) {
+                return (
+                  <p
+                    key={event.id}
+                    className={`grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 whitespace-pre-wrap break-words py-[3px] sm:grid-cols-[74px_minmax(0,1fr)] ${
+                      event.kind === "stderr"
+                        ? "text-[#ee9a92]"
+                        : event.kind === "status"
+                          ? "text-[#edc77f]"
+                          : "text-[#d7e4e6]"
+                    }`}
+                  >
+                    <span className="text-[#829ba3]">
+                      {formatClock(event.created_at)}
+                    </span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {event.content}
+                    </span>
+                  </p>
+                );
+              }
+              const tag = logTags[log.type] ?? {
+                label: "日志",
+                color: "#9eb2b8",
+                background: "rgba(255,255,255,0.06)",
+              };
+              const meta = logMeta(log);
               return (
-                <p
+                <div
                   key={event.id}
-                  className={`grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 whitespace-pre-wrap break-words py-[3px] sm:grid-cols-[74px_minmax(0,1fr)] ${
-                    event.kind === "stderr"
-                      ? "text-[#ee9a92]"
-                      : event.kind === "status"
-                        ? "text-[#edc77f]"
-                        : "text-[#d7e4e6]"
-                  }`}
+                  className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-0.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]"
                 >
-                  <span className="text-[#829ba3]">
+                  <span className="col-start-1 row-start-1 text-[#829ba3]">
                     {formatClock(event.created_at)}
                   </span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    {event.content}
-                  </span>
-                </p>
-              );
-            }
-            const tag = logTags[log.type] ?? {
-              label: "日志",
-              color: "#9eb2b8",
-              background: "rgba(255,255,255,0.06)",
-            };
-            const meta = logMeta(log);
-            return (
-              <div
-                key={event.id}
-                className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-0.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]"
-              >
-                <span className="col-start-1 row-start-1 text-[#829ba3]">
-                  {formatClock(event.created_at)}
-                </span>
-                <span
-                  className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
-                  style={{ color: tag.color, backgroundColor: tag.background }}
-                >
-                  {tag.label}
-                </span>
-                <div className="col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-start-3 sm:row-start-1">
-                  <div
-                    className={
-                      log.type === "error" ? "text-[#ee9a92]" : "text-[#d7e4e6]"
-                    }
+                  <span
+                    className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
+                    style={{
+                      color: tag.color,
+                      backgroundColor: tag.background,
+                    }}
                   >
-                    {log.title}
-                  </div>
-                  {log.detail ? (
-                    <div className="text-[12px] text-[#829ba3] [overflow-wrap:anywhere]">
-                      {log.detail}
+                    {tag.label}
+                  </span>
+                  <div className="col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-start-3 sm:row-start-1">
+                    <div
+                      className={
+                        log.type === "error"
+                          ? "text-[#ee9a92]"
+                          : "text-[#d7e4e6]"
+                      }
+                    >
+                      {log.title}
                     </div>
-                  ) : null}
+                    {log.detail ? (
+                      <div className="text-[12px] text-[#829ba3] [overflow-wrap:anywhere]">
+                        {log.detail}
+                      </div>
+                    ) : null}
+                  </div>
+                  <span className="col-start-2 row-start-2 whitespace-nowrap text-left text-[12px] text-[#829ba3] sm:col-start-4 sm:row-start-1 sm:text-right">
+                    {meta}
+                  </span>
                 </div>
-                <span className="col-start-2 row-start-2 whitespace-nowrap text-left text-[12px] text-[#829ba3] sm:col-start-4 sm:row-start-1 sm:text-right">
-                  {meta}
-                </span>
-              </div>
-            );
-          })
+              );
+            })}
+          </>
         )}
         {active && visibleEvents.length > 0 ? (
           <div className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]">
             <span className="col-start-1 row-start-1" />
             <span
               className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
-              style={{ color: "#9eb2b8", backgroundColor: "transparent" }}
+              style={
+                silentMode
+                  ? {
+                      color: "#edc77f",
+                      backgroundColor: "rgba(201,162,75,0.16)",
+                    }
+                  : { color: "#9eb2b8", backgroundColor: "transparent" }
+              }
             >
               live
             </span>
             <div className="col-start-1 row-start-2 text-[#9eb2b8] sm:col-start-3 sm:row-start-1">
-              正在等待事件…
+              {silentMode ? "等待下一次心跳 · 每 30 秒一次" : "正在等待事件…"}
             </div>
             <span className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1" />
           </div>

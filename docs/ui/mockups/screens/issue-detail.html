@@ -622,6 +622,7 @@
       <span class="demo-bar-label">验收状态</span>
       <button class="demo-chip" type="button" data-demo-state="review" aria-pressed="true">待审核</button>
       <button class="demo-chip" type="button" data-demo-state="running" aria-pressed="false">运行中</button>
+      <button class="demo-chip" type="button" data-demo-state="running_silent" aria-pressed="false">静默执行器</button>
       <button class="demo-chip" type="button" data-demo-state="no_agent" aria-pressed="false">未绑定</button>
       <button class="demo-chip" type="button" data-demo-state="no_runtime" aria-pressed="false">无运行时</button>
       <button class="demo-chip" type="button" data-demo-state="pick_runtime" aria-pressed="false">选运行时</button>
@@ -815,6 +816,21 @@
           if (mode === "starting") {
             logs = [];
           }
+          if (mode === "silent") {
+            logs = [
+              { time: "09:46:18", kind: "lifecycle", title: "run 租约获取", detail: "runtime=kscsky · 宿主直接执行", meta: "" },
+              { time: "09:46:19", kind: "lifecycle", title: "启动 Agent CLI", detail: "dsh --profile headless", meta: "" },
+              { time: "09:47:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 42s · 工作目录暂无新文件", meta: "每 30s" },
+              { time: "09:47:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 1m 12s", meta: "" },
+              { time: "09:48:02", kind: "file", title: "piano/compose.py", detail: "新建 · 13.2 KB", meta: "" },
+              { time: "09:48:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 2m 12s · 最近写入 piano/compose.py", meta: "" },
+              { time: "09:51:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 4m 42s · 最近写入 piano/compose.py", meta: "" },
+              { time: "09:51:44", kind: "file", title: "piano/make_midi.py", detail: "新建 · 4.1 KB", meta: "" },
+              { time: "09:52:10", kind: "file", title: "piano/verify_midi.py", detail: "新建 · 2.8 KB", meta: "" },
+              { time: "09:54:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 12s · 最近写入 piano/verify_midi.py · 共 3 个文件", meta: "" },
+              { time: "09:55:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 42s · 最近写入 piano/compose.py", meta: "" },
+            ];
+          }
           if (mode === "offline") {
             logs = [
               { time: "11:30:04", kind: "lifecycle", title: "run 租约获取", detail: "runtime=预览机", meta: "" },
@@ -823,6 +839,12 @@
             ];
           }
           logList.innerHTML = "";
+          if (mode === "silent") {
+            var silentNote = document.createElement("div");
+            silentNote.className = "log-silent-note";
+            silentNote.textContent = "该执行器不输出流式日志 · daemon 每 30 秒上报一次心跳与工作目录文件活动";
+            logList.appendChild(silentNote);
+          }
           logEmpty.hidden = mode !== "empty";
           logSum.hidden = !(mode === "done" || mode === "failed");
           if (mode === "done" || mode === "failed") {
@@ -841,7 +863,7 @@
             time.textContent = line.time;
             var tag = document.createElement("span");
             tag.className = "log-tag " + line.kind;
-            tag.textContent = { lifecycle: "启动", think: "思考", tool: "工具", knowledge: "检索", bash: "命令", error: "失败", done: "完成" }[line.kind] || "日志";
+            tag.textContent = { lifecycle: "启动", think: "思考", tool: "工具", knowledge: "检索", bash: "命令", error: "失败", done: "完成", heartbeat: "心跳", file: "文件" }[line.kind] || "日志";
             var body = document.createElement("div");
             body.className = "log-evt-body";
             var title = document.createElement("div");
@@ -868,6 +890,12 @@
             cursor.className = "log-evt";
             cursor.innerHTML = '<span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待事件…</div></div><span class="log-evt-meta"></span>';
             logList.appendChild(cursor);
+          }
+          if (mode === "silent") {
+            var silentCursor = document.createElement("div");
+            silentCursor.className = "log-evt";
+            silentCursor.innerHTML = '<span class="log-time"></span><span class="log-tag heartbeat">live</span><div class="log-evt-body"><div class="log-evt-title">等待下一次心跳 · 每 30 秒一次</div></div><span class="log-evt-meta"></span>';
+            logList.appendChild(silentCursor);
           }
           if (mode === "starting") {
             var startCursor = document.createElement("div");
@@ -927,6 +955,7 @@
             review: [["12 项通过", "leaf"], ["重试 2 次", ""]],
             done: [["12 项通过", "leaf"], ["最终交付", "leaf"]],
             running: [["实时日志", "ember"], ["剩余 18 秒", ""]],
+            running_silent: [["心跳模式", "butter"], ["每 30 秒", ""]],
             starting: [["run 已创建", "ember"], ["等待第一行日志", ""]],
             pick_runtime: [["3 台运行时", ""], ["默认：本机", "leaf"]],
             no_runtime: [["0 台运行时", "butter"], ["0 个智能体", "butter"]],
@@ -952,7 +981,7 @@
           turnTitle.textContent = config.turn.title;
           turnBrief.textContent = config.turn.brief;
           holderNote.textContent = config.turn.holderNote;
-          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "starting" ? "8 秒" : state === "review" || state === "permission" ? "2 小时" : state === "pick_runtime" ? "刚刚" : "已停 18 分钟";
+          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "running_silent" ? "9 分钟" : state === "starting" ? "8 秒" : state === "review" || state === "permission" ? "2 小时" : state === "pick_runtime" ? "刚刚" : "已停 18 分钟";
           renderTurnChips(state);
 
           route3.className = "route-item " + (config.route3.state === "running" || config.route3.state === "review" ? "active" : config.route3.state === "waiting" ? "waiting" : config.route3.state);

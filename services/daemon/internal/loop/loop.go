@@ -385,10 +385,17 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	var cancelled atomic.Bool
 
 	events := newEventBatcher(l.Client, claim, l.Redactor, l.Logger)
-	sandboxKind, sandboxRef := "", ""
+	watcher := newHeartbeatWatcher(dir, events, l.Redactor)
+	addEvent := func(event client.Event) {
+		watcher.markEvent()
+		events.add(event)
+	}
+	sandboxKind, sandboxRef := "none", ""
 	if l.Config.SandboxMode == sandbox.ModeContainer {
-		sandboxKind = sandbox.ModeContainer
-		sandboxRef = l.Config.SandboxImageFor(claim.Agent.AdapterID)
+		if image := l.Config.SandboxImageFor(claim.Agent.AdapterID); image != "" {
+			sandboxKind = sandbox.ModeContainer
+			sandboxRef = image
+		}
 	}
 	initialBeatCtx, cancelInitialBeat := context.WithTimeout(parent, 10*time.Second)
 	if _, err := l.Client.RunHeartbeatWithSandbox(
@@ -399,6 +406,11 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	cancelInitialBeat()
 	var heartbeatWG sync.WaitGroup
 	heartbeatCtx, stopHeartbeat := context.WithCancel(parent)
+	heartbeatWG.Add(1)
+	go func() {
+		defer heartbeatWG.Done()
+		watcher.run(heartbeatCtx)
+	}()
 	heartbeatWG.Add(1)
 	go func() {
 		defer heartbeatWG.Done()
@@ -446,12 +458,12 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	} else {
 		startDetail += " · 宿主直接执行"
 	}
-	events.add(structuredClientEvent(
+	addEvent(structuredClientEvent(
 		"lifecycle", "启动 Agent CLI", startDetail, nil,
 	))
 
 	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
-		events.add(client.Event{
+		addEvent(client.Event{
 			Kind: event.Kind, Content: l.Redactor.Redact(event.Content),
 			Payload: redactPayload(l.Redactor, event.Payload),
 		})
@@ -461,18 +473,18 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	elapsed := time.Since(startedAt)
 	switch {
 	case cancelled.Load():
-		events.add(structuredClientEvent(
+		addEvent(structuredClientEvent(
 			"error", "run 已取消", "用户取消了这次运行。",
 			map[string]any{"duration_ms": elapsed.Milliseconds()},
 		))
 	case runErr != nil:
 		code, message, _ := l.classifyRunError(runErr)
-		events.add(structuredClientEvent(
+		addEvent(structuredClientEvent(
 			"error", "run 失败", code+": "+truncateRunes(message, 300),
 			map[string]any{"duration_ms": elapsed.Milliseconds()},
 		))
 	default:
-		events.add(structuredClientEvent(
+		addEvent(structuredClientEvent(
 			"done", "run 完成", truncateRunes(result.Summary, 300),
 			map[string]any{
 				"duration_ms":       elapsed.Milliseconds(),

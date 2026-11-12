@@ -91,7 +91,7 @@ func Load(args []string) (Config, error) {
 	adapterName := fs.String("adapter", "", "适配器：claude 或 fake")
 	adaptersJSON := fs.String("adapters", "", `多适配器映射 JSON，例如 {"claude":{"cli":"claude","args":["-p"]}}`)
 	allowDangerous := fs.Bool("allow-dangerous-args", false, "允许包含危险自动批准参数的 CLI 配置")
-	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 30m")
+	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 60m")
 	clarifyTimeout := fs.Duration("clarify-timeout", 0, "预检/澄清单次超时，例如 3m")
 	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
 	sandboxRuntime := fs.String("sandbox-runtime", "", "容器运行时：docker 或 podman")
@@ -125,7 +125,7 @@ func Load(args []string) (Config, error) {
 		CLIPath:        "claude",
 		CLIArgs:        []string{"-p"},
 		Adapter:        "claude",
-		RunTimeout:     30 * time.Minute,
+		RunTimeout:     60 * time.Minute,
 		ClarifyTimeout: 3 * time.Minute,
 		InstanceID:     hostname + "-" + strconv.Itoa(os.Getpid()),
 		SandboxMode:    "none",
@@ -135,7 +135,7 @@ func Load(args []string) (Config, error) {
 		SandboxMemory:  "2g",
 		SandboxCPUs:    "2",
 		SandboxPIDs:    "512",
-		SandboxTimeout: 30 * time.Minute,
+		SandboxTimeout: 60 * time.Minute,
 		WorktreeRoot:   filepath.Join(os.TempDir(), "hotpotato-worktrees"),
 		ExecutionMode:  "worktree",
 	}
