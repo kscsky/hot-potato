@@ -8,13 +8,18 @@ import (
 
 func (s *Store) CreateWorkspace(ctx context.Context, db DB, name, slug, createdBy string) (domain.Workspace, error) {
 	var workspace domain.Workspace
+	var defaultAgentID string
 	err := db.QueryRow(ctx, `
 		INSERT INTO workspaces (name, slug, created_by)
 		VALUES ($1, $2, $3::uuid)
-		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at
+		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at, COALESCE(default_agent_id::text, '')
 	`, name, slug, createdBy).Scan(
 		&workspace.ID, &workspace.Name, &workspace.Slug, &workspace.CreatedBy, &workspace.CreatedAt,
+		&defaultAgentID,
 	)
+	if err == nil && defaultAgentID != "" {
+		workspace.DefaultAgentID = &defaultAgentID
+	}
 	return workspace, err
 }
 
@@ -28,26 +33,35 @@ func (s *Store) CreateMembership(ctx context.Context, db DB, workspaceID, userID
 
 func (s *Store) WorkspaceByID(ctx context.Context, db DB, workspaceID string) (domain.Workspace, error) {
 	var workspace domain.Workspace
+	var defaultAgentID string
 	err := db.QueryRow(ctx, `
-		SELECT id::text, name, slug, COALESCE(created_by::text, ''), created_at
+		SELECT id::text, name, slug, COALESCE(created_by::text, ''), created_at, COALESCE(default_agent_id::text, '')
 		FROM workspaces
 		WHERE id = $1::uuid
 	`, workspaceID).Scan(
 		&workspace.ID, &workspace.Name, &workspace.Slug,
-		&workspace.CreatedBy, &workspace.CreatedAt,
+		&workspace.CreatedBy, &workspace.CreatedAt, &defaultAgentID,
 	)
+	if err == nil && defaultAgentID != "" {
+		workspace.DefaultAgentID = &defaultAgentID
+	}
 	return workspace, err
 }
 
 func (s *Store) WorkspaceByIdentifier(ctx context.Context, db DB, identifier string) (domain.Workspace, error) {
 	var workspace domain.Workspace
+	var defaultAgentID string
 	err := db.QueryRow(ctx, `
-		SELECT id::text, name, slug, COALESCE(created_by::text, ''), created_at
+		SELECT id::text, name, slug, COALESCE(created_by::text, ''), created_at, COALESCE(default_agent_id::text, '')
 		FROM workspaces
 		WHERE slug = $1 OR id::text = $1
 	`, identifier).Scan(
 		&workspace.ID, &workspace.Name, &workspace.Slug, &workspace.CreatedBy, &workspace.CreatedAt,
+		&defaultAgentID,
 	)
+	if err == nil && defaultAgentID != "" {
+		workspace.DefaultAgentID = &defaultAgentID
+	}
 	return workspace, err
 }
 
@@ -94,14 +108,39 @@ func (s *Store) UpdateWorkspaceName(
 	ctx context.Context, db DB, workspaceID, name string,
 ) (domain.Workspace, error) {
 	var workspace domain.Workspace
+	var defaultAgentID string
 	err := db.QueryRow(ctx, `
 		UPDATE workspaces SET name = $2
 		WHERE id = $1::uuid
-		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at
+		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at, COALESCE(default_agent_id::text, '')
 	`, workspaceID, name).Scan(
 		&workspace.ID, &workspace.Name, &workspace.Slug,
-		&workspace.CreatedBy, &workspace.CreatedAt,
+		&workspace.CreatedBy, &workspace.CreatedAt, &defaultAgentID,
 	)
+	if err == nil && defaultAgentID != "" {
+		workspace.DefaultAgentID = &defaultAgentID
+	}
+	return workspace, err
+}
+
+// SetWorkspaceDefaultAgent pins (or clears, nil) the agent preselected for
+// new issues in this workspace.
+func (s *Store) SetWorkspaceDefaultAgent(
+	ctx context.Context, db DB, workspaceID string, agentID *string,
+) (domain.Workspace, error) {
+	var workspace domain.Workspace
+	var defaultAgentID string
+	err := db.QueryRow(ctx, `
+		UPDATE workspaces SET default_agent_id = $2::uuid
+		WHERE id = $1::uuid
+		RETURNING id::text, name, slug, COALESCE(created_by::text, ''), created_at, COALESCE(default_agent_id::text, '')
+	`, workspaceID, agentID).Scan(
+		&workspace.ID, &workspace.Name, &workspace.Slug,
+		&workspace.CreatedBy, &workspace.CreatedAt, &defaultAgentID,
+	)
+	if err == nil && defaultAgentID != "" {
+		workspace.DefaultAgentID = &defaultAgentID
+	}
 	return workspace, err
 }
 

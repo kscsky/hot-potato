@@ -13,13 +13,17 @@ import (
 const agentSelectColumns = `
 	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
 	a.enabled, a.runtime_id::text, COALESCE(a.created_by::text, ''),
-	COALESCE(a.owner_user_id::text, ''), a.adapter_id, a.created_at, a.updated_at, a.deleted_at
+	COALESCE(a.owner_user_id::text, ''), a.adapter_id,
+	a.model, a.turn_timeout_minutes, a.mention_enabled,
+	a.created_at, a.updated_at, a.deleted_at
 `
 
 const agentReturningColumns = `
 	id::text, workspace_id::text, name, color, initials, instructions,
 	enabled, runtime_id::text, COALESCE(created_by::text, ''),
-	COALESCE(owner_user_id::text, ''), adapter_id, created_at, updated_at, deleted_at
+	COALESCE(owner_user_id::text, ''), adapter_id,
+	model, turn_timeout_minutes, mention_enabled,
+	created_at, updated_at, deleted_at
 `
 
 func scanAgent(row interface {
@@ -28,7 +32,9 @@ func scanAgent(row interface {
 	return row.Scan(
 		&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 		&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
-		&agent.OwnerUserID, &agent.AdapterID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
+		&agent.OwnerUserID, &agent.AdapterID,
+		&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled,
+		&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
 	)
 }
 
@@ -70,7 +76,9 @@ func (s *Store) ListAgents(ctx context.Context, db DB, workspaceID string) ([]do
 		if err := rows.Scan(
 			&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 			&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
-			&agent.OwnerUserID, &agent.AdapterID, &agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
+			&agent.OwnerUserID, &agent.AdapterID,
+			&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled,
+			&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
 		); err != nil {
 			return nil, err
 		}
@@ -124,17 +132,21 @@ func (s *Store) UpdateAgent(
 	agentID, name, color, initials, instructions string,
 	enabled bool,
 	runtimeID *string,
-	ownerUserID, adapterID string,
+	ownerUserID, adapterID, model string,
+	turnTimeoutMinutes int,
+	mentionEnabled bool,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
 		UPDATE agents
 		SET name = $2, color = $3, initials = $4, instructions = $5,
 		    enabled = $6, runtime_id = $7::uuid, owner_user_id = $8::uuid,
-		    adapter_id = $9, updated_at = now()
+		    adapter_id = $9, model = $10, turn_timeout_minutes = $11,
+		    mention_enabled = $12, updated_at = now()
 		WHERE id = $1::uuid AND deleted_at IS NULL
 		RETURNING `+agentReturningColumns,
 		agentID, name, color, initials, instructions, enabled, runtimeID, ownerUserID, adapterID,
+		model, turnTimeoutMinutes, mentionEnabled,
 	), &agent)
 	return agent, err
 }
@@ -241,6 +253,58 @@ func (s *Store) CreateInjectedRun(
 		attempt, maxAttempts, knowledgeNote, skillsNote,
 		retry.FromRunID, retry.Mode, string(contextJSON)).Scan(&runID)
 	return runID, err
+}
+
+type AgentRunSummary struct {
+	ID         string
+	IssueID    string
+	IssueTitle string
+	Status     string
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+	CreatedAt  time.Time
+}
+
+// AgentRecentRuns lists the latest runs for the agent activity feed.
+func (s *Store) AgentRecentRuns(ctx context.Context, db DB, workspaceID, agentID string, limit int) ([]AgentRunSummary, error) {
+	rows, err := db.Query(ctx, `
+		SELECT r.id::text, r.issue_id::text, i.title, r.status,
+		       r.started_at, r.finished_at, r.created_at
+		FROM runs r
+		JOIN issues i ON i.id = r.issue_id
+		WHERE r.agent_id = $1::uuid AND r.workspace_id = $2::uuid
+		ORDER BY r.created_at DESC
+		LIMIT $3
+	`, agentID, workspaceID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	runs := []AgentRunSummary{}
+	for rows.Next() {
+		var run AgentRunSummary
+		if err := rows.Scan(
+			&run.ID, &run.IssueID, &run.IssueTitle, &run.Status,
+			&run.StartedAt, &run.FinishedAt, &run.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		runs = append(runs, run)
+	}
+	return runs, rows.Err()
+}
+
+// AgentRunStats counts finished runs by outcome for the success-rate display.
+func (s *Store) AgentRunStats(ctx context.Context, db DB, workspaceID, agentID string) (succeeded, failed int, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT COUNT(*) FILTER (WHERE status = 'succeeded')::int,
+		       COUNT(*) FILTER (WHERE status = 'failed')::int
+		FROM runs
+		WHERE agent_id = $1::uuid AND workspace_id = $2::uuid
+		  AND status IN ('succeeded', 'failed')
+	`, agentID, workspaceID).Scan(&succeeded, &failed)
+	return succeeded, failed, err
 }
 
 type AgentExecution struct {

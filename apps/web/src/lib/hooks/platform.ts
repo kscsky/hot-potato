@@ -16,6 +16,7 @@ import type {
   SkillsResponse,
   SquadsResponse,
   UsageResponse,
+  Workspace,
   MCPServersResponse,
 } from "@/lib/api/types";
 
@@ -56,6 +57,16 @@ export function useSkills(slug: string) {
   return useQuery({
     queryKey: ["skills", slug],
     queryFn: () => apiFetch<SkillsResponse>(workspacePath(slug, "/skills")),
+  });
+}
+
+export function useWorkspace(slug: string) {
+  return useQuery({
+    queryKey: ["workspace", slug],
+    queryFn: () =>
+      apiFetch<Workspace>(`/api/workspaces/${encodeURIComponent(slug)}`),
+    enabled: Boolean(slug),
+    staleTime: 30_000,
   });
 }
 

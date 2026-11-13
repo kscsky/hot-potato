@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
 import type {
   Agent,
+  AgentActivity,
   AgentsResponse,
   InvocationEventsResponse,
   IssueDetail,
@@ -32,6 +33,18 @@ export function useAgent(slug: string, agentId: string) {
         workspacePath(slug, `/agents/${encodeURIComponent(agentId)}`),
       ),
     enabled: Boolean(agentId),
+  });
+}
+
+export function useAgentActivity(slug: string, agentId: string) {
+  return useQuery({
+    queryKey: ["agent-activity", slug, agentId],
+    queryFn: () =>
+      apiFetch<AgentActivity>(
+        workspacePath(slug, `/agents/${encodeURIComponent(agentId)}/activity`),
+      ),
+    enabled: Boolean(slug && agentId),
+    refetchInterval: 15_000,
   });
 }
 

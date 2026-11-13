@@ -63,6 +63,18 @@ func claudeClarifyArgs(args []string) []string {
 	return append(result, out[insertAt:]...)
 }
 
+// applyModelArg appends a --model override after the configured args; the
+// trailing --permission-mode keeps it safe from variadic flags, and the
+// prompt is appended later so it stays the prompt.
+func applyModelArg(args []string, model string) []string {
+	model = strings.TrimSpace(model)
+	if model == "" {
+		return args
+	}
+	out := append(append([]string{}, args...), "--model", model)
+	return out
+}
+
 func codexClarifyArgs(args []string) []string {
 	out := make([]string, 0, len(args)+2)
 	replaced := false

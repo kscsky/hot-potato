@@ -25,11 +25,12 @@ type Session struct {
 }
 
 type Workspace struct {
-	ID        string
-	Name      string
-	Slug      string
-	CreatedBy string
-	CreatedAt time.Time
+	ID             string
+	Name           string
+	Slug           string
+	CreatedBy      string
+	CreatedAt      time.Time
+	DefaultAgentID *string
 }
 
 type Membership struct {
@@ -72,24 +73,27 @@ type MemberView struct {
 }
 
 type Agent struct {
-	ID            string
-	WorkspaceID   string
-	Name          string
-	Color         string
-	Initials      string
-	Instructions  string
-	Enabled       bool
-	RuntimeID     *string
-	RuntimeName   string
-	RuntimeOnline bool
-	ExecutionMode string
-	AdapterID     string
-	CreatedBy     string
-	OwnerUserID   string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	DeletedAt     *time.Time
-	UsageCount    int
+	ID                 string
+	WorkspaceID        string
+	Name               string
+	Color              string
+	Initials           string
+	Instructions       string
+	Enabled            bool
+	RuntimeID          *string
+	RuntimeName        string
+	RuntimeOnline      bool
+	ExecutionMode      string
+	AdapterID          string
+	Model              string
+	TurnTimeoutMinutes int
+	MentionEnabled     bool
+	CreatedBy          string
+	OwnerUserID        string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DeletedAt          *time.Time
+	UsageCount         int
 }
 
 type Runtime struct {

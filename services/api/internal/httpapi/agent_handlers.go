@@ -10,21 +10,24 @@ import (
 )
 
 type agentDTO struct {
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	Color         string    `json:"color"`
-	Initials      string    `json:"initials"`
-	Instructions  string    `json:"instructions"`
-	Enabled       bool      `json:"enabled"`
-	RuntimeID     *string   `json:"runtime_id"`
-	RuntimeName   string    `json:"runtime_name"`
-	RuntimeOnline bool      `json:"runtime_online"`
-	ExecutionMode string    `json:"execution_mode"`
-	OwnerUserID   *string   `json:"owner_user_id"`
-	AdapterID     string    `json:"adapter_id"`
-	UsageCount    int       `json:"usage_count"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID                 string    `json:"id"`
+	Name               string    `json:"name"`
+	Color              string    `json:"color"`
+	Initials           string    `json:"initials"`
+	Instructions       string    `json:"instructions"`
+	Enabled            bool      `json:"enabled"`
+	RuntimeID          *string   `json:"runtime_id"`
+	RuntimeName        string    `json:"runtime_name"`
+	RuntimeOnline      bool      `json:"runtime_online"`
+	ExecutionMode      string    `json:"execution_mode"`
+	OwnerUserID        *string   `json:"owner_user_id"`
+	AdapterID          string    `json:"adapter_id"`
+	Model              string    `json:"model"`
+	TurnTimeoutMinutes int       `json:"turn_timeout_minutes"`
+	MentionEnabled     bool      `json:"mention_enabled"`
+	UsageCount         int       `json:"usage_count"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 type agentsResponse struct {
@@ -42,14 +45,17 @@ type createAgentRequest struct {
 }
 
 type updateAgentRequest struct {
-	Name         *string `json:"name"`
-	Color        *string `json:"color"`
-	Initials     *string `json:"initials"`
-	Instructions *string `json:"instructions"`
-	Enabled      *bool   `json:"enabled"`
-	RuntimeID    *string `json:"runtime_id"`
-	OwnerUserID  *string `json:"owner_user_id"`
-	AdapterID    *string `json:"adapter_id"`
+	Name               *string `json:"name"`
+	Color              *string `json:"color"`
+	Initials           *string `json:"initials"`
+	Instructions       *string `json:"instructions"`
+	Enabled            *bool   `json:"enabled"`
+	RuntimeID          *string `json:"runtime_id"`
+	OwnerUserID        *string `json:"owner_user_id"`
+	AdapterID          *string `json:"adapter_id"`
+	Model              *string `json:"model"`
+	TurnTimeoutMinutes *int    `json:"turn_timeout_minutes"`
+	MentionEnabled     *bool   `json:"mention_enabled"`
 }
 
 func toAgentDTO(agent domain.Agent) agentDTO {
@@ -58,21 +64,24 @@ func toAgentDTO(agent domain.Agent) agentDTO {
 		owner = &agent.OwnerUserID
 	}
 	return agentDTO{
-		ID:            agent.ID,
-		Name:          agent.Name,
-		Color:         agent.Color,
-		Initials:      agent.Initials,
-		Instructions:  agent.Instructions,
-		Enabled:       agent.Enabled,
-		RuntimeID:     agent.RuntimeID,
-		RuntimeName:   agent.RuntimeName,
-		RuntimeOnline: agent.RuntimeOnline,
-		ExecutionMode: agent.ExecutionMode,
-		OwnerUserID:   owner,
-		AdapterID:     agent.AdapterID,
-		UsageCount:    agent.UsageCount,
-		CreatedAt:     agent.CreatedAt,
-		UpdatedAt:     agent.UpdatedAt,
+		ID:                 agent.ID,
+		Name:               agent.Name,
+		Color:              agent.Color,
+		Initials:           agent.Initials,
+		Instructions:       agent.Instructions,
+		Enabled:            agent.Enabled,
+		RuntimeID:          agent.RuntimeID,
+		RuntimeName:        agent.RuntimeName,
+		RuntimeOnline:      agent.RuntimeOnline,
+		ExecutionMode:      agent.ExecutionMode,
+		OwnerUserID:        owner,
+		AdapterID:          agent.AdapterID,
+		Model:              agent.Model,
+		TurnTimeoutMinutes: agent.TurnTimeoutMinutes,
+		MentionEnabled:     agent.MentionEnabled,
+		UsageCount:         agent.UsageCount,
+		CreatedAt:          agent.CreatedAt,
+		UpdatedAt:          agent.UpdatedAt,
 	}
 }
 
@@ -167,14 +176,17 @@ func (s *Server) handleUpdateAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	agent, err := s.agents.Update(r.Context(), workspace.ID, membership.UserID, r.PathValue("id"), service.AgentPatch{
-		Name:         req.Name,
-		Color:        req.Color,
-		Initials:     req.Initials,
-		Instructions: req.Instructions,
-		Enabled:      req.Enabled,
-		RuntimeID:    req.RuntimeID,
-		OwnerUserID:  req.OwnerUserID,
-		AdapterID:    req.AdapterID,
+		Name:               req.Name,
+		Color:              req.Color,
+		Initials:           req.Initials,
+		Instructions:       req.Instructions,
+		Enabled:            req.Enabled,
+		RuntimeID:          req.RuntimeID,
+		OwnerUserID:        req.OwnerUserID,
+		AdapterID:          req.AdapterID,
+		Model:              req.Model,
+		TurnTimeoutMinutes: req.TurnTimeoutMinutes,
+		MentionEnabled:     req.MentionEnabled,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -197,4 +209,71 @@ func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeData(w, http.StatusOK, okResponse{OK: true})
+}
+
+type agentActivityRunDTO struct {
+	ID         string     `json:"id"`
+	IssueID    string     `json:"issue_id"`
+	IssueTitle string     `json:"issue_title"`
+	Status     string     `json:"status"`
+	StartedAt  *time.Time `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type agentActivityResponse struct {
+	Runs      []agentActivityRunDTO `json:"runs"`
+	Succeeded int                   `json:"succeeded"`
+	Failed    int                   `json:"failed"`
+}
+
+func (s *Server) handleAgentActivity(w http.ResponseWriter, r *http.Request) {
+	workspace, _, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	activity, err := s.agents.Activity(r.Context(), workspace.ID, r.PathValue("id"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	runs := make([]agentActivityRunDTO, 0, len(activity.Runs))
+	for _, run := range activity.Runs {
+		runs = append(runs, agentActivityRunDTO{
+			ID: run.ID, IssueID: run.IssueID, IssueTitle: run.IssueTitle,
+			Status: run.Status, StartedAt: run.StartedAt,
+			FinishedAt: run.FinishedAt, CreatedAt: run.CreatedAt,
+		})
+	}
+	writeData(w, http.StatusOK, agentActivityResponse{
+		Runs: runs, Succeeded: activity.Succeeded, Failed: activity.Failed,
+	})
+}
+
+type agentDefaultRequest struct {
+	Default bool `json:"default"`
+}
+
+func (s *Server) handleSetAgentDefault(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以设置默认承接人。"))
+		return
+	}
+	var req agentDefaultRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	updated, err := s.agents.SetDefault(r.Context(), workspace.ID, r.PathValue("id"), req.Default)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, map[string]any{
+		"default_agent_id": updated.DefaultAgentID,
+	})
 }

@@ -124,6 +124,15 @@ func (l *Loop) heartbeatLoop(ctx context.Context) {
 	}
 }
 
+// runTimeout applies the per-agent override when the workspace set one;
+// the daemon-wide default stays the fallback.
+func (l *Loop) runTimeout(agentOverrideMinutes int) time.Duration {
+	if agentOverrideMinutes > 0 {
+		return time.Duration(agentOverrideMinutes) * time.Minute
+	}
+	return l.Config.RunTimeout
+}
+
 func (l *Loop) selectAdapter(id string) (adapter.Adapter, bool) {
 	if id == "" {
 		id = "claude"
@@ -165,6 +174,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		TurnPosition:      1,
 		AgentName:         claim.Agent.Name,
 		AgentInstructions: claim.Agent.Instructions,
+		AgentModel:        claim.Agent.Model,
 	}
 	if claim.Intent == "clarify" {
 		invocation.Mode = "clarify"
@@ -211,7 +221,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		events.add(structuredClientEvent("status", "MCP 配置未注入", note, nil))
 	}
 
-	timeout := l.Config.RunTimeout
+	timeout := l.runTimeout(claim.Agent.TurnTimeoutMinutes)
 	if claim.Intent == "clarify" && l.Config.ClarifyTimeout > 0 {
 		timeout = l.Config.ClarifyTimeout
 	}
@@ -435,6 +445,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		TurnPosition:         claim.Turn.Position,
 		AgentName:            claim.Agent.Name,
 		AgentInstructions:    claim.Agent.Instructions,
+		AgentModel:           claim.Agent.Model,
 		KnowledgeNote:        claim.KnowledgeNote,
 		SkillsNote:           claim.SkillsNote,
 		ClarificationContext: string(claim.Clarification),
@@ -510,7 +521,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		"turn", claim.Turn.Title, "agent", claim.Agent.Name,
 	)
 
-	runCtx, cancelRun := context.WithTimeout(parent, l.Config.RunTimeout)
+	runCtx, cancelRun := context.WithTimeout(parent, l.runTimeout(claim.Agent.TurnTimeoutMinutes))
 	defer cancelRun()
 	var cancelled atomic.Bool
 

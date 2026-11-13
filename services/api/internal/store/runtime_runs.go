@@ -23,6 +23,8 @@ type DaemonRunContext struct {
 	TurnPosition         int
 	AgentInstructions    string
 	AgentAdapterID       string
+	AgentModel           string
+	AgentTimeoutMinutes  int
 	RuntimeName          string
 	LeaseID              string
 	LeaseExpiresAt       time.Time
@@ -55,6 +57,7 @@ func (s *Store) ClaimDaemonRun(
 		           WHERE later.issue_id = t.issue_id AND later.position > t.position
 		       ),
 		       i.title, i.description, t.position, a.instructions, a.adapter_id,
+		       a.model, a.turn_timeout_minutes,
 		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.execution_mode, ''),
 		       COALESCE(repo.default_branch, ''), COALESCE(i.repository_branch, ''),
 		       COALESCE(i.repository_baseline, ''),
@@ -85,6 +88,7 @@ func (s *Store) ClaimDaemonRun(
 		&rc.TurnTitle, &rc.TurnBrief, &rc.Attempt, &rc.MaxAttempts, &rc.KnowledgeNote,
 		&rc.SkillsNote, &rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
 		&rc.AgentInstructions, &rc.AgentAdapterID,
+		&rc.AgentModel, &rc.AgentTimeoutMinutes,
 		&rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
 		&rc.RepositoryBaseBranch, &rc.RepositoryBranch, &rc.RepositoryBaseline,
 		&resumeFromRunID, &rc.ResumeMode, &retryContext,

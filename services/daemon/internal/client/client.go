@@ -211,6 +211,10 @@ type Claim struct {
 		Name         string `json:"name"`
 		Instructions string `json:"instructions"`
 		AdapterID    string `json:"adapter_id"`
+		// Model is an adapter-specific override (empty = CLI default).
+		Model string `json:"model"`
+		// TurnTimeoutMinutes overrides the daemon run timeout when > 0.
+		TurnTimeoutMinutes int `json:"turn_timeout_minutes"`
 	} `json:"agent"`
 	Runtime struct {
 		ID   string `json:"id"`

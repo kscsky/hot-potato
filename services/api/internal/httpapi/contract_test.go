@@ -62,6 +62,8 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/workspaces/{ws}/agents/{id}"},
 		{http.MethodPatch, "/api/workspaces/{ws}/agents/{id}"},
 		{http.MethodDelete, "/api/workspaces/{ws}/agents/{id}"},
+		{http.MethodGet, "/api/workspaces/{ws}/agents/{id}/activity"},
+		{http.MethodPost, "/api/workspaces/{ws}/agents/{id}/default"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues"},
 		{http.MethodGet, "/api/workspaces/{ws}/issues/{id}"},

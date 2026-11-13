@@ -4,6 +4,9 @@ export type User = components["schemas"]["User"];
 export type Membership = components["schemas"]["Membership"];
 export type MeResponse = components["schemas"]["MeResponse"];
 export type Workspace = components["schemas"]["Workspace"];
+
+export type AgentActivity = components["schemas"]["AgentActivity"];
+export type AgentActivityRun = components["schemas"]["AgentActivityRun"];
 export type WorkspacesResponse = components["schemas"]["WorkspacesResponse"];
 export type Member = components["schemas"]["Member"];
 export type MembersResponse = components["schemas"]["MembersResponse"];

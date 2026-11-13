@@ -30,11 +30,12 @@ type meResponse struct {
 }
 
 type workspaceDTO struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Slug      string    `json:"slug"`
-	Role      string    `json:"role"`
-	CreatedAt time.Time `json:"created_at"`
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	Slug           string    `json:"slug"`
+	Role           string    `json:"role"`
+	DefaultAgentID *string   `json:"default_agent_id"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 type workspacesResponse struct {
@@ -82,11 +83,12 @@ func toMembershipDTOs(memberships []domain.MeMembership) []membershipDTO {
 
 func toWorkspaceDTO(workspace domain.Workspace, role string) workspaceDTO {
 	return workspaceDTO{
-		ID:        workspace.ID,
-		Name:      workspace.Name,
-		Slug:      workspace.Slug,
-		Role:      role,
-		CreatedAt: workspace.CreatedAt,
+		ID:             workspace.ID,
+		Name:           workspace.Name,
+		Slug:           workspace.Slug,
+		Role:           role,
+		DefaultAgentID: workspace.DefaultAgentID,
+		CreatedAt:      workspace.CreatedAt,
 	}
 }
 

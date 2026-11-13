@@ -24,17 +24,19 @@ type MCPServer struct {
 }
 
 type Invocation struct {
-	Mode                 string
-	RunID                string
-	WorkspaceID          string
-	LeaseID              string
-	IssueTitle           string
-	IssueDescription     string
-	TurnTitle            string
-	TurnBrief            string
-	TurnPosition         int
-	AgentName            string
-	AgentInstructions    string
+	Mode              string
+	RunID             string
+	WorkspaceID       string
+	LeaseID           string
+	IssueTitle        string
+	IssueDescription  string
+	TurnTitle         string
+	TurnBrief         string
+	TurnPosition      int
+	AgentName         string
+	AgentInstructions string
+	// AgentModel is an adapter-specific model override (empty = CLI default).
+	AgentModel           string
 	PreviousSummary      string
 	PreviousNextBrief    string
 	PreviousQuestions    []string

@@ -736,6 +736,73 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/agents/{id}/activity:
+    get:
+      operationId: getAgentActivity
+      summary: Recent runs and success stats for an agent
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Agent activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AgentActivity'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/agents/{id}/default:
+    post:
+      operationId: setAgentDefault
+      summary: Pin or clear this agent as the workspace default assignee
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [default]
+              properties:
+                default:
+                  type: boolean
+      responses:
+        '200':
+          description: Default updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    type: object
+                    required: [default_agent_id]
+                    properties:
+                      default_agent_id:
+                        type: [string, 'null']
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/issues:
     get:
       operationId: listIssues
@@ -7262,6 +7329,9 @@ components:
           type: string
         role:
           $ref: '#/components/schemas/Role'
+        default_agent_id:
+          type: [string, 'null']
+          description: Agent id used as the default assignee for new issues
         created_at:
           type: string
           format: date-time
@@ -7609,9 +7679,17 @@ components:
         adapter_id:
           type: string
           enum: [claude, codex, gemini, deepseek, pi]
+        model:
+          type: string
+        turn_timeout_minutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+        mention_enabled:
+          type: boolean
     Agent:
       type: object
-      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, usage_count, created_at, updated_at]
+      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, model, turn_timeout_minutes, mention_enabled, usage_count, created_at, updated_at]
       properties:
         id:
           type: string
@@ -7639,6 +7717,17 @@ components:
         adapter_id:
           type: string
           enum: [claude, codex, gemini, deepseek, pi]
+        model:
+          type: string
+          description: Adapter-specific model override; empty keeps the CLI default
+        turn_timeout_minutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+          description: Per-agent run timeout override; 0 keeps the daemon default
+        mention_enabled:
+          type: boolean
+          description: Whether @name comments enqueue an invocation for this agent
         usage_count:
           type: integer
         created_at:
@@ -7655,6 +7744,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Agent'
+
+    AgentActivityRun:
+      type: object
+      required: [id, issue_id, issue_title, status, started_at, finished_at, created_at]
+      properties:
+        id:
+          type: string
+        issue_id:
+          type: string
+        issue_title:
+          type: string
+        status:
+          type: string
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    AgentActivity:
+      type: object
+      required: [runs, succeeded, failed]
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentActivityRun'
+        succeeded:
+          type: integer
+        failed:
+          type: integer
 
     CreateTurnRequest:
       type: object

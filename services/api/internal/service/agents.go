@@ -48,6 +48,10 @@ type AgentPatch struct {
 	RuntimeID    *string
 	OwnerUserID  *string
 	AdapterID    *string
+	Model        *string
+	// TurnTimeoutMinutes overrides the daemon default when > 0; 0 keeps it.
+	TurnTimeoutMinutes *int
+	MentionEnabled     *bool
 }
 
 var agentAdapters = map[string]struct{}{
@@ -246,10 +250,33 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 		})
 	}
 
+	model := existing.Model
+	if patch.Model != nil {
+		model = strings.TrimSpace(*patch.Model)
+		if utf8.RuneCountInString(model) > 120 {
+			return domain.Agent{}, apperr.Validation(map[string]string{
+				"model": "模型标识最多 120 个字符。",
+			})
+		}
+	}
+	turnTimeout := existing.TurnTimeoutMinutes
+	if patch.TurnTimeoutMinutes != nil {
+		turnTimeout = *patch.TurnTimeoutMinutes
+		if turnTimeout < 0 || turnTimeout > 240 {
+			return domain.Agent{}, apperr.Validation(map[string]string{
+				"turn_timeout_minutes": "单回合超时要在 0 到 240 分钟之间，0 表示跟随运行时默认。",
+			})
+		}
+	}
+	mentionEnabled := existing.MentionEnabled
+	if patch.MentionEnabled != nil {
+		mentionEnabled = *patch.MentionEnabled
+	}
+
 	updated, err := a.Store.UpdateAgent(
 		ctx, tx, agentID,
 		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions,
-		enabled, runtimeID, ownerID, adapterID,
+		enabled, runtimeID, ownerID, adapterID, model, turnTimeout, mentionEnabled,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -347,6 +374,55 @@ func (a *Agents) resolveOwner(
 		return "", apperr.Internal()
 	}
 	return raw, nil
+}
+
+// AgentActivity bundles the recent runs and outcome counts for the detail
+// page sidebar.
+type AgentActivity struct {
+	Runs      []store.AgentRunSummary
+	Succeeded int
+	Failed    int
+}
+
+func (a *Agents) Activity(ctx context.Context, workspaceID, agentID string) (AgentActivity, error) {
+	if _, err := a.Get(ctx, workspaceID, agentID); err != nil {
+		return AgentActivity{}, err
+	}
+	runs, err := a.Store.AgentRecentRuns(ctx, a.Store.Pool, workspaceID, agentID, 5)
+	if err != nil {
+		return AgentActivity{}, apperr.Cause(err)
+	}
+	succeeded, failed, err := a.Store.AgentRunStats(ctx, a.Store.Pool, workspaceID, agentID)
+	if err != nil {
+		return AgentActivity{}, apperr.Cause(err)
+	}
+	return AgentActivity{Runs: runs, Succeeded: succeeded, Failed: failed}, nil
+}
+
+// SetDefault pins (true) or clears (false) this agent as the workspace
+// default assignee for new issues.
+func (a *Agents) SetDefault(ctx context.Context, workspaceID, agentID string, pin bool) (domain.Workspace, error) {
+	var target *string
+	if pin {
+		agent, err := a.Get(ctx, workspaceID, agentID)
+		if err != nil {
+			return domain.Workspace{}, err
+		}
+		target = &agent.ID
+	} else {
+		workspace, err := a.Store.WorkspaceByID(ctx, a.Store.Pool, workspaceID)
+		if err != nil {
+			return domain.Workspace{}, apperr.Cause(err)
+		}
+		if workspace.DefaultAgentID == nil || *workspace.DefaultAgentID != agentID {
+			return workspace, nil
+		}
+	}
+	workspace, err := a.Store.SetWorkspaceDefaultAgent(ctx, a.Store.Pool, workspaceID, target)
+	if err != nil {
+		return domain.Workspace{}, apperr.Cause(err)
+	}
+	return workspace, nil
 }
 
 func (a *Agents) stopAgentTurns(

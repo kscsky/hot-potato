@@ -318,6 +318,8 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleGetAgent))
 		mux.Handle("PATCH /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleUpdateAgent))
 		mux.Handle("DELETE /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleDeleteAgent))
+		mux.Handle("GET /api/workspaces/{ws}/agents/{id}/activity", agentRoute(s.handleAgentActivity))
+		mux.Handle("POST /api/workspaces/{ws}/agents/{id}/default", agentRoute(s.handleSetAgentDefault))
 	}
 
 	if s.issues != nil {

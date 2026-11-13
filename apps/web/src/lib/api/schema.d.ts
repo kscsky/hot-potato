@@ -369,6 +369,40 @@ export interface paths {
     patch: operations["updateAgent"];
     trace?: never;
   };
+  "/api/workspaces/{ws}/agents/{id}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recent runs and success stats for an agent */
+    get: operations["getAgentActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/agents/{id}/default": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pin or clear this agent as the workspace default assignee */
+    post: operations["setAgentDefault"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues": {
     parameters: {
       query?: never;
@@ -3174,6 +3208,8 @@ export interface components {
       name: string;
       slug: string;
       role: components["schemas"]["Role"];
+      /** @description Agent id used as the default assignee for new issues */
+      default_agent_id?: string | null;
       /** Format: date-time */
       created_at: string;
     };
@@ -3352,6 +3388,9 @@ export interface components {
       owner_user_id?: string;
       /** @enum {string} */
       adapter_id?: "claude" | "codex" | "gemini" | "deepseek" | "pi";
+      model?: string;
+      turn_timeout_minutes?: number;
+      mention_enabled?: boolean;
     };
     Agent: {
       id: string;
@@ -3368,6 +3407,12 @@ export interface components {
       owner_user_id: components["schemas"]["NullableString"];
       /** @enum {string} */
       adapter_id: "claude" | "codex" | "gemini" | "deepseek" | "pi";
+      /** @description Adapter-specific model override; empty keeps the CLI default */
+      model: string;
+      /** @description Per-agent run timeout override; 0 keeps the daemon default */
+      turn_timeout_minutes: number;
+      /** @description Whether @name comments enqueue an invocation for this agent */
+      mention_enabled: boolean;
       usage_count: number;
       /** Format: date-time */
       created_at: string;
@@ -3376,6 +3421,23 @@ export interface components {
     };
     AgentsResponse: {
       agents: components["schemas"]["Agent"][];
+    };
+    AgentActivityRun: {
+      id: string;
+      issue_id: string;
+      issue_title: string;
+      status: string;
+      /** Format: date-time */
+      started_at: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    AgentActivity: {
+      runs: components["schemas"]["AgentActivityRun"][];
+      succeeded: number;
+      failed: number;
     };
     CreateTurnRequest: {
       holder_kind: components["schemas"]["HolderKind"];
@@ -5716,6 +5778,76 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+    };
+  };
+  getAgentActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Agent activity */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AgentActivity"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  setAgentDefault: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          default: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Default updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              default_agent_id: string | null;
+            };
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   listIssues: {

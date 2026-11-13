@@ -311,8 +311,9 @@ type MentionWarning struct {
 }
 
 type mentionTarget struct {
-	AgentID string
-	Name    string
+	AgentID        string
+	Name           string
+	MentionEnabled bool
 }
 
 func (i *Invocations) MentionAgents(
@@ -327,13 +328,19 @@ func (i *Invocations) MentionAgents(
 		if !agent.Enabled {
 			continue
 		}
-		targets = append(targets, mentionTarget{AgentID: agent.ID, Name: agent.Name})
+		targets = append(targets, mentionTarget{
+			AgentID: agent.ID, Name: agent.Name, MentionEnabled: agent.MentionEnabled,
+		})
 	}
 	mentioned, warnings := parseMentions(body, targets)
 	issue, issueErr := i.Store.IssueByID(ctx, i.Store.Pool, workspaceID, issueID)
 	promotable, promotableErr := i.PromotableTurn(ctx, workspaceID, issueID)
 	invocations := make([]domain.Invocation, 0, len(mentioned))
 	for _, target := range mentioned {
+		if !target.MentionEnabled {
+			warnings = append(warnings, MentionWarning{AgentName: target.Name, Code: "mentions_disabled"})
+			continue
+		}
 		recent, err := i.Store.CountRecentInvocations(
 			ctx, i.Store.Pool, target.AgentID, issueID, time.Now().Add(-mentionWindow),
 		)

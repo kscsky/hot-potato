@@ -126,6 +126,10 @@ type daemonAgent struct {
 	Name         string `json:"name"`
 	Instructions string `json:"instructions"`
 	AdapterID    string `json:"adapter_id"`
+	// Model is the adapter-specific model override; empty keeps the CLI default.
+	Model string `json:"model"`
+	// TurnTimeoutMinutes overrides the daemon run timeout when > 0.
+	TurnTimeoutMinutes int `json:"turn_timeout_minutes"`
 }
 
 type daemonRuntime struct {
@@ -280,8 +284,10 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				},
 				Agent: daemonAgent{
 					ID: runCtx.AgentID, Name: runCtx.AgentName,
-					Instructions: runCtx.AgentInstructions,
-					AdapterID:    runCtx.AgentAdapterID,
+					Instructions:       runCtx.AgentInstructions,
+					AdapterID:          runCtx.AgentAdapterID,
+					Model:              runCtx.AgentModel,
+					TurnTimeoutMinutes: runCtx.AgentTimeoutMinutes,
 				},
 				Runtime:       daemonRuntime{ID: runtime.ID, Name: runCtx.RuntimeName},
 				KnowledgeNote: runCtx.KnowledgeNote,
@@ -343,8 +349,10 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				},
 				Agent: daemonAgent{
 					ID: invocation.AgentID, Name: invocation.AgentName,
-					Instructions: invocation.AgentInstructions,
-					AdapterID:    invocation.AdapterID,
+					Instructions:       invocation.AgentInstructions,
+					AdapterID:          invocation.AdapterID,
+					Model:              invocation.AgentModel,
+					TurnTimeoutMinutes: invocation.AgentTimeout,
 				},
 				Runtime: daemonRuntime{ID: runtime.ID, Name: runtime.Name},
 				Prompt:  invocation.Prompt, Intent: invocation.Intent,

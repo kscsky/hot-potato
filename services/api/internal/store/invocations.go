@@ -349,6 +349,8 @@ type DaemonInvocationContext struct {
 	AgentName         string
 	AgentInstructions string
 	AdapterID         string
+	AgentModel        string
+	AgentTimeout      int
 	Prompt            string
 	Source            string
 	SourceRef         string
@@ -391,13 +393,15 @@ func (s *Store) ClaimDaemonInvocation(
 		WHERE inv.id = c.id AND a.id = inv.agent_id AND i.id = inv.issue_id
 		RETURNING inv.id::text, inv.workspace_id::text, inv.issue_id::text,
 		          i.title, i.description, inv.agent_id::text, a.name,
-		          a.instructions, a.adapter_id, inv.prompt, inv.source,
+		          a.instructions, a.adapter_id, a.model, a.turn_timeout_minutes,
+		          inv.prompt, inv.source,
 		          inv.source_ref, inv.intent, inv.reply_ref, inv.lease_id::text,
 		          inv.lease_expires_at
 	`, runtimeID, lease.String()).Scan(
 		&rc.InvocationID, &rc.WorkspaceID, &rc.IssueID,
 		&rc.IssueTitle, &rc.IssueDescription, &rc.AgentID, &rc.AgentName,
-		&rc.AgentInstructions, &rc.AdapterID, &rc.Prompt, &rc.Source,
+		&rc.AgentInstructions, &rc.AdapterID, &rc.AgentModel, &rc.AgentTimeout,
+		&rc.Prompt, &rc.Source,
 		&rc.SourceRef, &rc.Intent, &rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
 	)
 	if err != nil {

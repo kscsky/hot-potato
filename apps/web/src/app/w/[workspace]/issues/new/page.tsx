@@ -7,7 +7,7 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import type { Agent, IssueDetail, Member } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useAgents, useMembers } from "@/lib/hooks/workspace-data";
-import { useRepositories } from "@/lib/hooks/platform";
+import { useRepositories, useWorkspace } from "@/lib/hooks/platform";
 import { useProjects } from "@/lib/hooks/platform-v2";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
 import {
@@ -94,6 +94,7 @@ function NewIssueForm() {
   const me = useMe();
   const members = useMembers(slug);
   const agents = useAgents(slug);
+  const workspace = useWorkspace(slug);
   const repositories = useRepositories(slug);
   const projects = useProjects(slug, "active");
 
@@ -128,12 +129,18 @@ function NewIssueForm() {
   const enabledAgents = (agents.data?.agents ?? []).filter(
     (agent) => agent.enabled,
   );
+  const defaultAgentId = workspace.data?.default_agent_id;
+  const orderedAgents = defaultAgentId
+    ? [...enabledAgents].sort((a, b) =>
+        a.id === defaultAgentId ? -1 : b.id === defaultAgentId ? 1 : 0,
+      )
+    : enabledAgents;
   const meId = me.data?.user.id;
   const loadingRoster = me.isPending || members.isPending || agents.isPending;
 
   const initialRows = buildInitialRows(
     meId ?? membersData[0]?.user_id,
-    enabledAgents,
+    orderedAgents,
   );
   const rows = draftRows ?? initialRows;
   const projectList = projects.data?.projects ?? [];
@@ -156,7 +163,7 @@ function NewIssueForm() {
 
   function addRow(kind: "member" | "agent") {
     const person = meId ?? membersData[0]?.user_id;
-    const firstAgent = enabledAgents[0];
+    const firstAgent = orderedAgents[0];
     const holder =
       kind === "member"
         ? person

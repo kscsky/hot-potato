@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 编辑智能体（新版）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      .mcp-server-row { display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin-bottom:8px; }
+      .mcp-server-row input { margin-top:3px; }
+      .mcp-server-row strong { display:block;font-size:13px; }
+      .mcp-server-row span { font-size:12px;color:var(--ink-muted); }
+      .mcp-server-row .pill { margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--teal-soft);color:var(--ember-strong); }
+      .config-preview { background:#153034;color:#d6f0eb;padding:12px;border-radius:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;font-size:12px;line-height:1.6;overflow:auto;max-height:240px; }
+      .capability-row { display:flex;gap:8px;flex-wrap:wrap;margin-top:8px; }
+      .capability-tag { font-size:11px;padding:3px 8px;border-radius:999px;background:var(--paper-deep);color:var(--ink-muted); }
+      .capability-tag.on { background:var(--teal-soft);color:var(--ember-strong); }
+      .activity-item { display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line); }
+      .activity-item:last-child { border-bottom:none; }
+    </style>
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html" aria-current="page"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">项目</p>
+            <a class="nav-link" href="projects.html"><span class="nav-label">项目</span><span class="nav-count">3</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">接入</p>
+            <a class="nav-link" href="triggers.html"><span class="nav-label">触发端点</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="channels.html"><span class="nav-label">渠道</span><span class="nav-status"><span class="status-dot warning"></span>1 待配置</span></a>
+            <a class="nav-link" href="integrations.html"><span class="nav-label">出站通知</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+            <a class="nav-link" href="adapters.html"><span class="nav-label">适配器</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 占用</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="storage.html"><span class="nav-label">存储</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">账户</p>
+            <a class="nav-link" href="github-connect.html"><span class="nav-label">GitHub</span></a>
+            <a class="nav-link" href="pats.html"><span class="nav-label">PAT</span></a>
+            <a class="nav-link" href="cli-docs.html"><span class="nav-label">CLI</span></a>
+            <a class="nav-link" href="orgs.html"><span class="nav-label">组织</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+        <div class="sidebar-foot">
+          <div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div>
+          <div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div>
+        </div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><span class="current">智能体 / 拿铁</span></div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索任务、成员和记忆">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span class="search-label">搜索任务、成员和记忆</span><span class="kbd">⌘K</span>
+            </button>
+            <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读" data-notif-toggle>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              </svg>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+        <main class="content" id="main">
+          <nav aria-label="面包屑" style="font-size:13px;color:var(--ink-muted)"><a class="text-link" href="agents.html">← 智能体名册</a></nav>
+          <div class="page-head" style="margin-top:14px">
+            <div><h1 class="page-title"><span class="title-reveal">拿铁。</span></h1><p class="page-subtitle">改名称、归属、运行时和适配器；绑定技能与 MCP 服务器；设为默认智能体。</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill ok">运行中</span><button class="btn btn-secondary" type="button">停用</button></div>
+          </div>
+
+          <div class="edit-layout" style="margin-top:22px">
+            <div>
+              <!-- 基本 -->
+              <section class="edit-card" data-ui>
+                <div class="card-head"><h2 class="card-title">基本</h2><span class="card-meta">PROFILE</span></div>
+                <div class="form-grid" style="margin-top:16px">
+                  <div class="field"><label class="field-label" for="ae-name">名称</label><input id="ae-name" class="input" value="拿铁" /></div>
+                  <div class="field"><label class="field-label" for="ae-owner">归属成员</label><select id="ae-owner" class="select"><option>陈默</option><option>何欢</option><option>赵一</option></select><p class="field-hint">借出者负责它的运行费用与行为。</p></div>
+                  <div class="field field-full"><label class="field-label" for="ae-desc">说明</label><textarea id="ae-desc" class="input" rows="2">负责冒烟验证与发布检查，语气克制，先跑测试再下结论。</textarea></div>
+                  <div class="field field-full"><span class="field-label">颜色</span>
+                    <div class="chip-row" role="radiogroup" aria-label="智能体颜色">
+                      <button class="chip" type="button" aria-pressed="true" style="background:#315c61;color:#fff">墨青</button>
+                      <button class="chip" type="button" aria-pressed="false" style="background:#e8aa45;color:#3d2b12">奶油</button>
+                      <button class="chip" type="button" aria-pressed="false" style="background:#b64843;color:#fff">砖红</button>
+                      <button class="chip" type="button" aria-pressed="false" style="background:#28765d;color:#fff">苔绿</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 运行环境 -->
+              <section class="edit-card" style="margin-top:16px" data-ui>
+                <div class="card-head"><h2 class="card-title">运行环境</h2><span class="card-meta">RUNTIME</span></div>
+                <div class="form-grid" style="margin-top:16px">
+                  <div class="field"><label class="field-label" for="ae-runtime">运行时</label><select id="ae-runtime" class="select"><option>构建机 A · 在线</option><option>预览机 · 离线</option><option>不绑定</option></select><p class="field-hint">离线运行时不会领取新任务。</p></div>
+                  <div class="field"><label class="field-label" for="ae-adapter">适配器</label><select id="ae-adapter" class="select"><option>Claude Code · v2.1</option><option>Codex CLI · v0.5</option></select><p class="field-hint">只列出构建机 A 上 doctor 通过的适配器。</p></div>
+                  <div class="field field-full">
+                    <span class="field-label">运行时能力</span>
+                    <div class="capability-row">
+                      <span class="capability-tag on">mcp</span>
+                      <span class="capability-tag on">sandbox</span>
+                      <span class="capability-tag on">worktree</span>
+                      <span class="capability-tag">git-lfs</span>
+                    </div>
+                    <p class="field-hint">该运行时在线并已上报的能力；灰色表示未启用。</p>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 运行参数 -->
+              <section class="edit-card" style="margin-top:16px" data-ui>
+                <div class="card-head"><h2 class="card-title">运行参数</h2><span class="card-meta">PARAMS</span></div>
+                <div class="form-grid" style="margin-top:16px">
+                  <div class="field"><label class="field-label" for="ae-model">默认模型</label><select id="ae-model" class="select"><option>claude-sonnet-4-5</option><option>claude-opus-4-5</option><option>claude-haiku-4-5</option></select><p class="field-hint">仅 Claude 适配器生效。</p></div>
+                  <div class="field"><label class="field-label" for="ae-timeout">单回合超时（分钟）</label><input id="ae-timeout" class="input" type="number" value="30" min="1" max="240" /></div>
+                  <div class="field"><label class="field-label" for="ae-max-steps">最大步数</label><input id="ae-max-steps" class="input" type="number" value="100" min="1" max="1000" /></div>
+                  <div class="field"><label class="field-label" for="ae-concurrency">最大并发</label><input id="ae-concurrency" class="input" type="number" value="1" min="1" max="10" /></div>
+                </div>
+              </section>
+
+              <!-- 技能绑定 -->
+              <section class="edit-card" style="margin-top:16px" data-ui>
+                <div class="card-head"><h2 class="card-title">技能绑定</h2><span class="card-meta">SKILLS</span></div>
+                <div class="section-stack" style="margin-top:14px">
+                  <label class="check-row"><input type="checkbox" checked /> <span><strong>发布检查清单</strong><span class="field-hint" style="display:block">冒烟、回滚、值班交接三步。</span></span></label>
+                  <label class="check-row"><input type="checkbox" checked /> <span><strong>依赖漏洞巡检</strong><span class="field-hint" style="display:block">每周一次，异常写团队记忆。</span></span></label>
+                  <label class="check-row"><input type="checkbox" /> <span><strong>文案润色</strong><span class="field-hint" style="display:block">面向用户的文案二次校对。</span></span></label>
+                </div>
+              </section>
+
+              <!-- MCP 绑定 -->
+              <section class="edit-card" style="margin-top:16px" data-ui>
+                <div class="card-head"><h2 class="card-title">MCP 服务器</h2><span class="card-meta">MCP</span></div>
+                <p class="field-hint" style="margin-top:12px">勾选后，该智能体运行时会注入对应 MCP 配置。仅显示已探测成功（ok）且已启用的服务器。</p>
+                <div style="margin-top:12px">
+                  <label class="mcp-server-row">
+                    <input type="checkbox" checked />
+                    <div><strong>jira-stdio</strong><span>stdio · uvx mcp-atlassian · 61 tools</span></div>
+                    <span class="pill">ok</span>
+                  </label>
+                  <label class="mcp-server-row">
+                    <input type="checkbox" />
+                    <div><strong>jira</strong><span>SSE · http://127.0.0.1:8765/sse · 61 tools</span></div>
+                    <span class="pill">ok</span>
+                  </label>
+                  <label class="mcp-server-row" style="opacity:.6">
+                    <input type="checkbox" disabled />
+                    <div><strong>github-readonly</strong><span>SSE · https://gh-mcp.internal/sse · error</span></div>
+                    <span class="pill" style="background:var(--danger-soft);color:var(--danger)">error</span>
+                  </label>
+                </div>
+                <div style="margin-top:14px">
+                  <span class="field-label">生效配置预览</span>
+                  <pre class="config-preview">{
+  "mcpServers": {
+    "jira-stdio": {
+      "command": &quot;uvx&quot;,
+      &quot;args&quot;: [&quot;mcp-atlassian&quot;],
+      &quot;env&quot;: {
+        &quot;JIRA_URL&quot;: &quot;https://jira.9ji.com/&quot;
+      }
+    }
+  }
+}</pre>
+                </div>
+              </section>
+
+              <!-- 默认设置 -->
+              <section class="edit-card" style="margin-top:16px" data-ui>
+                <div class="card-head"><h2 class="card-title">默认设置</h2><span class="card-meta">DEFAULTS</span></div>
+                <label class="check-row" style="margin-top:14px"><input type="checkbox" checked /> <span><strong>设为新建任务默认承接人</strong><span class="field-hint" style="display:block">新建任务未指定承接人时，自动派给此智能体。</span></span></label>
+                <label class="check-row" style="margin-top:8px"><input type="checkbox" /> <span><strong>允许 @Agent 触发</strong><span class="field-hint" style="display:block">评论 @此智能体 名称时自动创建 Invocation。</span></span></label>
+              </section>
+
+              <div class="form-actions" style="margin-top:16px">
+                <button class="btn btn-primary" type="button">保存修改</button>
+                <a class="btn btn-ghost" href="agents.html">取消</a>
+              </div>
+            </div>
+
+            <aside class="edit-side">
+              <section class="side-card" data-ui>
+                <h2 class="side-mini">状态</h2>
+                <div class="kv"><span>状态</span><strong>已启用 · 在线</strong></div>
+                <div class="kv"><span>归属</span><strong>陈默</strong></div>
+                <div class="kv"><span>创建于</span><strong>2026-09-12</strong></div>
+                <div class="kv"><span>最近运行</span><strong>12 分钟前</strong></div>
+                <div class="kv"><span>累计回合</span><strong>148</strong></div>
+                <div class="kv"><span>成功率</span><strong>92%</strong></div>
+              </section>
+
+              <section class="side-card" style="margin-top:14px" data-ui>
+                <h2 class="side-mini">最近活动</h2>
+                <div class="activity-item">
+                  <span class="avatar sm" style="background:#315c61;color:#fff">拿</span>
+                  <div><strong style="font-size:13px">HP-141 冒烟验证</strong><span class="field-hint" style="display:block">3 分钟前 · done</span></div>
+                </div>
+                <div class="activity-item">
+                  <span class="avatar sm" style="background:#315c61;color:#fff">拿</span>
+                  <div><strong style="font-size:13px">HP-139 回滚检查</strong><span class="field-hint" style="display:block">1 小时前 · done</span></div>
+                </div>
+                <div class="activity-item">
+                  <span class="avatar sm" style="background:#315c61;color:#fff">拿</span>
+                  <div><strong style="font-size:13px">HP-138 依赖巡检</strong><span class="field-hint" style="display:block">4 小时前 · failed</span></div>
+                </div>
+              </section>
+
+              <section class="side-card" style="margin-top:14px" data-ui>
+                <h2 class="side-mini">危险操作</h2>
+                <p class="field-hint">停用后不再领取新任务，进行中的回合会跑完。删除会一并移除技能与 MCP 绑定。</p>
+                <div class="card-actions" style="margin-top:12px"><button class="btn btn-secondary" type="button">停用智能体</button><button class="btn btn-danger" type="button">删除</button></div>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>
