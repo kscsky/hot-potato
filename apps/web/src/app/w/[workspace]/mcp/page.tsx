@@ -27,6 +27,37 @@ function parseKeyValueLines(text: string): Record<string, string> {
   return out;
 }
 
+function formatKeyValueLines(values: Record<string, string>): string {
+  return Object.entries(values)
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+}
+
+// 与 daemon 注入的 .hotpotato-mcp.json 格式保持一致（Claude mcpServers）。
+function buildConfigPreview(
+  name: string,
+  transport: "stdio" | "sse",
+  command: string,
+  url: string,
+  envText: string,
+  headersText: string,
+): string {
+  const serverName = name.trim() || "server-name";
+  let entry: Record<string, unknown>;
+  if (transport === "stdio") {
+    const parts = command.trim().split(/\s+/).filter(Boolean);
+    entry = { command: parts[0] ?? "" };
+    if (parts.length > 1) entry.args = parts.slice(1);
+    const env = parseKeyValueLines(envText);
+    if (Object.keys(env).length > 0) entry.env = env;
+  } else {
+    entry = { type: "sse", url: url.trim() };
+    const headers = parseKeyValueLines(headersText);
+    if (Object.keys(headers).length > 0) entry.headers = headers;
+  }
+  return JSON.stringify({ mcpServers: { [serverName]: entry } }, null, 2);
+}
+
 function statusBadge(server: MCPServer) {
   if (!server.enabled) {
     return { label: "已停用", className: "bg-paper-deep text-ink-muted" };
@@ -87,17 +118,26 @@ export default function MCPPage() {
     setEditorOpen(true);
   }
 
-  function openEdit(server: MCPServer) {
+  async function openEdit(server: MCPServer) {
     setEditing(server);
     setName(server.name);
     setTransport(server.transport);
     setCommand(server.command);
     setUrl(server.url);
-    // 密钥只保存不显示；留空表示不修改。
     setEnvText("");
     setHeadersText("");
     setError(null);
     setEditorOpen(true);
+    try {
+      const data = await apiFetch<{
+        env: Record<string, string>;
+        headers: Record<string, string>;
+      }>(workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}/secrets`));
+      setEnvText(formatKeyValueLines(data.env ?? {}));
+      setHeadersText(formatKeyValueLines(data.headers ?? {}));
+    } catch {
+      // 密钥拉取失败不阻塞编辑；留空保存时将清空已保存密钥。
+    }
   }
 
   async function save() {
@@ -110,18 +150,9 @@ export default function MCPPage() {
       } else {
         body.url = url;
       }
-      if (!editing) {
-        body.env = parseKeyValueLines(envText);
-        if (transport === "sse") {
-          body.headers = parseKeyValueLines(headersText);
-        }
-      } else {
-        if (envText.trim() !== "") {
-          body.env = parseKeyValueLines(envText);
-        }
-        if (transport === "sse" && headersText.trim() !== "") {
-          body.headers = parseKeyValueLines(headersText);
-        }
+      body.env = parseKeyValueLines(envText);
+      if (transport === "sse") {
+        body.headers = parseKeyValueLines(headersText);
       }
       const path = editing
         ? workspaceApi(`/mcp-servers/${encodeURIComponent(editing.id)}`)
@@ -220,7 +251,7 @@ export default function MCPPage() {
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
             登记工作区可用的 MCP 工具服务器，探测成功后按智能体下发。配置由
-            daemon 在运行时注入，密钥只在创建时写入、不再回显。
+            daemon 在运行时注入；密钥加密保存，所有者和管理员可在编辑时查看。
           </p>
         </div>
         {canManage ? (
@@ -325,9 +356,7 @@ export default function MCPPage() {
                 onChange={(event) => setEnvText(event.target.value)}
                 rows={4}
                 className={`${inputClass} font-mono`}
-                placeholder={
-                  editing ? "留空表示不修改已保存的密钥" : "API_KEY=sk-..."
-                }
+                placeholder="API_KEY=sk-..."
               />
             </div>
             {transport === "sse" ? (
@@ -344,14 +373,18 @@ export default function MCPPage() {
                   onChange={(event) => setHeadersText(event.target.value)}
                   rows={4}
                   className={`${inputClass} font-mono`}
-                  placeholder={
-                    editing
-                      ? "留空表示不修改已保存的请求头"
-                      : "Authorization=Bearer ..."
-                  }
+                  placeholder="Authorization=Bearer ..."
                 />
               </div>
             ) : null}
+          </div>
+          <div className="mt-3">
+            <span className="block text-sm font-medium">
+              生效配置预览（注入到运行时的 JSON）
+            </span>
+            <pre className="mt-1 max-h-64 overflow-auto rounded-[12px] bg-slate px-4 py-3 font-mono text-[12px] leading-relaxed text-white/90">
+              {buildConfigPreview(name, transport, command, url, envText, headersText)}
+            </pre>
           </div>
           {error ? <FormError>{error}</FormError> : null}
           <div className="mt-4 flex gap-2">
@@ -534,7 +567,7 @@ export default function MCPPage() {
                       {[...(server.env_keys ?? []), ...(server.header_keys ?? [])].join(
                         "、",
                       )}
-                      （已保存，不再显示）
+                      （已加密保存，编辑时可见）
                     </p>
                   ) : null}
                   <p className="mt-1 text-[12px] text-ink-muted">

@@ -2587,6 +2587,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/mcp-servers/{id}/secrets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reveal decrypted env/headers for an MCP server (owner/admin only) */
+    get: operations["revealMCPServerSecrets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/mcp-servers/{id}/probe": {
     parameters: {
       query?: never;
@@ -4180,6 +4197,14 @@ export interface components {
     };
     MCPAgentsRequest: {
       agent_ids: string[];
+    };
+    MCPServerSecrets: {
+      env: {
+        [key: string]: string;
+      };
+      headers: {
+        [key: string]: string;
+      };
     };
     MCPProbeJob: {
       id: string;
@@ -11220,6 +11245,36 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  revealMCPServerSecrets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Decrypted secrets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MCPServerSecrets"];
+            error: null;
+          };
+        };
+      };
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

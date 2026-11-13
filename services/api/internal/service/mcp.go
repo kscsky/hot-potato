@@ -211,6 +211,25 @@ func (s *MCP) AgentConfigs(
 	return configs, nil
 }
 
+// RevealSecrets returns the decrypted env and headers for a server.
+// Meant for owner/admin "view secrets" UI; returns empty maps when no
+// ciphertext is stored.
+func (s *MCP) RevealSecrets(ctx context.Context, workspaceID, serverID string) (map[string]string, map[string]string, error) {
+	envCiphertext, headersCiphertext, err := s.Store.MCPServerCiphertexts(ctx, s.Store.Pool, workspaceID, serverID)
+	if err != nil {
+		return nil, nil, apperr.Cause(err)
+	}
+	env, err := s.DecryptMap(envCiphertext)
+	if err != nil {
+		return nil, nil, apperr.Cause(err)
+	}
+	headers, err := s.DecryptMap(headersCiphertext)
+	if err != nil {
+		return nil, nil, apperr.Cause(err)
+	}
+	return env, headers, nil
+}
+
 // DecryptMap unpacks an encrypted KEY=VALUE map; empty ciphertext yields an
 // empty map. Only used on daemon-facing paths.
 func (s *MCP) DecryptMap(ciphertext string) (map[string]string, error) {

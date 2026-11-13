@@ -580,6 +580,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("DELETE /api/workspaces/{ws}/mcp-servers/{id}", mcpRoute(s.handleArchiveMCPServer))
 		mux.Handle("POST /api/workspaces/{ws}/mcp-servers/{id}/enabled", mcpRoute(s.handleSetMCPServerEnabled))
 		mux.Handle("PUT /api/workspaces/{ws}/mcp-servers/{id}/agents", mcpRoute(s.handleReplaceMCPServerAgents))
+		mux.Handle("GET /api/workspaces/{ws}/mcp-servers/{id}/secrets", mcpRoute(s.handleRevealMCPServerSecrets))
 		mux.Handle("POST /api/workspaces/{ws}/mcp-servers/{id}/probe", mcpRoute(s.handleProbeMCPServer))
 	}
 

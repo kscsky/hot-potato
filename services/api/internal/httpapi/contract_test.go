@@ -225,6 +225,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodDelete, "/api/workspaces/{ws}/mcp-servers/{id}"},
 		{http.MethodPost, "/api/workspaces/{ws}/mcp-servers/{id}/enabled"},
 		{http.MethodPut, "/api/workspaces/{ws}/mcp-servers/{id}/agents"},
+		{http.MethodGet, "/api/workspaces/{ws}/mcp-servers/{id}/secrets"},
 		{http.MethodPost, "/api/workspaces/{ws}/mcp-servers/{id}/probe"},
 		{http.MethodGet, "/api/workspaces/{ws}/autopilots"},
 		{http.MethodPost, "/api/workspaces/{ws}/autopilots"},

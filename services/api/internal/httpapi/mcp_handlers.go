@@ -231,6 +231,23 @@ func (s *Server) handleReplaceMCPServerAgents(w http.ResponseWriter, r *http.Req
 	writeData(w, http.StatusOK, toMCPServerDTO(server))
 }
 
+func (s *Server) handleRevealMCPServerSecrets(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以查看 MCP 密钥。"))
+		return
+	}
+	env, headers, err := s.mcp.RevealSecrets(r.Context(), workspace.ID, r.PathValue("id"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, map[string]any{"env": env, "headers": headers})
+}
+
 func (s *Server) handleProbeMCPServer(w http.ResponseWriter, r *http.Request) {
 	workspace, membership, ok := s.agentContext(w, r)
 	if !ok {

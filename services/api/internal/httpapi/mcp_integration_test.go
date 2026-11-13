@@ -126,6 +126,23 @@ func TestMCPServerLifecycleAndProbe(t *testing.T) {
 		t.Fatalf("after probe status=%s tools=%v", server.Status, server.Tools)
 	}
 
+	// owner 可以回显密钥，viewer 不可以。
+	var secrets struct {
+		Env     map[string]string `json:"env"`
+		Headers map[string]string `json:"headers"`
+	}
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/mcp-servers/"+server.ID+"/secrets",
+		nil, "", nil, http.StatusOK, &secrets)
+	if secrets.Env["API_KEY"] != "secret-123" {
+		t.Fatalf("revealed env = %+v", secrets.Env)
+	}
+
+	viewer := env.client()
+	viewerMe := viewer.register("mcp-viewer@example.com")
+	addMember(t, env, workspace.ID, viewerMe.User.ID, "viewer")
+	viewer.do("GET", "/api/workspaces/"+workspace.ID+"/mcp-servers/"+server.ID+"/secrets",
+		nil, "", nil, http.StatusForbidden, nil)
+
 	// 停用服务器。
 	client.do("POST", "/api/workspaces/"+workspace.ID+"/mcp-servers/"+server.ID+"/enabled",
 		map[string]any{"enabled": false},

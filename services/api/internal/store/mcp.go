@@ -128,6 +128,18 @@ func (s *Store) MCPServerByID(ctx context.Context, db DB, workspaceID, serverID 
 	`, serverID, workspaceID))
 }
 
+// MCPServerCiphertexts returns the raw env/headers ciphertext for a server.
+// Only for owner/admin reveal paths.
+func (s *Store) MCPServerCiphertexts(ctx context.Context, db DB, workspaceID, serverID string) (string, string, error) {
+	var envCiphertext, headersCiphertext string
+	err := db.QueryRow(ctx, `
+		SELECT s.env_ciphertext, s.headers_ciphertext
+		FROM mcp_servers s
+		WHERE s.id = $1::uuid AND s.workspace_id = $2::uuid
+	`, serverID, workspaceID).Scan(&envCiphertext, &headersCiphertext)
+	return envCiphertext, headersCiphertext, err
+}
+
 func (s *Store) UpdateMCPServer(
 	ctx context.Context, db DB,
 	workspaceID, serverID, name, transport, command, url string,

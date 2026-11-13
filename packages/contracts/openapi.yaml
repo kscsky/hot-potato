@@ -5871,6 +5871,33 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/mcp-servers/{id}/secrets:
+    get:
+      operationId: revealMCPServerSecrets
+      summary: Reveal decrypted env/headers for an MCP server (owner/admin only)
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Decrypted secrets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MCPServerSecrets'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/mcp-servers/{id}/probe:
     post:
       operationId: probeMCPServer
@@ -9351,6 +9378,19 @@ components:
         agent_ids:
           type: array
           items:
+            type: string
+
+    MCPServerSecrets:
+      type: object
+      required: [env, headers]
+      properties:
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        headers:
+          type: object
+          additionalProperties:
             type: string
 
     MCPProbeJob:
