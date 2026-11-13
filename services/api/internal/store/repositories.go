@@ -108,6 +108,62 @@ func (s *Store) ArchiveRepository(ctx context.Context, db DB, workspaceID, repos
 	return tag.RowsAffected() > 0, nil
 }
 
+type RuntimeRepositoryMapping struct {
+	RuntimeID  string
+	Path       string
+	ReportedAt time.Time
+}
+
+// ReplaceRuntimeRepositories swaps the runtime's reported repo mappings in one
+// transaction. Paths come from the daemon's explicit local bindings; mappings
+// for repositories outside the runtime's workspace are ignored.
+func (s *Store) ReplaceRuntimeRepositories(
+	ctx context.Context, db DB,
+	runtimeID, workspaceID string, mappings map[string]string,
+) error {
+	if _, err := db.Exec(ctx, `
+		DELETE FROM runtime_repositories WHERE runtime_id = $1::uuid
+	`, runtimeID); err != nil {
+		return err
+	}
+	for repositoryID, path := range mappings {
+		if _, err := db.Exec(ctx, `
+			INSERT INTO runtime_repositories (runtime_id, repository_id, path, reported_at)
+			SELECT $1::uuid, r.id, $3, now()
+			FROM repositories r
+			WHERE r.id = $2::uuid AND r.workspace_id = $4::uuid AND r.archived_at IS NULL
+		`, runtimeID, repositoryID, path, workspaceID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RuntimeRepositoryMappings lists, per runtime, the local path reported for
+// one repository. Runtimes that never mapped this repository do not appear.
+func (s *Store) RuntimeRepositoryMappings(
+	ctx context.Context, db DB, repositoryID string,
+) ([]RuntimeRepositoryMapping, error) {
+	rows, err := db.Query(ctx, `
+		SELECT runtime_id::text, path, reported_at
+		FROM runtime_repositories
+		WHERE repository_id = $1::uuid
+	`, repositoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	mappings := []RuntimeRepositoryMapping{}
+	for rows.Next() {
+		var mapping RuntimeRepositoryMapping
+		if err := rows.Scan(&mapping.RuntimeID, &mapping.Path, &mapping.ReportedAt); err != nil {
+			return nil, err
+		}
+		mappings = append(mappings, mapping)
+	}
+	return mappings, rows.Err()
+}
+
 type RepositoryOccupation struct {
 	IssueID    string
 	IssueTitle string

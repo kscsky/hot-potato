@@ -260,6 +260,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPost, "/api/me/notifications/read-all"},
 		{http.MethodGet, "/api/me/events"},
 		{http.MethodPost, "/api/daemon/heartbeat"},
+		{http.MethodGet, "/api/daemon/repositories"},
 		{http.MethodGet, "/api/daemon/runs/claim"},
 		{http.MethodGet, "/api/daemon/runs/{runID}/context"},
 		{http.MethodPost, "/api/daemon/runs/{runID}/heartbeat"},

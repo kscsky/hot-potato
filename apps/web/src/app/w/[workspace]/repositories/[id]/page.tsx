@@ -13,7 +13,6 @@ import {
 import {
   Card,
   CardHead,
-  CopyButton,
   ErrorState,
   LoadingBlock,
   PageHeader,
@@ -54,7 +53,6 @@ export default function RepositoryDetailPage() {
     (runtime) => runtime.online && runtime.worktree,
   );
   const gitReady = runtimeList.some((runtime) => runtime.online && runtime.git);
-  const configCommand = `hotpotato-daemon --repo-map '{"${data.id}":"/absolute/path/to/${data.name}"}'`;
 
   return (
     <div className="hp-rise">
@@ -122,17 +120,47 @@ export default function RepositoryDetailPage() {
           <Card>
             <CardHead title="本地路径映射" meta="DAEMON" />
             <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-              服务端只保存逻辑仓库。daemon 必须显式提供本地路径，不能猜测目录。
+              服务端只保存逻辑仓库；本地路径由 daemon 显式绑定并随心跳上报，浏览器无法访问本机目录。
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-slate px-3 py-2.5">
-              <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-[#dce9eb]">
-                {configCommand}
-              </code>
-              <CopyButton value={configCommand} />
+            {runtimeList.some((runtime) => runtime.path) ? (
+              <ul className="mt-3 space-y-2">
+                {runtimeList
+                  .filter((runtime) => runtime.path)
+                  .map((runtime) => (
+                    <li
+                      key={runtime.id}
+                      className="rounded-[10px] bg-paper px-3 py-2.5 text-[12px]"
+                    >
+                      <span className="font-semibold">{runtime.name}</span>
+                      <span className="ml-2 rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[11px]">
+                        {runtime.path}
+                      </span>
+                      {runtime.reported_at ? (
+                        <span className="ml-2 text-ink-muted">
+                          上报于 {formatDateTime(runtime.reported_at)}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-[12px] text-ink-muted">
+                还没有 daemon 上报本地路径。
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <a
+                href="http://127.0.0.1:18765"
+                target="_blank"
+                rel="noreferrer"
+                className={buttonSecondaryClass}
+              >
+                打开本地绑定页面
+              </a>
+              <span className="text-[12px] text-ink-muted">
+                绑定页面要在运行 daemon 的那台机器上打开；绑定后立即生效，无需重启 daemon。
+              </span>
             </div>
-            <p className="mt-2 text-[12px] text-ink-muted">
-              修改后重启 daemon；下一次派发会重新读取映射。
-            </p>
           </Card>
 
           <Card>

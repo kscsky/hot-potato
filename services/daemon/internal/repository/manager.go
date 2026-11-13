@@ -28,13 +28,13 @@ type Claim struct {
 }
 
 type Manager struct {
-	RepoMap       map[string]string
 	WorktreeRoot  string
 	ExecutionMode string
 	gitPath       string
 
-	mu    sync.Mutex
-	locks map[string]*sync.Mutex
+	mu      sync.Mutex
+	locks   map[string]*sync.Mutex
+	repoMap map[string]string
 }
 
 type Workspace struct {
@@ -63,11 +63,45 @@ func New(repoMap map[string]string, worktreeRoot, executionMode string) *Manager
 		executionMode = "worktree"
 	}
 	gitPath, _ := exec.LookPath("git")
+	initial := map[string]string{}
+	for id, path := range repoMap {
+		initial[id] = path
+	}
 	return &Manager{
-		RepoMap: repoMap, WorktreeRoot: worktreeRoot,
+		repoMap: initial, WorktreeRoot: worktreeRoot,
 		ExecutionMode: executionMode, gitPath: gitPath,
 		locks: map[string]*sync.Mutex{},
 	}
+}
+
+// Bind points a repository ID at a local path; Unbind removes it. Snapshot
+// returns a copy of the current mapping for heartbeat reporting.
+func (m *Manager) Bind(repositoryID, path string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.repoMap[repositoryID] = path
+}
+
+func (m *Manager) Unbind(repositoryID string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.repoMap, repositoryID)
+}
+
+func (m *Manager) Snapshot() map[string]string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make(map[string]string, len(m.repoMap))
+	for id, path := range m.repoMap {
+		out[id] = path
+	}
+	return out
+}
+
+func (m *Manager) pathFor(repositoryID string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.repoMap[repositoryID]
 }
 
 func LoadMap(raw string) (map[string]string, error) {
@@ -99,7 +133,7 @@ func (m *Manager) Capabilities() map[string]bool {
 func (m *Manager) Prepare(
 	ctx context.Context, claim Claim, runID, issueID string,
 ) (*Workspace, error) {
-	repoPath := strings.TrimSpace(m.RepoMap[claim.ID])
+	repoPath := strings.TrimSpace(m.pathFor(claim.ID))
 	if repoPath == "" {
 		return nil, ErrMissing
 	}

@@ -1007,6 +1007,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/daemon/repositories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** daemon 读取本工作区已登记的仓库（用于本地绑定页） */
+    get: operations["daemonListRepositories"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/daemon/runs/claim": {
     parameters: {
       query?: never;
@@ -4400,6 +4417,9 @@ export interface components {
       online: boolean;
       worktree: boolean;
       git: boolean;
+      /** @description daemon 上报的本地绑定路径 */
+      path: string;
+      reported_at?: components["schemas"]["NullableTime"];
     };
     RepositoryStatus: {
       repository: components["schemas"]["Repository"];
@@ -4618,6 +4638,10 @@ export interface components {
       };
       sandbox_kind?: string;
       sandbox_ref?: string;
+      /** @description 仓库 ID → daemon 本地路径，来自 daemon 的显式绑定；缺省表示保留旧映射 */
+      repositories?: {
+        [key: string]: string;
+      };
     };
     DaemonHeartbeatResponse: {
       runtime_id: string;
@@ -7194,6 +7218,33 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["DaemonHeartbeatResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  daemonListRepositories: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 仓库列表 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["RepositoriesResponse"];
             error: null;
           };
         };

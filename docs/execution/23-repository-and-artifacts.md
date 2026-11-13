@@ -241,7 +241,7 @@ worktree 模式：
 
 - 服务端能力门禁放在 claim：运行时未声明 `git`（或 worktree 仓库缺少 `worktree`）时，运行立即失败并把回合置为 `repository_unsupported`，避免旧 daemon 静默宿主执行。
 - 直接模式的 diff 使用临时 `GIT_INDEX_FILE` 快照，能包含未跟踪文件，同时不改动用户真实 index；直接模式不自动 commit。
-- 仓库状态接口只返回运行时能力，不返回本地路径映射，因为路径只存在于 daemon。
+- 仓库状态接口只返回运行时能力，不返回本地路径映射，因为路径只存在于 daemon。→ 2026-11-13 起变更：daemon 本地绑定页（`--bind-addr`，默认 `127.0.0.1:18765`）把绑定写入 `~/.hotpotato/repo-bindings.json` 并即时生效，映射随心跳上报到 `runtime_repositories` 表；仓库状态接口现在按映射过滤运行时并展示 daemon 上报的路径。`--repo-map` 仍可用作静态初始映射，持久化绑定优先于它。
 - 对象存储首版只实现 local；`HP_STORAGE=s3` 会启动失败，避免把对象写到宿主机却声称用了 S3。
 - 已知边界：同一 Issue 的两个并发运行不能同时 checkout 同一分支；当前回合状态机本身保证同一 Issue 只有一个活动运行。
 

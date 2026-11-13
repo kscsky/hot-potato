@@ -18,6 +18,9 @@ type daemonHeartbeatRequest struct {
 	AdapterVersions map[string]string `json:"adapter_versions"`
 	SandboxKind     string            `json:"sandbox_kind"`
 	SandboxRef      string            `json:"sandbox_ref"`
+	// Repositories maps repository ID → daemon-local path, from the daemon's
+	// explicit bindings. nil means "old daemon, keep existing mappings".
+	Repositories map[string]string `json:"repositories"`
 }
 
 type daemonHeartbeatResponse struct {
@@ -233,7 +236,7 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 	reactivated, err := s.execution.Heartbeat(
 		r.Context(), runtime, req.Version, req.Capabilities, req.Adapters,
-		req.AdapterVersions, req.SandboxKind, req.SandboxRef,
+		req.AdapterVersions, req.SandboxKind, req.SandboxRef, req.Repositories,
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -243,6 +246,26 @@ func (s *Server) handleDaemonHeartbeat(w http.ResponseWriter, r *http.Request) {
 		RuntimeID: runtime.ID, Name: runtime.Name,
 		Reactivated: reactivated, ServerTime: time.Now().UTC(),
 	})
+}
+
+// handleDaemonRepositories lists the runtime's workspace repositories so the
+// daemon's local binding page can offer a "待绑定" list.
+func (s *Server) handleDaemonRepositories(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	repositories, err := s.repositories.List(r.Context(), runtime.WorkspaceID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	items := make([]repositoryDTO, 0, len(repositories))
+	for _, repository := range repositories {
+		items = append(items, toRepositoryDTO(repository))
+	}
+	writeData(w, http.StatusOK, repositoriesResponse{Repositories: items})
 }
 
 func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {

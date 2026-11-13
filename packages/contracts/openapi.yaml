@@ -2033,6 +2033,29 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/daemon/repositories:
+    get:
+      operationId: daemonListRepositories
+      summary: daemon 读取本工作区已登记的仓库（用于本地绑定页）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+      responses:
+        '200':
+          description: 仓库列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RepositoriesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/daemon/runs/claim:
     get:
       operationId: daemonClaim
@@ -9777,7 +9800,7 @@ components:
           enum: [direct, worktree]
     RepositoryRuntime:
       type: object
-      required: [id, name, online, worktree, git]
+      required: [id, name, online, worktree, git, path]
       properties:
         id:
           type: string
@@ -9789,6 +9812,11 @@ components:
           type: boolean
         git:
           type: boolean
+        path:
+          type: string
+          description: daemon 上报的本地绑定路径
+        reported_at:
+          $ref: '#/components/schemas/NullableTime'
     RepositoryStatus:
       type: object
       required: [repository, runtimes]
@@ -10220,6 +10248,11 @@ components:
           type: string
         sandbox_ref:
           type: string
+        repositories:
+          type: object
+          description: 仓库 ID → daemon 本地路径，来自 daemon 的显式绑定；缺省表示保留旧映射
+          additionalProperties:
+            type: string
     DaemonHeartbeatResponse:
       type: object
       required: [runtime_id, name, reactivated, server_time]

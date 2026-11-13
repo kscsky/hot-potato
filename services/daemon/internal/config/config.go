@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -40,6 +41,10 @@ type Config struct {
 	RepoCacheDir       string
 	WorktreeRoot       string
 	ExecutionMode      string
+	// BindAddr 是本地绑定页面的监听地址；只应绑定回环地址，置空表示关闭。
+	BindAddr string
+	// RepoBindingsPath 是绑定关系（仓库 ID → 本地路径）的持久化文件。
+	RepoBindingsPath string
 }
 
 type AdapterSpec struct {
@@ -71,6 +76,8 @@ type fileConfig struct {
 	RepoCacheDir       string                 `json:"repo_cache_dir"`
 	WorktreeRoot       string                 `json:"worktree_root"`
 	ExecutionMode      string                 `json:"execution_mode"`
+	BindAddr           string                 `json:"bind_addr"`
+	RepoBindingsPath   string                 `json:"repo_bindings_path"`
 }
 
 func Load(args []string) (Config, error) {
@@ -107,6 +114,8 @@ func Load(args []string) (Config, error) {
 	repoCacheDir := fs.String("repo-cache-dir", "", "远端仓库缓存目录（可选）")
 	worktreeRoot := fs.String("worktree-root", "", "worktree 根目录")
 	executionMode := fs.String("execution-mode", "", "仓库执行模式：worktree 或 direct")
+	bindAddr := fs.String("bind-addr", "", "本地仓库绑定页面监听地址（默认 127.0.0.1:18765，置空关闭）")
+	repoBindings := fs.String("repo-bindings", "", "仓库绑定持久化文件路径")
 	version := fs.Bool("version", false, "打印版本并退出")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -136,8 +145,10 @@ func Load(args []string) (Config, error) {
 		SandboxCPUs:    "2",
 		SandboxPIDs:    "512",
 		SandboxTimeout: 60 * time.Minute,
-		WorktreeRoot:   filepath.Join(os.TempDir(), "hotpotato-worktrees"),
-		ExecutionMode:  "worktree",
+		WorktreeRoot:     filepath.Join(os.TempDir(), "hotpotato-worktrees"),
+		ExecutionMode:    "worktree",
+		BindAddr:         "127.0.0.1:18765",
+		RepoBindingsPath: filepath.Join(home, ".hotpotato", "repo-bindings.json"),
 	}
 
 	if data, err := os.ReadFile(*configPath); err == nil {
@@ -233,6 +244,12 @@ func Load(args []string) (Config, error) {
 	}
 	if v := strings.TrimSpace(os.Getenv("HP_EXECUTION_MODE")); v != "" {
 		cfg.ExecutionMode = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_BIND_ADDR")); v != "" {
+		cfg.BindAddr = v
+	}
+	if v := strings.TrimSpace(os.Getenv("HP_REPO_BINDINGS")); v != "" {
+		cfg.RepoBindingsPath = v
 	}
 
 	if *server != "" {
@@ -331,6 +348,12 @@ func Load(args []string) (Config, error) {
 	if *executionMode != "" {
 		cfg.ExecutionMode = *executionMode
 	}
+	if *bindAddr != "" {
+		cfg.BindAddr = *bindAddr
+	}
+	if *repoBindings != "" {
+		cfg.RepoBindingsPath = *repoBindings
+	}
 
 	cfg.ServerURL = strings.TrimRight(strings.TrimSpace(cfg.ServerURL), "/")
 	if cfg.ServerURL == "" {
@@ -395,6 +418,16 @@ func Load(args []string) (Config, error) {
 	}
 	if cfg.ExecutionMode != "worktree" && cfg.ExecutionMode != "direct" {
 		return Config{}, errors.New("--execution-mode 只能是 worktree 或 direct")
+	}
+	if cfg.BindAddr != "" {
+		host, _, err := net.SplitHostPort(cfg.BindAddr)
+		if err != nil {
+			return Config{}, fmt.Errorf("--bind-addr 无效: %w", err)
+		}
+		ip := net.ParseIP(host)
+		if ip == nil || !ip.IsLoopback() {
+			return Config{}, errors.New("--bind-addr 只允许监听回环地址（如 127.0.0.1:18765）")
+		}
 	}
 	return cfg, nil
 }
@@ -485,6 +518,12 @@ func applyFile(cfg *Config, file fileConfig) {
 	}
 	if file.ExecutionMode != "" {
 		cfg.ExecutionMode = file.ExecutionMode
+	}
+	if file.BindAddr != "" {
+		cfg.BindAddr = file.BindAddr
+	}
+	if file.RepoBindingsPath != "" {
+		cfg.RepoBindingsPath = file.RepoBindingsPath
 	}
 }
 

@@ -33,11 +33,13 @@ type repositoryRequest struct {
 }
 
 type repositoryRuntimeDTO struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Online   bool   `json:"online"`
-	Worktree bool   `json:"worktree"`
-	Git      bool   `json:"git"`
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Online     bool       `json:"online"`
+	Worktree   bool       `json:"worktree"`
+	Git        bool       `json:"git"`
+	Path       string     `json:"path"`
+	ReportedAt *time.Time `json:"reported_at"`
 }
 
 type repositoryStatusResponse struct {
@@ -174,6 +176,7 @@ func (s *Server) handleRepositoryStatus(w http.ResponseWriter, r *http.Request) 
 		runtimes = append(runtimes, repositoryRuntimeDTO{
 			ID: runtime.ID, Name: runtime.Name, Online: runtime.Online,
 			Worktree: runtime.Worktree, Git: runtime.Git,
+			Path: runtime.Path, ReportedAt: runtime.ReportedAt,
 		})
 	}
 	writeData(w, http.StatusOK, repositoryStatusResponse{

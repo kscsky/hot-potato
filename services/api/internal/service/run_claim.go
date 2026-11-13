@@ -14,7 +14,7 @@ import (
 func (e *Execution) Heartbeat(
 	ctx context.Context, runtime domain.Runtime, version string,
 	capabilities map[string]bool, adapters []string, adapterVersions map[string]string,
-	sandboxKind, sandboxRef string,
+	sandboxKind, sandboxRef string, repositories map[string]string,
 ) (int, error) {
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
@@ -37,6 +37,13 @@ func (e *Execution) Heartbeat(
 		adapterVersions, sandboxKind, sandboxRef,
 	); err != nil {
 		return 0, apperr.Cause(err)
+	}
+	if repositories != nil {
+		if err := e.Store.ReplaceRuntimeRepositories(
+			ctx, tx, runtime.ID, runtime.WorkspaceID, repositories,
+		); err != nil {
+			return 0, apperr.Cause(err)
+		}
 	}
 
 	turns, err := e.Store.WaitingTurnsForRuntime(ctx, tx, runtime.ID)

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"hotpotato/daemon/internal/adapter"
+	"hotpotato/daemon/internal/bind"
 	"hotpotato/daemon/internal/client"
 	"hotpotato/daemon/internal/config"
 	"hotpotato/daemon/internal/loop"
@@ -156,9 +157,20 @@ func main() {
 		logger.Error("仓库映射无效，daemon 退出", "error", err)
 		os.Exit(1)
 	}
+	bindStore := bind.NewStore(cfg.RepoBindingsPath)
+	bindings, err := bindStore.Load()
+	if err != nil {
+		logger.Warn("读取仓库绑定失败，忽略已有绑定", "error", err)
+		bindings = map[string]string{}
+	}
+	// 本地绑定页写入的持久化绑定优先于 --repo-map 的静态配置。
+	for id, path := range bindings {
+		repoMap[id] = path
+	}
 	repositories := repository.New(repoMap, cfg.WorktreeRoot, cfg.ExecutionMode)
 
 	api := client.New(cfg.ServerURL, cfg.RuntimeToken)
+	api.RepositorySnapshot = repositories.Snapshot
 	api.Capabilities = repositories.Capabilities()
 	api.Capabilities["mcp"] = true
 	api.Adapters = adapterIDs
@@ -200,6 +212,16 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if cfg.BindAddr != "" {
+		bindServer := bind.NewServer(repositories, bindStore, api, cfg.WorkRoot, logger)
+		go func() {
+			if err := bindServer.Run(ctx, cfg.BindAddr); err != nil {
+				logger.Warn("本地绑定服务已停止", "addr", cfg.BindAddr, "error", err)
+			}
+		}()
+		logger.Info("本地仓库绑定页面已启动", "url", "http://"+cfg.BindAddr)
+	}
 
 	if cfg.AllowDangerousArgs {
 		logger.Warn("已允许危险自动批准参数；请确认只在本机受控环境使用",

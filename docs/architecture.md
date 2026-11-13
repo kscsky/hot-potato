@@ -154,7 +154,7 @@ daemon 使用 Bearer token 走独立的 `/api/daemon/*` 路由组，不读取浏
 
 ## 仓库与产物
 
-- 服务端只存逻辑仓库（名称、provider、远端地址、默认分支、执行模式），不存宿主机路径。daemon 用 `--repo-map` 按仓库 ID 解析本地路径，缺失即 `repository_missing`，不猜路径。
+- 服务端只存逻辑仓库（名称、provider、远端地址、默认分支、执行模式），不主动收集宿主机路径。daemon 按仓库 ID 解析本地路径：静态来源是 `--repo-map`，常规路径是 daemon 自带的本地绑定页（只监听回环地址，`--bind-addr` 默认 `127.0.0.1:18765`）写入 `repo-bindings.json` 并即时生效；绑定随心跳上报到 `runtime_repositories` 表，web 端据此展示「哪台 daemon 绑了哪个路径」。缺失即 `repository_missing`，不猜路径。
 - Issue 绑定仓库后生成确定性分支 `hotpotato/<issue-short>`；同一 Issue 的后续运行继续该分支，基线记录在 Issue 与 Run 上。
 - worktree 模式每次运行创建独立 `git worktree`，结束后 `git add -A` 提交并产出 `baseline..head` diff；第二个运行从分支最新提交继续。直接模式原地执行，用进程内 repo 锁串行，同一仓库的其余回合进入 `waiting(repository_busy)`，首个运行结束后自动激活下一棒。
 - 提交失败时保留 worktree 并在错误信息中带上路径，不丢改动。直接模式不自动提交，diff 通过临时 index 快照生成，包含未跟踪文件，且不污染用户真实 index。

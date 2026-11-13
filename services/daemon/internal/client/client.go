@@ -34,6 +34,9 @@ type Client struct {
 	Capabilities    map[string]bool
 	Adapters        []string
 	AdapterVersions map[string]string
+	// RepositorySnapshot 返回「仓库 ID → 本地路径」的当前绑定，
+	// 每次心跳随之上报；为 nil 时不上报（服务端保留旧映射）。
+	RepositorySnapshot func() map[string]string
 }
 
 func New(baseURL, token string) *Client {
@@ -126,8 +129,28 @@ func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatRespon
 		body["sandbox_kind"] = c.SandboxKind
 		body["sandbox_ref"] = c.SandboxRef
 	}
+	if c.RepositorySnapshot != nil {
+		body["repositories"] = c.RepositorySnapshot()
+	}
 	err := c.do(ctx, http.MethodPost, "/api/daemon/heartbeat", body, &out)
 	return out, err
+}
+
+// RepositoryRef 是服务端登记的逻辑仓库，用于本地绑定页的待绑定列表。
+type RepositoryRef struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Mode          string `json:"execution_mode"`
+	DefaultBranch string `json:"default_branch"`
+	CreatedAt     string `json:"created_at"`
+}
+
+func (c *Client) ListRepositories(ctx context.Context) ([]RepositoryRef, error) {
+	var out struct {
+		Repositories []RepositoryRef `json:"repositories"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/daemon/repositories", nil, &out)
+	return out.Repositories, err
 }
 
 type PreviousHandoff struct {

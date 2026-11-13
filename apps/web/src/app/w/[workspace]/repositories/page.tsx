@@ -278,7 +278,7 @@ export default function RepositoriesPage() {
               还没有登记仓库。
             </h2>
             <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
-              先登记一个逻辑仓库，再用 daemon 的 --repo-map 把它映射到本机路径。
+              先登记一个逻辑仓库，再在 daemon 的本地绑定页面把它映射到本机路径。
             </p>
             {canManage ? (
               <button
@@ -343,7 +343,7 @@ function RepositoryCard({
     if (runtimes.length === 0) {
       state = { label: "未映射", className: "bg-danger-soft text-danger" };
       note =
-        "没有 daemon 上报这个仓库。用 --repo-map 显式配置本地路径后，运行时才能领取仓库任务。";
+        "还没有 daemon 为这个仓库绑定本地路径。浏览器无法访问本机目录，请在运行 daemon 的机器上打开它的本地绑定页面完成绑定。";
     } else if (online.length === 0) {
       state = {
         label: "无在线运行时",
@@ -378,9 +378,8 @@ function RepositoryCard({
   }
 
   async function copyConfig() {
-    const payload = `--repo-map='{"${repository.id}":"/abs/path/to/${repository.name}"}'`;
     try {
-      await navigator.clipboard.writeText(payload);
+      await navigator.clipboard.writeText(repository.id);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -505,6 +504,14 @@ function RepositoryCard({
               <span>{runtime.online ? "在线" : "离线"}</span>
               <span>git {runtime.git ? "已声明" : "未声明"}</span>
               <span>worktree {runtime.worktree ? "已声明" : "未声明"}</span>
+              {runtime.path ? (
+                <span className="rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[11px]">
+                  {runtime.path}
+                </span>
+              ) : null}
+              {runtime.reported_at ? (
+                <span>上报于 {formatDateTime(runtime.reported_at)}</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -512,16 +519,24 @@ function RepositoryCard({
 
       {status.isError || (status.isSuccess && !healthy) ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <a
+            href="http://127.0.0.1:18765"
+            target="_blank"
+            rel="noreferrer"
+            className={buttonSecondaryClass}
+          >
+            打开本地绑定页面
+          </a>
+          <span className="text-[12px] text-ink-muted">
+            浏览器无法访问本机目录，绑定页面要在运行 daemon 的那台机器上打开。
+          </span>
           <button
             type="button"
-            className={buttonSecondaryClass}
+            className="text-[12px] text-ink-muted underline decoration-dotted underline-offset-2 hover:text-ink"
             onClick={() => void copyConfig()}
           >
-            {copied ? "已复制配置说明" : "复制配置说明"}
+            {copied ? "已复制" : "复制仓库 ID"}
           </button>
-          <span className="text-[12px] text-ink-muted">
-            仓库 ID：{repository.id.slice(0, 8)}
-          </span>
         </div>
       ) : null}
     </article>

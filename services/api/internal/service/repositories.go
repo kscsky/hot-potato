@@ -38,11 +38,13 @@ type RepositoryStatus struct {
 }
 
 type RepositoryRuntime struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Online   bool   `json:"online"`
-	Worktree bool   `json:"worktree"`
-	Git      bool   `json:"git"`
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Online     bool       `json:"online"`
+	Worktree   bool       `json:"worktree"`
+	Git        bool       `json:"git"`
+	Path       string     `json:"path"`
+	ReportedAt *time.Time `json:"reported_at"`
 }
 
 func (r *Repositories) List(ctx context.Context, workspaceID string) ([]domain.Repository, error) {
@@ -128,6 +130,14 @@ func (r *Repositories) Status(ctx context.Context, workspaceID, repositoryID str
 	if err != nil {
 		return RepositoryStatus{}, apperr.Cause(err)
 	}
+	mappings, err := r.Store.RuntimeRepositoryMappings(ctx, r.Store.Pool, repositoryID)
+	if err != nil {
+		return RepositoryStatus{}, apperr.Cause(err)
+	}
+	mappingByRuntime := map[string]store.RuntimeRepositoryMapping{}
+	for _, mapping := range mappings {
+		mappingByRuntime[mapping.RuntimeID] = mapping
+	}
 	occupation, err := r.Store.RepositoryOccupation(ctx, r.Store.Pool, repositoryID)
 	if err != nil {
 		return RepositoryStatus{}, apperr.Cause(err)
@@ -145,11 +155,18 @@ func (r *Repositories) Status(ctx context.Context, workspaceID, repositoryID str
 		if runtime.RevokedAt != nil {
 			continue
 		}
+		mapping, mapped := mappingByRuntime[runtime.ID]
+		if !mapped {
+			// 只展示为这个仓库显式绑定过本地路径的运行时。
+			continue
+		}
+		reportedAt := mapping.ReportedAt
 		status.Runtimes = append(status.Runtimes, RepositoryRuntime{
 			ID: runtime.ID, Name: runtime.Name,
 			Online:   runtime.IsOnline(time.Now()),
 			Worktree: runtime.Capabilities["worktree"],
 			Git:      runtime.Capabilities["git"],
+			Path:     mapping.Path, ReportedAt: &reportedAt,
 		})
 	}
 	return status, nil
