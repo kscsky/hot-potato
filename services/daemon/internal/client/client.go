@@ -3,6 +3,7 @@ package client
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,6 +46,19 @@ func New(baseURL, token string) *Client {
 		token:   token,
 		http:    &http.Client{Timeout: 40 * time.Second},
 	}
+}
+
+// SetInsecureSkipVerify 跳过 TLS 证书校验，仅用于自签名证书的开发/内网部署。
+func (c *Client) SetInsecureSkipVerify(skip bool) {
+	if !skip {
+		return
+	}
+	transport, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return
+	}
+	c.http.Transport = transport.Clone()
+	c.http.Transport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // 用户显式开启
 }
 
 type envelope struct {

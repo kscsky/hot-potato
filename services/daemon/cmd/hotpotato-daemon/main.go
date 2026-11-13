@@ -170,6 +170,7 @@ func main() {
 	repositories := repository.New(repoMap, cfg.WorktreeRoot, cfg.ExecutionMode)
 
 	api := client.New(cfg.ServerURL, cfg.RuntimeToken)
+	api.SetInsecureSkipVerify(cfg.InsecureSkipVerify)
 	api.RepositorySnapshot = repositories.Snapshot
 	api.Capabilities = repositories.Capabilities()
 	api.Capabilities["mcp"] = true

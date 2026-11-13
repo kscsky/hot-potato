@@ -1,0 +1,32 @@
+appId: com.hotpotato.desktop
+productName: Hot Potato
+directories:
+  buildResources: build
+files:
+  - out/**
+  - "!scripts/**"
+  - "!src/**"
+  - "!{electron.vite.config.ts,tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+  - "!dist/**"
+  - "!resources/**"
+extraResources:
+  - from: resources/daemon
+    to: daemon
+  - from: build/tray.png
+    to: assets/tray.png
+  - from: build/icon.png
+    to: assets/icon.png
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../NOTICE
+    to: NOTICE
+asarUnpack: []
+win:
+  target: nsis
+  artifactName: hotpotato-desktop-${version}-win-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Hot Potato
+  deleteAppDataOnUninstall: false

@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter web dev",
+    "dev:desktop": "pnpm --filter @hotpotato/desktop dev",
+    "package:desktop": "pnpm --filter @hotpotato/desktop package",
     "dev:api": "cd services/api && go run ./cmd/api",
     "test": "pnpm run test:cli && pnpm run test:go && pnpm run test:daemon && pnpm run test:web",
     "test:cli": "cd services/cli && go test ./...",

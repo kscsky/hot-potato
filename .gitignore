@@ -32,3 +32,4 @@ Thumbs.db
 
 # Local agent settings
 .claude/
+apps/desktop/build/

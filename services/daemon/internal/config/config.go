@@ -28,6 +28,7 @@ type Config struct {
 	RunTimeout         time.Duration
 	ClarifyTimeout     time.Duration
 	InstanceID         string
+	InsecureSkipVerify bool
 	SandboxMode        string
 	SandboxRuntime     string
 	SandboxImage       string
@@ -61,6 +62,7 @@ type fileConfig struct {
 	Adapter            string                 `json:"adapter"`
 	Adapters           map[string]AdapterSpec `json:"adapters"`
 	AllowDangerousArgs bool                   `json:"allow_dangerous_args"`
+	InsecureSkipVerify bool                   `json:"insecure_skip_verify"`
 	ClarifyTimeout     string                 `json:"clarify_timeout"`
 	InstanceID         string                 `json:"instance_id"`
 	SandboxMode        string                 `json:"sandbox"`
@@ -98,6 +100,7 @@ func Load(args []string) (Config, error) {
 	adapterName := fs.String("adapter", "", "适配器：claude 或 fake")
 	adaptersJSON := fs.String("adapters", "", `多适配器映射 JSON，例如 {"claude":{"cli":"claude","args":["-p"]}}`)
 	allowDangerous := fs.Bool("allow-dangerous-args", false, "允许包含危险自动批准参数的 CLI 配置")
+	insecureSkipVerify := fs.Bool("insecure-skip-verify", false, "跳过服务端 TLS 证书校验（仅自签名开发环境）")
 	runTimeout := fs.Duration("run-timeout", 0, "单次运行超时，例如 60m")
 	clarifyTimeout := fs.Duration("clarify-timeout", 0, "预检/澄清单次超时，例如 3m")
 	sandboxMode := fs.String("sandbox", "", "沙箱模式：none 或 container")
@@ -289,6 +292,9 @@ func Load(args []string) (Config, error) {
 	if *allowDangerous {
 		cfg.AllowDangerousArgs = true
 	}
+	if *insecureSkipVerify || os.Getenv("HP_INSECURE_SKIP_VERIFY") == "1" {
+		cfg.InsecureSkipVerify = true
+	}
 	if v := strings.TrimSpace(os.Getenv("HP_CLARIFY_TIMEOUT")); v != "" {
 		parsed, err := time.ParseDuration(v)
 		if err != nil {
@@ -469,6 +475,9 @@ func applyFile(cfg *Config, file fileConfig) {
 	}
 	if file.AllowDangerousArgs {
 		cfg.AllowDangerousArgs = true
+	}
+	if file.InsecureSkipVerify {
+		cfg.InsecureSkipVerify = true
 	}
 	if file.ClarifyTimeout != "" {
 		if parsed, err := time.ParseDuration(file.ClarifyTimeout); err == nil {

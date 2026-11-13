@@ -1,51 +1,29 @@
 {
-  "name": "@hot-potato/desktop",
+  "name": "@hotpotato/desktop",
+  "productName": "Hot Potato",
   "version": "0.1.0",
   "private": true,
-  "description": "Hot Potato desktop shell with local daemon management",
-  "main": "src/main/main.cjs",
+  "description": "Hot Potato Desktop — 壳加载 web，主进程管理本地 daemon 与仓库绑定。",
+  "main": "./out/main/index.js",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {
-    "start": "node scripts/start-electron.cjs",
-    "test": "node --test test/*.test.cjs",
-    "build:daemon": "node scripts/build-daemon.mjs",
-    "pack": "node scripts/build-daemon.mjs && electron-builder --dir",
-    "dist": "node scripts/build-daemon.mjs && electron-builder"
+    "bundle-daemon": "node scripts/bundle-daemon.mjs",
+    "gen-icon": "node scripts/gen-icon.mjs",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "package": "pnpm run bundle-daemon && pnpm run gen-icon && electron-vite build && electron-builder --win"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "@electron-toolkit/preload": "^3.0.2",
+    "@electron-toolkit/utils": "^4.0.0"
   },
   "devDependencies": {
-    "electron": "39.8.7",
-    "electron-builder": "^26.0.12"
-  },
-  "build": {
-    "appId": "dev.hotpotato.desktop",
-    "productName": "Hot Potato",
-    "files": [
-      "src/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "resources/daemon",
-        "to": "daemon",
-        "filter": ["**/*"]
-      }
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "mac": {
-      "target": ["dmg", "zip"],
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false
-    },
-    "linux": {
-      "target": "AppImage"
-    },
-    "publish": {
-      "provider": "generic",
-      "url": "https://updates.example.com/hot-potato/desktop"
-    }
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@types/node": "^24.10.1",
+    "electron": "^39.2.6",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^5.0.0",
+    "typescript": "^5.9.3"
   }
 }
