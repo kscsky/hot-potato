@@ -385,11 +385,28 @@
                   </div>
 
                   <div id="return-panel" hidden style="margin: 0 18px 18px; padding: 16px 18px; border-radius: 12px; background: #f1f5f6">
-                    <p style="font-size: 13px; font-weight: 600; color: #61747b">退回原因（会注入重跑这一棒的提示词）</p>
-                    <textarea class="input" rows="3" style="margin-top: 10px; width: 100%; resize: vertical" placeholder="例如：摘要里的 R3 算术互斥没有真正解决，请先统一「小节数」和「时长」的口径再重跑。"></textarea>
-                    <p class="text-muted" style="margin-top: 8px; font-size: 12px">写清楚哪里不满意，智能体重跑时直接看到，不用重猜。留空则只带交接包退回。</p>
-                    <div style="display: flex; gap: 8px; margin-top: 12px">
-                      <button class="btn btn-primary" type="button" id="return-confirm">确认退回，重跑这一棒</button>
+                    <p style="font-size: 13px; font-weight: 600; color: #173b42">退回给 <span data-return-holder>拿铁</span>，选一种改法</p>
+                    <div role="radiogroup" aria-label="退回方式" style="display: grid; gap: 8px; margin-top: 12px" id="return-mode-group">
+                      <label class="return-mode selected" data-mode="resume" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #173b42; background: #fff; cursor: pointer">
+                        <input type="radio" name="return-mode" value="resume" checked style="margin-top: 3px" />
+                        <div>
+                          <strong style="font-size: 13px">基于本次结果修正 <span class="pill ok" style="font-size: 11px">推荐</span></strong>
+                          <p class="text-muted" style="font-size: 12px; margin-top: 4px">保留运行目录和已产出文件，智能体在你指出的问题上接着改，22 分钟的进度不丢。</p>
+                        </div>
+                      </label>
+                      <label class="return-mode" data-mode="fresh" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #d5dee0; background: #fff; cursor: pointer">
+                        <input type="radio" name="return-mode" value="fresh" style="margin-top: 3px" />
+                        <div>
+                          <strong style="font-size: 13px">全部重做</strong>
+                          <p class="text-muted" style="font-size: 12px; margin-top: 4px">清空运行目录从零开始，方向错了、产出没有保留价值时选这个。<span style="color: #a4442c">本次产出会被丢弃。</span></p>
+                        </div>
+                      </label>
+                    </div>
+                    <label for="return-reason" style="display: block; margin-top: 14px; font-size: 13px; font-weight: 600; color: #61747b">哪里不对？（必填，原样带给 <span data-return-holder>拿铁</span>）</label>
+                    <textarea id="return-reason" class="input" rows="3" style="margin-top: 8px; width: 100%; resize: vertical" placeholder="例如：我要的是这首吉他曲的背景故事，不是五联画；请基于 DIRECTION.md 里的「生-习-演-藏-还」五拍改写成叙事文本。"></textarea>
+                    <p class="text-muted" style="margin-top: 8px; font-size: 12px" id="return-mode-hint">无论哪种改法，这段话都会注入重跑的提示词；智能体开工前先看到它。</p>
+                    <div style="display: flex; gap: 8px; margin-top: 12px; align-items: center">
+                      <button class="btn btn-primary" type="button" id="return-confirm">退回并修正这一棒</button>
                       <button class="btn btn-secondary" type="button" id="return-cancel">取消</button>
                     </div>
                   </div>
@@ -1210,10 +1227,42 @@
         document.getElementById("return-cancel").addEventListener("click", function () {
           document.getElementById("return-panel").hidden = true;
         });
-        document.getElementById("return-confirm").addEventListener("click", function () {
+        var returnConfirm = document.getElementById("return-confirm");
+        var returnReasonInput = document.getElementById("return-reason");
+        var returnModeHint = document.getElementById("return-mode-hint");
+        var returnModeLabels = document.querySelectorAll("#return-mode-group .return-mode");
+        function currentReturnMode() {
+          var checked = document.querySelector('#return-mode-group input[name="return-mode"]:checked');
+          return checked ? checked.value : "resume";
+        }
+        function paintReturnModes() {
+          returnModeLabels.forEach(function (label) {
+            var selected = label.getAttribute("data-mode") === currentReturnMode();
+            label.classList.toggle("selected", selected);
+            label.style.borderColor = selected ? "#173b42" : "#d5dee0";
+          });
+          var resume = currentReturnMode() === "resume";
+          returnConfirm.textContent = resume ? "退回并修正这一棒" : "退回并重做这一棒";
+          returnModeHint.textContent = resume
+            ? "保留本次运行目录和产物，这段话会注入重跑的提示词，智能体开工前先看到它。"
+            : "运行目录会被清空、本次产出不可恢复；这段话仍会注入重跑的提示词。";
+        }
+        returnModeLabels.forEach(function (label) {
+          label.addEventListener("change", paintReturnModes);
+        });
+        paintReturnModes();
+        returnConfirm.addEventListener("click", function () {
+          if (returnReasonInput.value.trim() === "") {
+            returnReasonInput.style.borderColor = "#a4442c";
+            returnReasonInput.focus();
+            returnModeHint.textContent = "先写清楚哪里不对——这句话是智能体修正的唯一依据。";
+            return;
+          }
           var panel = document.getElementById("return-panel");
           panel.hidden = true;
-          actionHint.textContent = "已退回（演示）：退回原因会随这一棒重新派发";
+          actionHint.textContent = currentReturnMode() === "resume"
+            ? "已退回（演示）：保留本次产物，退回原因会随这一棒重新派发"
+            : "已退回（演示）：清空目录重做，退回原因会随这一棒重新派发";
         });
 
         document.getElementById("action-primary").addEventListener("click", function () {

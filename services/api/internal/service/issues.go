@@ -590,6 +590,9 @@ func (s *Issues) Assign(ctx context.Context, workspaceID, issueID, turnID string
 	if err := s.Store.CancelRunsForTurn(ctx, tx, turn.ID); err != nil {
 		return apperr.Cause(err)
 	}
+	if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, nil); err != nil {
+		return apperr.Cause(err)
+	}
 
 	activation := relay.Activate(holder.relayHolder(), relay.Options{MockEnabled: s.MockEnabled, ManualStart: !s.MockEnabled && !issue.AutoStart})
 	reason := waitingReasonPointer(activation.Reason)
@@ -705,7 +708,20 @@ func (s *Issues) StartWithRuntime(
 	); err != nil {
 		return apperr.Cause(err)
 	}
-	if err := s.Injections.EnqueueRun(
+	pending, hasPending, err := s.Store.TurnPendingRetry(ctx, tx, turn.ID)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	if hasPending {
+		if err := s.Injections.EnqueueRunWithRetry(
+			ctx, tx, workspaceID, issueID, turn.ID, turn.HolderID, &runtime.ID, 1, 2, pending,
+		); err != nil {
+			return err
+		}
+		if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, nil); err != nil {
+			return apperr.Cause(err)
+		}
+	} else if err := s.Injections.EnqueueRun(
 		ctx, tx, workspaceID, issueID, turn.ID, turn.HolderID, &runtime.ID, 1, 2,
 	); err != nil {
 		return err

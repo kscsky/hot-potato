@@ -155,6 +155,103 @@ func TestRetryTurnResumesFailedRun(t *testing.T) {
 	}
 }
 
+// TestReturnTurnManualStartKeepsRetryContext covers the manual-start path: a
+// returned turn parks at needs_start without a run, and the return reason plus
+// resume choice must survive until the human starts the turn again.
+func TestReturnTurnManualStartKeepsRetryContext(t *testing.T) {
+	env := newTestEnv(t)
+	env.issues.MockEnabled = false
+	client := env.client()
+	client.register("return-manual@example.com")
+	workspace := client.createWorkspace("Return Manual Lab", "return-manual-lab")
+	runtime := client.createRuntime(workspace.ID, "本机")
+	agent := client.createBoundAgent(workspace.ID, "Mash", runtime.Runtime.ID)
+	client.heartbeatRuntime(runtime.Token, "return-manual-test")
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "手动开始的退回",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "执行"},
+		},
+	}, nil)
+	turn := issue.Turns[0]
+	if turn.State != "waiting" ||
+		turn.WaitingReason == nil || *turn.WaitingReason != "needs_start" {
+		t.Fatalf("turn = %q reason %v, want waiting/needs_start", turn.State, turn.WaitingReason)
+	}
+
+	// 预检自动发起；直接确认 ready，让这一棒进入待开始。
+	startURL := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID + "/clarification"
+	var preflight daemonClaimResponse
+	client.daemonJSON("GET", "/api/daemon/runs/claim?wait=1s", runtime.Token,
+		nil, http.StatusOK, &preflight)
+	if preflight.Intent != "clarify" || preflight.InvocationID == nil {
+		t.Fatalf("preflight claim = %+v", preflight)
+	}
+	client.daemonJSON("POST", "/api/daemon/invocations/"+*preflight.InvocationID+"/complete",
+		runtime.Token, map[string]any{
+			"lease_id": preflight.LeaseID,
+			"result": map[string]any{
+				"clarify": map[string]any{
+					"status": "ready", "message": "需求已清楚",
+					"understanding": map[string]any{
+						"task": "执行任务", "decisions": []map[string]any{},
+						"plan": []string{"交付"}, "risks": []string{},
+					},
+					"assumptions": []string{},
+				},
+			},
+		}, http.StatusOK, nil)
+	client.do("POST", startURL+"/confirm", nil, client.csrf, nil, http.StatusOK, nil)
+	client.waitForTurn(workspace.ID, issue.Issue.ID, turn.ID, "running")
+
+	first := client.claimRun(runtime.Token)
+	client.daemonJSON("POST", "/api/daemon/runs/"+first.RunID+"/complete", runtime.Token,
+		map[string]any{
+			"lease_id": first.LeaseID,
+			"result": map[string]any{
+				"delivered": "初稿", "summary": "第一版交付。", "next_brief": "",
+			},
+		}, http.StatusOK, nil)
+	review := client.getIssue(workspace.ID, issue.Issue.ID)
+	if review.Turns[0].State != "review" {
+		t.Fatalf("turn state = %s, want review", review.Turns[0].State)
+	}
+
+	// 退回：手动开始模式下不能立即排队，退回原因和 resume 选择要挂起。
+	var returned issueDetailDTO
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+
+		"/turns/"+turn.ID+"/return",
+		returnTurnRequest{Reason: "我要的是背景故事，不是五联画。", Resume: true},
+		client.csrf, nil, http.StatusOK, &returned)
+	if returned.Turns[0].State != "waiting" ||
+		returned.Turns[0].WaitingReason == nil ||
+		*returned.Turns[0].WaitingReason != "needs_start" {
+		t.Fatalf("turn after return = %+v, want waiting/needs_start", returned.Turns[0])
+	}
+	if runs := client.userRuns(workspace.ID, issue.Issue.ID); len(runs.Runs) != 1 {
+		t.Fatalf("return must not enqueue a run in manual mode, runs = %+v", runs.Runs)
+	}
+
+	// 再次开始：新 run 必须带回了退回原因与 resume 链接。
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+
+		"/turns/"+turn.ID+"/start",
+		startTurnRequest{RuntimeID: runtime.Runtime.ID}, client.csrf, nil, http.StatusOK, nil)
+	client.waitForTurn(workspace.ID, issue.Issue.ID, turn.ID, "running")
+
+	second := client.claimRun(runtime.Token)
+	if second.Resume == nil || second.Resume.Mode != "resume" ||
+		second.Resume.FromRunID != first.RunID {
+		t.Fatalf("second claim resume = %+v, want resume from %s", second.Resume, first.RunID)
+	}
+	if reason, _ := second.Resume.Context["returned_reason"].(string); reason != "我要的是背景故事，不是五联画。" {
+		t.Fatalf("second claim context = %+v", second.Resume.Context)
+	}
+	if kind, _ := second.Resume.Context["kind"].(string); kind != "return" {
+		t.Fatalf("second claim kind = %v", kind)
+	}
+}
+
 func TestReturnTurnRequiresReviewState(t *testing.T) {
 	env := newTestEnv(t)
 	client := env.client()

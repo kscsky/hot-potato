@@ -437,7 +437,7 @@ function ReviewSection({
   const [pending, setPending] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
-  const [returnResume, setReturnResume] = useState(true);
+  const [returnMode, setReturnMode] = useState<"resume" | "fresh">("resume");
   const [returning, setReturning] = useState(false);
   const handoff = turn.handoff;
 
@@ -466,7 +466,7 @@ function ReviewSection({
         `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/return`,
         {
           method: "POST",
-          body: { reason: returnReason, resume: returnResume },
+          body: { reason: returnReason, resume: returnMode === "resume" },
         },
       );
       commit(updated);
@@ -545,8 +545,63 @@ function ReviewSection({
 
         {returnOpen ? (
           <div className="mt-3 rounded-[12px] bg-paper-deep p-3.5">
-            <label htmlFor="return-reason" className="block text-sm font-medium">
-              退回原因（会带给 {turn.holder_label}）
+            <p className="text-sm font-semibold">
+              退回给 {turn.holder_label}，选一种改法
+            </p>
+            <div role="radiogroup" aria-label="退回方式" className="mt-3 grid gap-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border-[1.5px] bg-paper px-3.5 py-3 ${
+                  returnMode === "resume" ? "border-ink" : "border-line"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={`return-mode-${turn.id}`}
+                  value="resume"
+                  checked={returnMode === "resume"}
+                  onChange={() => setReturnMode("resume")}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="text-[13px] font-semibold">
+                    基于本次结果修正{" "}
+                    <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[11px] font-semibold text-ember-strong">
+                      推荐
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[12px] leading-relaxed text-ink-muted">
+                    保留运行目录和已产出文件，{turn.holder_label}{" "}
+                    在你指出的问题上接着改，已有进度不丢。
+                  </span>
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border-[1.5px] bg-paper px-3.5 py-3 ${
+                  returnMode === "fresh" ? "border-ink" : "border-line"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={`return-mode-${turn.id}`}
+                  value="fresh"
+                  checked={returnMode === "fresh"}
+                  onChange={() => setReturnMode("fresh")}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="text-[13px] font-semibold">全部重做</span>
+                  <span className="mt-1 block text-[12px] leading-relaxed text-ink-muted">
+                    清空运行目录从零开始，方向错了、产出没有保留价值时选这个。
+                    <span className="text-danger">本次产出会被丢弃。</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+            <label
+              htmlFor="return-reason"
+              className="mt-3.5 block text-sm font-medium"
+            >
+              哪里不对？（必填，原样带给 {turn.holder_label}）
             </label>
             <textarea
               id="return-reason"
@@ -554,16 +609,13 @@ function ReviewSection({
               value={returnReason}
               onChange={(event) => setReturnReason(event.target.value)}
               className={inputClass}
-              placeholder="说清楚哪里不对、要改成什么样。"
+              placeholder="说清楚哪里不对、要改成什么样；这句话是智能体修正的唯一依据。"
             />
-            <label className="mt-2 flex items-center gap-2 text-[13px] text-ink-muted">
-              <input
-                type="checkbox"
-                checked={returnResume}
-                onChange={(event) => setReturnResume(event.target.checked)}
-              />
-              沿用上次的运行文件，在其基础上修正
-            </label>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
+              {returnMode === "resume"
+                ? "保留本次运行目录和产物，这段话会注入重跑的提示词，智能体开工前先看到它。"
+                : "运行目录会被清空、本次产出不可恢复；这段话仍会注入重跑的提示词。"}
+            </p>
             <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
@@ -571,7 +623,11 @@ function ReviewSection({
                 onClick={returnTurn}
                 disabled={returning || returnReason.trim() === ""}
               >
-                {returning ? "正在退回…" : `退回给 ${turn.holder_label}`}
+                {returning
+                  ? "正在退回…"
+                  : returnMode === "resume"
+                    ? "退回并修正这一棒"
+                    : "退回并重做这一棒"}
               </button>
               <button
                 type="button"

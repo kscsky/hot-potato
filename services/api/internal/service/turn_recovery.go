@@ -73,22 +73,30 @@ func (s *Issues) ReturnTurn(
 	if err := s.Store.ActivateTurn(ctx, tx, turn.ID, string(activation.State), reasonPtr, nil); err != nil {
 		return apperr.Cause(err)
 	}
-	if activation.NeedsRun {
-		retry := store.RunRetry{Mode: "fresh", Context: map[string]any{
-			"kind":            "return",
-			"returned_reason": reason,
-		}}
-		if resume {
-			if previous, lookErr := s.Store.LatestFinishedRunForTurn(ctx, tx, turn.ID); lookErr == nil {
-				retry.Mode = "resume"
-				retry.FromRunID = &previous.ID
-				retry.Context["resume_from_run_id"] = previous.ID
-			}
+	retry := store.RunRetry{Mode: "fresh", Context: map[string]any{
+		"kind":            "return",
+		"returned_reason": reason,
+	}}
+	if resume {
+		if previous, lookErr := s.Store.LatestFinishedRunForTurn(ctx, tx, turn.ID); lookErr == nil {
+			retry.Mode = "resume"
+			retry.FromRunID = &previous.ID
+			retry.Context["resume_from_run_id"] = previous.ID
 		}
+	}
+	if activation.NeedsRun {
 		if err := s.Injections.EnqueueRunWithRetry(
 			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, holder.RuntimeID, 1, 2, retry,
 		); err != nil {
 			return err
+		}
+		if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, nil); err != nil {
+			return apperr.Cause(err)
+		}
+	} else {
+		// 手动开始或等运行时：退回原因先挂在棒上，启动时再注入 run。
+		if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, &retry); err != nil {
+			return apperr.Cause(err)
 		}
 	}
 
@@ -218,6 +226,13 @@ func (s *Issues) RetryTurn(
 			ctx, tx, workspaceID, issueID, turn.ID, holder.ID, holder.RuntimeID, 1, 1, retry,
 		); err != nil {
 			return err
+		}
+		if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, nil); err != nil {
+			return apperr.Cause(err)
+		}
+	} else {
+		if err := s.Store.SetTurnPendingRetry(ctx, tx, turn.ID, &retry); err != nil {
+			return apperr.Cause(err)
 		}
 	}
 

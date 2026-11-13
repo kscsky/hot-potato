@@ -218,9 +218,42 @@ func (s *Store) CreateQueuedRun(
 }
 
 type RunRetry struct {
-	FromRunID *string
-	Mode      string
-	Context   map[string]any
+	FromRunID *string        `json:"from_run_id,omitempty"`
+	Mode      string         `json:"mode,omitempty"`
+	Context   map[string]any `json:"context,omitempty"`
+}
+
+// SetTurnPendingRetry stores the retry context for a turn that is parked at a
+// manual gate (needs_start / no_runtime) so a later start can still see why it
+// is running again. A nil retry clears the pending state.
+func (s *Store) SetTurnPendingRetry(ctx context.Context, db DB, turnID string, retry *RunRetry) error {
+	if retry == nil {
+		_, err := db.Exec(ctx, `UPDATE turns SET pending_retry = NULL WHERE id = $1::uuid`, turnID)
+		return err
+	}
+	payload, err := json.Marshal(retry)
+	if err != nil {
+		return err
+	}
+	_, err = db.Exec(ctx, `UPDATE turns SET pending_retry = $2::jsonb WHERE id = $1::uuid`, turnID, string(payload))
+	return err
+}
+
+// TurnPendingRetry returns the retry context parked on the turn, if any.
+func (s *Store) TurnPendingRetry(ctx context.Context, db DB, turnID string) (RunRetry, bool, error) {
+	var raw []byte
+	err := db.QueryRow(ctx, `SELECT pending_retry FROM turns WHERE id = $1::uuid`, turnID).Scan(&raw)
+	if err != nil {
+		return RunRetry{}, false, err
+	}
+	if len(raw) == 0 {
+		return RunRetry{}, false, nil
+	}
+	var retry RunRetry
+	if err := json.Unmarshal(raw, &retry); err != nil {
+		return RunRetry{}, false, nil
+	}
+	return retry, true, nil
 }
 
 func (s *Store) CreateInjectedRun(
