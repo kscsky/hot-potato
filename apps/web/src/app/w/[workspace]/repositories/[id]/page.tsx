@@ -54,7 +54,7 @@ export default function RepositoryDetailPage() {
     (runtime) => runtime.online && runtime.worktree,
   );
   const gitReady = runtimeList.some((runtime) => runtime.online && runtime.git);
-  const configCommand = `hotpotato-daemon --repo-map '{"${data.name}":"/absolute/path/to/${data.name}"}'`;
+  const configCommand = `hotpotato-daemon --repo-map '{"${data.id}":"/absolute/path/to/${data.name}"}'`;
 
   return (
     <div className="hp-rise">
