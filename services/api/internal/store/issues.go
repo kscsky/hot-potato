@@ -402,7 +402,7 @@ func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID strin
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT ON (h.turn_id)
 		       h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
-		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text,
+		       h.next_brief, h.open_questions, h.contract, h.accepted_at, h.accepted_by::text,
 		       COALESCE(h.returned_reason, ''), h.returned_at, h.returned_by::text, h.created_at
 		FROM handoffs h
 		JOIN turns t ON t.id = h.turn_id
