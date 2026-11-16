@@ -9,7 +9,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata \
- && adduser -D -H -u 10001 hotpotato
+ && adduser -D -H -u 10001 hotpotato \
+ && mkdir -p /var/lib/hotpotato/storage \
+ && chown hotpotato:hotpotato /var/lib/hotpotato/storage
 COPY --from=build /out/api /usr/local/bin/api
 COPY --from=build /out/migrate /usr/local/bin/migrate
 COPY --from=build /out/seed /usr/local/bin/seed
