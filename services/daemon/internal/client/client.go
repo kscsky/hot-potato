@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"hotpotato/daemon/internal/adapter"
 )
 
 type APIError struct {
@@ -168,9 +170,11 @@ func (c *Client) ListRepositories(ctx context.Context) ([]RepositoryRef, error) 
 }
 
 type PreviousHandoff struct {
-	Summary       string   `json:"summary"`
-	NextBrief     string   `json:"next_brief"`
-	OpenQuestions []string `json:"open_questions"`
+	Summary       string                   `json:"summary"`
+	NextBrief     string                   `json:"next_brief"`
+	OpenQuestions []string                 `json:"open_questions"`
+	Contract      *adapter.PreviousContract `json:"contract"`
+	RunID         string                   `json:"run_id"`
 }
 
 type ClaimRepository struct {

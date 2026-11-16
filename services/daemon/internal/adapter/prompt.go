@@ -62,6 +62,10 @@ func buildPrompt(inv Invocation) string {
 			builder.WriteString("\n")
 		}
 	}
+	if section := previousContractSection(inv); section != "" {
+		builder.WriteString("\n")
+		builder.WriteString(section)
+	}
 	if strings.TrimSpace(inv.SkillsNote) != "" {
 		builder.WriteString("\n")
 		builder.WriteString(inv.SkillsNote)
@@ -244,6 +248,9 @@ func buildClarifyPrompt(inv Invocation) string {
 				builder.WriteString("\n")
 			}
 		}
+	}
+	if section := previousContractSection(inv); section != "" {
+		builder.WriteString(section)
 	}
 	if strings.TrimSpace(inv.ClarifyContext) != "" {
 		builder.WriteString("\n当前澄清会话（含已回答问题与历史轮次）：\n")

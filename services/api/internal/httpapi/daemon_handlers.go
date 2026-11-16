@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -31,9 +32,34 @@ type daemonHeartbeatResponse struct {
 }
 
 type daemonPreviousHandoff struct {
-	Summary       string   `json:"summary"`
-	NextBrief     string   `json:"next_brief"`
-	OpenQuestions []string `json:"open_questions"`
+	Summary       string                   `json:"summary"`
+	NextBrief     string                   `json:"next_brief"`
+	OpenQuestions []string                 `json:"open_questions"`
+	Contract      *service.HandoffContract `json:"contract,omitempty"`
+	RunID         string                   `json:"run_id,omitempty"`
+}
+
+// daemonPreviousHandoffFrom 把已验收交接转成下发给 daemon 的接力上下文：
+// 附上交契（v2）和产出它的成功运行 id（daemon 用它定位上一棒运行目录，
+// 把小型文档类交付物全文注入下一棒提示词）。契约或运行目录缺失时降级为
+// v1 三字段，老 daemon 不受影响。
+func (s *Server) daemonPreviousHandoffFrom(
+	ctx context.Context, previous *domain.Handoff,
+) *daemonPreviousHandoff {
+	out := &daemonPreviousHandoff{
+		Summary: previous.Summary, NextBrief: previous.NextBrief,
+		OpenQuestions: previous.OpenQuestions,
+	}
+	if len(previous.Contract) > 0 {
+		var contract service.HandoffContract
+		if json.Unmarshal(previous.Contract, &contract) == nil && !contract.IsZero() {
+			out.Contract = &contract
+		}
+	}
+	if runID, err := s.store.LatestSucceededRunIDForTurn(ctx, s.store.Pool, previous.TurnID); err == nil {
+		out.RunID = runID
+	}
+	return out
 }
 
 type daemonRepository struct {
@@ -329,10 +355,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if previous != nil {
-				response.PreviousHandoff = &daemonPreviousHandoff{
-					Summary: previous.Summary, NextBrief: previous.NextBrief,
-					OpenQuestions: previous.OpenQuestions,
-				}
+				response.PreviousHandoff = s.daemonPreviousHandoffFrom(r.Context(), previous)
 			}
 			if runCtx.ResumeMode != "" {
 				resume := daemonResume{
@@ -402,10 +425,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 						if previous, handoffErr := s.store.LatestAcceptedHandoffBeforePosition(
 							r.Context(), s.store.Pool, invocation.IssueID, turn.Position,
 						); handoffErr == nil && previous != nil {
-							response.PreviousHandoff = &daemonPreviousHandoff{
-								Summary: previous.Summary, NextBrief: previous.NextBrief,
-								OpenQuestions: previous.OpenQuestions,
-							}
+							response.PreviousHandoff = s.daemonPreviousHandoffFrom(r.Context(), previous)
 						}
 					}
 				}

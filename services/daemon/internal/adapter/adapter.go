@@ -23,6 +23,38 @@ type MCPServer struct {
 	Headers   map[string]string
 }
 
+// PreviousContract 是上一棒交付契约（handoff/2）在接力上下文中的投影：
+// API 在领取响应里原样下发，daemon 注入下一棒提示词。Verified 是 daemon 在
+// 上一棒运行目录实测的结果——false 表示模型声称了但文件不存在。
+type PreviousContractArtifact struct {
+	Path        string `json:"path"`
+	Kind        string `json:"kind,omitempty"`
+	Description string `json:"description,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Size        int64  `json:"size,omitempty"`
+	Verified    bool   `json:"verified"`
+}
+
+type PreviousContractCheck struct {
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Evidence string `json:"evidence,omitempty"`
+}
+
+type PreviousContract struct {
+	Status     string                    `json:"status"`
+	BlockedBy  string                    `json:"blocked_by,omitempty"`
+	Confidence string                    `json:"confidence,omitempty"`
+	Delivered  string                    `json:"delivered,omitempty"`
+	Artifacts  []PreviousContractArtifact `json:"artifacts,omitempty"`
+	Checks     []PreviousContractCheck    `json:"checks,omitempty"`
+}
+
+// HasArtifacts 报告契约里是否有交付物清单。
+func (c *PreviousContract) HasArtifacts() bool {
+	return c != nil && len(c.Artifacts) > 0
+}
+
 type Invocation struct {
 	Mode              string
 	RunID             string
@@ -40,6 +72,11 @@ type Invocation struct {
 	PreviousSummary      string
 	PreviousNextBrief    string
 	PreviousQuestions    []string
+	// PreviousContract 是上一棒的交付契约（可能为 nil：v1 交接或首棒）。
+	PreviousContract *PreviousContract
+	// PreviousRunDir 是产出上一棒交接的运行目录（可能为空或不可达：
+	// 上一棒可能在另一台机器/另一个 work-root 上跑）。仅供只读引用。
+	PreviousRunDir       string
 	KnowledgeNote        string
 	SkillsNote           string
 	ClarifyContext       string

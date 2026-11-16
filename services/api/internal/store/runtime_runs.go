@@ -446,7 +446,7 @@ func (s *Store) LatestAcceptedHandoffBeforePosition(
 	var handoff domain.Handoff
 	err := scanHandoff(db.QueryRow(ctx, `
 		SELECT h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
-		       h.next_brief, h.open_questions, h.accepted_at, h.accepted_by::text,
+		       h.next_brief, h.open_questions, h.contract, h.accepted_at, h.accepted_by::text,
 		       COALESCE(h.returned_reason, ''), h.returned_at, h.returned_by::text, h.created_at
 		FROM handoffs h
 		JOIN turns t ON t.id = h.turn_id
@@ -478,6 +478,27 @@ func (s *Store) LatestFinishedRunForTurn(
 		LIMIT 1
 	`, turnID), &run)
 	return run, err
+}
+
+// LatestSucceededRunIDForTurn 返回这一棒最近一次成功运行的 id，供接力时定位
+// 上一棒的运行目录（交付物全文注入用）。没有成功运行时返回空串。
+func (s *Store) LatestSucceededRunIDForTurn(
+	ctx context.Context, db DB, turnID string,
+) (string, error) {
+	var runID string
+	err := db.QueryRow(ctx, `
+		SELECT id::text FROM runs
+		WHERE turn_id = $1::uuid AND status = 'succeeded'
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1
+	`, turnID).Scan(&runID)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return "", nil
+		}
+		return "", err
+	}
+	return runID, nil
 }
 
 func (s *Store) SetRunRepositoryMetadata(

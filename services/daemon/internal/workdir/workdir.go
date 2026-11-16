@@ -127,6 +127,9 @@ func WriteMetadata(dir string, inv adapter.Invocation) error {
 		"previous_next_brief": inv.PreviousNextBrief,
 		"open_questions":      inv.PreviousQuestions,
 	}
+	if inv.PreviousContract != nil {
+		handoff["contract"] = inv.PreviousContract
+	}
 	body, err := json.MarshalIndent(handoff, "", "  ")
 	if err != nil {
 		return err

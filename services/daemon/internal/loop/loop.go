@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -133,6 +135,25 @@ func (l *Loop) runTimeout(agentOverrideMinutes int) time.Duration {
 	return l.Config.RunTimeout
 }
 
+// previousRunDir 解析上一棒运行目录，用于把其文档类交付物全文注入本棒
+// 提示词。上一棒可能在另一台机器或另一个 work-root 上跑，目录不存在时
+// 返回空串（降级为只注入清单）。runID 来自服务端，仍做一次字符白名单校验。
+func (l *Loop) previousRunDir(runID string) string {
+	for _, r := range runID {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
+			return ""
+		}
+	}
+	if runID == "" {
+		return ""
+	}
+	dir := filepath.Join(l.Config.WorkRoot, runID)
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return ""
+	}
+	return dir
+}
+
 func (l *Loop) selectAdapter(id string) (adapter.Adapter, bool) {
 	if id == "" {
 		id = "claude"
@@ -188,6 +209,8 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 			invocation.PreviousSummary = claim.PreviousHandoff.Summary
 			invocation.PreviousNextBrief = claim.PreviousHandoff.NextBrief
 			invocation.PreviousQuestions = claim.PreviousHandoff.OpenQuestions
+			invocation.PreviousContract = claim.PreviousHandoff.Contract
+			invocation.PreviousRunDir = l.previousRunDir(claim.PreviousHandoff.RunID)
 		}
 	}
 	if claim.TriggerComment != nil {
@@ -455,6 +478,8 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		invocation.PreviousSummary = claim.PreviousHandoff.Summary
 		invocation.PreviousNextBrief = claim.PreviousHandoff.NextBrief
 		invocation.PreviousQuestions = claim.PreviousHandoff.OpenQuestions
+		invocation.PreviousContract = claim.PreviousHandoff.Contract
+		invocation.PreviousRunDir = l.previousRunDir(claim.PreviousHandoff.RunID)
 	}
 	if claim.Resume != nil {
 		invocation.ResumeMode = claim.Resume.Mode
