@@ -450,3 +450,60 @@ func TestRepositoryCapabilityGate(t *testing.T) {
 		t.Fatalf("direct claim = %+v", claim.Repository)
 	}
 }
+
+func TestWorkdirRepositoryKind(t *testing.T) {
+	env := newTestEnv(t)
+	client := env.client()
+	client.register("workdir@example.com")
+	workspace := client.createWorkspace("Workdir Lab", "workdir-lab")
+	runtime := client.createRuntime(workspace.ID, "工作目录机")
+	agent := client.createBoundAgent(workspace.ID, "Workdir Agent", runtime.Runtime.ID)
+
+	// 登记工作目录：kind=workdir 时 execution_mode 强制归位 direct。
+	workdir := client.createRepository(workspace.ID, map[string]any{
+		"name": "notes", "provider": "local", "kind": "workdir",
+		"execution_mode": "worktree",
+	})
+	if workdir.Kind != "workdir" || workdir.ExecutionMode != "direct" {
+		t.Fatalf("workdir repository = %+v", workdir)
+	}
+
+	// 非法 kind 被拒绝。
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/repositories",
+		map[string]any{"name": "bad", "provider": "local", "kind": "svn"},
+		client.csrf, nil, http.StatusBadRequest, nil)
+
+	// daemon 显式同步类型变更：git 降级为 workdir 时 execution_mode 顺带归位 direct。
+	gitRepo := client.createRepository(workspace.ID, map[string]any{
+		"name": "code", "provider": "local", "execution_mode": "worktree",
+	})
+	client.daemonJSON("POST", "/api/daemon/repositories/"+gitRepo.ID+"/kind", runtime.Token,
+		map[string]any{"kind": "workdir"}, http.StatusOK, nil)
+	var changed repositoryDTO
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/repositories/"+gitRepo.ID,
+		nil, "", nil, http.StatusOK, &changed)
+	if changed.Kind != "workdir" || changed.ExecutionMode != "direct" {
+		t.Fatalf("after kind change = %+v", changed)
+	}
+	// 非 daemon 凭据不能改类型；daemon 也不能传非法 kind。
+	client.do("POST", "/api/daemon/repositories/"+gitRepo.ID+"/kind",
+		map[string]any{"kind": "git"}, client.csrf, nil, http.StatusUnauthorized, nil)
+	client.daemonJSON("POST", "/api/daemon/repositories/"+gitRepo.ID+"/kind", runtime.Token,
+		map[string]any{"kind": "svn"}, http.StatusBadRequest, nil)
+
+	// 工作目录不参与 git/worktree 能力门禁：旧 daemon 无能力声明也能直接接单。
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title:        "工作目录任务",
+		RepositoryID: workdir.ID,
+		Turns:        []createTurnRequest{{HolderKind: "agent", HolderID: agent.ID, Title: "执行"}},
+	}, nil)
+	client.heartbeatRuntime(runtime.Token, "old-daemon")
+	claim := client.claimRun(runtime.Token)
+	if claim.Issue.ID != issue.Issue.ID {
+		t.Fatalf("workdir claim issue = %s, want %s", claim.Issue.ID, issue.Issue.ID)
+	}
+	if claim.Repository == nil || claim.Repository.Kind != "workdir" ||
+		claim.Repository.Mode != "direct" {
+		t.Fatalf("workdir claim repository = %+v", claim.Repository)
+	}
+}

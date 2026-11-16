@@ -8,7 +8,7 @@ import (
 )
 
 const repositoryColumns = `
-	r.id::text, r.workspace_id::text, r.name, r.provider, r.remote_url,
+	r.id::text, r.workspace_id::text, r.name, r.kind, r.provider, r.remote_url,
 	r.default_branch, r.execution_mode, COALESCE(r.created_by::text, ''),
 	r.created_at, r.archived_at
 `
@@ -17,7 +17,7 @@ func scanRepository(row interface{ Scan(...any) error }) (domain.Repository, err
 	var repository domain.Repository
 	var createdBy string
 	err := row.Scan(
-		&repository.ID, &repository.WorkspaceID, &repository.Name, &repository.Provider,
+		&repository.ID, &repository.WorkspaceID, &repository.Name, &repository.Kind, &repository.Provider,
 		&repository.RemoteURL, &repository.DefaultBranch, &repository.ExecutionMode,
 		&createdBy, &repository.CreatedAt, &repository.ArchivedAt,
 	)
@@ -32,17 +32,17 @@ func scanRepository(row interface{ Scan(...any) error }) (domain.Repository, err
 
 func (s *Store) CreateRepository(
 	ctx context.Context, db DB,
-	workspaceID, name, provider, remoteURL, defaultBranch, executionMode string,
+	workspaceID, name, kind, provider, remoteURL, defaultBranch, executionMode string,
 	createdBy string,
 ) (domain.Repository, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		INSERT INTO repositories (
-			workspace_id, name, provider, remote_url, default_branch, execution_mode, created_by
+			workspace_id, name, kind, provider, remote_url, default_branch, execution_mode, created_by
 		)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::uuid)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8::uuid)
 		RETURNING id::text
-	`, workspaceID, name, provider, remoteURL, defaultBranch, executionMode, createdBy).Scan(&id)
+	`, workspaceID, name, kind, provider, remoteURL, defaultBranch, executionMode, createdBy).Scan(&id)
 	if err != nil {
 		return domain.Repository{}, err
 	}
@@ -81,16 +81,16 @@ func (s *Store) RepositoryByID(ctx context.Context, db DB, workspaceID, reposito
 
 func (s *Store) UpdateRepository(
 	ctx context.Context, db DB,
-	workspaceID, repositoryID, name, provider, remoteURL, defaultBranch, executionMode string,
+	workspaceID, repositoryID, name, kind, provider, remoteURL, defaultBranch, executionMode string,
 ) (domain.Repository, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		UPDATE repositories
-		SET name = $3, provider = $4, remote_url = $5, default_branch = $6,
-		    execution_mode = $7
+		SET name = $3, kind = $4, provider = $5, remote_url = $6, default_branch = $7,
+		    execution_mode = $8
 		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
 		RETURNING id::text
-	`, repositoryID, workspaceID, name, provider, remoteURL, defaultBranch, executionMode).Scan(&id)
+	`, repositoryID, workspaceID, name, kind, provider, remoteURL, defaultBranch, executionMode).Scan(&id)
 	if err != nil {
 		return domain.Repository{}, err
 	}
@@ -102,6 +102,22 @@ func (s *Store) ArchiveRepository(ctx context.Context, db DB, workspaceID, repos
 		UPDATE repositories SET archived_at = now()
 		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
 	`, repositoryID, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+// SetRepositoryKind 由 daemon 在绑定流程里显式变更位置类型
+// （例如选了普通目录后从 git 降级为 workdir）。
+func (s *Store) SetRepositoryKind(
+	ctx context.Context, db DB,
+	workspaceID, repositoryID, kind string,
+) (bool, error) {
+	tag, err := db.Exec(ctx, `
+		UPDATE repositories SET kind = $3
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
+	`, repositoryID, workspaceID, kind)
 	if err != nil {
 		return false, err
 	}

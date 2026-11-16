@@ -7,7 +7,7 @@ const pageHTML = `<!doctype html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hot Potato daemon · 本地仓库绑定</title>
+    <title>Hot Potato daemon · 本地位置绑定</title>
     <style>
       :root {
         --paper: #f4f1ec; --paper-raised: #fbfaf7; --paper-deep: #e9e5de;
@@ -18,7 +18,7 @@ const pageHTML = `<!doctype html>
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--paper); color: var(--ink);
         font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
-      .daemon-page { max-width: 880px; margin: 0 auto; padding: 28px 20px 64px; }
+      .daemon-page { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
       .daemon-top { display: flex; align-items: center; gap: 12px; }
       .daemon-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
       .daemon-scope { margin-left: auto; display: flex; align-items: center; gap: 8px;
@@ -35,6 +35,7 @@ const pageHTML = `<!doctype html>
       .repo-mark { width: 36px; height: 36px; border-radius: 10px; display: grid;
         place-items: center; background: var(--teal-soft); color: var(--ember-strong);
         font-weight: 700; font-size: 14px; flex: none; }
+      .repo-mark.dir { background: var(--paper-deep); color: var(--ink-muted); }
       .repo-main { min-width: 0; flex: 1; }
       .repo-name { font-size: 14px; font-weight: 600; display: flex; align-items: center;
         gap: 8px; flex-wrap: wrap; margin: 0; }
@@ -47,6 +48,9 @@ const pageHTML = `<!doctype html>
       .pill.off { background: var(--danger-soft); color: var(--ember-strong); }
       .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px;
         background: var(--paper-deep); color: var(--ink-muted); font-weight: 500; }
+      .type-badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 600; }
+      .type-badge.git { background: var(--teal-soft); color: var(--ember-strong); }
+      .type-badge.dir { background: #efe9dc; color: #7a5b23; }
       .btn { border: none; border-radius: 10px; cursor: pointer; font-weight: 600;
         font-size: 13px; padding: 9px 16px; }
       .btn-primary { background: var(--ember); color: #fff; }
@@ -70,6 +74,8 @@ const pageHTML = `<!doctype html>
       .candidate-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
       .candidate .match { font-size: 11px; padding: 2px 8px; border-radius: 999px;
         background: var(--teal-soft); color: var(--ember-strong); font-weight: 600; }
+      .candidate .nogit-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px;
+        background: var(--danger-soft); color: var(--ember-strong); font-weight: 600; }
       .crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
         font-size: 12.5px; font-family: ui-monospace, Consolas, monospace; }
       .crumbs button { border: none; background: none; color: var(--ember-strong);
@@ -86,6 +92,23 @@ const pageHTML = `<!doctype html>
       .binder-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
       .binder-note { font-size: 12px; color: var(--ink-muted); margin: 10px 0 0; line-height: 1.6; }
       .binder-note.error { color: var(--ember-strong); }
+      .fork { margin-top: 12px; border: 1.5px solid #d8b356; border-radius: 12px;
+        background: #fdf8ec; padding: 14px; }
+      .fork-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .fork-title { font-size: 13px; font-weight: 700; color: #6b5316; }
+      .fork-option { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px;
+        border: 1.5px solid var(--line); border-radius: 11px; cursor: pointer;
+        background: #fff; margin-top: 8px; }
+      .fork-option.selected { border-color: var(--ink); }
+      .fork-option input { margin-top: 3px; }
+      .fork-option-title { font-size: 13px; font-weight: 600; display: flex;
+        align-items: center; gap: 8px; flex-wrap: wrap; }
+      .fork-option-desc { font-size: 12px; color: var(--ink-muted); margin-top: 3px; line-height: 1.6; }
+      .fork-caps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+      .cap { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+      .cap.gain { background: var(--leaf-soft); color: var(--leaf); }
+      .cap.lose { background: var(--danger-soft); color: var(--ember-strong); }
+      .cap.neutral { background: var(--paper-deep); color: var(--ink-muted); }
       .empty { padding: 18px; text-align: center; color: var(--ink-muted); font-size: 13px;
         border: 1px dashed var(--line); border-radius: 14px; background: var(--paper-raised); }
       .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
@@ -102,15 +125,16 @@ const pageHTML = `<!doctype html>
   <body>
     <div class="daemon-page">
       <header class="daemon-top">
-        <span class="daemon-title">本地仓库绑定</span>
+        <span class="daemon-title">本地位置绑定</span>
         <div class="daemon-scope">
           <span class="local-only" id="addr"></span>
           <span class="pill on">daemon 本地服务</span>
         </div>
       </header>
 
-      <p style="margin-top: 14px; font-size: 13px; color: var(--ink-muted); line-height: 1.7; max-width: 640px">
-        服务端只登记逻辑仓库；本地路径由这台 daemon 显式绑定，web 端不会、也无法选择你磁盘上的目录。
+      <p style="margin-top: 14px; font-size: 13px; color: var(--ink-muted); line-height: 1.7; max-width: 680px">
+        服务端登记两种位置：<strong>Git 仓库</strong>（有 worktree 隔离、diff、占用排队）和
+        <strong>工作目录</strong>（任意文件夹，直接执行）。本地路径都由这台 daemon 显式绑定，web 端不会、也无法选择你磁盘上的目录。
       </p>
       <p id="server-error" class="binder-note error" hidden></p>
 
@@ -133,6 +157,7 @@ const pageHTML = `<!doctype html>
       <p class="foot-note">
         这个页面由本机 daemon 提供，只监听 <code>127.0.0.1</code>，局域网与公网都访问不到。
         绑定关系写入 daemon 本地配置，路径随心跳上报给服务端用于展示；不绑定的目录，服务端永远看不到。
+        「工作目录」类型由绑定流程显式同步到服务端，不做 git 校验。
       </p>
     </div>
 
@@ -158,7 +183,7 @@ const pageHTML = `<!doctype html>
           toast.textContent = message;
           toast.classList.add("show");
           if (toastTimer) { window.clearTimeout(toastTimer); }
-          toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 3200);
+          toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 3400);
         }
         function relTime(unix) {
           if (!unix) { return "无提交记录"; }
@@ -175,6 +200,11 @@ const pageHTML = `<!doctype html>
           parts.push(relTime(git.last_commit_unix));
           parts.push(git.dirty > 0 ? git.dirty + " 个未提交改动" : "干净工作区");
           return parts.join(" · ");
+        }
+        function typeBadge(kind) {
+          return kind === "workdir"
+            ? '<span class="type-badge dir">工作目录</span>'
+            : '<span class="type-badge git">Git 仓库</span>';
         }
         function api(path, options) {
           return fetch(path, options).then(function (res) {
@@ -211,19 +241,24 @@ const pageHTML = `<!doctype html>
         function renderBound(bound) {
           boundCount.textContent = String(bound.length);
           if (bound.length === 0) {
-            boundList.innerHTML = '<div class="empty">还没有绑定任何仓库。</div>';
+            boundList.innerHTML = '<div class="empty">还没有绑定任何位置。</div>';
             return;
           }
           boundList.innerHTML = bound.map(function (item) {
+            var isWorkdir = item.kind === "workdir";
             var hasGit = item.git && item.git.path;
             return '<div class="repo-row">' +
-              '<div class="repo-mark">' + esc((item.name || "?").slice(0, 2).toUpperCase()) + "</div>" +
+              '<div class="repo-mark' + (isWorkdir ? " dir" : "") + '">' + esc((item.name || "?").slice(0, 2).toUpperCase()) + "</div>" +
               '<div class="repo-main">' +
-                '<p class="repo-name">' + esc(item.name) +
-                  (hasGit ? ' <span class="pill on">git ✓</span>' : ' <span class="pill off">路径不可用</span>') +
+                '<p class="repo-name">' + esc(item.name) + " " + typeBadge(item.kind) +
+                  (isWorkdir
+                    ? ' <span class="pill on">可执行</span>'
+                    : (hasGit ? ' <span class="pill on">git ✓</span>' : ' <span class="pill off">路径不可用</span>')) +
                 "</p>" +
                 '<span class="repo-path">' + esc(item.path) + "</span>" +
-                '<p class="repo-sub">' + esc(repoMeta(item.git)) + "</p>" +
+                '<p class="repo-sub">' +
+                  (isWorkdir ? "直接执行 · 无隔离 / diff / 排队" : esc(repoMeta(item.git))) +
+                "</p>" +
               "</div>" +
               '<button class="btn btn-ghost btn-sm" type="button" data-unbind="' + esc(item.id) + '">解绑</button>' +
             "</div>";
@@ -246,24 +281,33 @@ const pageHTML = `<!doctype html>
         function renderPending(pending) {
           pendingCount.textContent = String(pending.length);
           if (pending.length === 0) {
-            pendingList.innerHTML = '<div class="empty">服务端登记的仓库都已绑定。</div>';
+            pendingList.innerHTML = '<div class="empty">服务端登记的位置都已绑定。</div>';
             return;
           }
           pendingList.innerHTML = "";
           pending.forEach(function (repo) {
+            var isWorkdir = repo.kind === "workdir";
             var row = document.createElement("div");
             row.className = "repo-row";
             row.innerHTML =
-              '<div class="repo-mark">' + esc((repo.name || "?").slice(0, 2).toUpperCase()) + "</div>" +
+              '<div class="repo-mark' + (isWorkdir ? " dir" : "") + '">' + esc((repo.name || "?").slice(0, 2).toUpperCase()) + "</div>" +
               '<div class="repo-main">' +
-                '<p class="repo-name">' + esc(repo.name) +
-                  ' <span class="badge">' + esc(repo.mode || "worktree") + "</span>" +
-                  ' <span class="badge">' + esc(repo.default_branch || "main") + "</span></p>" +
-                '<p class="repo-sub">已在 web 端登记 · 还没有任何 daemon 为它提供本地路径</p>' +
+                '<p class="repo-name">' + esc(repo.name) + " " + typeBadge(repo.kind) +
+                  (isWorkdir ? "" :
+                    ' <span class="badge">' + esc(repo.mode || "worktree") + "</span>" +
+                    ' <span class="badge">' + esc(repo.default_branch || "main") + "</span>") +
+                "</p>" +
+                '<p class="repo-sub">' +
+                  (isWorkdir
+                    ? "已在 web 端登记 · 直接执行，不做隔离和 diff"
+                    : "已在 web 端登记 · 还没有任何 daemon 为它提供本地路径") +
+                "</p>" +
                 '<div class="binder" hidden>' +
                   '<div class="binder-head">' +
                     '<span class="binder-title">为 ' + esc(repo.name) + " 选择本机目录</span>" +
-                    '<span class="binder-sub">必须是 git 仓库根目录（包含 .git）</span>' +
+                    '<span class="binder-sub">' +
+                      (isWorkdir ? "任意目录都可以，不要求 git" : "git 仓库优先；普通目录也可以，见下方选项") +
+                    "</span>" +
                   "</div>" +
                   '<div data-candidates style="margin-top: 12px"></div>' +
                   '<div data-browser hidden style="margin-top: 12px">' +
@@ -274,11 +318,45 @@ const pageHTML = `<!doctype html>
                       '<button class="btn btn-secondary btn-sm" type="button" data-pick-dir>选择当前目录</button>' +
                     "</div>" +
                   "</div>" +
+                  '<div class="fork" data-fork hidden>' +
+                    '<div class="fork-head"><span class="fork-title" data-fork-title></span></div>' +
+                    '<label class="fork-option selected">' +
+                      '<input type="radio" name="fork-choice" value="workdir" checked />' +
+                      '<span style="flex: 1; min-width: 0">' +
+                        '<span class="fork-option-title">作为工作目录绑定 <span class="cap neutral">推荐用于非代码任务</span></span>' +
+                        '<span class="fork-option-desc" style="display: block">类型改为「工作目录」，运行直接在这个目录里执行。适合写文档、跑脚本、处理素材这类不需要版本管理的活。</span>' +
+                        '<span class="fork-caps">' +
+                          '<span class="cap lose">无 worktree 隔离</span>' +
+                          '<span class="cap lose">无 diff</span>' +
+                          '<span class="cap lose">不占用、不排队</span>' +
+                        "</span>" +
+                      "</span>" +
+                    "</label>" +
+                    '<label class="fork-option">' +
+                      '<input type="radio" name="fork-choice" value="gitinit" />' +
+                      '<span style="flex: 1; min-width: 0">' +
+                        '<span class="fork-option-title">初始化 git 后绑定为仓库</span>' +
+                        '<span class="fork-option-desc" style="display: block">daemon 执行 git init 并创建首个空提交，然后按完整仓库能力绑定。</span>' +
+                        '<span class="fork-caps">' +
+                          '<span class="cap gain">worktree 隔离</span>' +
+                          '<span class="cap gain">diff</span>' +
+                          '<span class="cap gain">占用 / 排队</span>' +
+                        "</span>" +
+                      "</span>" +
+                    "</label>" +
+                    '<div class="binder-actions" style="margin-top: 10px">' +
+                      '<button class="btn btn-ghost btn-sm" type="button" data-fork-repick>换个目录</button>' +
+                    "</div>" +
+                  "</div>" +
                   '<div class="binder-actions">' +
                     '<button class="btn btn-primary" type="button" data-confirm>绑定 ' + esc(repo.name) + "</button>" +
                     '<button class="btn btn-secondary" type="button" data-cancel>取消</button>' +
                   "</div>" +
-                  '<p class="binder-note" data-note>绑定后 daemon 会验证这是 git 仓库，结果随下一次心跳上报。</p>' +
+                  '<p class="binder-note" data-note>' +
+                    (isWorkdir
+                      ? "工作目录没有隔离和变更追踪：运行直接读写这个目录，请确认交给智能体操作的文件可以接受改动。"
+                      : "绑定后 daemon 会按所选类型验证能力，结果随下一次心跳上报；类型变更会同步到 web 端。") +
+                  "</p>" +
                 "</div>" +
               "</div>" +
               '<button class="btn btn-primary btn-sm" type="button" data-open>绑定本地目录</button>';
@@ -288,6 +366,7 @@ const pageHTML = `<!doctype html>
         }
 
         function wireBinder(row, repo) {
+          var isWorkdirRepo = repo.kind === "workdir";
           var binder = row.querySelector(".binder");
           var openButton = row.querySelector("[data-open]");
           var candidates = row.querySelector("[data-candidates]");
@@ -295,8 +374,50 @@ const pageHTML = `<!doctype html>
           var crumbs = row.querySelector("[data-crumbs]");
           var dirList = row.querySelector("[data-dir-list]");
           var note = row.querySelector("[data-note]");
+          var fork = row.querySelector("[data-fork]");
+          var confirmButton = row.querySelector("[data-confirm]");
           var currentDir = "";
+          var currentDirIsGit = false;
           var customPath = "";
+          var customIsGit = false;
+
+          function selectedIsGit() {
+            if (customPath) { return customIsGit; }
+            // 扫描候选全部是 git 仓库
+            return !!row.querySelector('input[name="bind-path"]:checked');
+          }
+
+          function syncFork() {
+            if (isWorkdirRepo) {
+              fork.hidden = true;
+              confirmButton.textContent = "绑定 " + repo.name;
+              return;
+            }
+            var isGit = selectedIsGit();
+            fork.hidden = isGit;
+            if (isGit) {
+              confirmButton.textContent = "绑定 " + repo.name;
+              return;
+            }
+            var choice = fork.querySelector('input[name="fork-choice"]:checked').value;
+            confirmButton.textContent = choice === "gitinit"
+              ? "初始化 git 并绑定 " + repo.name
+              : "作为工作目录绑定 " + repo.name;
+          }
+
+          fork.querySelectorAll('input[name="fork-choice"]').forEach(function (radio) {
+            radio.addEventListener("change", function () {
+              fork.querySelectorAll(".fork-option").forEach(function (item) {
+                item.classList.toggle("selected", item.contains(radio));
+              });
+              syncFork();
+            });
+          });
+          fork.querySelector("[data-fork-repick]").addEventListener("click", function () {
+            candidates.hidden = true;
+            browserBox.hidden = false;
+            enterDir("");
+          });
 
           openButton.addEventListener("click", function () {
             binder.hidden = false;
@@ -335,6 +456,8 @@ const pageHTML = `<!doctype html>
           }
 
           function renderCandidates(repos) {
+            customPath = "";
+            customIsGit = false;
             var lowerName = (repo.name || "").toLowerCase();
             var html = repos.map(function (item, index) {
               var matched = item.path.toLowerCase().split(/[\\/]/).pop() === lowerName;
@@ -349,7 +472,8 @@ const pageHTML = `<!doctype html>
               "</label>";
             }).join("");
             if (repos.length === 0) {
-              html = '<p class="binder-note">没有扫描到 git 仓库，可以手动浏览目录。</p>';
+              html = '<p class="binder-note">没有扫描到 git 仓库，可以手动浏览目录' +
+                (isWorkdirRepo ? "（工作目录可以是任意文件夹）" : "") + "。</p>";
             }
             candidates.innerHTML = html + browseButton();
             candidates.querySelectorAll(".candidate").forEach(function (rowEl) {
@@ -358,9 +482,12 @@ const pageHTML = `<!doctype html>
                   item.classList.toggle("selected", item === rowEl);
                 });
                 customPath = "";
+                customIsGit = false;
+                syncFork();
               });
             });
             wireBrowse();
+            syncFork();
           }
 
           function wireBrowse() {
@@ -377,6 +504,7 @@ const pageHTML = `<!doctype html>
             currentDir = dir;
             dirList.innerHTML = '<p class="binder-note" style="padding: 8px">读取中…</p>';
             api("/api/browse?dir=" + encodeURIComponent(dir)).then(function (body) {
+              currentDirIsGit = !!body.is_git;
               renderCrumbs(body.dir || "");
               var entries = body.entries || [];
               dirList.innerHTML = entries.map(function (entry) {
@@ -430,6 +558,7 @@ const pageHTML = `<!doctype html>
           row.querySelector("[data-pick-dir]").addEventListener("click", function () {
             if (!currentDir) { return; }
             customPath = currentDir;
+            customIsGit = currentDirIsGit;
             browserBox.hidden = true;
             candidates.hidden = false;
             candidates.innerHTML =
@@ -437,15 +566,20 @@ const pageHTML = `<!doctype html>
                 '<input type="radio" name="bind-path" value="' + esc(customPath) + '" checked />' +
                 '<span style="flex: 1; min-width: 0">' +
                   '<span class="candidate-path">' + esc(customPath) + "</span>" +
-                  '<span class="candidate-meta" style="display: block">手动选择的目录</span>' +
+                  '<span class="candidate-meta" style="display: block">手动选择的目录' +
+                    (!customIsGit && !isWorkdirRepo ? ' <span class="nogit-tag">无 .git</span>' : "") +
+                  "</span>" +
                 "</span>" +
               "</label>" + browseButton();
             wireBrowse();
             note.classList.remove("error");
-            note.textContent = "已选择 " + customPath + "，确认后 daemon 会校验这是 git 仓库。";
+            note.textContent = isWorkdirRepo
+              ? "已选择 " + customPath + "，确认后直接绑定。"
+              : "已选择 " + customPath + "。";
+            syncFork();
           });
 
-          row.querySelector("[data-confirm]").addEventListener("click", function () {
+          confirmButton.addEventListener("click", function () {
             var picked = row.querySelector('input[name="bind-path"]:checked');
             var path = picked ? picked.value : "";
             if (!path) {
@@ -453,11 +587,22 @@ const pageHTML = `<!doctype html>
               note.textContent = "请先选择一个目录。";
               return;
             }
-            var confirmButton = row.querySelector("[data-confirm]");
+            var payload = { repository_id: repo.id, path: path };
+            if (isWorkdirRepo) {
+              payload.kind = "workdir";
+            } else if (!selectedIsGit()) {
+              var choice = fork.querySelector('input[name="fork-choice"]:checked').value;
+              if (choice === "gitinit") {
+                payload.kind = "git";
+                payload.git_init = true;
+              } else {
+                payload.kind = "workdir";
+              }
+            }
             confirmButton.disabled = true;
             note.classList.remove("error");
             note.textContent = "绑定中…";
-            post("/api/bind", { repository_id: repo.id, path: path }).then(function () {
+            post("/api/bind", payload).then(function () {
               showToast("已绑定 " + repo.name + " → " + path + "，随下一次心跳上报。");
               loadState();
             }).catch(function (err) {

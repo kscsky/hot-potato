@@ -658,6 +658,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("POST /api/daemon/heartbeat", daemon(s.handleDaemonHeartbeat))
 		mux.Handle("GET /api/daemon/repositories", daemon(s.handleDaemonRepositories))
+		mux.Handle("POST /api/daemon/repositories/{id}/kind", daemon(s.handleDaemonRepositoryKind))
 		mux.Handle("GET /api/daemon/runs/claim", daemon(s.handleDaemonClaim))
 		mux.Handle("GET /api/daemon/runs/{runID}/context", daemon(s.handleDaemonRunContext))
 		mux.Handle("POST /api/daemon/runs/{runID}/heartbeat", daemon(s.handleDaemonRunHeartbeat))

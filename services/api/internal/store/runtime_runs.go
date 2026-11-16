@@ -30,6 +30,7 @@ type DaemonRunContext struct {
 	LeaseExpiresAt       time.Time
 	RepositoryID         *string
 	RepositoryName       string
+	RepositoryKind       string
 	RepositoryMode       string
 	RepositoryBaseBranch string
 	RepositoryBranch     string
@@ -58,7 +59,7 @@ func (s *Store) ClaimDaemonRun(
 		       ),
 		       i.title, i.description, t.position, a.instructions, a.adapter_id,
 		       a.model, a.turn_timeout_minutes,
-		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.execution_mode, ''),
+		       repo.id::text, COALESCE(repo.name, ''), COALESCE(repo.kind, 'git'), COALESCE(repo.execution_mode, ''),
 		       COALESCE(repo.default_branch, ''), COALESCE(i.repository_branch, ''),
 		       COALESCE(i.repository_baseline, ''),
 		       COALESCE(r.resume_from_run_id::text, ''), r.resume_mode, r.retry_context
@@ -89,7 +90,7 @@ func (s *Store) ClaimDaemonRun(
 		&rc.SkillsNote, &rc.HasNext, &rc.IssueTitle, &rc.IssueDescription, &rc.TurnPosition,
 		&rc.AgentInstructions, &rc.AgentAdapterID,
 		&rc.AgentModel, &rc.AgentTimeoutMinutes,
-		&rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryMode,
+		&rc.RepositoryID, &rc.RepositoryName, &rc.RepositoryKind, &rc.RepositoryMode,
 		&rc.RepositoryBaseBranch, &rc.RepositoryBranch, &rc.RepositoryBaseline,
 		&resumeFromRunID, &rc.ResumeMode, &retryContext,
 	)

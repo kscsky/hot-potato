@@ -2056,6 +2056,45 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/daemon/repositories/{id}/kind:
+    post:
+      operationId: daemonSetRepositoryKind
+      summary: daemon 在绑定流程里同步位置类型（git ↔ workdir）
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RuntimeBearer'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [git, workdir]
+      responses:
+        '200':
+          description: 更新后的位置
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Repository'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/daemon/runs/claim:
     get:
       operationId: daemonClaim
@@ -9800,12 +9839,15 @@ components:
 
     Repository:
       type: object
-      required: [id, name, provider, remote_url, default_branch, execution_mode, created_at, archived_at]
+      required: [id, name, kind, provider, remote_url, default_branch, execution_mode, created_at, archived_at]
       properties:
         id:
           type: string
         name:
           type: string
+        kind:
+          type: string
+          enum: [git, workdir]
         provider:
           type: string
           enum: [local, git]
@@ -9844,6 +9886,9 @@ components:
         name:
           type: string
           maxLength: 80
+        kind:
+          type: string
+          enum: [git, workdir]
         provider:
           type: string
           enum: [local, git]
@@ -10389,12 +10434,15 @@ components:
         repository:
           oneOf:
             - type: object
-              required: [id, name, mode, base_branch, branch, baseline]
+              required: [id, name, kind, mode, base_branch, branch, baseline]
               properties:
                 id:
                   type: string
                 name:
                   type: string
+                kind:
+                  type: string
+                  enum: [git, workdir]
                 mode:
                   type: string
                   enum: [direct, worktree]

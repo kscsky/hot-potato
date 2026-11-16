@@ -242,7 +242,7 @@ func (v *VCS) ImportRepositories(
 			defaultBranch = "main"
 		}
 		repository, err := v.Store.CreateRepository(
-			ctx, v.Store.Pool, workspaceID, name, "git",
+			ctx, v.Store.Pool, workspaceID, name, "git", "git",
 			remote.CloneURL, defaultBranch, "worktree", actorID,
 		)
 		if err != nil {

@@ -266,6 +266,7 @@ type Repository struct {
 	ID            string
 	WorkspaceID   string
 	Name          string
+	Kind          string
 	Provider      string
 	RemoteURL     string
 	DefaultBranch string

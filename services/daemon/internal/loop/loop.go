@@ -499,7 +499,8 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 			context.WithoutCancel(parent),
 			repository.Claim{
 				ID: claim.Repository.ID, Name: claim.Repository.Name,
-				Mode: claim.Repository.Mode, BaseBranch: claim.Repository.BaseBranch,
+				Kind: claim.Repository.Kind, Mode: claim.Repository.Mode,
+				BaseBranch: claim.Repository.BaseBranch,
 				Branch: claim.Repository.Branch, Baseline: claim.Repository.Baseline,
 			},
 			claim.RunID, claim.Issue.ID,

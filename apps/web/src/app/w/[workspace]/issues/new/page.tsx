@@ -413,7 +413,7 @@ function NewIssueForm() {
                   htmlFor="issue-repository"
                   className="block text-[13px] font-semibold"
                 >
-                  仓库{" "}
+                  执行位置{" "}
                   <span className="font-normal text-ink-muted">（可选）</span>
                 </label>
                 <select
@@ -423,17 +423,48 @@ function NewIssueForm() {
                   className={inputClass}
                   disabled={isViewer}
                 >
-                  <option value="">不绑定仓库</option>
-                  {(repositories.data?.repositories ?? [])
-                    .filter((repository) => !repository.archived_at)
-                    .map((repository) => (
-                      <option key={repository.id} value={repository.id}>
-                        {repository.name} · {repository.execution_mode}
-                      </option>
-                    ))}
+                  <option value="">不指定（daemon 工作根目录）</option>
+                  {(repositories.data?.repositories ?? []).some(
+                    (repository) =>
+                      !repository.archived_at && repository.kind !== "workdir",
+                  ) ? (
+                    <optgroup label="Git 仓库 · 有隔离和 diff">
+                      {(repositories.data?.repositories ?? [])
+                        .filter(
+                          (repository) =>
+                            !repository.archived_at &&
+                            repository.kind !== "workdir",
+                        )
+                        .map((repository) => (
+                          <option key={repository.id} value={repository.id}>
+                            {repository.name} · {repository.execution_mode}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ) : null}
+                  {(repositories.data?.repositories ?? []).some(
+                    (repository) =>
+                      !repository.archived_at && repository.kind === "workdir",
+                  ) ? (
+                    <optgroup label="工作目录 · 直接执行">
+                      {(repositories.data?.repositories ?? [])
+                        .filter(
+                          (repository) =>
+                            !repository.archived_at &&
+                            repository.kind === "workdir",
+                        )
+                        .map((repository) => (
+                          <option key={repository.id} value={repository.id}>
+                            {repository.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ) : null}
                 </select>
                 <p className="mt-1.5 text-[13px] text-ink-muted">
-                  绑定后，智能体回合会在仓库 worktree 中执行，产出分支和 diff。
+                  {selectedRepository?.kind === "workdir"
+                    ? "工作目录没有 worktree 隔离和 diff；运行直接读写该目录，交付物路径仍会记录，可跨棒引用。"
+                    : "绑定 Git 仓库后，智能体回合会在 worktree 中执行，产出分支和 diff。"}
                 </p>
               </div>
             </div>
@@ -697,11 +728,13 @@ function NewIssueForm() {
                 </div>
               ))}
               <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13px]">
-                <span className="text-ink-muted">仓库</span>
+                <span className="text-ink-muted">执行位置</span>
                 <span className="truncate text-right">
                   {selectedRepository
-                    ? `${selectedRepository.name} · ${selectedRepository.execution_mode}`
-                    : "不绑定仓库"}
+                    ? selectedRepository.kind === "workdir"
+                      ? `${selectedRepository.name} · 工作目录`
+                      : `${selectedRepository.name} · ${selectedRepository.execution_mode}`
+                    : "不指定"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
@@ -723,8 +756,9 @@ function NewIssueForm() {
             </p>
             {selectedRepository ? (
               <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-                这个任务会使用仓库「{selectedRepository.name}」的
-                worktree；运行结束后保留分支和 diff。
+                {selectedRepository.kind === "workdir"
+                  ? `这个任务会在工作目录「${selectedRepository.name}」里直接执行；没有分支和 diff，请确认目录里的文件可以接受改动。`
+                  : `这个任务会使用仓库「${selectedRepository.name}」的 worktree；运行结束后保留分支和 diff。`}
               </p>
             ) : null}
           </section>

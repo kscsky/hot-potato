@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato daemon · 本地位置绑定 v2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      body { background: var(--paper); }
+      .daemon-page { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
+      .daemon-top { display: flex; align-items: center; gap: 12px; }
+      .daemon-top .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+      .daemon-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; }
+      .daemon-scope { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); }
+      .local-only { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--paper-deep); color: var(--ink-muted); font-family: ui-monospace, monospace; }
+      .repo-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-raised); }
+      .repo-row + .repo-row { margin-top: 10px; }
+      .repo-mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--teal-soft); color: var(--ember-strong); font-weight: 700; font-size: 14px; flex: none; }
+      .repo-mark.dir { background: var(--paper-deep); color: var(--ink-muted); }
+      .repo-main { min-width: 0; flex: 1; }
+      .repo-name { font-size: 14px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .repo-sub { font-size: 12px; color: var(--ink-muted); margin-top: 3px; }
+      .repo-path { font-family: ui-monospace, monospace; font-size: 12px; color: var(--ink); background: var(--paper-deep); border-radius: 8px; padding: 4px 8px; margin-top: 8px; display: inline-block; word-break: break-all; }
+      .type-badge { font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 600; }
+      .type-badge.git { background: var(--teal-soft); color: var(--ember-strong); }
+      .type-badge.dir { background: #efe9dc; color: #7a5b23; }
+      .binder { margin-top: 10px; border: 1.5px solid var(--ember); border-radius: 14px; background: #fff; padding: 16px; }
+      .binder-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .binder-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+      .binder-sub { font-size: 12px; color: var(--ink-muted); }
+      .candidate { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 11px; cursor: pointer; background: #fff; }
+      .candidate + .candidate { margin-top: 8px; }
+      .candidate.selected { border-color: var(--ink); }
+      .candidate input { margin-top: 3px; }
+      .candidate-path { font-family: ui-monospace, monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); word-break: break-all; }
+      .candidate-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+      .candidate .match { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--teal-soft); color: var(--ember-strong); font-weight: 600; }
+      .candidate .nogit-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f6e3e0; color: #a4442c; font-weight: 600; }
+      .crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12.5px; font-family: ui-monospace, monospace; }
+      .crumbs button { border: none; background: none; color: var(--ember-strong); font: inherit; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+      .crumbs button:hover { background: var(--teal-soft); }
+      .crumbs .sep { color: var(--ink-muted); }
+      .dir-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none; padding: 9px 11px; border-radius: 9px; cursor: pointer; font-size: 13px; color: var(--ink); }
+      .dir-row:hover { background: var(--paper-deep); }
+      .dir-row .git-badge { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--leaf-soft, #e3efe0); color: #2f6b34; font-weight: 600; }
+      .dir-icon { width: 16px; height: 16px; color: var(--ink-muted); flex: none; }
+      .binder-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+      .binder-note { font-size: 12px; color: var(--ink-muted); margin-top: 10px; line-height: 1.6; }
+      /* 非 git 目录的分支选择面板 */
+      .fork { margin-top: 12px; border: 1.5px solid #d8b356; border-radius: 12px; background: #fdf8ec; padding: 14px; }
+      .fork-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .fork-title { font-size: 13px; font-weight: 700; color: #6b5316; }
+      .fork-path { font-family: ui-monospace, monospace; font-size: 12px; color: #6b5316; background: rgba(216, 179, 86, 0.18); border-radius: 6px; padding: 2px 7px; word-break: break-all; }
+      .fork-option { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 11px; cursor: pointer; background: #fff; margin-top: 8px; }
+      .fork-option.selected { border-color: var(--ink); }
+      .fork-option input { margin-top: 3px; }
+      .fork-option-title { font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .fork-option-desc { font-size: 12px; color: var(--ink-muted); margin-top: 3px; line-height: 1.6; }
+      .fork-caps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+      .cap { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+      .cap.gain { background: var(--leaf-soft, #e3efe0); color: #2f6b34; }
+      .cap.lose { background: #f6e3e0; color: #a4442c; }
+      .cap.neutral { background: var(--paper-deep); color: var(--ink-muted); }
+      .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: #153034; color: #e6f4f0; font-size: 13px; padding: 11px 18px; border-radius: 12px; opacity: 0; transition: all 0.25s ease; pointer-events: none; box-shadow: 0 10px 30px rgba(10, 30, 34, 0.25); }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .web-preview { border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; background: var(--paper-raised); }
+      .web-preview-card { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+      .selector-preview { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 12px 14px; }
+      .selector-preview select { width: 100%; font-size: 13px; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+      .foot-note { margin-top: 26px; font-size: 12px; color: var(--ink-muted); line-height: 1.7; border-top: 1px solid var(--line); padding-top: 14px; }
+      .foot-note code { font-family: ui-monospace, monospace; background: var(--paper-deep); border-radius: 6px; padding: 1px 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="daemon-page">
+      <header class="daemon-top">
+        <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+          <svg class="brand-mark" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+            <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="daemon-title">本地位置绑定 <span style="font-size: 11px; color: var(--ember-strong); vertical-align: super">v2</span></span>
+        </a>
+        <div class="daemon-scope">
+          <span class="local-only">http://127.0.0.1:18765</span>
+          <span class="pill on">daemon ksd · 已连接 土豆实验室</span>
+        </div>
+      </header>
+
+      <p style="margin-top: 14px; font-size: 13px; color: var(--ink-muted); line-height: 1.7; max-width: 680px">
+        服务端登记两种位置：<strong style="color: var(--ink)">Git 仓库</strong>（有 worktree 隔离、diff、占用排队）和
+        <strong style="color: var(--ink)">工作目录</strong>（任意文件夹，直接执行）。本地路径都由这台 daemon 显式绑定，web 端不会、也无法选择你磁盘上的目录。
+      </p>
+
+      <!-- 待绑定 -->
+      <section style="margin-top: 22px">
+        <div class="section-head">
+          <h2 class="section-title">待绑定 <span style="color: var(--ink-muted); font-weight: 500" id="pending-count">2</span></h2>
+          <span class="section-link">来自服务端登记</span>
+        </div>
+        <div id="pending-list" style="margin-top: 12px">
+
+          <!-- Git 仓库：选到非 git 目录时的分支面板 -->
+          <div class="repo-row" data-repo="test">
+            <div class="repo-mark">TE</div>
+            <div class="repo-main">
+              <p class="repo-name">test <span class="type-badge git">Git 仓库</span> <span class="badge butter">worktree</span> <span class="badge muted">main</span></p>
+              <p class="repo-sub">刚刚在 web 端登记 · 还没有任何 daemon 为它提供本地路径</p>
+              <div class="binder" data-binder="git">
+                <div class="binder-head">
+                  <span class="binder-title">为 test 选择本机目录</span>
+                  <span class="binder-sub">git 仓库优先；普通目录也可以，见下方选项</span>
+                </div>
+
+                <div data-candidates style="margin-top: 12px">
+                  <label class="candidate selected" data-git="false">
+                    <input type="radio" name="bind-path-git" value="D:\jdk17" checked />
+                    <span style="flex: 1; min-width: 0">
+                      <span class="candidate-path">D:\jdk17</span>
+                      <span class="candidate-meta" style="display: block">手动选择的目录 <span class="nogit-tag">无 .git</span></span>
+                    </span>
+                  </label>
+                  <label class="candidate" data-git="true">
+                    <input type="radio" name="bind-path-git" value="D:\IdeaProjects\test" />
+                    <span style="flex: 1; min-width: 0">
+                      <span class="candidate-path">D:\IdeaProjects\test</span>
+                      <span class="candidate-meta" style="display: block">main · 2 小时前有提交 · 干净工作区 <span class="match">同名匹配</span></span>
+                    </span>
+                  </label>
+                  <button class="btn btn-ghost btn-sm" type="button" data-browse style="margin-top: 10px">浏览其他目录…</button>
+                </div>
+
+                <div data-browser hidden style="margin-top: 12px">
+                  <div class="crumbs" data-crumbs></div>
+                  <div data-dir-list style="margin-top: 8px; border: 1px solid var(--line); border-radius: 11px; padding: 4px; max-height: 220px; overflow: auto"></div>
+                  <div class="binder-actions" style="margin-top: 10px">
+                    <button class="btn btn-secondary btn-sm" type="button" data-back-candidates>← 返回候选列表</button>
+                    <button class="btn btn-secondary btn-sm" type="button" data-pick-dir>选择当前目录</button>
+                  </div>
+                </div>
+
+                <!-- 选了无 .git 目录时出现 -->
+                <div class="fork" data-fork>
+                  <div class="fork-head">
+                    <span class="fork-title">D:\jdk17 不是 git 仓库，怎么绑？</span>
+                  </div>
+                  <label class="fork-option selected">
+                    <input type="radio" name="fork-choice" value="workdir" checked />
+                    <span style="flex: 1; min-width: 0">
+                      <span class="fork-option-title">作为工作目录绑定 <span class="cap neutral">推荐用于非代码任务</span></span>
+                      <span class="fork-option-desc" style="display: block">类型改为「工作目录」，运行直接在这个目录里执行。适合写文档、跑脚本、处理素材这类不需要版本管理的活。</span>
+                      <span class="fork-caps">
+                        <span class="cap lose">无 worktree 隔离</span>
+                        <span class="cap lose">无 diff</span>
+                        <span class="cap lose">不占用、不排队</span>
+                      </span>
+                    </span>
+                  </label>
+                  <label class="fork-option">
+                    <input type="radio" name="fork-choice" value="gitinit" />
+                    <span style="flex: 1; min-width: 0">
+                      <span class="fork-option-title">初始化 git 后绑定为仓库</span>
+                      <span class="fork-option-desc" style="display: block">daemon 执行 <code style="font-family: ui-monospace, monospace">git init</code> 并创建首个空提交，然后按完整仓库能力绑定。</span>
+                      <span class="fork-caps">
+                        <span class="cap gain">worktree 隔离</span>
+                        <span class="cap gain">diff</span>
+                        <span class="cap gain">占用 / 排队</span>
+                      </span>
+                    </span>
+                  </label>
+                  <div class="binder-actions" style="margin-top: 10px">
+                    <button class="btn btn-ghost btn-sm" type="button" data-fork-repick>换个目录</button>
+                  </div>
+                </div>
+
+                <div class="binder-actions">
+                  <button class="btn btn-primary" type="button" data-confirm-git>绑定 test</button>
+                  <button class="btn btn-secondary" type="button" data-cancel>取消</button>
+                </div>
+                <p class="binder-note" data-binder-note>绑定后 daemon 会按所选类型验证能力，结果随下一次心跳上报；类型变更会同步到 web 端。</p>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-open-binder hidden>绑定本地目录</button>
+          </div>
+
+          <!-- 工作目录：任意目录可绑 -->
+          <div class="repo-row" data-repo="assets">
+            <div class="repo-mark dir">素</div>
+            <div class="repo-main">
+              <p class="repo-name">素材库 <span class="type-badge dir">工作目录</span></p>
+              <p class="repo-sub">刚刚在 web 端登记 · 直接执行，不做隔离和 diff</p>
+              <div class="binder" data-binder="dir" hidden>
+                <div class="binder-head">
+                  <span class="binder-title">为 素材库 选择本机目录</span>
+                  <span class="binder-sub">任意目录都可以，不要求 git</span>
+                </div>
+                <div data-candidates style="margin-top: 12px">
+                  <label class="candidate selected">
+                    <input type="radio" name="bind-path-dir" value="D:\media\assets" checked />
+                    <span style="flex: 1; min-width: 0">
+                      <span class="candidate-path">D:\media\assets</span>
+                      <span class="candidate-meta" style="display: block">普通文件夹 · 12 GB <span class="match">同名匹配</span></span>
+                    </span>
+                  </label>
+                  <button class="btn btn-ghost btn-sm" type="button" style="margin-top: 10px">浏览其他目录…</button>
+                </div>
+                <div class="binder-actions">
+                  <button class="btn btn-primary" type="button" data-confirm-dir>绑定 素材库</button>
+                  <button class="btn btn-secondary" type="button" data-cancel-dir>取消</button>
+                </div>
+                <p class="binder-note">工作目录没有隔离和变更追踪：运行直接读写这个目录，请确认交给智能体操作的文件可以接受改动。</p>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-open-binder-dir>绑定本地目录</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 已绑定 -->
+      <section style="margin-top: 30px">
+        <div class="section-head">
+          <h2 class="section-title">已绑定 <span style="color: var(--ink-muted); font-weight: 500" id="bound-count">2</span></h2>
+          <span class="section-link">写入 daemon 配置，随心跳上报</span>
+        </div>
+        <div id="bound-list" style="margin-top: 12px">
+          <div class="repo-row">
+            <div class="repo-mark">SD</div>
+            <div class="repo-main">
+              <p class="repo-name">spud-docs <span class="type-badge git">Git 仓库</span> <span class="pill on">git ✓ worktree ✓</span></p>
+              <span class="repo-path">D:\code\spud-docs</span>
+              <p class="repo-sub" style="margin-top: 6px">昨天绑定 · 上一次心跳验证通过</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button">解绑</button>
+          </div>
+          <div class="repo-row">
+            <div class="repo-mark dir">载</div>
+            <div class="repo-main">
+              <p class="repo-name">下载暂存 <span class="type-badge dir">工作目录</span> <span class="pill on">可执行</span></p>
+              <span class="repo-path">D:\downloads\staging</span>
+              <p class="repo-sub" style="margin-top: 6px">3 天前绑定 · 直接执行 · 无隔离 / diff / 排队</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button">解绑</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- web 端联动预览 -->
+      <section style="margin-top: 30px">
+        <div class="section-head">
+          <h2 class="section-title">web 端看到的效果</h2>
+          <span class="section-link">/w/spud-lab/repositories</span>
+        </div>
+        <div class="web-preview" style="margin-top: 12px">
+          <p style="font-size: 12px; color: var(--ink-muted)">两种类型在同一张列表里，能力差异直接写在卡片上：</p>
+          <div class="web-preview-card">
+            <div class="repo-mark" style="width: 30px; height: 30px; font-size: 12px">TE</div>
+            <div style="flex: 1; min-width: 0">
+              <p style="font-size: 13px; font-weight: 600">test <span class="type-badge git">Git 仓库</span> <span class="pill" data-web-pill style="background: #f6e3e0; color: #a4442c">未映射</span></p>
+              <p style="font-size: 12px; color: var(--ink-muted); margin-top: 2px" data-web-sub>没有 daemon 上报这个仓库。</p>
+            </div>
+          </div>
+          <div class="web-preview-card">
+            <div class="repo-mark dir" style="width: 30px; height: 30px; font-size: 12px">素</div>
+            <div style="flex: 1; min-width: 0">
+              <p style="font-size: 13px; font-weight: 600">素材库 <span class="type-badge dir">工作目录</span> <span class="pill" data-web-pill-dir style="background: #f6e3e0; color: #a4442c">未映射</span></p>
+              <p style="font-size: 12px; color: var(--ink-muted); margin-top: 2px" data-web-sub-dir>等待 daemon 绑定本机路径。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 新建任务选择器联动 -->
+      <section style="margin-top: 30px">
+        <div class="section-head">
+          <h2 class="section-title">新建任务时的执行位置</h2>
+          <span class="section-link">/w/spud-lab/issues/new</span>
+        </div>
+        <div class="web-preview" style="margin-top: 12px">
+          <p style="font-size: 12px; color: var(--ink-muted)">原来的「仓库」选择器改为「执行位置」，分两组；不选则默认在 daemon 工作根目录执行：</p>
+          <div class="selector-preview">
+            <label style="font-size: 12px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 6px">执行位置</label>
+            <select>
+              <option>不指定（daemon 工作根目录）</option>
+              <optgroup label="Git 仓库 · 有隔离和 diff">
+                <option>hot-potato（worktree · main）</option>
+                <option>spud-docs（worktree · main）</option>
+              </optgroup>
+              <optgroup label="工作目录 · 直接执行">
+                <option>素材库</option>
+                <option>下载暂存</option>
+              </optgroup>
+            </select>
+            <p style="font-size: 12px; color: var(--ink-muted); margin-top: 8px; line-height: 1.6">
+              选工作目录时任务没有 worktree 隔离和 diff 回顾，交接契约里的交付物路径仍会记录，可跨棒引用。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <p class="foot-note">
+        这个页面由本机 daemon 提供，只监听 <code>127.0.0.1</code>，局域网与公网都访问不到。
+        绑定关系写入 daemon 本地配置，路径随心跳上报给服务端用于展示；不绑定的目录，服务端永远看不到。
+        「工作目录」类型是位置实体上的一个属性，daemon 上报时声明，服务端不做 git 校验。
+      </p>
+    </div>
+
+    <div class="toast" data-toast></div>
+
+    <script>
+      (function () {
+        var fs = {
+          "D:\\": ["IdeaProjects", "code", "jdk17", "media", "tools"],
+          "D:\\IdeaProjects": ["hot-potato", "test", "notes"],
+          "D:\\code": ["spud-api", "spud-docs"],
+          "D:\\media": ["assets", "raw"],
+        };
+        var gitDirs = {
+          "D:\\IdeaProjects\\hot-potato": true,
+          "D:\\IdeaProjects\\test": true,
+          "D:\\code\\spud-api": true,
+          "D:\\code\\spud-docs": true,
+        };
+        var currentDir = "D:\\";
+        var toast = document.querySelector("[data-toast]");
+        function showToast(text) {
+          toast.textContent = text;
+          toast.classList.add("show");
+          window.setTimeout(function () { toast.classList.remove("show"); }, 3400);
+        }
+
+        // ---------- git 仓库绑定器 ----------
+        var gitBinder = document.querySelector('[data-binder="git"]');
+        var candidates = gitBinder.querySelector("[data-candidates]");
+        var browser = gitBinder.querySelector("[data-browser]");
+        var fork = gitBinder.querySelector("[data-fork]");
+        var crumbs = gitBinder.querySelector("[data-crumbs]");
+        var dirList = gitBinder.querySelector("[data-dir-list]");
+
+        function syncFork() {
+          var picked = gitBinder.querySelector('input[name="bind-path-git"]:checked');
+          var row = picked && picked.closest(".candidate");
+          var isGit = row && row.getAttribute("data-git") === "true";
+          fork.hidden = !!isGit;
+          gitBinder.querySelector("[data-confirm-git]").textContent = isGit
+            ? "绑定 test"
+            : (gitBinder.querySelector('input[name="fork-choice"]:checked').value === "gitinit"
+                ? "初始化 git 并绑定 test"
+                : "作为工作目录绑定 test");
+        }
+        gitBinder.querySelectorAll('input[name="bind-path-git"]').forEach(function (radio) {
+          radio.addEventListener("change", function () {
+            gitBinder.querySelectorAll(".candidate").forEach(function (item) {
+              item.classList.toggle("selected", item.contains(radio));
+            });
+            syncFork();
+          });
+        });
+        gitBinder.querySelectorAll('input[name="fork-choice"]').forEach(function (radio) {
+          radio.addEventListener("change", function () {
+            gitBinder.querySelectorAll(".fork-option").forEach(function (item) {
+              item.classList.toggle("selected", item.contains(radio));
+            });
+            syncFork();
+          });
+        });
+        gitBinder.querySelector("[data-fork-repick]").addEventListener("click", function () {
+          fork.hidden = true;
+          candidates.hidden = true;
+          browser.hidden = false;
+          renderBrowser();
+        });
+
+        function joinPath(dir, name) { return dir.endsWith("\\") ? dir + name : dir + "\\" + name; }
+        function renderBrowser() {
+          var parts = currentDir.split("\\").filter(Boolean);
+          var html = '<button type="button" data-crumb="D:\\">D:\\</button>';
+          var acc = "D:\\";
+          parts.slice(1).forEach(function (part) {
+            acc = joinPath(acc, part);
+            html += '<span class="sep">›</span><button type="button" data-crumb="' + acc + '">' + part + "</button>";
+          });
+          crumbs.innerHTML = html;
+          crumbs.querySelectorAll("[data-crumb]").forEach(function (button) {
+            button.addEventListener("click", function () {
+              currentDir = button.getAttribute("data-crumb");
+              renderBrowser();
+            });
+          });
+          var entries = fs[currentDir] || [];
+          dirList.innerHTML = entries.length
+            ? entries.map(function (name) {
+                var full = joinPath(currentDir, name);
+                var badge = gitDirs[full] ? '<span class="git-badge">.git</span>' : "";
+                return (
+                  '<button class="dir-row" type="button" data-enter="' + full + '">' +
+                  '<svg class="dir-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
+                  name + badge + "</button>"
+                );
+              }).join("")
+            : '<p style="padding: 10px 12px; font-size: 12px; color: var(--ink-muted)">（空目录，或没有子文件夹）</p>';
+          dirList.querySelectorAll("[data-enter]").forEach(function (button) {
+            button.addEventListener("click", function () {
+              var full = button.getAttribute("data-enter");
+              if (fs[full]) { currentDir = full; renderBrowser(); }
+            });
+          });
+        }
+        gitBinder.querySelector("[data-browse]").addEventListener("click", function () {
+          candidates.hidden = true;
+          browser.hidden = false;
+          renderBrowser();
+        });
+        gitBinder.querySelector("[data-back-candidates]").addEventListener("click", function () {
+          browser.hidden = true;
+          candidates.hidden = false;
+        });
+        gitBinder.querySelector("[data-pick-dir]").addEventListener("click", function () {
+          var radio = gitBinder.querySelector('input[name="bind-path-git"]');
+          radio.value = currentDir;
+          radio.checked = true;
+          var row = radio.closest(".candidate");
+          row.setAttribute("data-git", gitDirs[currentDir] ? "true" : "false");
+          row.querySelector(".candidate-path").textContent = currentDir;
+          row.querySelector(".candidate-meta").innerHTML = gitDirs[currentDir]
+            ? "手动选择的目录"
+            : '手动选择的目录 <span class="nogit-tag">无 .git</span>';
+          gitBinder.querySelectorAll(".candidate").forEach(function (item, index) {
+            item.classList.toggle("selected", index === 0);
+          });
+          browser.hidden = true;
+          candidates.hidden = false;
+          syncFork();
+        });
+
+        gitBinder.querySelector("[data-confirm-git]").addEventListener("click", function () {
+          var picked = gitBinder.querySelector('input[name="bind-path-git"]:checked');
+          var row = picked.closest(".candidate");
+          var isGit = row.getAttribute("data-git") === "true";
+          var choice = gitBinder.querySelector('input[name="fork-choice"]:checked').value;
+          var path = picked.value;
+          document.querySelector('[data-repo="test"]').remove();
+          document.getElementById("pending-count").textContent = "1";
+          var bound = document.getElementById("bound-list");
+          var el = document.createElement("div");
+          el.className = "repo-row";
+          if (isGit || choice === "gitinit") {
+            el.innerHTML =
+              '<div class="repo-mark">TE</div><div class="repo-main">' +
+              '<p class="repo-name">test <span class="type-badge git">Git 仓库</span> <span class="pill on">git ✓ worktree ✓</span></p>' +
+              '<span class="repo-path">' + path + "</span>" +
+              '<p class="repo-sub" style="margin-top: 6px">' + (isGit ? "刚刚绑定" : "已 git init · 刚刚绑定") + " · 等待下一次心跳验证</p></div>" +
+              '<button class="btn btn-ghost btn-sm" type="button">解绑</button>';
+            showToast((isGit ? "已绑定 test → " : "已初始化 git 并绑定 test → ") + path);
+          } else {
+            el.innerHTML =
+              '<div class="repo-mark dir">TE</div><div class="repo-main">' +
+              '<p class="repo-name">test <span class="type-badge dir">工作目录</span> <span class="pill on">可执行</span></p>' +
+              '<span class="repo-path">' + path + "</span>" +
+              '<p class="repo-sub" style="margin-top: 6px">刚刚绑定 · 类型已从「Git 仓库」改为「工作目录」 · 直接执行，无隔离 / diff / 排队</p></div>' +
+              '<button class="btn btn-ghost btn-sm" type="button">解绑</button>';
+            showToast("已作为工作目录绑定 test → " + path + "，类型变更将同步到 web 端。");
+          }
+          bound.prepend(el);
+          document.getElementById("bound-count").textContent = "3";
+          var webPill = document.querySelector("[data-web-pill]");
+          var webSub = document.querySelector("[data-web-sub]");
+          if (isGit || choice === "gitinit") {
+            webPill.textContent = "正常 · 已映射";
+            webPill.style.background = "var(--teal-soft)";
+            webPill.style.color = "var(--ember-strong)";
+            webSub.textContent = "worktree · main · daemon ksd 上报于刚刚";
+          } else {
+            var card = webPill.closest(".web-preview-card");
+            card.querySelector(".type-badge").className = "type-badge dir";
+            card.querySelector(".type-badge").textContent = "工作目录";
+            webPill.textContent = "已映射 · 可执行";
+            webPill.style.background = "var(--teal-soft)";
+            webPill.style.color = "var(--ember-strong)";
+            webSub.textContent = "直接执行 · 无隔离 / diff / 排队 · daemon ksd 上报于刚刚";
+          }
+        });
+        syncFork();
+
+        // ---------- 工作目录绑定器 ----------
+        var dirBinder = document.querySelector('[data-binder="dir"]');
+        var openDir = document.querySelector("[data-open-binder-dir]");
+        openDir.addEventListener("click", function () {
+          dirBinder.hidden = false;
+          openDir.hidden = true;
+        });
+        dirBinder.querySelector("[data-cancel-dir]").addEventListener("click", function () {
+          dirBinder.hidden = true;
+          openDir.hidden = false;
+        });
+        dirBinder.querySelector("[data-confirm-dir]").addEventListener("click", function () {
+          var path = dirBinder.querySelector('input[name="bind-path-dir"]:checked').value;
+          document.querySelector('[data-repo="assets"]').remove();
+          document.getElementById("pending-count").textContent =
+            parseInt(document.getElementById("pending-count").textContent, 10) - 1;
+          var bound = document.getElementById("bound-list");
+          var el = document.createElement("div");
+          el.className = "repo-row";
+          el.innerHTML =
+            '<div class="repo-mark dir">素</div><div class="repo-main">' +
+            '<p class="repo-name">素材库 <span class="type-badge dir">工作目录</span> <span class="pill on">可执行</span></p>' +
+            '<span class="repo-path">' + path + "</span>" +
+            '<p class="repo-sub" style="margin-top: 6px">刚刚绑定 · 直接执行 · 无隔离 / diff / 排队</p></div>' +
+            '<button class="btn btn-ghost btn-sm" type="button">解绑</button>';
+          bound.prepend(el);
+          document.getElementById("bound-count").textContent =
+            parseInt(document.getElementById("bound-count").textContent, 10) + 1;
+          var webPill = document.querySelector("[data-web-pill-dir]");
+          webPill.textContent = "已映射 · 可执行";
+          webPill.style.background = "var(--teal-soft)";
+          webPill.style.color = "var(--ember-strong)";
+          document.querySelector("[data-web-sub-dir]").textContent =
+            path + " · 直接执行 · daemon ksd 上报于刚刚";
+          showToast("已绑定 素材库 → " + path + "，随下一次心跳上报。");
+        });
+      })();
+    </script>
+  </body>
+</html>

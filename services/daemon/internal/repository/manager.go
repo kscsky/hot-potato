@@ -21,6 +21,7 @@ var (
 type Claim struct {
 	ID         string
 	Name       string
+	Kind       string
 	Mode       string
 	BaseBranch string
 	Branch     string
@@ -137,6 +138,9 @@ func (m *Manager) Prepare(
 	if repoPath == "" {
 		return nil, ErrMissing
 	}
+	if claim.Kind == "workdir" {
+		return m.prepareWorkdir(ctx, claim, repoPath)
+	}
 	if m.gitPath == "" {
 		return nil, ErrUnsupported
 	}
@@ -154,6 +158,22 @@ func (m *Manager) Prepare(
 		return m.prepareDirect(ctx, claim, repoPath)
 	}
 	return m.prepareWorktree(ctx, claim, repoPath, runID, issueID)
+}
+
+func (m *Manager) prepareWorkdir(ctx context.Context, claim Claim, repoPath string) (*Workspace, error) {
+	repoPath, err := filepath.Abs(repoPath)
+	if err != nil {
+		return nil, ErrMissing
+	}
+	info, err := os.Stat(repoPath)
+	if err != nil || !info.IsDir() {
+		return nil, ErrMissing
+	}
+	return &Workspace{
+		Path: repoPath, RepoPath: repoPath, Branch: "", Baseline: "",
+		mode: "workdir", gitPath: "",
+		release: func() {},
+	}, nil
 }
 
 func (m *Manager) prepareDirect(ctx context.Context, claim Claim, repoPath string) (*Workspace, error) {
@@ -221,6 +241,10 @@ func (w *Workspace) Mode() string { return w.mode }
 
 func (w *Workspace) Finalize(ctx context.Context, runID string) (Metadata, error) {
 	meta := Metadata{Branch: w.Branch, Baseline: w.Baseline}
+	if w.mode == "workdir" {
+		// 工作目录不做版本管理，没有分支、基线和 diff。
+		return meta, nil
+	}
 	if w.mode == "worktree" {
 		for _, name := range []string{
 			"ISSUE.md", "PREVIOUS_HANDOFF.json", "HANDOFF.json", "SKILLS.md",

@@ -22,6 +22,7 @@ func NewRepositories(st *store.Store) *Repositories {
 
 type RepositoryInput struct {
 	Name          string
+	Kind          string
 	Provider      string
 	RemoteURL     string
 	DefaultBranch string
@@ -69,12 +70,12 @@ func (r *Repositories) Get(ctx context.Context, workspaceID, repositoryID string
 func (r *Repositories) Create(
 	ctx context.Context, workspaceID, actorID string, input RepositoryInput,
 ) (domain.Repository, error) {
-	name, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
+	name, kind, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
 	if len(fields) > 0 {
 		return domain.Repository{}, apperr.Validation(fields)
 	}
 	repository, err := r.Store.CreateRepository(
-		ctx, r.Store.Pool, workspaceID, name, provider, remoteURL, branch, mode, actorID,
+		ctx, r.Store.Pool, workspaceID, name, kind, provider, remoteURL, branch, mode, actorID,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {
@@ -91,12 +92,12 @@ func (r *Repositories) Update(
 	if _, err := r.Get(ctx, workspaceID, repositoryID); err != nil {
 		return domain.Repository{}, err
 	}
-	name, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
+	name, kind, provider, remoteURL, branch, mode, fields := normalizeRepository(input)
 	if len(fields) > 0 {
 		return domain.Repository{}, apperr.Validation(fields)
 	}
 	repository, err := r.Store.UpdateRepository(
-		ctx, r.Store.Pool, workspaceID, repositoryID, name, provider, remoteURL, branch, mode,
+		ctx, r.Store.Pool, workspaceID, repositoryID, name, kind, provider, remoteURL, branch, mode,
 	)
 	if err != nil {
 		if store.IsNotFound(err) {
@@ -172,17 +173,24 @@ func (r *Repositories) Status(ctx context.Context, workspaceID, repositoryID str
 	return status, nil
 }
 
-func normalizeRepository(input RepositoryInput) (string, string, string, string, string, map[string]string) {
+func normalizeRepository(input RepositoryInput) (string, string, string, string, string, string, map[string]string) {
 	fields := map[string]string{}
 	name := strings.TrimSpace(input.Name)
+	kind := strings.TrimSpace(input.Kind)
 	provider := strings.TrimSpace(input.Provider)
 	remoteURL := strings.TrimSpace(input.RemoteURL)
 	branch := strings.TrimSpace(input.DefaultBranch)
 	mode := strings.TrimSpace(input.ExecutionMode)
 	if name == "" {
-		fields["name"] = "请填写仓库名称。"
+		fields["name"] = "请填写名称。"
 	} else if utf8.RuneCountInString(name) > 80 {
-		fields["name"] = "仓库名称最多 80 个字符。"
+		fields["name"] = "名称最多 80 个字符。"
+	}
+	if kind == "" {
+		kind = "git"
+	}
+	if kind != "git" && kind != "workdir" {
+		fields["kind"] = "kind 只能是 git 或 workdir。"
 	}
 	if provider != "local" && provider != "git" {
 		fields["provider"] = "provider 只能是 local 或 git。"
@@ -202,7 +210,44 @@ func normalizeRepository(input RepositoryInput) (string, string, string, string,
 	if mode != "direct" && mode != "worktree" {
 		fields["execution_mode"] = "execution_mode 只能是 direct 或 worktree。"
 	}
-	return name, provider, remoteURL, branch, mode, fields
+	if kind == "workdir" {
+		// 工作目录不做 git 校验：直接执行，分支与 worktree 字段仅作展示占位。
+		mode = "direct"
+	}
+	return name, kind, provider, remoteURL, branch, mode, fields
+}
+
+// SetKind 由 daemon 绑定流程调用：把位置从 git 降级为 workdir（或反向升级）。
+func (r *Repositories) SetKind(
+	ctx context.Context, workspaceID, repositoryID, kind string,
+) (domain.Repository, error) {
+	if kind != "git" && kind != "workdir" {
+		return domain.Repository{}, apperr.Validation(map[string]string{
+			"kind": "kind 只能是 git 或 workdir。",
+		})
+	}
+	repository, err := r.Get(ctx, workspaceID, repositoryID)
+	if err != nil {
+		return domain.Repository{}, err
+	}
+	changed, err := r.Store.SetRepositoryKind(ctx, r.Store.Pool, workspaceID, repositoryID, kind)
+	if err != nil {
+		return domain.Repository{}, apperr.Cause(err)
+	}
+	if !changed {
+		return domain.Repository{}, apperr.NotFound("repository_not_found", "找不到仓库")
+	}
+	if kind == "workdir" && repository.ExecutionMode != "direct" {
+		// 工作目录只能直接执行，顺带把展示用的执行模式归位。
+		if _, err := r.Store.UpdateRepository(
+			ctx, r.Store.Pool, workspaceID, repositoryID,
+			repository.Name, kind, repository.Provider, repository.RemoteURL,
+			repository.DefaultBranch, "direct",
+		); err != nil {
+			return domain.Repository{}, apperr.Cause(err)
+		}
+	}
+	return r.Get(ctx, workspaceID, repositoryID)
 }
 
 func repositoryBranch(issueID string) string {

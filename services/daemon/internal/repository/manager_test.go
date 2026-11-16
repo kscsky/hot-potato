@@ -246,3 +246,32 @@ func TestCommitFailurePreservesWorktree(t *testing.T) {
 		t.Fatalf("worktree still exists after cleanup: %v", err)
 	}
 }
+
+func TestWorkdirPrepareSkipsGit(t *testing.T) {
+	dir := t.TempDir()
+	manager := New(map[string]string{"wd-1": dir}, t.TempDir(), "worktree")
+	ctx := context.Background()
+
+	workspace, err := manager.Prepare(ctx, Claim{ID: "wd-1", Name: "notes", Kind: "workdir"}, "run-1", "issue-1")
+	if err != nil {
+		t.Fatalf("prepare workdir: %v", err)
+	}
+	if workspace.Mode() != "workdir" {
+		t.Fatalf("workspace mode = %s, want workdir", workspace.Mode())
+	}
+
+	meta, err := workspace.Finalize(ctx, "run-1")
+	if err != nil {
+		t.Fatalf("finalize workdir: %v", err)
+	}
+	if meta.Diff != nil || meta.Head != "" || meta.Branch != "" || meta.Baseline != "" {
+		t.Fatalf("workdir metadata = %+v", meta)
+	}
+	workspace.Cleanup(ctx)
+
+	// 不存在的目录应报 ErrMissing，且不阻塞其他 workdir。
+	manager.Bind("wd-2", filepath.Join(dir, "missing"))
+	if _, err := manager.Prepare(ctx, Claim{ID: "wd-2", Kind: "workdir"}, "run-3", "issue-1"); !errors.Is(err, ErrMissing) {
+		t.Fatalf("missing dir err = %v", err)
+	}
+}

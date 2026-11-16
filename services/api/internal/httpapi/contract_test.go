@@ -261,6 +261,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodGet, "/api/me/events"},
 		{http.MethodPost, "/api/daemon/heartbeat"},
 		{http.MethodGet, "/api/daemon/repositories"},
+		{http.MethodPost, "/api/daemon/repositories/{id}/kind"},
 		{http.MethodGet, "/api/daemon/runs/claim"},
 		{http.MethodGet, "/api/daemon/runs/{runID}/context"},
 		{http.MethodPost, "/api/daemon/runs/{runID}/heartbeat"},
@@ -471,7 +472,7 @@ func TestOpenAPIResponseSamples(t *testing.T) {
 		}},
 	})
 	validate("Repository", toRepositoryDTO(domain.Repository{
-		ID: "repo1", Name: "hot-potato", Provider: "local",
+		ID: "repo1", Name: "hot-potato", Kind: "git", Provider: "local",
 		DefaultBranch: "main", ExecutionMode: "worktree", CreatedAt: now,
 	}))
 	validate("Run", runDTO{

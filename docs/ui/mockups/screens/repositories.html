@@ -117,10 +117,26 @@
         <main class="content" id="main">
           <section data-view="normal">
   <div class="page-head">
-    <div><h1 class="page-title"><span class="title-reveal">仓库与路径映射。</span></h1><p class="page-subtitle">服务端只存逻辑仓库；本地路径必须由 daemon 显式提供，系统不会猜目录。</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">登记仓库</button></div>
+    <div><h1 class="page-title"><span class="title-reveal">仓库与工作目录。</span></h1><p class="page-subtitle">Git 仓库有 worktree 隔离、diff 和占用排队；工作目录是任意本地文件夹，直接执行。本地路径都必须由 daemon 显式绑定，系统不会猜目录。</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="button">登记 Git 仓库</button><button class="btn btn-secondary" type="button">登记工作目录</button></div>
   </div>
   <div id="repo-list" class="section-stack"></div>
+  <div class="section-head" style="margin-top:28px">
+    <h2 class="section-title">工作目录 <span style="color: var(--ink-muted); font-weight: 500">2</span></h2>
+    <span class="section-link">任意文件夹 · 直接执行 · 无隔离 / diff / 排队</span>
+  </div>
+  <div class="section-stack" style="margin-top:12px">
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">素材库</h2><p class="field-hint">D:\media\assets · daemon ksd 上报于 2 小时前</p></div><span class="pill ok">已映射 · 可执行</span></div>
+      <p class="field-hint" style="margin-top:12px">运行直接在这个目录里读写文件；交接契约的交付物路径仍会记录，可跨棒引用。</p>
+      <div class="card-actions"><button class="text-link" type="button">重命名</button><button class="text-link danger" type="button">移除</button></div>
+    </section>
+    <section class="card card-pad" data-ui>
+      <div class="card-head"><div><h2 class="card-title">下载暂存</h2><p class="field-hint">等待 daemon 绑定本机路径</p></div><span class="pill warn">未映射</span></div>
+      <p class="field-hint" style="margin-top:12px">在 daemon 的本地绑定页（http://127.0.0.1:18765）选择任意目录即可，不要求 git。web 端无法替你选目录。</p>
+      <div class="card-actions"><button class="btn btn-sm btn-primary" type="button">复制绑定说明</button><button class="text-link danger" type="button">移除</button></div>
+    </section>
+  </div>
 </section>
 <section data-view="busy" hidden>
   <div class="page-head">

@@ -19,6 +19,7 @@ import { formatDateTime } from "@/lib/issues";
 
 type RepositoryDraft = {
   name: string;
+  kind: "git" | "workdir";
   provider: "local" | "git";
   remote_url: string;
   default_branch: string;
@@ -27,10 +28,17 @@ type RepositoryDraft = {
 
 const emptyDraft: RepositoryDraft = {
   name: "",
+  kind: "git",
   provider: "local",
   remote_url: "",
   default_branch: "main",
   execution_mode: "worktree",
+};
+
+const emptyWorkdirDraft: RepositoryDraft = {
+  ...emptyDraft,
+  kind: "workdir",
+  execution_mode: "direct",
 };
 
 export default function RepositoriesPage() {
@@ -51,9 +59,9 @@ export default function RepositoriesPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function openCreate() {
+  function openCreate(kind: "git" | "workdir") {
     setEditing(null);
-    setDraft(emptyDraft);
+    setDraft(kind === "workdir" ? emptyWorkdirDraft : emptyDraft);
     setError(null);
     setEditorOpen(true);
   }
@@ -62,6 +70,7 @@ export default function RepositoriesPage() {
     setEditing(repository);
     setDraft({
       name: repository.name,
+      kind: repository.kind,
       provider: repository.provider,
       remote_url: repository.remote_url,
       default_branch: repository.default_branch,
@@ -116,15 +125,19 @@ export default function RepositoriesPage() {
     }
   }
 
+  const allRepositories = repositories.data?.repositories ?? [];
+  const gitRepositories = allRepositories.filter((repo) => repo.kind !== "workdir");
+  const workdirRepositories = allRepositories.filter((repo) => repo.kind === "workdir");
+
   return (
     <div className="hp-rise">
       <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
           <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
-            <span className="hp-title-reveal">仓库与路径映射。</span>
+            <span className="hp-title-reveal">仓库与工作目录。</span>
           </h1>
           <p className="mt-3.5 max-w-[680px] text-base leading-[1.65] text-ink-muted">
-            服务端只存逻辑仓库；本地路径必须由 daemon 显式提供，系统不会猜目录。
+            Git 仓库有 worktree 隔离、diff 和占用排队；工作目录是任意本地文件夹，直接执行。本地路径都必须由 daemon 显式绑定，系统不会猜目录。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -139,10 +152,19 @@ export default function RepositoriesPage() {
           {canManage ? (
             <button
               type="button"
-              className={buttonPrimaryClass}
-              onClick={openCreate}
+              className={buttonSecondaryClass}
+              onClick={() => openCreate("workdir")}
             >
-              登记仓库
+              登记工作目录
+            </button>
+          ) : null}
+          {canManage ? (
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={() => openCreate("git")}
+            >
+              登记 Git 仓库
             </button>
           ) : null}
         </div>
@@ -161,9 +183,17 @@ export default function RepositoriesPage() {
         <section className="mt-6 rounded-[18px] bg-paper-raised p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">
-              {editing ? "修改仓库" : "登记仓库"}
+              {editing
+                ? draft.kind === "workdir"
+                  ? "修改工作目录"
+                  : "修改仓库"
+                : draft.kind === "workdir"
+                  ? "登记工作目录"
+                  : "登记 Git 仓库"}
             </h2>
-            <span className="text-[13px] text-ink-muted">REPOSITORY</span>
+            <span className="text-[13px] text-ink-muted">
+              {draft.kind === "workdir" ? "WORKDIR" : "REPOSITORY"}
+            </span>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block text-[13px] font-semibold">
@@ -177,62 +207,70 @@ export default function RepositoriesPage() {
                 }
               />
             </label>
-            <label className="block text-[13px] font-semibold">
-              Provider
-              <select
-                className={inputClass}
-                value={draft.provider}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    provider: event.target.value as RepositoryDraft["provider"],
-                  })
-                }
-              >
-                <option value="local">local</option>
-                <option value="git">git</option>
-              </select>
-            </label>
-            <label className="block text-[13px] font-semibold sm:col-span-2">
-              远端地址（可选，不含凭据）
-              <input
-                className={inputClass}
-                value={draft.remote_url}
-                onChange={(event) =>
-                  setDraft({ ...draft, remote_url: event.target.value })
-                }
-                placeholder="https://example.com/team/repo.git"
-              />
-            </label>
-            <label className="block text-[13px] font-semibold">
-              默认分支
-              <input
-                className={inputClass}
-                value={draft.default_branch}
-                onChange={(event) =>
-                  setDraft({ ...draft, default_branch: event.target.value })
-                }
-              />
-            </label>
-            <label className="block text-[13px] font-semibold">
-              执行模式
-              <select
-                className={inputClass}
-                value={draft.execution_mode}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    execution_mode: event.target
-                      .value as RepositoryDraft["execution_mode"],
-                  })
-                }
-              >
-                <option value="worktree">
-                  worktree（并发、每运行独立目录）
-                </option>
-                <option value="direct">direct（原地执行、串行）</option>
-              </select>
-            </label>
+            {draft.kind !== "workdir" ? (
+              <>
+                <label className="block text-[13px] font-semibold">
+                  Provider
+                  <select
+                    className={inputClass}
+                    value={draft.provider}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        provider: event.target.value as RepositoryDraft["provider"],
+                      })
+                    }
+                  >
+                    <option value="local">local</option>
+                    <option value="git">git</option>
+                  </select>
+                </label>
+                <label className="block text-[13px] font-semibold sm:col-span-2">
+                  远端地址（可选，不含凭据）
+                  <input
+                    className={inputClass}
+                    value={draft.remote_url}
+                    onChange={(event) =>
+                      setDraft({ ...draft, remote_url: event.target.value })
+                    }
+                    placeholder="https://example.com/team/repo.git"
+                  />
+                </label>
+                <label className="block text-[13px] font-semibold">
+                  默认分支
+                  <input
+                    className={inputClass}
+                    value={draft.default_branch}
+                    onChange={(event) =>
+                      setDraft({ ...draft, default_branch: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="block text-[13px] font-semibold">
+                  执行模式
+                  <select
+                    className={inputClass}
+                    value={draft.execution_mode}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        execution_mode: event.target
+                          .value as RepositoryDraft["execution_mode"],
+                      })
+                    }
+                  >
+                    <option value="worktree">
+                      worktree（并发、每运行独立目录）
+                    </option>
+                    <option value="direct">direct（原地执行、串行）</option>
+                  </select>
+                </label>
+              </>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-ink-muted sm:col-span-2">
+                工作目录是任意本地文件夹：登记后，在 daemon 的本地绑定页选择目录即可，不要求 git。运行直接读写该目录，没有 worktree 隔离、diff 和占用排队。
+              </p>
+            )}
           </div>
           {error ? <FormError>{error}</FormError> : null}
           <div className="mt-4 flex gap-2">
@@ -275,33 +313,85 @@ export default function RepositoriesPage() {
         ) : repositories.data.repositories.length === 0 ? (
           <div className="flex flex-col items-center rounded-[24px] bg-paper-raised px-6 py-16 text-center">
             <h2 className="font-display text-2xl font-medium tracking-[-0.03em]">
-              还没有登记仓库。
+              还没有登记位置。
             </h2>
             <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
-              先登记一个逻辑仓库，再在 daemon 的本地绑定页面把它映射到本机路径。
+              先登记一个 Git 仓库或工作目录，再在 daemon 的本地绑定页面把它映射到本机路径。
             </p>
             {canManage ? (
-              <button
-                type="button"
-                className={`${buttonPrimaryClass} mt-6`}
-                onClick={openCreate}
-              >
-                登记仓库
-              </button>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  className={buttonPrimaryClass}
+                  onClick={() => openCreate("git")}
+                >
+                  登记 Git 仓库
+                </button>
+                <button
+                  type="button"
+                  className={buttonSecondaryClass}
+                  onClick={() => openCreate("workdir")}
+                >
+                  登记工作目录
+                </button>
+              </div>
             ) : null}
           </div>
         ) : (
-          repositories.data.repositories.map((repository) => (
-            <RepositoryCard
-              key={repository.id}
-              slug={slug}
-              repository={repository}
-              canManage={canManage}
-              busy={busy}
-              onEdit={() => openEdit(repository)}
-              onArchive={() => void archive(repository)}
-            />
-          ))
+          <>
+            {gitRepositories.length > 0 ? (
+              <>
+                <div className="mt-2 flex items-baseline justify-between gap-3">
+                  <h2 className="text-[15px] font-semibold">
+                    Git 仓库{" "}
+                    <span className="font-normal text-ink-muted">
+                      {gitRepositories.length}
+                    </span>
+                  </h2>
+                  <span className="text-[12px] text-ink-muted">
+                    worktree 隔离 · diff · 占用排队
+                  </span>
+                </div>
+                {gitRepositories.map((repository) => (
+                  <RepositoryCard
+                    key={repository.id}
+                    slug={slug}
+                    repository={repository}
+                    canManage={canManage}
+                    busy={busy}
+                    onEdit={() => openEdit(repository)}
+                    onArchive={() => void archive(repository)}
+                  />
+                ))}
+              </>
+            ) : null}
+            {workdirRepositories.length > 0 ? (
+              <>
+                <div className="mt-4 flex items-baseline justify-between gap-3">
+                  <h2 className="text-[15px] font-semibold">
+                    工作目录{" "}
+                    <span className="font-normal text-ink-muted">
+                      {workdirRepositories.length}
+                    </span>
+                  </h2>
+                  <span className="text-[12px] text-ink-muted">
+                    任意文件夹 · 直接执行 · 无隔离 / diff / 排队
+                  </span>
+                </div>
+                {workdirRepositories.map((repository) => (
+                  <WorkdirCard
+                    key={repository.id}
+                    slug={slug}
+                    repository={repository}
+                    canManage={canManage}
+                    busy={busy}
+                    onEdit={() => openEdit(repository)}
+                    onArchive={() => void archive(repository)}
+                  />
+                ))}
+              </>
+            ) : null}
+          </>
         )}
       </div>
     </div>
@@ -537,6 +627,142 @@ function RepositoryCard({
           >
             {copied ? "已复制" : "复制仓库 ID"}
           </button>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function WorkdirCard({
+  slug,
+  repository,
+  canManage,
+  busy,
+  onEdit,
+  onArchive,
+}: {
+  slug: string;
+  repository: Repository;
+  canManage: boolean;
+  busy: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+}) {
+  const status = useRepositoryStatus(slug, repository.id);
+  const runtimes = status.data?.runtimes ?? [];
+  const online = runtimes.filter((runtime) => runtime.online);
+  const mappedPath = runtimes.find((runtime) => runtime.path)?.path ?? "";
+
+  let state = { label: "读取中", className: "bg-paper-deep text-ink-muted" };
+  let note = "正在读取 daemon 上报的绑定状态…";
+  if (status.isError) {
+    state = { label: "状态未知", className: "bg-danger-soft text-danger" };
+    note = "无法读取绑定状态；daemon 可能没有上报。";
+  } else if (status.isSuccess) {
+    if (runtimes.length === 0) {
+      state = { label: "未映射", className: "bg-danger-soft text-danger" };
+      note =
+        "还没有 daemon 为这个目录绑定本地路径。浏览器无法访问本机目录，请在运行 daemon 的机器上打开它的本地绑定页面完成绑定。";
+    } else if (online.length === 0) {
+      state = {
+        label: "无在线运行时",
+        className: "bg-danger-soft text-danger",
+      };
+      note = "已绑定的运行时全部离线；机器恢复心跳后才会领取新任务。";
+    } else {
+      state = { label: "已映射 · 可执行", className: "bg-success-soft text-leaf" };
+      note = "运行直接在这个目录里读写文件，不做 git 校验、隔离和 diff。";
+    }
+  }
+
+  return (
+    <article className="rounded-[18px] bg-paper-raised p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-semibold">{repository.name}</h2>
+            <span className="rounded-full bg-[#efe9dc] px-2.5 py-1 text-[12px] font-medium text-[#7a5b23]">
+              工作目录
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[13px] font-medium ${state.className}`}
+            >
+              {state.label}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">
+            {note}
+          </p>
+          {mappedPath ? (
+            <p className="mt-1.5 inline-block rounded-lg bg-paper-deep px-2 py-1 font-mono text-[12px] text-ink">
+              {mappedPath}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canManage ? (
+            <>
+              <button
+                type="button"
+                className={buttonSecondaryClass}
+                onClick={onEdit}
+              >
+                重命名
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-[10px] px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-soft"
+                disabled={busy}
+                onClick={onArchive}
+              >
+                移除
+              </button>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {runtimes.length > 0 ? (
+        <ul className="mt-3 grid gap-1.5">
+          {runtimes.map((runtime) => (
+            <li
+              key={runtime.id}
+              className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-[7px] w-[7px] rounded-full ${
+                  runtime.online ? "bg-[#55ad88]" : "bg-line"
+                }`}
+              />
+              <span className="font-semibold text-ink">{runtime.name}</span>
+              <span>{runtime.online ? "在线" : "离线"}</span>
+              {runtime.path ? (
+                <span className="rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[11px]">
+                  {runtime.path}
+                </span>
+              ) : null}
+              {runtime.reported_at ? (
+                <span>上报于 {formatDateTime(runtime.reported_at)}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {status.isSuccess && runtimes.length === 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <a
+            href="http://127.0.0.1:18765"
+            target="_blank"
+            rel="noreferrer"
+            className={buttonSecondaryClass}
+          >
+            打开本地绑定页面
+          </a>
+          <span className="text-[12px] text-ink-muted">
+            绑定页面要在运行 daemon 的那台机器上打开，任意目录都可以，不要求 git。
+          </span>
         </div>
       ) : null}
     </article>

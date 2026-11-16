@@ -127,3 +127,57 @@ func TestBrowseAndScan(t *testing.T) {
 		t.Fatalf("scan did not find %s: %+v", repo, found)
 	}
 }
+
+func TestBindWorkdirAndGitInit(t *testing.T) {
+	plainDir := t.TempDir()
+	store := NewStore(filepath.Join(t.TempDir(), "bindings.json"))
+	repos := repository.New(nil, t.TempDir(), "worktree")
+	ts := newTestServer(t, repos, store)
+
+	post := func(payload map[string]any) *http.Response {
+		t.Helper()
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.Post(ts.URL+"/api/bind", "application/json", strings.NewReader(string(raw)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = res.Body.Close() })
+		return res
+	}
+
+	// 非 git 目录按 git 类型绑定、且不要求初始化 → 400 并给出引导文案。
+	res1 := post(map[string]any{"repository_id": "r1", "path": plainDir, "kind": "git", "git_init": false})
+	if res1.StatusCode != http.StatusBadRequest {
+		t.Fatalf("plain as git no init = %d, want 400", res1.StatusCode)
+	}
+	var body1 map[string]string
+	_ = json.NewDecoder(res1.Body).Decode(&body1)
+	if !strings.Contains(body1["error"], "初始化 git") {
+		t.Fatalf("error message = %q", body1["error"])
+	}
+
+	// 非 git 目录按 git 类型 + git_init → 200，并真的初始化 git。
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	res2 := post(map[string]any{"repository_id": "r2", "path": plainDir, "kind": "git", "git_init": true})
+	if res2.StatusCode != http.StatusOK {
+		t.Fatalf("git init bind = %d", res2.StatusCode)
+	}
+	if _, err := os.Stat(filepath.Join(plainDir, ".git")); err != nil {
+		t.Fatalf("git not initialized: %v", err)
+	}
+
+	// 任意普通目录按 workdir 类型绑定 → 200，不需要 git。
+	workdir := t.TempDir()
+	res3 := post(map[string]any{"repository_id": "r3", "path": workdir, "kind": "workdir"})
+	if res3.StatusCode != http.StatusOK {
+		t.Fatalf("workdir bind = %d", res3.StatusCode)
+	}
+	if repos.Snapshot()["r3"] != filepath.Clean(workdir) {
+		t.Fatalf("workdir snapshot = %v", repos.Snapshot())
+	}
+}

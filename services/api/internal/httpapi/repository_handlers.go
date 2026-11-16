@@ -12,6 +12,7 @@ import (
 type repositoryDTO struct {
 	ID            string     `json:"id"`
 	Name          string     `json:"name"`
+	Kind          string     `json:"kind"`
 	Provider      string     `json:"provider"`
 	RemoteURL     string     `json:"remote_url"`
 	DefaultBranch string     `json:"default_branch"`
@@ -26,6 +27,7 @@ type repositoriesResponse struct {
 
 type repositoryRequest struct {
 	Name          string `json:"name"`
+	Kind          string `json:"kind"`
 	Provider      string `json:"provider"`
 	RemoteURL     string `json:"remote_url"`
 	DefaultBranch string `json:"default_branch"`
@@ -53,7 +55,7 @@ type repositoryStatusResponse struct {
 
 func toRepositoryDTO(repository domain.Repository) repositoryDTO {
 	return repositoryDTO{
-		ID: repository.ID, Name: repository.Name, Provider: repository.Provider,
+		ID: repository.ID, Name: repository.Name, Kind: repository.Kind, Provider: repository.Provider,
 		RemoteURL: repository.RemoteURL, DefaultBranch: repository.DefaultBranch,
 		ExecutionMode: repository.ExecutionMode, CreatedAt: repository.CreatedAt,
 		ArchivedAt: repository.ArchivedAt,
@@ -62,7 +64,7 @@ func toRepositoryDTO(repository domain.Repository) repositoryDTO {
 
 func toRepositoryInput(req repositoryRequest) service.RepositoryInput {
 	return service.RepositoryInput{
-		Name: req.Name, Provider: req.Provider, RemoteURL: req.RemoteURL,
+		Name: req.Name, Kind: req.Kind, Provider: req.Provider, RemoteURL: req.RemoteURL,
 		DefaultBranch: req.DefaultBranch, ExecutionMode: req.ExecutionMode,
 	}
 }

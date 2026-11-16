@@ -65,6 +65,7 @@ func (s *Server) daemonPreviousHandoffFrom(
 type daemonRepository struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
+	Kind       string `json:"kind,omitempty"`
 	Mode       string `json:"mode"`
 	BaseBranch string `json:"base_branch"`
 	Branch     string `json:"branch"`
@@ -299,6 +300,29 @@ func (s *Server) handleDaemonRepositories(w http.ResponseWriter, r *http.Request
 	writeData(w, http.StatusOK, repositoriesResponse{Repositories: items})
 }
 
+// handleDaemonRepositoryKind 让 daemon 在绑定流程里同步位置类型：
+// 用户选了普通目录时把位置从 git 降级为 workdir（或绑到 git 仓库后升回）。
+func (s *Server) handleDaemonRepositoryKind(w http.ResponseWriter, r *http.Request) {
+	runtime, ok := daemonRuntimeFrom(w, r)
+	if !ok {
+		s.writeServiceError(w, r, invalidDaemonIdentity())
+		return
+	}
+	var req struct {
+		Kind string `json:"kind"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	repository, err := s.repositories.SetKind(r.Context(), runtime.WorkspaceID, r.PathValue("id"), req.Kind)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, toRepositoryDTO(repository))
+}
+
 func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 	runtime, ok := daemonRuntimeFrom(w, r)
 	if !ok {
@@ -350,6 +374,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 			if runCtx.RepositoryID != nil {
 				response.Repository = &daemonRepository{
 					ID: *runCtx.RepositoryID, Name: runCtx.RepositoryName,
+					Kind: runCtx.RepositoryKind,
 					Mode: runCtx.RepositoryMode, BaseBranch: runCtx.RepositoryBaseBranch,
 					Branch: runCtx.RepositoryBranch, Baseline: runCtx.RepositoryBaseline,
 				}

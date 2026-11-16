@@ -48,19 +48,25 @@ export default function RepositoryDetailPage() {
   }
 
   const data = repository.data;
+  const isWorkdir = data.kind === "workdir";
   const runtimeList = status.data?.runtimes ?? [];
   const worktreeReady = runtimeList.some(
     (runtime) => runtime.online && runtime.worktree,
   );
   const gitReady = runtimeList.some((runtime) => runtime.online && runtime.git);
+  const anyOnline = runtimeList.some((runtime) => runtime.online);
 
   return (
     <div className="hp-rise">
       <PageHeader
         title={`${data.name}。`}
-        subtitle={`${data.provider} · ${data.default_branch} · ${
-          data.execution_mode === "worktree" ? "worktree" : "直接模式"
-        }`}
+        subtitle={
+          isWorkdir
+            ? "工作目录 · 直接执行"
+            : `${data.provider} · ${data.default_branch} · ${
+                data.execution_mode === "worktree" ? "worktree" : "直接模式"
+              }`
+        }
         backHref={`/w/${slug}/repositories`}
         backLabel="仓库"
         actions={
@@ -71,14 +77,16 @@ export default function RepositoryDetailPage() {
             >
               仓库列表
             </Link>
-            <a
-              href={data.remote_url || "#"}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonGhostClass}
-            >
-              打开远端 ↗
-            </a>
+            {!isWorkdir ? (
+              <a
+                href={data.remote_url || "#"}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonGhostClass}
+              >
+                打开远端 ↗
+              </a>
+            ) : null}
           </>
         }
       />
@@ -87,29 +95,46 @@ export default function RepositoryDetailPage() {
         <div className="space-y-4">
           <Card>
             <CardHead
-              title="仓库状态"
-              meta="REPOSITORY"
+              title={isWorkdir ? "工作目录状态" : "仓库状态"}
+              meta={isWorkdir ? "WORKDIR" : "REPOSITORY"}
               actions={
-                <Pill tone={gitReady ? "ok" : "warn"}>
-                  {gitReady ? "有在线运行时可用" : "没有可用 git 运行时"}
+                <Pill tone={(isWorkdir ? anyOnline : gitReady) ? "ok" : "warn"}>
+                  {isWorkdir
+                    ? anyOnline
+                      ? "有在线运行时可用"
+                      : "没有在线运行时"
+                    : gitReady
+                      ? "有在线运行时可用"
+                      : "没有可用 git 运行时"}
                 </Pill>
               }
             />
             <dl className="mt-4 grid gap-3 text-[13px] sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-muted">远端地址</dt>
-                <dd className="mt-1 break-all font-mono text-[12px]">
-                  {data.remote_url || "未配置"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">默认分支</dt>
-                <dd className="mt-1 font-semibold">{data.default_branch}</dd>
-              </div>
-              <div>
-                <dt className="text-ink-muted">执行模式</dt>
-                <dd className="mt-1">{data.execution_mode}</dd>
-              </div>
+              {isWorkdir ? (
+                <div>
+                  <dt className="text-ink-muted">类型</dt>
+                  <dd className="mt-1 font-semibold">
+                    工作目录 · 无隔离 / diff / 排队
+                  </dd>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <dt className="text-ink-muted">远端地址</dt>
+                    <dd className="mt-1 break-all font-mono text-[12px]">
+                      {data.remote_url || "未配置"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">默认分支</dt>
+                    <dd className="mt-1 font-semibold">{data.default_branch}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">执行模式</dt>
+                    <dd className="mt-1">{data.execution_mode}</dd>
+                  </div>
+                </>
+              )}
               <div>
                 <dt className="text-ink-muted">登记时间</dt>
                 <dd className="mt-1">{formatDateTime(data.created_at)}</dd>
@@ -181,18 +206,22 @@ export default function RepositoryDetailPage() {
                       <Pill tone={runtime.online ? "ok" : "danger"}>
                         {runtime.online ? "在线" : "离线"}
                       </Pill>
-                      <Pill tone={runtime.git ? "ok" : "warn"}>
-                        {runtime.git ? "git" : "无 git"}
-                      </Pill>
-                      <Pill tone={runtime.worktree ? "ok" : "warn"}>
-                        {runtime.worktree ? "worktree" : "无 worktree"}
-                      </Pill>
+                      {!isWorkdir ? (
+                        <>
+                          <Pill tone={runtime.git ? "ok" : "warn"}>
+                            {runtime.git ? "git" : "无 git"}
+                          </Pill>
+                          <Pill tone={runtime.worktree ? "ok" : "warn"}>
+                            {runtime.worktree ? "worktree" : "无 worktree"}
+                          </Pill>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 ))}
               </div>
             )}
-            {data.execution_mode === "worktree" && !worktreeReady ? (
+            {!isWorkdir && data.execution_mode === "worktree" && !worktreeReady ? (
               <div className="mt-3 rounded-[10px] bg-warning-soft p-3 text-[12px] text-warning-ink">
                 worktree 模式需要至少一台在线运行时声明 worktree
                 能力。否则任务会停在 repository_unsupported。
@@ -202,18 +231,20 @@ export default function RepositoryDetailPage() {
         </div>
 
         <aside className="space-y-4">
-          <Card>
-            <CardHead title="Pull Request" />
-            <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-              PR 和任务绑定。在任务详情页可以创建、查看并同步检查状态。
-            </p>
-            <Link
-              href={`/w/${slug}/issues`}
-              className={`${buttonPrimaryClass} mt-3`}
-            >
-              去任务里查看 PR
-            </Link>
-          </Card>
+          {!isWorkdir ? (
+            <Card>
+              <CardHead title="Pull Request" />
+              <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
+                PR 和任务绑定。在任务详情页可以创建、查看并同步检查状态。
+              </p>
+              <Link
+                href={`/w/${slug}/issues`}
+                className={`${buttonPrimaryClass} mt-3`}
+              >
+                去任务里查看 PR
+              </Link>
+            </Card>
+          ) : null}
           <Card>
             <CardHead title="关联项目" />
             <p className="mt-2 text-[13px] text-ink-muted">

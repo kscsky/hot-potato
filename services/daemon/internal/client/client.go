@@ -156,9 +156,17 @@ func (c *Client) Heartbeat(ctx context.Context, version string) (HeartbeatRespon
 type RepositoryRef struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
+	Kind          string `json:"kind"`
 	Mode          string `json:"execution_mode"`
 	DefaultBranch string `json:"default_branch"`
 	CreatedAt     string `json:"created_at"`
+}
+
+// SetRepositoryKind 在绑定流程里同步位置类型（git ↔ workdir）。
+func (c *Client) SetRepositoryKind(ctx context.Context, repositoryID, kind string) error {
+	return c.do(ctx, http.MethodPost,
+		"/api/daemon/repositories/"+repositoryID+"/kind",
+		map[string]string{"kind": kind}, nil)
 }
 
 func (c *Client) ListRepositories(ctx context.Context) ([]RepositoryRef, error) {
@@ -180,6 +188,7 @@ type PreviousHandoff struct {
 type ClaimRepository struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
+	Kind       string `json:"kind"`
 	Mode       string `json:"mode"`
 	BaseBranch string `json:"base_branch"`
 	Branch     string `json:"branch"`

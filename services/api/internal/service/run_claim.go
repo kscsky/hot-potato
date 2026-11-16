@@ -254,6 +254,10 @@ func repositoryCapabilityFailure(
 	if runCtx.RepositoryID == nil {
 		return "", ""
 	}
+	if runCtx.RepositoryKind == "workdir" {
+		// 工作目录直接执行，不要求 git/worktree 能力。
+		return "", ""
+	}
 	if !runtime.Capabilities["git"] {
 		return "repository_unsupported", "daemon 未声明 git 能力。"
 	}

@@ -1024,6 +1024,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/daemon/repositories/{id}/kind": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** daemon 在绑定流程里同步位置类型（git ↔ workdir） */
+    post: operations["daemonSetRepositoryKind"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/daemon/runs/claim": {
     parameters: {
       query?: never;
@@ -4415,6 +4432,8 @@ export interface components {
       id: string;
       name: string;
       /** @enum {string} */
+      kind: "git" | "workdir";
+      /** @enum {string} */
       provider: "local" | "git";
       remote_url: string;
       default_branch: string;
@@ -4433,6 +4452,8 @@ export interface components {
     };
     RepositoryRequest: {
       name: string;
+      /** @enum {string} */
+      kind?: "git" | "workdir";
       /** @enum {string} */
       provider: "local" | "git";
       remote_url?: string;
@@ -4715,6 +4736,8 @@ export interface components {
       repository?: {
         id: string;
         name: string;
+        /** @enum {string} */
+        kind: "git" | "workdir";
         /** @enum {string} */
         mode: "direct" | "worktree";
         base_branch: string;
@@ -7281,6 +7304,42 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["RepositoriesResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  daemonSetRepositoryKind: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Runtime token (Bearer) */
+        Authorization: components["parameters"]["RuntimeBearer"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          kind: "git" | "workdir";
+        };
+      };
+    };
+    responses: {
+      /** @description 更新后的位置 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Repository"];
             error: null;
           };
         };

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -71,6 +72,7 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 type boundRepo struct {
 	ID            string   `json:"id"`
 	Name          string   `json:"name"`
+	Kind          string   `json:"kind"`
 	Mode          string   `json:"mode"`
 	DefaultBranch string   `json:"default_branch"`
 	Path          string   `json:"path"`
@@ -80,6 +82,7 @@ type boundRepo struct {
 type pendingRepo struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
+	Kind          string `json:"kind"`
 	Mode          string `json:"mode"`
 	DefaultBranch string `json:"default_branch"`
 	CreatedAt     string `json:"created_at"`
@@ -113,6 +116,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		entry := boundRepo{ID: id, Path: path}
 		if ref, ok := nameByID[id]; ok {
 			entry.Name = ref.Name
+			entry.Kind = ref.Kind
 			entry.Mode = ref.Mode
 			entry.DefaultBranch = ref.DefaultBranch
 		} else {
@@ -131,7 +135,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		pending = append(pending, pendingRepo{
-			ID: ref.ID, Name: ref.Name, Mode: ref.Mode,
+			ID: ref.ID, Name: ref.Name, Kind: ref.Kind, Mode: ref.Mode,
 			DefaultBranch: ref.DefaultBranch, CreatedAt: ref.CreatedAt,
 		})
 	}
@@ -182,6 +186,8 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 type bindRequest struct {
 	RepositoryID string `json:"repository_id"`
 	Path         string `json:"path"`
+	Kind         string `json:"kind"`
+	GitInit      bool   `json:"git_init"`
 }
 
 func (s *Server) handleBind(w http.ResponseWriter, r *http.Request) {
@@ -205,22 +211,56 @@ func (s *Server) handleBind(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path = filepath.Clean(path)
-	if !IsGitRepo(r.Context(), path) {
-		writeError(w, http.StatusBadRequest, "这个目录不是 git 仓库（没有可用的 .git）")
-		return
-	}
-	// 确认仓库在服务端的待绑定/已登记列表里，防止绑到别的空间的 ID。
+
 	refs, serverErr := s.serverRepos(r.Context())
-	known := serverErr != "" // 服务端不可达时放宽，daemon 离线也应能绑
+	known := serverErr != ""
+	refKind := ""
 	for _, ref := range refs {
 		if ref.ID == repoID {
 			known = true
+			refKind = ref.Kind
 			break
 		}
 	}
 	if !known {
 		writeError(w, http.StatusNotFound, "服务端没有这个仓库，请先在 web 端登记")
 		return
+	}
+
+	kind := strings.TrimSpace(req.Kind)
+	if kind == "" {
+		kind = refKind
+		if kind == "" {
+			kind = "git"
+		}
+	}
+	if kind != "git" && kind != "workdir" {
+		writeError(w, http.StatusBadRequest, "kind 只能是 git 或 workdir")
+		return
+	}
+
+	if kind == "workdir" {
+		info, err := os.Stat(path)
+		if err != nil || !info.IsDir() {
+			writeError(w, http.StatusBadRequest, "这个目录不存在或不可读")
+			return
+		}
+	} else if !IsGitRepo(r.Context(), path) {
+		if !req.GitInit {
+			writeError(w, http.StatusBadRequest, "这个目录不是 git 仓库；请选择「初始化 git」或改为工作目录")
+			return
+		}
+		if err := InitGitRepo(r.Context(), path); err != nil {
+			writeError(w, http.StatusInternalServerError, "git init 失败: "+err.Error())
+			return
+		}
+	}
+
+	if refKind != "" && refKind != kind {
+		if err := s.api.SetRepositoryKind(r.Context(), repoID, kind); err != nil {
+			writeError(w, http.StatusBadGateway, "同步位置类型失败: "+err.Error())
+			return
+		}
 	}
 
 	s.repos.Bind(repoID, path)
