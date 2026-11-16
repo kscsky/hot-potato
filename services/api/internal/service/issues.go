@@ -466,7 +466,7 @@ func (s *Issues) Pass(ctx context.Context, workspaceID, issueID, turnID string, 
 	}
 
 	handoff, err := s.Store.CreateHandoff(
-		ctx, tx, turn.ID, "member", actor.UserID, summary, nextBrief, questions, &actor.UserID,
+		ctx, tx, turn.ID, "member", actor.UserID, summary, nextBrief, questions, nil, &actor.UserID,
 	)
 	if err != nil {
 		return apperr.Cause(err)

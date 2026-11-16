@@ -414,12 +414,33 @@ func (c *Client) InvocationEvents(
 	return out.Accepted, err
 }
 
+type ArtifactResult struct {
+	Path        string `json:"path"`
+	Kind        string `json:"kind,omitempty"`
+	Description string `json:"description,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Size        int64  `json:"size,omitempty"`
+	Verified    bool   `json:"verified"`
+}
+
+type CheckResult struct {
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	Evidence   string `json:"evidence,omitempty"`
+	ReRunnable bool   `json:"rerunnable,omitempty"`
+}
+
 type Result struct {
-	Delivered          string   `json:"delivered"`
-	Summary            string   `json:"summary"`
-	NextBrief          string   `json:"next_brief"`
-	OpenQuestions      []string `json:"open_questions"`
-	Citations          []string `json:"citations"`
+	Delivered          string           `json:"delivered"`
+	Summary            string           `json:"summary"`
+	NextBrief          string           `json:"next_brief"`
+	OpenQuestions      []string         `json:"open_questions"`
+	Citations          []string         `json:"citations"`
+	Status             string           `json:"status,omitempty"`
+	BlockedBy          string           `json:"blocked_by,omitempty"`
+	Confidence         string           `json:"confidence,omitempty"`
+	Artifacts          []ArtifactResult `json:"artifacts,omitempty"`
+	Checks             []CheckResult    `json:"checks,omitempty"`
 	InputTokens        int64    `json:"input_tokens"`
 	OutputTokens       int64    `json:"output_tokens"`
 	CacheReadTokens    int64    `json:"cache_read_tokens"`

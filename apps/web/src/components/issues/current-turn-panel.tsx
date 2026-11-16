@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
 import { HandoffSummary } from "./handoff-summary";
+import { HandoffContractPanel } from "./handoff-contract";
 
 type CurrentTurnPanelProps = {
   slug: string;
@@ -440,6 +441,9 @@ function ReviewSection({
   const [returnMode, setReturnMode] = useState<"resume" | "fresh">("resume");
   const [returning, setReturning] = useState(false);
   const handoff = turn.handoff;
+  const missingArtifacts = (handoff?.contract?.artifacts ?? []).filter(
+    (artifact) => !artifact.verified,
+  ).length;
 
   async function approve() {
     setPending(true);
@@ -493,6 +497,9 @@ function ReviewSection({
               </p>
               <HandoffSummary summary={handoff.summary} />
             </div>
+            {handoff.contract ? (
+              <HandoffContractPanel contract={handoff.contract} />
+            ) : null}
             {handoff.next_brief ? (
               <div>
                 <p className="text-[13px] font-semibold text-[#61747b]">
@@ -674,13 +681,24 @@ function ReviewSection({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              className={buttonPrimaryClass}
-              onClick={() => setConfirming(true)}
-            >
-              批准交接
-            </button>
+            <>
+              <button
+                type="button"
+                className={buttonPrimaryClass}
+                onClick={() => setConfirming(true)}
+                disabled={missingArtifacts > 0}
+                title={missingArtifacts > 0 ? "存在缺失交付物，不能通过" : undefined}
+              >
+                {missingArtifacts > 0
+                  ? `通过（${missingArtifacts} 项交付物缺失）`
+                  : "批准交接"}
+              </button>
+              {missingArtifacts > 0 ? (
+                <span className="text-[12px] text-danger">
+                  智能体声称交付的文件在运行目录里不存在，建议退回修正。
+                </span>
+              ) : null}
+            </>
           )
         ) : (
           <span className="text-sm text-ink-muted">

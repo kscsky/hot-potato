@@ -721,6 +721,38 @@
         </article>
 
         <article class="mock-card">
+          <a class="mock-card-link" href="screens/handoff-contract.html?state=done">
+            <div class="mock-copy">
+              <h2>交付契约：<br />交接说明升级为契约。</h2>
+              <p>状态机判完成、交付物清单机器校验、自动检查可重跑、人工验收写入血缘。v1 五字段原样保留。</p>
+              <span class="mock-open">打开交付契约</span>
+            </div>
+            <div class="mock-preview" data-ui aria-hidden="true">
+              <div class="preview-handoff" data-ui>
+                <div class="preview-turn">
+                  <span>第 1 棒 · done · 校验 4/4</span>
+                  <strong>订单模块：多次开票</strong>
+                </div>
+                <div class="preview-delivery">
+                  <h3>交付物清单</h3>
+                  <p>docs/ORDER.md ✓ · aggregate.go ✓ · 测试 42 过 · kscsky 已通过验收</p>
+                </div>
+                <span class="preview-approve">契约指纹 9f2c…e41a</span>
+              </div>
+            </div>
+          </a>
+          <div class="state-panel">
+            <h3>契约状态</h3>
+            <div class="state-links">
+              <a href="screens/handoff-contract.html?state=done">通过 · done</a>
+              <a href="screens/handoff-contract.html?state=partial">部分完成 · partial</a>
+              <a href="screens/handoff-contract.html?state=blocked">卡住 · blocked</a>
+              <a href="screens/handoff-contract.html?state=json">契约 JSON 原文</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
           <a class="mock-card-link" href="screens/issue-clarify.html?state=questions">
             <div class="mock-copy">
               <h2>需求澄清：<br />先对齐，再开工。</h2>

@@ -3497,6 +3497,34 @@ export interface components {
       resume: boolean;
       note?: string;
     };
+    /** @description handoff/2 契约。status 由模型自报、daemon 归一化；artifacts 的 sha256/size/verified 由 daemon 实测；v1 交接省略此字段。 */
+    HandoffContract: {
+      /** @enum {string} */
+      status: "done" | "partial" | "blocked";
+      blocked_by?: string;
+      /** @enum {string} */
+      confidence?: "high" | "medium" | "low" | "";
+      delivered?: string;
+      artifacts: components["schemas"]["HandoffArtifact"][];
+      checks: components["schemas"]["HandoffCheck"][];
+    };
+    HandoffArtifact: {
+      path: string;
+      kind?: string;
+      description?: string;
+      sha256?: string;
+      /** Format: int64 */
+      size?: number;
+      /** @description daemon 在运行目录实测文件存在才为 true；false 即「说了但没产出」 */
+      verified: boolean;
+    };
+    HandoffCheck: {
+      name: string;
+      /** @enum {string} */
+      status: "pass" | "fail" | "skip";
+      evidence?: string;
+      rerunnable?: boolean;
+    };
     Handoff: {
       id: string;
       turn_id: string;
@@ -3505,6 +3533,7 @@ export interface components {
       summary: string;
       next_brief: string;
       open_questions: string[];
+      contract?: components["schemas"]["HandoffContract"];
       accepted_at?: components["schemas"]["NullableTime"];
       accepted_by?: components["schemas"]["NullableString"];
       returned_reason?: string;
@@ -4773,6 +4802,13 @@ export interface components {
         summary: string;
         next_brief?: string;
         open_questions?: string[];
+        /** @enum {string} */
+        status?: "done" | "partial" | "blocked";
+        blocked_by?: string;
+        /** @enum {string} */
+        confidence?: "high" | "medium" | "low";
+        artifacts?: components["schemas"]["HandoffArtifact"][];
+        checks?: components["schemas"]["HandoffCheck"][];
         repository_branch?: string;
         repository_baseline?: string;
         repository_head?: string;

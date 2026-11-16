@@ -177,7 +177,7 @@ func (w *Worker) handleSuccess(ctx context.Context, runCtx *store.RunContext, re
 
 	handoff, err := w.store.CreateHandoff(
 		ctx, tx, runCtx.TurnID, "agent", runCtx.AgentID,
-		result.Summary, result.NextBrief, result.OpenQuestions, nil,
+		result.Summary, result.NextBrief, result.OpenQuestions, nil, nil,
 	)
 	if err != nil {
 		return err

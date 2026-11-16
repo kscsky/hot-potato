@@ -835,6 +835,11 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 			Delivered: result.Delivered, Summary: result.Summary,
 			NextBrief: result.NextBrief, OpenQuestions: result.OpenQuestions,
 			Citations:          result.Citations,
+			Status:             result.Status,
+			BlockedBy:          result.BlockedBy,
+			Confidence:         result.Confidence,
+			Artifacts:          clientArtifacts(result.Artifacts),
+			Checks:             clientChecks(result.Checks),
 			InputTokens:        result.Usage.InputTokens,
 			OutputTokens:       result.Usage.OutputTokens,
 			CacheReadTokens:    result.Usage.CacheReadTokens,
@@ -855,6 +860,40 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 		sleep(ctx, 500*time.Millisecond)
 	}
 	return lastErr
+}
+
+func clientArtifacts(artifacts []adapter.ArtifactDraft) []client.ArtifactResult {
+	if len(artifacts) == 0 {
+		return nil
+	}
+	out := make([]client.ArtifactResult, 0, len(artifacts))
+	for _, artifact := range artifacts {
+		out = append(out, client.ArtifactResult{
+			Path:        artifact.Path,
+			Kind:        artifact.Kind,
+			Description: artifact.Description,
+			SHA256:      artifact.SHA256,
+			Size:        artifact.Size,
+			Verified:    artifact.Verified,
+		})
+	}
+	return out
+}
+
+func clientChecks(checks []adapter.CheckDraft) []client.CheckResult {
+	if len(checks) == 0 {
+		return nil
+	}
+	out := make([]client.CheckResult, 0, len(checks))
+	for _, check := range checks {
+		out = append(out, client.CheckResult{
+			Name:       check.Name,
+			Status:     check.Status,
+			Evidence:   check.Evidence,
+			ReRunnable: check.ReRunnable,
+		})
+	}
+	return out
 }
 
 func structuredClientEvent(

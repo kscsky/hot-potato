@@ -87,6 +87,8 @@ func (a *ClaudeCodeAdapter) Run(
 	totalUsage.Add(finalUsage)
 	finish := func(result Result) (Result, error) {
 		result.Usage = totalUsage
+		normalizeContract(&result)
+		verifyArtifacts(&result, inv.WorkDir)
 		return result, nil
 	}
 

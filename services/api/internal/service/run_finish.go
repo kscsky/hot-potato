@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,6 +19,7 @@ type CompleteInput struct {
 	NextBrief          string
 	OpenQuestions      []string
 	Citations          []string
+	Contract           HandoffContract
 	InputTokens        int64
 	OutputTokens       int64
 	CacheReadTokens    int64
@@ -36,6 +38,12 @@ func (e *Execution) Complete(
 ) error {
 	input.Summary = strings.TrimSpace(input.Summary)
 	input.NextBrief = strings.TrimSpace(input.NextBrief)
+	normalizeHandoffContract(&input.Contract)
+	if input.Contract.Status == "" {
+		// v1 交接（老 daemon 或模型没填 status）：Complete 语义上就是 done。
+		input.Contract.Status = "done"
+	}
+	input.Contract.Delivered = input.Delivered
 	questions := make([]string, 0, len(input.OpenQuestions))
 	for _, question := range input.OpenQuestions {
 		if trimmed := strings.TrimSpace(question); trimmed != "" {
@@ -106,9 +114,13 @@ func (e *Execution) Complete(
 	}); err != nil {
 		return apperr.Cause(err)
 	}
+	contractJSON, err := json.Marshal(input.Contract)
+	if err != nil {
+		return apperr.Cause(err)
+	}
 	handoff, err := e.Store.CreateHandoff(
 		ctx, tx, run.TurnID, "agent", run.AgentID,
-		input.Summary, input.NextBrief, questions, nil,
+		input.Summary, input.NextBrief, questions, contractJSON, nil,
 	)
 	if err != nil {
 		return apperr.Cause(err)
@@ -450,5 +462,6 @@ func outputPayload(input CompleteInput, questions []string) map[string]any {
 		"next_brief":     input.NextBrief,
 		"open_questions": questions,
 		"citations":      citations,
+		"contract":       input.Contract,
 	}
 }

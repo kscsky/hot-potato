@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -41,19 +42,20 @@ type issueDTO struct {
 }
 
 type handoffDTO struct {
-	ID             string     `json:"id"`
-	TurnID         string     `json:"turn_id"`
-	AuthorKind     string     `json:"author_kind"`
-	AuthorID       string     `json:"author_id"`
-	Summary        string     `json:"summary"`
-	NextBrief      string     `json:"next_brief"`
-	OpenQuestions  []string   `json:"open_questions"`
-	AcceptedAt     *time.Time `json:"accepted_at"`
-	AcceptedBy     *string    `json:"accepted_by"`
-	ReturnedReason string     `json:"returned_reason"`
-	ReturnedAt     *time.Time `json:"returned_at"`
-	ReturnedBy     *string    `json:"returned_by"`
-	CreatedAt      time.Time  `json:"created_at"`
+	ID             string                   `json:"id"`
+	TurnID         string                   `json:"turn_id"`
+	AuthorKind     string                   `json:"author_kind"`
+	AuthorID       string                   `json:"author_id"`
+	Summary        string                   `json:"summary"`
+	NextBrief      string                   `json:"next_brief"`
+	OpenQuestions  []string                 `json:"open_questions"`
+	Contract       *service.HandoffContract `json:"contract,omitempty"`
+	AcceptedAt     *time.Time               `json:"accepted_at"`
+	AcceptedBy     *string                  `json:"accepted_by"`
+	ReturnedReason string                   `json:"returned_reason"`
+	ReturnedAt     *time.Time               `json:"returned_at"`
+	ReturnedBy     *string                  `json:"returned_by"`
+	CreatedAt      time.Time                `json:"created_at"`
 }
 
 type turnDTO struct {
@@ -247,6 +249,13 @@ func toHandoffDTO(handoff domain.Handoff) handoffDTO {
 	if questions == nil {
 		questions = []string{}
 	}
+	var contract *service.HandoffContract
+	if len(handoff.Contract) > 0 {
+		var parsed service.HandoffContract
+		if err := json.Unmarshal(handoff.Contract, &parsed); err == nil && !parsed.IsZero() {
+			contract = &parsed
+		}
+	}
 	return handoffDTO{
 		ID:             handoff.ID,
 		TurnID:         handoff.TurnID,
@@ -255,6 +264,7 @@ func toHandoffDTO(handoff domain.Handoff) handoffDTO {
 		Summary:        handoff.Summary,
 		NextBrief:      handoff.NextBrief,
 		OpenQuestions:  questions,
+		Contract:       contract,
 		AcceptedAt:     handoff.AcceptedAt,
 		AcceptedBy:     handoff.AcceptedBy,
 		ReturnedReason: handoff.ReturnedReason,

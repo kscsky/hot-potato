@@ -7894,6 +7894,60 @@ components:
           type: string
           maxLength: 500
 
+    HandoffContract:
+      type: object
+      description: handoff/2 契约。status 由模型自报、daemon 归一化；artifacts 的 sha256/size/verified 由 daemon 实测；v1 交接省略此字段。
+      required: [status, artifacts, checks]
+      properties:
+        status:
+          type: string
+          enum: [done, partial, blocked]
+        blocked_by:
+          type: string
+        confidence:
+          type: string
+          enum: [high, medium, low, ""]
+        delivered:
+          type: string
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffArtifact'
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffCheck'
+    HandoffArtifact:
+      type: object
+      required: [path, verified]
+      properties:
+        path:
+          type: string
+        kind:
+          type: string
+        description:
+          type: string
+        sha256:
+          type: string
+        size:
+          type: integer
+          format: int64
+        verified:
+          type: boolean
+          description: daemon 在运行目录实测文件存在才为 true；false 即「说了但没产出」
+    HandoffCheck:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [pass, fail, skip]
+        evidence:
+          type: string
+        rerunnable:
+          type: boolean
     Handoff:
       type: object
       required: [id, turn_id, author_kind, author_id, summary, next_brief, open_questions, created_at]
@@ -7914,6 +7968,8 @@ components:
           type: array
           items:
             type: string
+        contract:
+          $ref: '#/components/schemas/HandoffContract'
         accepted_at:
           $ref: '#/components/schemas/NullableTime'
         accepted_by:
@@ -10506,6 +10562,22 @@ components:
               type: array
               items:
                 type: string
+            status:
+              type: string
+              enum: [done, partial, blocked]
+            blocked_by:
+              type: string
+            confidence:
+              type: string
+              enum: [high, medium, low]
+            artifacts:
+              type: array
+              items:
+                $ref: '#/components/schemas/HandoffArtifact'
+            checks:
+              type: array
+              items:
+                $ref: '#/components/schemas/HandoffCheck'
             repository_branch:
               type: string
             repository_baseline:

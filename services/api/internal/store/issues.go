@@ -38,7 +38,7 @@ const turnReturningColumns = `
 
 const handoffColumns = `
 	id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
-	open_questions, accepted_at, accepted_by::text,
+	open_questions, contract, accepted_at, accepted_by::text,
 	COALESCE(returned_reason, ''), returned_at, returned_by::text, created_at
 `
 
@@ -46,6 +46,7 @@ func scanHandoff(row interface{ Scan(dest ...any) error }, handoff *domain.Hando
 	return row.Scan(
 		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
 		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+		&handoff.Contract,
 		&handoff.AcceptedAt, &handoff.AcceptedBy,
 		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
 		&handoff.CreatedAt,
@@ -346,6 +347,7 @@ func (s *Store) CreateHandoff(
 	db DB,
 	turnID, authorKind, authorID, summary, nextBrief string,
 	questions []string,
+	contract []byte,
 	acceptedBy *string,
 ) (domain.Handoff, error) {
 	var handoff domain.Handoff
@@ -353,17 +355,21 @@ func (s *Store) CreateHandoff(
 	if questions == nil {
 		questions = []string{}
 	}
+	if len(contract) == 0 {
+		contract = []byte("{}")
+	}
 	err := db.QueryRow(ctx, `
 		INSERT INTO handoffs (
 			turn_id, author_kind, author_id, summary, next_brief, open_questions,
-			accepted_at, accepted_by
+			contract, accepted_at, accepted_by
 		)
-		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, CASE WHEN $7 THEN now() ELSE NULL END, $8::uuid)
+		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7::jsonb, CASE WHEN $8 THEN now() ELSE NULL END, $9::uuid)
 		RETURNING `+handoffColumns,
-		turnID, authorKind, authorID, summary, nextBrief, questions, accepted, acceptedBy,
+		turnID, authorKind, authorID, summary, nextBrief, questions, contract, accepted, acceptedBy,
 	).Scan(
 		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
 		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
+		&handoff.Contract,
 		&handoff.AcceptedAt, &handoff.AcceptedBy,
 		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
 		&handoff.CreatedAt,

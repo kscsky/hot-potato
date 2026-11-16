@@ -79,11 +79,35 @@ type Result struct {
 	NextBrief          string          `json:"next_brief"`
 	OpenQuestions      []string        `json:"open_questions"`
 	Citations          []string        `json:"citations"`
+	Status             string          `json:"status,omitempty"`
+	BlockedBy          string          `json:"blocked_by,omitempty"`
+	Confidence         string          `json:"confidence,omitempty"`
+	Artifacts          []ArtifactDraft `json:"artifacts,omitempty"`
+	Checks             []CheckDraft    `json:"checks,omitempty"`
 	RepositoryBranch   string          `json:"-"`
 	RepositoryBaseline string          `json:"-"`
 	RepositoryHead     string          `json:"-"`
 	Usage              Usage           `json:"-"`
 	Clarify            json.RawMessage `json:"-"`
+}
+
+// ArtifactDraft 是模型登记的交付物；sha256/size/verified 由 daemon 在运行目录实测，
+// 模型自报的这三个字段一律忽略。
+type ArtifactDraft struct {
+	Path        string `json:"path"`
+	Kind        string `json:"kind,omitempty"`
+	Description string `json:"description,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Size        int64  `json:"size,omitempty"`
+	Verified    bool   `json:"verified"`
+}
+
+// CheckDraft 是模型自报的验证结果；rerunnable 由 daemon 标记，表示可在运行目录重跑取证。
+type CheckDraft struct {
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	Evidence   string `json:"evidence,omitempty"`
+	ReRunnable bool   `json:"rerunnable,omitempty"`
 }
 
 type Event struct {

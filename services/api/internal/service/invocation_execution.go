@@ -327,7 +327,7 @@ func (e *Execution) applyTurnPromotion(
 	}
 	handoff, err := e.Store.CreateHandoff(
 		ctx, tx, newTurn.ID, "agent", agent.ID,
-		summary, strings.TrimSpace(nextBrief), questions, nil,
+		summary, strings.TrimSpace(nextBrief), questions, nil, nil,
 	)
 	if err != nil {
 		return "", apperr.Cause(err)

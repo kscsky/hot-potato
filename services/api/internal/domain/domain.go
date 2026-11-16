@@ -733,6 +733,7 @@ type Handoff struct {
 	Summary        string
 	NextBrief      string
 	OpenQuestions  []string
+	Contract       []byte
 	AcceptedAt     *time.Time
 	AcceptedBy     *string
 	ReturnedReason string

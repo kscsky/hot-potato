@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 交付契约（Handoff v2）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      body { background: var(--paper); }
+      .page { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+      .page-head { margin-bottom: 24px; }
+      .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin: 0 0 6px; }
+      .page-sub { font-size: 13px; color: var(--ink-muted); margin: 0; max-width: 720px; line-height: 1.7; }
+      .state-switch { display: flex; gap: 8px; margin: 18px 0 28px; flex-wrap: wrap; }
+      .state-switch a { font-size: 12.5px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); text-decoration: none; background: var(--paper-raised); }
+      .state-switch a.active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+      .contract { background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+      .contract-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .contract-leg { font-family: var(--font-code); font-size: 12px; color: var(--ink-muted); }
+      .contract-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+      .contract-meta { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .pill { font-size: 11.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+      .pill.done { background: var(--success-soft); color: var(--leaf); }
+      .pill.partial { background: var(--warning-soft); color: #8a5b12; }
+      .pill.blocked { background: var(--danger-soft); color: var(--danger); }
+      .pill.neutral { background: var(--paper-deep); color: var(--ink-muted); }
+      .fingerprint { font-family: var(--font-code); font-size: 11px; color: var(--ink-muted); }
+
+      .section { padding: 18px 22px; border-bottom: 1px solid var(--line); }
+      .section:last-child { border-bottom: none; }
+      .section-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; margin: 0 0 12px; }
+      .section-title .who { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink-muted); }
+      .delivered-line { font-size: 15px; color: var(--ink); line-height: 1.7; margin: 0; }
+
+      table.artifacts { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.artifacts th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+      table.artifacts td { padding: 10px; border-bottom: 1px solid var(--paper-deep); vertical-align: top; }
+      table.artifacts tr:last-child td { border-bottom: none; }
+      .a-path { font-family: var(--font-code); font-size: 12.5px; font-weight: 600; color: var(--ink); }
+      .a-kind { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--paper-deep); color: var(--ink-muted); white-space: nowrap; }
+      .a-desc { color: var(--ink-muted); font-size: 12.5px; line-height: 1.6; }
+      .a-hash { font-family: var(--font-code); font-size: 11px; color: var(--ink-muted); }
+      .a-check { white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+      .a-check.ok { color: var(--leaf); }
+      .a-check.missing { color: var(--danger); }
+      tr.a-bad { background: var(--danger-soft); }
+      tr.a-bad .a-path { color: var(--danger); }
+
+      .check-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--paper-deep); border-radius: var(--radius-md); }
+      .check-row + .check-row { margin-top: 8px; }
+      .check-row.fail { border-color: var(--danger); background: var(--danger-soft); }
+      .check-icon { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+      .check-icon.pass { background: var(--success-soft); color: var(--leaf); }
+      .check-icon.fail { background: var(--danger); color: #fff; }
+      .check-icon.skip { background: var(--paper-deep); color: var(--ink-muted); }
+      .check-name { font-weight: 600; font-size: 13px; color: var(--ink); }
+      .check-evidence { font-size: 12px; color: var(--ink-muted); font-family: var(--font-code); }
+      .check-rerun { margin-left: auto; font-size: 12px; color: var(--ember-strong); text-decoration: none; white-space: nowrap; }
+      .check-rerun:hover { text-decoration: underline; }
+
+      .review-line { display: flex; align-items: flex-start; gap: 12px; }
+      .review-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--teal-soft); color: var(--ember-strong); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+      .review-body { font-size: 13px; color: var(--ink); line-height: 1.6; }
+      .review-body .time { color: var(--ink-muted); font-size: 12px; }
+      .review-note { background: var(--paper-deep); border-radius: var(--radius-sm); padding: 8px 12px; margin-top: 6px; font-size: 12.5px; color: var(--ink-muted); }
+      .review-actions { display: flex; gap: 10px; margin-top: 14px; }
+      .btn-approve { background: var(--leaf); color: #fff; border: none; border-radius: var(--radius-sm); padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .btn-reject { background: transparent; border: 1.5px solid var(--danger); color: var(--danger); border-radius: var(--radius-sm); padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .btn-disabled { opacity: 0.45; cursor: not-allowed; }
+      .reject-hint { font-size: 12px; color: var(--danger); margin-top: 10px; line-height: 1.6; }
+
+      .brief-box { background: var(--paper-deep); border-radius: var(--radius-md); padding: 14px 16px; font-size: 13px; color: var(--ink); line-height: 1.8; white-space: pre-line; }
+      .brief-tag { display: inline-block; font-size: 11px; color: var(--ink-muted); margin-bottom: 6px; }
+
+      /* JSON 视图 */
+      .json-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+      pre.contract-json { background: var(--slate); color: #d8e6ea; border-radius: var(--radius-lg); padding: 20px; font-family: var(--font-code); font-size: 12.5px; line-height: 1.75; overflow-x: auto; margin: 0; }
+      .json-key { color: #8fd0d8; }
+      .json-new { background: rgba(232, 170, 69, 0.16); border-radius: 3px; }
+      .note-card { background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; font-size: 12.5px; color: var(--ink-muted); line-height: 1.7; }
+      .note-card + .note-card { margin-top: 10px; }
+      .note-card strong { color: var(--ink); display: block; margin-bottom: 4px; font-size: 12.5px; }
+      .note-card .mono { font-family: var(--font-code); font-size: 11.5px; color: var(--ember-strong); }
+
+      @media (max-width: 900px) { .json-wrap { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="page-head">
+        <h1 class="page-title">交付契约 · Handoff v2</h1>
+        <p class="page-sub">
+          从「交接说明」升级为「可验收的契约」：模型自报状态（status）、交付物清单（artifacts，daemon 机器校验存在性并计算
+          sha256）、自动检查（checks，可重跑）、人工验收（review，写入契约形成血缘）。原有 5 个字段原样保留。
+        </p>
+        <div class="state-switch">
+          <a href="?state=done">通过 · done</a>
+          <a href="?state=partial">部分完成 · partial（幽灵交付物）</a>
+          <a href="?state=blocked">卡住 · blocked</a>
+          <a href="?state=json">契约 JSON 原文</a>
+        </div>
+      </div>
+
+      <!-- ============ done ============ -->
+      <div class="contract" data-state="done" hidden>
+        <div class="contract-head">
+          <span class="contract-leg">第 1 棒 / 共 3 棒</span>
+          <span class="contract-title">订单模块：一个订单支持多次开票</span>
+          <div class="contract-meta">
+            <span class="pill done">done · 自报完成</span>
+            <span class="pill neutral">机器校验 4/4</span>
+            <span class="fingerprint">契约指纹 9f2c…e41a</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">交付了什么 <span class="who">delivered · 模型自报</span></p>
+          <p class="delivered-line">订单侧多次开票能力已完成：聚合根 + 状态机 + 接口层全部落地，测试 42 项通过，等库存侧接口对联。</p>
+        </div>
+
+        <div class="section">
+          <p class="section-title">交付物清单 <span class="who">artifacts · 模型登记，daemon 校验存在性并计算 sha256</span></p>
+          <table class="artifacts">
+            <thead>
+              <tr><th>文件</th><th>类型</th><th>说明</th><th>sha256</th><th>机器校验</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="a-path">docs/ORDER.md</td>
+                <td><span class="a-kind">doc</span></td>
+                <td class="a-desc">订单域设计：开票记录子表、金额校验规则、与库存的接口约定</td>
+                <td class="a-hash">3fa8…c921</td>
+                <td class="a-check ok">✓ 存在 · 18.2 KB</td>
+              </tr>
+              <tr>
+                <td class="a-path">src/order/aggregate.go</td>
+                <td><span class="a-kind">code</span></td>
+                <td class="a-desc">Order 聚合根，含 AddInvoice / CloseInvoice 状态流转</td>
+                <td class="a-hash">77b1…0dd3</td>
+                <td class="a-check ok">✓ 存在 · 6.4 KB</td>
+              </tr>
+              <tr>
+                <td class="a-path">src/order/aggregate_test.go</td>
+                <td><span class="a-kind">test</span></td>
+                <td class="a-desc">42 个用例，覆盖超额开票、重复开票、并发关闭</td>
+                <td class="a-hash">b2e0…88af</td>
+                <td class="a-check ok">✓ 存在 · 11.7 KB</td>
+              </tr>
+              <tr>
+                <td class="a-path">src/api/order_handler.go</td>
+                <td><span class="a-kind">code</span></td>
+                <td class="a-desc">POST /orders/{id}/invoices，幂等键 + 乐观锁</td>
+                <td class="a-hash">c04d…5b19</td>
+                <td class="a-check ok">✓ 存在 · 4.1 KB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section">
+          <p class="section-title">自动检查 <span class="who">checks · 模型自报结果 + daemon 可一键重跑取证</span></p>
+          <div class="check-row">
+            <span class="check-icon pass">✓</span>
+            <div>
+              <div class="check-name">go test ./src/order/...</div>
+              <div class="check-evidence">42 passed, 0 failed · 8.4s · 退出码 0</div>
+            </div>
+            <a class="check-rerun" href="#">重跑 ↻</a>
+          </div>
+          <div class="check-row">
+            <span class="check-icon pass">✓</span>
+            <div>
+              <div class="check-name">golangci-lint run src/order</div>
+              <div class="check-evidence">0 issues · 退出码 0</div>
+            </div>
+            <a class="check-rerun" href="#">重跑 ↻</a>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">人工验收 <span class="who">review · 审核动作写入契约，形成血缘</span></p>
+          <div class="review-line">
+            <span class="review-avatar">K</span>
+            <div class="review-body">
+              <strong>kscsky</strong> 通过了这一棒 <span class="time">· 2026-11-16 10:32</span>
+              <div class="review-note">抽查了 aggregate.go 的状态机和超额开票用例，与 ORDER.md 约定一致。库存侧注意：接口约定在 ORDER.md 第 3 节。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">下一棒 <span class="who">next_brief · 保留自然语言，给承接人看</span></p>
+          <div class="brief-box"><span class="brief-tag">第 2 棒 · 库存模块 · dhs 承接</span>
+订单侧接口已定：扣减走 POST /inventory/reserve，入参出参见 ORDER.md 第 3 节（已随契约传递）。
+你的三件事：1）库存聚合加 reserve/release；2）与订单侧联调 3 个场景；3）交付物登记到契约，别只在摘要里提。</div>
+        </div>
+      </div>
+
+      <!-- ============ partial ============ -->
+      <div class="contract" data-state="partial" hidden>
+        <div class="contract-head">
+          <span class="contract-leg">第 2 棒 / 共 3 棒</span>
+          <span class="contract-title">库存模块：预留与释放</span>
+          <div class="contract-meta">
+            <span class="pill partial">partial · 自报部分完成</span>
+            <span class="pill blocked">机器校验 3/4 · 1 项缺失</span>
+            <span class="fingerprint">契约指纹 51aa…77c0</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">交付了什么 <span class="who">delivered · 模型自报</span></p>
+          <p class="delivered-line">库存预留主流程完成，联调只覆盖了 2/3 场景；并发释放的用例没写完，先交付已有部分。</p>
+        </div>
+
+        <div class="section">
+          <p class="section-title">交付物清单 <span class="who">声称了 4 项，daemon 发现 1 项不存在——「说了但没产出」直接暴露</span></p>
+          <table class="artifacts">
+            <thead>
+              <tr><th>文件</th><th>类型</th><th>说明</th><th>sha256</th><th>机器校验</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="a-path">docs/INVENTORY.md</td>
+                <td><span class="a-kind">doc</span></td>
+                <td class="a-desc">库存域设计与订单侧接口对齐说明</td>
+                <td class="a-hash">—</td>
+                <td class="a-check ok">✓ 存在 · 9.6 KB</td>
+              </tr>
+              <tr>
+                <td class="a-path">src/inventory/aggregate.go</td>
+                <td><span class="a-kind">code</span></td>
+                <td class="a-desc">Inventory 聚合根，reserve/release</td>
+                <td class="a-hash">d811…2f07</td>
+                <td class="a-check ok">✓ 存在 · 5.2 KB</td>
+              </tr>
+              <tr class="a-bad">
+                <td class="a-path">src/inventory/concurrent_test.go</td>
+                <td><span class="a-kind">test</span></td>
+                <td class="a-desc">并发释放用例（摘要里声称已完成）</td>
+                <td class="a-hash">—</td>
+                <td class="a-check missing">✗ 文件不存在</td>
+              </tr>
+              <tr>
+                <td class="a-path">src/api/inventory_handler.go</td>
+                <td><span class="a-kind">code</span></td>
+                <td class="a-desc">POST /inventory/reserve</td>
+                <td class="a-hash">90c2…aa64</td>
+                <td class="a-check ok">✓ 存在 · 3.3 KB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section">
+          <p class="section-title">自动检查</p>
+          <div class="check-row">
+            <span class="check-icon pass">✓</span>
+            <div>
+              <div class="check-name">go test ./src/inventory/...</div>
+              <div class="check-evidence">28 passed, 0 failed · 6.1s · 退出码 0</div>
+            </div>
+            <a class="check-rerun" href="#">重跑 ↻</a>
+          </div>
+          <div class="check-row fail">
+            <span class="check-icon fail">✗</span>
+            <div>
+              <div class="check-name">联调场景覆盖率 ≥ 3/3</div>
+              <div class="check-evidence">实际 2/3 · 缺「释放后重复预留」场景</div>
+            </div>
+            <a class="check-rerun" href="#">重跑 ↻</a>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">人工验收 <span class="who">有缺失交付物时「通过」被禁用</span></p>
+          <div class="review-actions">
+            <button class="btn-approve btn-disabled" disabled>通过（存在缺失交付物）</button>
+            <button class="btn-reject">退回：基于现状修正</button>
+          </div>
+          <p class="reject-hint">退回时可以把「concurrent_test.go 缺失」和「联调场景不足」作为退回原因直接注入下一棒提示词——不用再用自然语言转述哪里错了。</p>
+        </div>
+      </div>
+
+      <!-- ============ blocked ============ -->
+      <div class="contract" data-state="blocked" hidden>
+        <div class="contract-head">
+          <span class="contract-leg">第 3 棒 / 共 3 棒</span>
+          <span class="contract-title">售后模块：开票红冲</span>
+          <div class="contract-meta">
+            <span class="pill blocked">blocked · 自报卡住</span>
+            <span class="pill neutral">机器校验 0/0</span>
+            <span class="fingerprint">契约指纹 c7e2…19bb</span>
+          </div>
+        </div>
+        <div class="section">
+          <p class="section-title">卡在哪 <span class="who">status=blocked 时必须给出 blocked_by</span></p>
+          <p class="delivered-line">blocked_by：库存侧 release 接口语义与 ORDER.md 第 3 节不一致（释放是否幂等未定义），需要产品拍板后才能继续。</p>
+        </div>
+        <div class="section">
+          <p class="section-title">未决问题 <span class="who">open_questions · 卡住时升级为待办，回流到任务评论并通知负责人</span></p>
+          <div class="brief-box">1. release 是否幂等？（订单侧假设是，库存侧实现不是）
+2. 红冲后库存回补是同步还是异步？</div>
+        </div>
+      </div>
+
+      <!-- ============ json ============ -->
+      <div data-state="json" hidden>
+        <div class="json-wrap">
+          <pre class="contract-json">{
+  <span class="json-key">"schema_version"</span>: <span class="json-new">"handoff/2"</span>,
+  <span class="json-key">"handoff_id"</span>: <span class="json-new">"h_01JEX…"</span>,
+  <span class="json-key">"issue_id"</span>: "9b9995e2-…",
+  <span class="json-key">"turn_id"</span>: <span class="json-new">"t_02"</span>,
+  <span class="json-key">"from"</span>: <span class="json-new">{ "agent": "ksc-claude", "runtime": "ksd" }</span>,
+  <span class="json-key">"to"</span>: <span class="json-new">{ "agent": "dhs" }</span>,
+  <span class="json-key">"parent_handoff_ids"</span>: <span class="json-new">["h_01JEW…"]</span>,
+  <span class="json-key">"created_at"</span>: <span class="json-new">"2026-11-16T10:31:07+08:00"</span>,
+
+  <span class="json-key">"status"</span>: <span class="json-new">"done"</span>,
+  <span class="json-key">"blocked_by"</span>: <span class="json-new">""</span>,
+  <span class="json-key">"confidence"</span>: <span class="json-new">"high"</span>,
+
+  <span class="json-key">"delivered"</span>: "订单侧多次开票能力已完成……",
+  <span class="json-key">"summary"</span>: "……（保留 v1 自然语言摘要）",
+  <span class="json-key">"next_brief"</span>: "……（保留 v1，不过度结构化）",
+  <span class="json-key">"open_questions"</span>: [],
+  <span class="json-key">"citations"</span>: [],
+
+  <span class="json-key">"artifacts"</span>: <span class="json-new">[
+    {
+      "path": "docs/ORDER.md",
+      "kind": "doc",
+      "description": "订单域设计与接口约定",
+      "sha256": "3fa8…c921",   // daemon 计算，不信模型自报
+      "size": 18637,
+      "verified": true          // daemon 校验：文件真实存在
+    }
+  ]</span>,
+
+  <span class="json-key">"checks"</span>: <span class="json-new">[
+    {
+      "name": "go test ./src/order/...",
+      "status": "pass",          // pass | fail | skip
+      "evidence": "42 passed · 退出码 0",
+      "rerunnable": true         // daemon 可在同一目录重跑取证
+    }
+  ]</span>,
+
+  <span class="json-key">"review"</span>: <span class="json-new">{
+    "decision": "approved",      // approved | rejected | null（待审）
+    "reviewer": "kscsky",
+    "decided_at": "2026-11-16T10:32:41+08:00",
+    "note": "抽查状态机与用例，一致",
+    "reject_reason_refs": []     // 退回时引用具体 artifact/check
+  }</span>
+}</pre>
+          <div>
+            <div class="note-card">
+              <strong>谁填谁验</strong>
+              <span class="mono">status / delivered / artifacts.path / checks</span> 由模型自报；
+              <span class="mono">sha256 / size / verified</span> 由 daemon 在运行目录实测，模型说了不算；
+              <span class="mono">review</span> 只能由人工审核动作写入。
+            </div>
+            <div class="note-card">
+              <strong>v1 兼容</strong>
+              老模型不输出新字段时降级为 v1 契约：<span class="mono">status</span> 由进程结果推导（done/failed），
+              artifacts/checks 为空，UI 只渲染原有 5 字段。校验走 lenient 档，不缺字段就整棒失败。
+            </div>
+            <div class="note-card">
+              <strong>下一棒上下文</strong>
+              上一棒的 artifacts 清单 + review.note 进入下一棒提示词（manifest 形式），
+              文件本体仍在运行目录/仓库里，不全量拼进 prompt。
+            </div>
+            <div class="note-card">
+              <strong>暂不做</strong>
+              envelope 的 x-* 扩展命名空间、多父 fan-in、内容寻址签名——等有多团队接入或 SaaS 审计需求再加，现在加是过度设计。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "done";
+      for (const el of document.querySelectorAll("[data-state]")) {
+        el.hidden = el.dataset.state !== state;
+      }
+      for (const a of document.querySelectorAll(".state-switch a")) {
+        const s = new URLSearchParams(a.search).get("state");
+        if (s === state || (!s && state === "done")) a.classList.add("active");
+      }
+    </script>
+  </body>
+</html>

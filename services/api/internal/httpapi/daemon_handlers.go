@@ -170,19 +170,24 @@ type daemonEventsResponse struct {
 type daemonCompleteRequest struct {
 	LeaseID string `json:"lease_id"`
 	Result  struct {
-		Delivered          string   `json:"delivered"`
-		Summary            string   `json:"summary"`
-		NextBrief          string   `json:"next_brief"`
-		OpenQuestions      []string `json:"open_questions"`
-		Citations          []string `json:"citations"`
-		InputTokens        int64    `json:"input_tokens"`
-		OutputTokens       int64    `json:"output_tokens"`
-		CacheReadTokens    int64    `json:"cache_read_tokens"`
-		CostUSD            float64  `json:"cost_usd"`
-		ToolCalls          int      `json:"tool_calls"`
-		RepositoryBranch   string   `json:"repository_branch"`
-		RepositoryBaseline string   `json:"repository_baseline"`
-		RepositoryHead     string   `json:"repository_head"`
+		Delivered          string                    `json:"delivered"`
+		Summary            string                    `json:"summary"`
+		NextBrief          string                    `json:"next_brief"`
+		OpenQuestions      []string                  `json:"open_questions"`
+		Citations          []string                  `json:"citations"`
+		Status             string                    `json:"status"`
+		BlockedBy          string                    `json:"blocked_by"`
+		Confidence         string                    `json:"confidence"`
+		Artifacts          []service.HandoffArtifact `json:"artifacts"`
+		Checks             []service.HandoffCheck    `json:"checks"`
+		InputTokens        int64                     `json:"input_tokens"`
+		OutputTokens       int64                     `json:"output_tokens"`
+		CacheReadTokens    int64                     `json:"cache_read_tokens"`
+		CostUSD            float64                   `json:"cost_usd"`
+		ToolCalls          int                       `json:"tool_calls"`
+		RepositoryBranch   string                    `json:"repository_branch"`
+		RepositoryBaseline string                    `json:"repository_baseline"`
+		RepositoryHead     string                    `json:"repository_head"`
 	} `json:"result"`
 }
 
@@ -568,7 +573,14 @@ func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
 		service.CompleteInput{
 			Delivered: req.Result.Delivered, Summary: req.Result.Summary,
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
-			Citations:          req.Result.Citations,
+			Citations: req.Result.Citations,
+			Contract: service.HandoffContract{
+				Status:     req.Result.Status,
+				BlockedBy:  req.Result.BlockedBy,
+				Confidence: req.Result.Confidence,
+				Artifacts:  req.Result.Artifacts,
+				Checks:     req.Result.Checks,
+			},
 			InputTokens:        req.Result.InputTokens,
 			OutputTokens:       req.Result.OutputTokens,
 			CacheReadTokens:    req.Result.CacheReadTokens,
