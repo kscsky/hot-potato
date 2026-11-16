@@ -753,6 +753,38 @@
         </article>
 
         <article class="mock-card">
+          <a class="mock-card-link" href="screens/relay-context.html?state=inject">
+            <div class="mock-copy">
+              <h2>接力上下文：<br />契约注入下一棒。</h2>
+              <p>上一棒的交付物清单带机器核验结果自动注入下一棒提示词；缺失项标红并显式告知模型，旧版交接降级为纯摘要。</p>
+              <span class="mock-open">打开接力上下文</span>
+            </div>
+            <div class="mock-preview" data-ui aria-hidden="true">
+              <div class="preview-handoff" data-ui>
+                <div class="preview-turn">
+                  <span>第 2 棒 · 运行中</span>
+                  <strong>库存模块：扣减与回滚</strong>
+                </div>
+                <div class="preview-delivery">
+                  <h3>来自第 1 棒的上下文</h3>
+                  <p>ORDER.md ✓ · 建表 SQL ✓ · 2 个待澄清问题 · 已注入提示词</p>
+                </div>
+                <span class="preview-approve">PREVIOUS_HANDOFF · 契约 v2</span>
+              </div>
+            </div>
+          </a>
+          <div class="state-panel">
+            <h3>注入状态</h3>
+            <div class="state-links">
+              <a href="screens/relay-context.html?state=inject">标准注入</a>
+              <a href="screens/relay-context.html?state=missing">交付物缺失</a>
+              <a href="screens/relay-context.html?state=legacy">旧版降级</a>
+              <a href="screens/relay-context.html?state=first">第一棒（无注入）</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="mock-card">
           <a class="mock-card-link" href="screens/issue-clarify.html?state=questions">
             <div class="mock-copy">
               <h2>需求澄清：<br />先对齐，再开工。</h2>

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 接力上下文注入（Handoff v2 → 下一棒）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      body { background: var(--paper); }
+      .page { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+      .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin: 0 0 6px; }
+      .page-sub { font-size: 13px; color: var(--ink-muted); margin: 0; max-width: 760px; line-height: 1.7; }
+      .state-switch { display: flex; gap: 8px; margin: 18px 0 28px; flex-wrap: wrap; }
+      .state-switch a { font-size: 12.5px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); text-decoration: none; background: var(--paper-raised); }
+      .state-switch a.active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+      /* ===== 当前棒头部 ===== */
+      .turn-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: 20px; flex-wrap: wrap; }
+      .turn-leg { font-family: var(--font-code); font-size: 12px; color: var(--ink-muted); }
+      .turn-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+      .turn-meta { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+      .pill { font-size: 11.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+      .pill.running { background: var(--ember-soft); color: var(--ember-strong); }
+      .pill.ready { background: var(--paper-deep); color: var(--ink-muted); }
+      .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ember); animation: pulse 1.6s infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+      /* ===== 接力上下文卡片 ===== */
+      .ctx { background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+      .ctx-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .ctx-head .arrow { font-size: 15px; color: var(--ink-muted); }
+      .ctx-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+      .ctx-sub { font-size: 12px; color: var(--ink-muted); }
+      .ctx-actions { margin-left: auto; display: flex; gap: 8px; }
+      .btn-ghost { font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-muted); cursor: pointer; }
+      .btn-ghost.on { border-color: var(--ember); color: var(--ember-strong); background: var(--ember-soft); }
+
+      .section { padding: 18px 22px; border-bottom: 1px solid var(--line); }
+      .section:last-child { border-bottom: none; }
+      .section-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; margin: 0 0 12px; }
+      .section-title .tag { font-weight: 600; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; text-transform: none; letter-spacing: 0.02em; }
+      .tag.auto { background: var(--teal-soft); color: var(--ember-strong); }
+      .tag.legacy { background: var(--warning-soft); color: #8a5b12; }
+      .tag.degraded { background: var(--danger-soft); color: var(--danger); }
+
+      .delivered-line { font-size: 14.5px; color: var(--ink); line-height: 1.7; margin: 0; }
+      .brief-box { background: var(--paper-deep); border-radius: var(--radius-md); padding: 14px 16px; font-size: 13px; color: var(--ink); line-height: 1.8; }
+
+      /* 交付物表（继承契约面板样式） */
+      table.artifacts { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.artifacts th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+      table.artifacts td { padding: 10px; border-bottom: 1px solid var(--paper-deep); vertical-align: top; }
+      table.artifacts tr:last-child td { border-bottom: none; }
+      .a-path { font-family: var(--font-code); font-size: 12.5px; font-weight: 600; color: var(--ink); }
+      .a-kind { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--paper-deep); color: var(--ink-muted); white-space: nowrap; }
+      .a-desc { color: var(--ink-muted); font-size: 12.5px; line-height: 1.6; }
+      .a-hash { font-family: var(--font-code); font-size: 11px; color: var(--ink-muted); }
+      .a-check { white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+      .a-check.ok { color: var(--leaf); }
+      .a-check.missing { color: var(--danger); }
+      tr.a-bad { background: var(--danger-soft); }
+      tr.a-bad .a-path { color: var(--danger); }
+      .a-inject { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+      .a-inject.yes { color: var(--leaf); }
+      .a-inject.no { color: var(--ink-muted); }
+
+      .oq { margin: 0; padding: 0; list-style: none; }
+      .oq li { display: flex; gap: 10px; font-size: 13px; color: var(--ink); line-height: 1.7; padding: 4px 0; }
+      .oq li::before { content: "?"; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--warning-soft); color: #8a5b12; font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+
+      /* ===== 提示词预览 ===== */
+      .prompt-preview { background: #1d1a16; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+      .prompt-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid #35302a; }
+      .prompt-title { font-size: 12.5px; font-weight: 600; color: #c9c2b8; }
+      .prompt-copy { margin-left: auto; font-size: 11.5px; color: #8d867b; background: transparent; border: 1px solid #35302a; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+      .prompt-body { padding: 18px 22px; font-family: var(--font-code); font-size: 12px; line-height: 1.75; color: #b8b0a4; white-space: pre-wrap; word-break: break-all; }
+      .p-hl { color: #e8dfc9; font-weight: 600; }
+      .p-mark { color: var(--ember); }
+      .p-ok { color: #7fc98a; }
+      .p-bad { color: #e88f7d; }
+      .p-dim { color: #6f695f; }
+
+      .note { display: flex; gap: 10px; align-items: flex-start; background: var(--teal-soft); border-radius: var(--radius-md); padding: 14px 16px; font-size: 12.5px; color: var(--ink); line-height: 1.7; margin-bottom: 20px; }
+      .note.warn { background: var(--warning-soft); }
+      .note .ico { flex: none; font-weight: 700; }
+
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="page-head">
+        <h1 class="page-title">接力上下文注入</h1>
+        <p class="page-sub">
+          第 N 棒启动时，上一棒的交付契约（v2）自动注入提示词：交付物清单带机器核验结果，
+          模型能直接引用、校验、续作；老交接（v1）降级为纯摘要注入。
+        </p>
+        <div class="state-switch">
+          <a href="?state=inject" data-state="inject">标准注入</a>
+          <a href="?state=missing" data-state="missing">交付物缺失</a>
+          <a href="?state=legacy" data-state="legacy">旧版降级</a>
+          <a href="?state=first" data-state="first">第一棒（无注入）</a>
+        </div>
+      </div>
+
+      <!-- 当前棒 -->
+      <div class="turn-head">
+        <span class="pulse" data-hide-on="ready,first"></span>
+        <span class="turn-leg">第 2 棒 / 共 3 棒</span>
+        <span class="turn-title">库存模块：扣减与回滚</span>
+        <div class="turn-meta">
+          <span class="pill running" data-hide-on="ready,first">运行中 · dhs</span>
+          <span class="pill ready hidden" data-show-on="ready">待开始</span>
+          <span class="pill ready hidden" data-show-on="first">第 1 棒 · 运行中</span>
+        </div>
+      </div>
+
+      <!-- ========== 状态：标准注入 ========== -->
+      <div data-show-on="inject">
+        <div class="note">
+          <span class="ico">⇄</span>
+          <span>
+            第 1 棒（成员 A · 订单模块）已验收通过，其交付契约已注入本棒提示词。
+            以下交付物<b>在运行目录中真实存在且哈希一致</b>，模型可直接读取引用。
+          </span>
+        </div>
+
+        <div class="ctx">
+          <div class="ctx-head">
+            <span class="arrow">←</span>
+            <div>
+              <div class="ctx-title">来自第 1 棒的接力上下文</div>
+              <div class="ctx-sub">订单模块 · 交付契约 v2 · 验收通过于 11-16 09:42</div>
+            </div>
+            <div class="ctx-actions">
+              <button class="btn-ghost">查看完整交接</button>
+              <button class="btn-ghost on" data-toggle="prompt-1">提示词预览</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3 class="section-title">上一棒交付 <span class="tag auto">已注入提示词</span></h3>
+            <p class="delivered-line">
+              订单模块完成：下单/改单/取消的状态机与订单号发号器，交付 ORDER.md 领域说明与 migration SQL。
+              库存接口预留了 <b>Reserve/Release 两个扩展点</b>，本棒直接对接即可。
+            </p>
+          </div>
+
+          <div class="section">
+            <h3 class="section-title">交付物清单 <span class="tag auto">4/4 已核验</span></h3>
+            <table class="artifacts">
+              <thead>
+                <tr><th>路径</th><th>类型</th><th>说明</th><th>sha256</th><th>核验</th><th>注入方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="a-path">docs/ORDER.md</span><div class="a-desc">订单领域说明：状态机、字段表、扩展点</div></td>
+                  <td><span class="a-kind">doc</span></td>
+                  <td class="a-desc">本棒必读</td>
+                  <td class="a-hash">9f2ac41e3b77</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject yes">全文注入</td>
+                </tr>
+                <tr>
+                  <td><span class="a-path">db/migrations/0112_orders.sql</span><div class="a-desc">orders / order_items 建表</div></td>
+                  <td><span class="a-kind">migration</span></td>
+                  <td class="a-desc">库存表需对齐 order_id 外键</td>
+                  <td class="a-hash">c41dd09a1e02</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject yes">全文注入</td>
+                </tr>
+                <tr>
+                  <td><span class="a-path">src/order/state_machine.go</span><div class="a-desc">订单状态机实现</div></td>
+                  <td><span class="a-kind">code</span></td>
+                  <td class="a-desc">仅作引用，未注入正文</td>
+                  <td class="a-hash">77aa01bc9d55</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject no">路径引用</td>
+                </tr>
+                <tr>
+                  <td><span class="a-path">out/order-flow.png</span><div class="a-desc">状态流转图</div></td>
+                  <td><span class="a-kind">image</span></td>
+                  <td class="a-desc">—</td>
+                  <td class="a-hash">02be55d8c1a0</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject no">路径引用</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section">
+            <h3 class="section-title">待澄清问题（2） <span class="tag auto">已注入</span></h3>
+            <ul class="oq">
+              <li>订单取消后库存是自动回滚还是人工审批？（第 1 棒未决，本棒需先确认）</li>
+              <li>部分发货场景下，按订单行还是按订单整体扣减？</li>
+            </ul>
+          </div>
+
+          <div class="section">
+            <h3 class="section-title">给下一棒的说明</h3>
+            <div class="brief-box">库存模块注意：1）先读 docs/ORDER.md 第 3 节扩展点约定；2）扣减必须幂等，订单号做幂等键；3）取消回滚策略未定，开工前先问。</div>
+          </div>
+        </div>
+
+        <div class="prompt-preview" id="prompt-1">
+          <div class="prompt-head">
+            <span class="prompt-title">注入提示词的实际片段（PREVIOUS_HANDOFF 段）</span>
+            <button class="prompt-copy">复制</button>
+          </div>
+          <div class="prompt-body"><span class="p-mark">## PREVIOUS_HANDOFF（第 1 棒 · 已验收 · 契约 v2）</span>
+<span class="p-hl">status:</span> done <span class="p-dim">|</span> <span class="p-hl">confidence:</span> 0.86
+<span class="p-hl">delivered:</span> 订单模块完成：下单/改单/取消的状态机与订单号发号器……
+
+<span class="p-hl">artifacts（已按运行目录实测核验）:</span>
+  <span class="p-ok">✓</span> docs/ORDER.md            <span class="p-dim">(doc, 8.2 KB, sha256:9f2ac41e3b77…)</span> — 订单领域说明，本棒必读
+  <span class="p-ok">✓</span> db/migrations/0112_orders.sql <span class="p-dim">(migration, 3.1 KB, sha256:c41dd09a1e02…)</span>
+  <span class="p-ok">✓</span> src/order/state_machine.go <span class="p-dim">(code, 21 KB, sha256:77aa01bc9d55…)</span> — 仅路径引用
+  <span class="p-ok">✓</span> out/order-flow.png       <span class="p-dim">(image, 148 KB, sha256:02be55d8c1a0…)</span> — 仅路径引用
+
+<span class="p-hl">open_questions:</span>
+  1. 订单取消后库存是自动回滚还是人工审批？
+  2. 部分发货按订单行还是按订单整体扣减？
+
+<span class="p-hl">next_brief:</span> 库存模块注意：先读 docs/ORDER.md 第 3 节……</div>
+        </div>
+      </div>
+
+      <!-- ========== 状态：交付物缺失 ========== -->
+      <div data-show-on="missing" class="hidden">
+        <div class="note warn">
+          <span class="ico">⚠</span>
+          <span>
+            第 1 棒登记的 4 个交付物中 <b>1 个在运行目录中不存在</b>。缺失项已标红，
+            注入时会明确标注「未找到」，避免模型引用幽灵文件；建议先退回第 1 棒修正。
+          </span>
+        </div>
+
+        <div class="ctx">
+          <div class="ctx-head">
+            <span class="arrow">←</span>
+            <div>
+              <div class="ctx-title">来自第 1 棒的接力上下文</div>
+              <div class="ctx-sub">订单模块 · 交付契约 v2 · 部分完成（partial）</div>
+            </div>
+            <div class="ctx-actions">
+              <button class="btn-ghost">退回第 1 棒修正</button>
+              <button class="btn-ghost on" data-toggle="prompt-2">提示词预览</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3 class="section-title">交付物清单 <span class="tag degraded">3/4 已核验 · 1 缺失</span></h3>
+            <table class="artifacts">
+              <thead>
+                <tr><th>路径</th><th>类型</th><th>说明</th><th>sha256</th><th>核验</th><th>注入方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="a-path">docs/ORDER.md</span><div class="a-desc">订单领域说明</div></td>
+                  <td><span class="a-kind">doc</span></td>
+                  <td class="a-desc">本棒必读</td>
+                  <td class="a-hash">9f2ac41e3b77</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject yes">全文注入</td>
+                </tr>
+                <tr class="a-bad">
+                  <td><span class="a-path">db/migrations/0112_orders.sql</span><div class="a-desc">orders 建表 SQL</div></td>
+                  <td><span class="a-kind">migration</span></td>
+                  <td class="a-desc">库存表依赖此外键</td>
+                  <td class="a-hash">—</td>
+                  <td class="a-check missing">✗ 缺失</td>
+                  <td class="a-inject no">标注缺失</td>
+                </tr>
+                <tr>
+                  <td><span class="a-path">src/order/state_machine.go</span></td>
+                  <td><span class="a-kind">code</span></td>
+                  <td class="a-desc">—</td>
+                  <td class="a-hash">77aa01bc9d55</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject no">路径引用</td>
+                </tr>
+                <tr>
+                  <td><span class="a-path">out/order-flow.png</span></td>
+                  <td><span class="a-kind">image</span></td>
+                  <td class="a-desc">—</td>
+                  <td class="a-hash">02be55d8c1a0</td>
+                  <td class="a-check ok">✓ 一致</td>
+                  <td class="a-inject no">路径引用</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="prompt-preview" id="prompt-2">
+          <div class="prompt-head">
+            <span class="prompt-title">缺失项在提示词中的呈现</span>
+            <button class="prompt-copy">复制</button>
+          </div>
+          <div class="prompt-body"><span class="p-hl">artifacts（已按运行目录实测核验）:</span>
+  <span class="p-ok">✓</span> docs/ORDER.md <span class="p-dim">(doc, 8.2 KB, sha256:9f2ac41e3b77…)</span>
+  <span class="p-bad">✗ db/migrations/0112_orders.sql — 登记但运行目录中不存在，不要引用；如必需，在交付中说明阻塞</span>
+  <span class="p-ok">✓</span> src/order/state_machine.go <span class="p-dim">(code, 21 KB, sha256:77aa01bc9d55…)</span></div>
+        </div>
+      </div>
+
+      <!-- ========== 状态：旧版降级 ========== -->
+      <div data-show-on="legacy" class="hidden">
+        <div class="note warn">
+          <span class="ico">↓</span>
+          <span>
+            第 1 棒由旧版 daemon 产出，没有结构化契约。已降级为纯摘要注入：
+            模型只能读到自然语言交接，<b>无法获得交付物清单与核验结果</b>。
+            升级 daemon 后新棒自动恢复契约注入。
+          </span>
+        </div>
+
+        <div class="ctx">
+          <div class="ctx-head">
+            <span class="arrow">←</span>
+            <div>
+              <div class="ctx-title">来自第 1 棒的接力上下文</div>
+              <div class="ctx-sub">订单模块 · 旧版交接（v1）· 验收通过于 11-15 18:20</div>
+            </div>
+            <div class="ctx-actions">
+              <button class="btn-ghost on" data-toggle="prompt-3">提示词预览</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3 class="section-title">上一棒交付 <span class="tag legacy">降级注入 · 无契约</span></h3>
+            <p class="delivered-line">完成了订单模块的初版，主要文件写在 src/order/ 下，文档放在 docs/ 里，测试跑过了。</p>
+          </div>
+          <div class="section">
+            <h3 class="section-title">给下一棒的说明</h3>
+            <div class="brief-box">库存那边自己看着对接，订单号在 order_no 字段。</div>
+          </div>
+        </div>
+
+        <div class="prompt-preview hidden" id="prompt-3">
+          <div class="prompt-head">
+            <span class="prompt-title">降级后的提示词片段（无 artifacts 段）</span>
+            <button class="prompt-copy">复制</button>
+          </div>
+          <div class="prompt-body"><span class="p-mark">## PREVIOUS_HANDOFF（第 1 棒 · 已验收）</span>
+<span class="p-hl">delivered:</span> 完成了订单模块的初版，主要文件写在 src/order/ 下……
+<span class="p-hl">next_brief:</span> 库存那边自己看着对接，订单号在 order_no 字段。
+<span class="p-dim">（本交接由旧版运行时产出，无机器核验的交付物清单）</span></div>
+        </div>
+      </div>
+
+      <!-- ========== 状态：第一棒 ========== -->
+      <div data-show-on="first" class="hidden">
+        <div class="note">
+          <span class="ico">◎</span>
+          <span>这是第 1 棒，没有上一棒交接，提示词中不注入 PREVIOUS_HANDOFF 段。本棒完成后，其交付契约将成为下一棒的上下文。</span>
+        </div>
+        <div class="ctx">
+          <div class="ctx-head">
+            <div>
+              <div class="ctx-title">接力上下文</div>
+              <div class="ctx-sub">首棒 · 无注入</div>
+            </div>
+          </div>
+          <div class="section">
+            <p class="delivered-line" style="color: var(--ink-muted)">本棒从零开始。完成后请按契约登记交付物（路径 + 说明），后续棒次将自动获得带核验的清单。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const state = new URLSearchParams(location.search).get("state") || "inject";
+      document.querySelectorAll("[data-show-on]").forEach((el) => {
+        const states = el.dataset.showOn.split(",").map((s) => s.trim());
+        el.classList.toggle("hidden", !states.includes(state));
+      });
+      document.querySelectorAll("[data-hide-on]").forEach((el) => {
+        const states = el.dataset.hideOn.split(",").map((s) => s.trim());
+        if (states.includes(state)) el.classList.add("hidden");
+      });
+      document.querySelectorAll(".state-switch a").forEach((a) => {
+        a.classList.toggle("active", a.dataset.state === state);
+      });
+      document.querySelectorAll("[data-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const el = document.getElementById(btn.dataset.toggle);
+          el.classList.toggle("hidden");
+          btn.classList.toggle("on", !el.classList.contains("hidden"));
+        });
+      });
+    </script>
+  </body>
+</html>
