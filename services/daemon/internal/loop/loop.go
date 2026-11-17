@@ -388,9 +388,9 @@ func claimMCPServers(claim *client.Claim) []adapter.MCPServer {
 }
 
 // mcpSupportNote warns once per run when the selected adapter cannot receive
-// MCP configuration; only the Claude CLI gets --mcp-config today.
+// MCP configuration.
 func mcpSupportNote(adapterID string, servers []adapter.MCPServer) string {
-	if len(servers) == 0 || adapterID == "claude" {
+	if len(servers) == 0 || adapter.SupportsMCPInjection(adapterID) {
 		return ""
 	}
 	names := make([]string, 0, len(servers))
