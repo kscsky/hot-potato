@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"hotpotato/daemon/internal/adapter"
+	"hotpotato/daemon/internal/mcpprobe"
 )
 
 type APIError struct {
@@ -178,11 +179,11 @@ func (c *Client) ListRepositories(ctx context.Context) ([]RepositoryRef, error) 
 }
 
 type PreviousHandoff struct {
-	Summary       string                   `json:"summary"`
-	NextBrief     string                   `json:"next_brief"`
-	OpenQuestions []string                 `json:"open_questions"`
+	Summary       string                    `json:"summary"`
+	NextBrief     string                    `json:"next_brief"`
+	OpenQuestions []string                  `json:"open_questions"`
 	Contract      *adapter.PreviousContract `json:"contract"`
-	RunID         string                   `json:"run_id"`
+	RunID         string                    `json:"run_id"`
 }
 
 type ClaimRepository struct {
@@ -208,13 +209,14 @@ type ClaimResume struct {
 }
 
 type ClaimMCPServer struct {
-	ServerID  string            `json:"server_id"`
-	Name      string            `json:"name"`
-	Transport string            `json:"transport"`
-	Command   string            `json:"command"`
-	URL       string            `json:"url"`
-	Env       map[string]string `json:"env"`
-	Headers   map[string]string `json:"headers"`
+	ServerID     string            `json:"server_id"`
+	Name         string            `json:"name"`
+	Transport    string            `json:"transport"`
+	Command      string            `json:"command"`
+	URL          string            `json:"url"`
+	Env          map[string]string `json:"env"`
+	Headers      map[string]string `json:"headers"`
+	AllowedTools []string          `json:"allowed_tools"`
 }
 
 type ClaimMCPProbe struct {
@@ -294,10 +296,10 @@ func (c *Client) Claim(ctx context.Context, wait time.Duration) (*Claim, error) 
 // ReportMCPProbeResult uploads the outcome of an MCP probe job; a 409 means
 // the lease expired and the result was discarded.
 func (c *Client) ReportMCPProbeResult(
-	ctx context.Context, jobID, leaseID string, tools []string, probeErr string,
+	ctx context.Context, jobID, leaseID string, tools []mcpprobe.Tool, probeErr string,
 ) error {
 	if tools == nil {
-		tools = []string{}
+		tools = []mcpprobe.Tool{}
 	}
 	return c.do(ctx, http.MethodPost, "/api/daemon/mcp-probes/"+jobID+"/result",
 		map[string]any{"lease_id": leaseID, "tools": tools, "error": probeErr}, nil)
@@ -454,14 +456,14 @@ type Result struct {
 	Confidence         string           `json:"confidence,omitempty"`
 	Artifacts          []ArtifactResult `json:"artifacts,omitempty"`
 	Checks             []CheckResult    `json:"checks,omitempty"`
-	InputTokens        int64    `json:"input_tokens"`
-	OutputTokens       int64    `json:"output_tokens"`
-	CacheReadTokens    int64    `json:"cache_read_tokens"`
-	CostUSD            float64  `json:"cost_usd"`
-	ToolCalls          int      `json:"tool_calls"`
-	RepositoryBranch   string   `json:"repository_branch"`
-	RepositoryBaseline string   `json:"repository_baseline"`
-	RepositoryHead     string   `json:"repository_head"`
+	InputTokens        int64            `json:"input_tokens"`
+	OutputTokens       int64            `json:"output_tokens"`
+	CacheReadTokens    int64            `json:"cache_read_tokens"`
+	CostUSD            float64          `json:"cost_usd"`
+	ToolCalls          int              `json:"tool_calls"`
+	RepositoryBranch   string           `json:"repository_branch"`
+	RepositoryBaseline string           `json:"repository_baseline"`
+	RepositoryHead     string           `json:"repository_head"`
 }
 
 type RepositoryMetadata struct {

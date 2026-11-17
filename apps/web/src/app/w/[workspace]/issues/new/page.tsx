@@ -645,7 +645,7 @@ function NewIssueForm() {
                 </span>
                 <span className="mt-1 block text-[12px] leading-[1.6] text-ink-muted">
                   第 1
-                  棒先只读预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。
+                  棒先需求预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。
                 </span>
               </button>
               <button
@@ -956,7 +956,7 @@ function NewIssueForm() {
             <div className="mt-3 h-1.5 rounded-full bg-paper-deep" />
             <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
               {startMode === "clarify"
-                ? `开始方式选了「开工前澄清」：创建后第 1 棒先只读预检${
+                ? `开始方式选了「开工前澄清」：创建后第 1 棒先需求预检${
                     rows[0]
                       ? `，由「${holderLabel(rows[0].holder) ?? "未绑定"}」承接`
                       : ""

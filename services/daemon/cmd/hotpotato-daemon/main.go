@@ -18,12 +18,16 @@ import (
 	"hotpotato/daemon/internal/client"
 	"hotpotato/daemon/internal/config"
 	"hotpotato/daemon/internal/loop"
+	"hotpotato/daemon/internal/mcpproxy"
 	"hotpotato/daemon/internal/redact"
 	"hotpotato/daemon/internal/repository"
 	"hotpotato/daemon/internal/sandbox"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "mcp-proxy" {
+		os.Exit(mcpproxy.Run(os.Args[2:]))
+	}
 	cfg, err := config.Load(os.Args[1:])
 	if err != nil {
 		slog.Error("配置无效", "error", err)

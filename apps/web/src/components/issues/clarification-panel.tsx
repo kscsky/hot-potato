@@ -59,9 +59,9 @@ export function ClarificationPanel({
   const enforcedReadOnly = adapterId === "claude" || adapterId === "codex";
   const readOnlyNote = adapterId
     ? enforcedReadOnly
-      ? "只读，不写仓库，不推进路线（已强制只读工具）"
-      : "只读，不写仓库，不推进路线（提示词约束，未强制）"
-    : "只读，不写仓库，不推进路线";
+      ? "不写仓库、不推进路线；文件工具只读，MCP 按放行清单"
+      : "不写仓库、不推进路线；文件工具为提示词约束，MCP 按放行清单"
+    : "不写仓库、不推进路线；MCP 按放行清单";
 
   const base = `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(issueId)}/clarification`;
 
@@ -230,7 +230,7 @@ export function ClarificationPanel({
                 正在读任务说明和团队记忆，判断能否直接开工。
               </p>
               <p className="mt-1 text-[12px] text-ink-muted">
-                预检只读、不写仓库，通常 30 秒内出结果，超过 3
+                文件工具只读、不写仓库，通常 30 秒内出结果，超过 3
                 分钟会被自动终止。卡住时可以取消后重试。
               </p>
               <div className="mt-2">
@@ -381,7 +381,7 @@ export function ClarificationPanel({
               重新预检
               <span className="ml-2 text-[11px] font-normal text-ink-muted">
                 第 {session.round} 轮将作废归档 · 补充信息后 {session.agent_name}{" "}
-                重新只读预检
+                重新预检
               </span>
             </p>
             <p className="mt-1 text-[12px] text-ink-muted">
@@ -660,7 +660,7 @@ export function ClarificationPanel({
                 {session.agent_name} 预检完成：任务边界清晰，可以直接开工。
               </strong>
               <p className="mt-1 text-[12px] text-ink-muted">
-                预检只读，未改动任何文件。
+                未改动仓库文件；MCP 调用按你的放行清单执行。
               </p>
             </div>
             <div className="rounded-[12px] border border-line bg-paper px-4 py-3">
@@ -712,7 +712,7 @@ export function ClarificationPanel({
 
         {session.status === "checking" ? (
           <p className="text-[12px] text-ink-muted">
-            预检只读不写仓库 ·
+            文件工具只读不写仓库 ·
             开始方式在创建任务时选定，预检结束后自动进入确认或下一轮提问。
           </p>
         ) : null}

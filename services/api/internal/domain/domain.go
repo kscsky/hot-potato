@@ -817,6 +817,11 @@ type IssueSummary struct {
 	Current   *TurnSummary
 }
 
+type MCPTool struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
 type MCPServer struct {
 	ID            string
 	WorkspaceID   string
@@ -829,7 +834,8 @@ type MCPServer struct {
 	Enabled       bool
 	Status        string // unverified | ok | error
 	StatusDetail  string
-	Tools         []string
+	Tools         []MCPTool
+	ClarifyTools  []string
 	LastProbeAt   *time.Time
 	LastOKAt      *time.Time
 	CreatedBy     *string
@@ -849,13 +855,14 @@ type MCPAgentBinding struct {
 
 // MCPResolvedConfig is the decrypted server config handed to the daemon.
 type MCPResolvedConfig struct {
-	ServerID  string
-	Name      string
-	Transport string
-	Command   string
-	URL       string
-	Env       map[string]string
-	Headers   map[string]string
+	ServerID     string
+	Name         string
+	Transport    string
+	Command      string
+	URL          string
+	Env          map[string]string
+	Headers      map[string]string
+	ClarifyTools []string
 }
 
 type MCPProbeJob struct {
@@ -865,7 +872,7 @@ type MCPProbeJob struct {
 	Status      string
 	RuntimeID   *string
 	LeaseID     string
-	Tools       []string
+	Tools       []MCPTool
 	Error       string
 	CreatedAt   time.Time
 	FinishedAt  *time.Time

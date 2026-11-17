@@ -131,6 +131,57 @@ func (s *MCP) SetEnabled(ctx context.Context, workspaceID, serverID string, enab
 	return nil
 }
 
+const (
+	maxMCPClarifyTools     = 256
+	maxMCPClarifyToolRunes = 200
+)
+
+// SetClarifyTools replaces the precheck allowlist for a server. Unknown tool
+// names (not in the last probe result) are dropped so a stale list can never
+// silently grow new permissions.
+func (s *MCP) SetClarifyTools(
+	ctx context.Context, workspaceID, serverID string, tools []string,
+) (domain.MCPServer, error) {
+	server, err := s.Get(ctx, workspaceID, serverID)
+	if err != nil {
+		return domain.MCPServer{}, err
+	}
+	known := make(map[string]bool, len(server.Tools))
+	for _, tool := range server.Tools {
+		known[tool.Name] = true
+	}
+	seen := map[string]bool{}
+	clean := []string{}
+	for index, name := range tools {
+		name = strings.TrimSpace(name)
+		if name == "" || seen[name] {
+			continue
+		}
+		if utf8.RuneCountInString(name) > maxMCPClarifyToolRunes {
+			return domain.MCPServer{}, apperr.Validation(map[string]string{
+				fmt.Sprintf("tools[%d]", index): "工具名过长。",
+			})
+		}
+		if len(clean) >= maxMCPClarifyTools {
+			return domain.MCPServer{}, apperr.Validation(map[string]string{
+				"tools": fmt.Sprintf("预检放行工具最多 %d 个。", maxMCPClarifyTools),
+			})
+		}
+		if !known[name] {
+			continue
+		}
+		seen[name] = true
+		clean = append(clean, name)
+	}
+	if err := s.Store.SetMCPClarifyTools(ctx, s.Store.Pool, workspaceID, serverID, clean); err != nil {
+		if store.IsNotFound(err) {
+			return domain.MCPServer{}, apperr.NotFound("mcp_server_not_found", "找不到这个 MCP 服务器。")
+		}
+		return domain.MCPServer{}, apperr.Cause(err)
+	}
+	return s.Get(ctx, workspaceID, serverID)
+}
+
 func (s *MCP) Archive(ctx context.Context, workspaceID, serverID string) error {
 	if _, err := s.Get(ctx, workspaceID, serverID); err != nil {
 		return err

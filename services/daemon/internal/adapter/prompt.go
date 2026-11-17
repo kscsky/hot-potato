@@ -207,7 +207,7 @@ func buildInvocationPrompt(inv Invocation) string {
 
 func buildClarifyPrompt(inv Invocation) string {
 	var builder strings.Builder
-	builder.WriteString("你是 Hot Potato 的需求预检助手。这是一次只读预检：不要执行任务，不要修改文件，不要创建交接包，不要推进路线。\n")
+	builder.WriteString("你是 Hot Potato 的需求预检助手。不要开始交付实现，不要修改仓库或运行目录文件，不要创建交接包，不要推进路线。MCP 工具权限以用户配置的预检放行清单为准。\n")
 	builder.WriteString("目标是在开工前判断需求是否足够清晰；不清晰时只提出最必要的结构化问题。\n\n")
 	builder.WriteString("任务：")
 	builder.WriteString(inv.IssueTitle)
@@ -262,7 +262,7 @@ func buildClarifyPrompt(inv Invocation) string {
 	builder.WriteString("2. 问题必须能改变执行结果；每题必须给出 why，说明为什么问。\n")
 	builder.WriteString("3. 选项优先给 2–5 个具体选项；需要输入自由文本时用 text。\n")
 	builder.WriteString("4. 不要问已经回答过的问题；信息足够时输出 ready。\n")
-	builder.WriteString("5. 只读预检，不要调用会写文件或执行命令的工具。\n\n")
+	builder.WriteString("5. 不要调用会写文件或执行命令的内置工具；MCP 只使用已注入且经用户放行的工具，不要尝试绕过权限。\n\n")
 	builder.WriteString("你的最终回复必须只包含下面两种 JSON 之一，不要输出任何其他文字：\n")
 	builder.WriteString(`{"status":"questions","message":"一句话说明为什么还需要澄清","questions":[{"id":"q1","kind":"single","text":"问题","why":"为什么问","options":["选项A","选项B"],"allow_model_decide":true}]}`)
 	builder.WriteString("\n或\n")

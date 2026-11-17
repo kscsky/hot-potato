@@ -13,14 +13,17 @@ type CommentTrigger struct {
 }
 
 // MCPServer is one MCP server resolved for the agent running this invocation,
-// with secrets already decrypted by the API.
+// with secrets already decrypted by the API. AllowedTools is only set during
+// clarify/precheck invocations: stdio servers are then spawned through the
+// filtering mcp-proxy so only those tools are reachable.
 type MCPServer struct {
-	Name      string
-	Transport string
-	Command   string
-	URL       string
-	Env       map[string]string
-	Headers   map[string]string
+	Name         string
+	Transport    string
+	Command      string
+	URL          string
+	Env          map[string]string
+	Headers      map[string]string
+	AllowedTools []string
 }
 
 // PreviousContract 是上一棒交付契约（handoff/2）在接力上下文中的投影：
@@ -42,10 +45,10 @@ type PreviousContractCheck struct {
 }
 
 type PreviousContract struct {
-	Status     string                    `json:"status"`
-	BlockedBy  string                    `json:"blocked_by,omitempty"`
-	Confidence string                    `json:"confidence,omitempty"`
-	Delivered  string                    `json:"delivered,omitempty"`
+	Status     string                     `json:"status"`
+	BlockedBy  string                     `json:"blocked_by,omitempty"`
+	Confidence string                     `json:"confidence,omitempty"`
+	Delivered  string                     `json:"delivered,omitempty"`
 	Artifacts  []PreviousContractArtifact `json:"artifacts,omitempty"`
 	Checks     []PreviousContractCheck    `json:"checks,omitempty"`
 }
@@ -68,10 +71,10 @@ type Invocation struct {
 	AgentName         string
 	AgentInstructions string
 	// AgentModel is an adapter-specific model override (empty = CLI default).
-	AgentModel           string
-	PreviousSummary      string
-	PreviousNextBrief    string
-	PreviousQuestions    []string
+	AgentModel        string
+	PreviousSummary   string
+	PreviousNextBrief string
+	PreviousQuestions []string
 	// PreviousContract 是上一棒的交付契约（可能为 nil：v1 交接或首棒）。
 	PreviousContract *PreviousContract
 	// PreviousRunDir 是产出上一棒交接的运行目录（可能为空或不可达：

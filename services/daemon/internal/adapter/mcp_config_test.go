@@ -157,6 +157,7 @@ func TestPrepareMCPArgsDeepseekSanitizesNames(t *testing.T) {
 
 func TestPrepareMCPArgsSkipsClarifyAndUnknownAdapters(t *testing.T) {
 	servers := mcpTestServers()
+	// clarify 模式下没有显式放行清单的服务器一律不注入（fail-closed）。
 	for _, id := range []string{"claude", "codex", "deepseek"} {
 		adapter := mcpTestAdapter(id)
 		base := []string{"base"}
@@ -188,6 +189,83 @@ func TestPrepareMCPArgsSkipsClarifyAndUnknownAdapters(t *testing.T) {
 		if !SupportsMCPInjection(id) {
 			t.Fatalf("%s must claim MCP support", id)
 		}
+	}
+}
+
+func TestPrepareMCPArgsClarifyWrapsProxy(t *testing.T) {
+	servers := []MCPServer{
+		{
+			Name: "jira-stdio", Transport: "stdio",
+			Command:      "uvx mcp-atlassian --verbose",
+			Env:          map[string]string{"JIRA_URL": "https://jira.example.com"},
+			AllowedTools: []string{"jira_search_issues", "jira_get_issue"},
+		},
+		{
+			Name: "remote", Transport: "sse", URL: "http://127.0.0.1:8765/sse",
+			AllowedTools: []string{"search"},
+		},
+	}
+	self, _ := os.Executable()
+
+	claude := mcpTestAdapter("claude")
+	dir := t.TempDir()
+	args, cleanup, err := claude.prepareMCPArgs(
+		Invocation{WorkDir: dir, Mode: "clarify", MCPServers: servers}, []string{"-p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	payload, err := os.ReadFile(args[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config map[string]map[string]map[string]any
+	if err := json.Unmarshal(payload, &config); err != nil {
+		t.Fatal(err)
+	}
+	if _, skipped := config["mcpServers"]["remote"]; skipped {
+		t.Fatalf("sse server must be skipped in clarify: %v", config)
+	}
+	stdio := config["mcpServers"]["jira-stdio"]
+	if stdio["command"] != self {
+		t.Fatalf("clarify stdio command = %v, want proxy %q", stdio["command"], self)
+	}
+	proxyArgs, _ := stdio["args"].([]any)
+	joined := make([]string, 0, len(proxyArgs))
+	for _, part := range proxyArgs {
+		joined = append(joined, part.(string))
+	}
+	wantPrefix := []string{
+		"mcp-proxy", "--allowed", "jira_search_issues,jira_get_issue",
+		"--", "uvx", "mcp-atlassian", "--verbose",
+	}
+	if strings.Join(joined, " ") != strings.Join(wantPrefix, " ") {
+		t.Fatalf("proxy args = %v", joined)
+	}
+	env, _ := stdio["env"].(map[string]any)
+	if env["JIRA_URL"] != "https://jira.example.com" {
+		t.Fatalf("env lost: %v", env)
+	}
+	if audit, ok := env["HP_MCP_AUDIT_FILE"].(string); !ok ||
+		!strings.HasSuffix(audit, ".hotpotato-mcp-audit.jsonl") {
+		t.Fatalf("audit env missing: %v", env)
+	}
+
+	codex := mcpTestAdapter("codex")
+	codexArgs, codexCleanup, err := codex.prepareMCPArgs(
+		Invocation{WorkDir: t.TempDir(), Mode: "clarify", MCPServers: servers},
+		[]string{"exec"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer codexCleanup()
+	codexJoined := strings.Join(codexArgs, " ")
+	if !strings.Contains(codexJoined, "mcp-proxy") ||
+		!strings.Contains(codexJoined, "jira_search_issues,jira_get_issue") {
+		t.Fatalf("codex clarify overrides missing proxy: %v", codexArgs)
+	}
+	if strings.Contains(codexJoined, "mcp_servers.remote") {
+		t.Fatalf("codex clarify must skip sse: %v", codexArgs)
 	}
 }
 

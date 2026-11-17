@@ -291,7 +291,7 @@ func (a *ClaudeCodeAdapter) runOnce(
 	defer cleanupPrompt()
 	baseArgs := a.Args
 	if inv.Mode == "clarify" {
-		baseArgs = clarifyReadOnlyArgs(a.Name(), a.Args)
+		baseArgs = clarifyReadOnlyArgs(a.Name(), a.Args, clarifyAllowedMCPTools(inv)...)
 	}
 	baseArgs = applyModelArg(baseArgs, inv.AgentModel)
 	baseArgs, cleanupMCP, err := a.prepareMCPArgs(inv, baseArgs)

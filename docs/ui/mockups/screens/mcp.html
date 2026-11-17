@@ -12,6 +12,80 @@
     />
     <link rel="stylesheet" href="../styles/tokens.css" />
     <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      .tools-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .tools-summary .card {
+        padding: 14px 16px;
+      }
+      .tools-summary .num {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .tools-summary .lbl {
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+      }
+      .tool-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .tool-search {
+        flex: 1 1 260px;
+      }
+      .tool-list {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 8px;
+      }
+      .tool-item {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--paper);
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .tool-item:hover {
+        border-color: var(--teal);
+      }
+      .tool-item.on {
+        border-color: var(--teal);
+        background: var(--teal-soft);
+      }
+      .tool-item input {
+        margin-top: 3px;
+        accent-color: var(--teal);
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+      .tool-item .name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .tool-item .desc {
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+        line-height: 1.5;
+      }
+    </style>
   </head>
   <body>
     <a class="sr-only" href="#main">跳到正文</a>
@@ -66,7 +140,7 @@
             <p class="nav-group-title">能力</p>
             <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
             <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
-            <a class="nav-link" href="mcp.html" aria-current="page"><span class="nav-label">MCP 服务器</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="mcp.html" aria-current="page"><span class="nav-label">MCP 服务器</span><span class="nav-count">4</span></a>
             <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
             <a class="nav-link" href="adapters.html"><span class="nav-label">适配器</span></a>
           </div>
@@ -130,13 +204,13 @@
               <span class="banner-icon" aria-hidden="true">i</span>
               <div>
                 <strong>配置由 daemon 下发。</strong>
-                绑定后，daemon 在启动 Agent CLI 时生成对应的 MCP 配置（Claude <span class="mono">--mcp-config</span>、Codex 配置文件）；运行时需声明 <span class="mono">mcp</span> 能力，离线运行时的智能体不会收到配置。工具调用会作为「工具」事件进入运行日志。
+                绑定后，daemon 在启动 Agent CLI 时生成对应的 MCP 配置（Claude <span class="mono">--mcp-config</span>、Codex 配置文件）；运行时需声明 <span class="mono">mcp</span> 能力，离线运行时的智能体不会收到配置。工具调用会作为「工具」事件进入运行日志。预检 / 澄清只注入你在「工具权限」里显式放行的工具，一个都没放行就整个不注入。
               </div>
             </div>
 
             <div class="toolbar">
-              <button class="filter-chip" type="button" aria-pressed="true">全部 3</button>
-              <button class="filter-chip" type="button" aria-pressed="false">正常 2</button>
+              <button class="filter-chip" type="button" aria-pressed="true">全部 4</button>
+              <button class="filter-chip" type="button" aria-pressed="false">正常 3</button>
               <button class="filter-chip" type="button" aria-pressed="false">异常 1</button>
             </div>
 
@@ -178,6 +252,26 @@
                 <p class="issue-row-meta" style="margin-top:10px">绑定：摩卡 · 上次正常：2 天前</p>
                 <div class="card-actions">
                   <button class="text-link" type="button">更新密钥</button>
+                  <button class="text-link" type="button">重新探测</button>
+                  <button class="text-link danger" type="button">停用</button>
+                </div>
+              </div>
+
+              <div class="card card-pad" data-ui>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                  <h2 class="card-title">jira-stdio</h2>
+                  <span class="badge leaf">正常</span>
+                </div>
+                <p class="mono" style="font-size:12px;color:var(--ink-muted);margin-top:6px">uvx mcp-atlassian --transport stdio</p>
+                <div class="pill-row" style="margin-top:12px">
+                  <span class="pill">stdio</span>
+                  <span class="pill on">62 个工具</span>
+                  <span class="pill on">预检放行 4 / 62</span>
+                </div>
+                <p class="issue-row-meta" style="margin-top:10px">绑定：dhs · 最近探测：今天 11:20 · 密钥：JIRA_PERSONAL_TOKEN（已保存，不再显示）</p>
+                <div class="card-actions">
+                  <button class="text-link" type="button" data-demo-state="tools">工具权限</button>
+                  <button class="text-link" type="button">编辑</button>
                   <button class="text-link" type="button">重新探测</button>
                   <button class="text-link danger" type="button">停用</button>
                 </div>
@@ -248,6 +342,69 @@
             </div>
           </section>
 
+          <section data-view="tools" hidden>
+            <div class="page-head">
+              <div>
+                <div class="breadcrumbs" style="margin-bottom:6px"><a href="#" data-demo-state="normal">MCP 服务器</a><span class="sep">/</span><span class="current">jira-stdio</span></div>
+                <h1 class="page-title"><span class="title-reveal">工具权限。</span></h1>
+                <p class="page-subtitle">预检 / 澄清能用这个服务器的哪些工具，由你逐个勾选。平台不替你判断「只读」还是「写入」——你勾的才放行，没勾的一律不注入。</p>
+              </div>
+            </div>
+
+            <div class="tools-summary">
+              <div class="card">
+                <p class="num">62</p>
+                <p class="lbl">执行模式：全部工具可用（正常 run 不限制）</p>
+              </div>
+              <div class="card">
+                <p class="num" id="allowed-count">4</p>
+                <p class="lbl">预检 / 澄清：你放行的工具数（未保存前不影响运行）</p>
+              </div>
+              <div class="card">
+                <p class="num" style="color:var(--ink-muted)" id="blocked-count">58</p>
+                <p class="lbl">预检不可用：模型看不到，调用会被平台拒绝</p>
+              </div>
+            </div>
+
+            <div class="banner info" style="margin-top:16px">
+              <span class="banner-icon" aria-hidden="true">i</span>
+              <div>
+                <strong>放行在通道层强制，不靠提示词。</strong>
+                预检启动时 daemon 只把你勾选的工具写进配置；即使模型幻觉出未放行的工具名，调用也会被代理拒绝并明确告知「该工具未在预检放行」。每次 MCP 调用（工具名、耗时、结果大小）都会进入运行日志。
+              </div>
+            </div>
+
+            <div class="tool-toolbar">
+              <input class="input tool-search" id="tool-filter" type="search" placeholder="搜索工具名或描述…（共 62 个）" aria-label="搜索工具" />
+              <button class="btn btn-secondary" type="button" id="tool-select-all">全选</button>
+              <button class="btn btn-ghost" type="button" id="tool-clear">清空</button>
+            </div>
+
+            <div class="tool-list" id="tool-list">
+              <label class="tool-item on"><input type="checkbox" checked /><span><span class="name">jira_search_issues</span><span class="desc" style="display:block">按 JQL 搜索工单，返回键、摘要、状态</span></span></label>
+              <label class="tool-item on"><input type="checkbox" checked /><span><span class="name">jira_get_issue</span><span class="desc" style="display:block">读取单个工单的字段、描述与子任务</span></span></label>
+              <label class="tool-item on"><input type="checkbox" checked /><span><span class="name">jira_get_issue_comments</span><span class="desc" style="display:block">读取工单评论</span></span></label>
+              <label class="tool-item on"><input type="checkbox" checked /><span><span class="name">jira_get_projects</span><span class="desc" style="display:block">列出可见项目</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_get_transitions</span><span class="desc" style="display:block">读取工单可执行的状态流转</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_get_priorities</span><span class="desc" style="display:block">列出优先级</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_get_issue_types</span><span class="desc" style="display:block">列出工单类型</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_get_users</span><span class="desc" style="display:block">按姓名 / 邮箱查用户</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_create_issue</span><span class="desc" style="display:block">创建工单（写操作）</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_update_issue</span><span class="desc" style="display:block">修改工单字段（写操作）</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_transition_issue</span><span class="desc" style="display:block">流转工单状态（写操作）</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_add_comment</span><span class="desc" style="display:block">添加评论（写操作）</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_assign_issue</span><span class="desc" style="display:block">指派工单（写操作）</span></span></label>
+              <label class="tool-item"><input type="checkbox" /><span><span class="name">jira_delete_issue</span><span class="desc" style="display:block">删除工单（写操作，不可恢复）</span></span></label>
+            </div>
+            <p class="field-hint" style="margin-top:10px">展示前 14 个，共 62 个工具；用上方搜索过滤。描述来自服务器自报，仅供参考，放行与否完全以你的勾选为准。</p>
+
+            <div class="card-actions" style="margin-top:20px">
+              <button class="btn btn-primary" type="button" data-demo-state="normal" id="tool-save">保存（预检放行 4 / 62）</button>
+              <button class="btn btn-secondary" type="button" data-demo-state="normal">取消</button>
+              <span class="field-hint" style="align-self:center">保存后下一次预检生效；进行中的预检不中断。</span>
+            </div>
+          </section>
+
           <section data-view="empty" hidden>
             <div class="page-head"><div><h1 class="page-title"><span class="title-reveal">MCP 服务器。</span></h1><p class="page-subtitle">给智能体挂外部工具：数据库、网页搜索、内部 API。</p></div></div>
             <div class="empty-state" style="margin-top:28px" data-ui>
@@ -280,6 +437,7 @@
     <div class="demo-bar" role="group" aria-label="验收状态切换">
       <span class="demo-bar-label">验收状态</span>
       <button class="demo-chip" type="button" data-demo-state="normal" aria-pressed="true">正常</button>
+      <button class="demo-chip" type="button" data-demo-state="tools" aria-pressed="false">工具权限</button>
       <button class="demo-chip" type="button" data-demo-state="add" aria-pressed="false">添加</button>
       <button class="demo-chip" type="button" data-demo-state="empty" aria-pressed="false">空态</button>
       <button class="demo-chip" type="button" data-demo-state="loading" aria-pressed="false">加载</button>
@@ -292,7 +450,7 @@
         var body = document.body;
         var params = new URLSearchParams(location.search);
         var stateName = params.get("state") || "normal";
-        var valid = ["normal", "add", "empty", "loading", "error"];
+        var valid = ["normal", "tools", "add", "empty", "loading", "error"];
         if (!valid.includes(stateName)) stateName = "normal";
         function setState(state) {
           body.dataset.state = state;
@@ -321,6 +479,47 @@
           var open = demoBar.classList.toggle("open");
           demoToggle.setAttribute("aria-expanded", String(open));
         });
+
+        var toolList = document.getElementById("tool-list");
+        var countNode = document.getElementById("allowed-count");
+        var blockedNode = document.getElementById("blocked-count");
+        var saveNode = document.getElementById("tool-save");
+        var TOOL_TOTAL = 62;
+        function refreshTools() {
+          if (!toolList) return;
+          var checked = toolList.querySelectorAll("input:checked").length;
+          countNode.textContent = String(checked);
+          blockedNode.textContent = String(TOOL_TOTAL - checked);
+          saveNode.textContent = "保存（预检放行 " + checked + " / " + TOOL_TOTAL + "）";
+        }
+        if (toolList) {
+          toolList.addEventListener("change", function (event) {
+            var item = event.target.closest(".tool-item");
+            if (item) item.classList.toggle("on", event.target.checked);
+            refreshTools();
+          });
+          document.getElementById("tool-select-all").addEventListener("click", function () {
+            toolList.querySelectorAll("input").forEach(function (input) {
+              input.checked = true;
+              input.closest(".tool-item").classList.add("on");
+            });
+            refreshTools();
+          });
+          document.getElementById("tool-clear").addEventListener("click", function () {
+            toolList.querySelectorAll("input").forEach(function (input) {
+              input.checked = false;
+              input.closest(".tool-item").classList.remove("on");
+            });
+            refreshTools();
+          });
+          document.getElementById("tool-filter").addEventListener("input", function (event) {
+            var query = event.target.value.trim().toLowerCase();
+            toolList.querySelectorAll(".tool-item").forEach(function (item) {
+              var text = item.textContent.toLowerCase();
+              item.style.display = text.includes(query) ? "" : "none";
+            });
+          });
+        }
       })();
     </script>
   </body>

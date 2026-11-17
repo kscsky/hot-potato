@@ -95,6 +95,9 @@ export default function MCPPage() {
   const [headersText, setHeadersText] = useState("");
   const [bindingFor, setBindingFor] = useState<MCPServer | null>(null);
   const [bindingIds, setBindingIds] = useState<string[]>([]);
+  const [toolsFor, setToolsFor] = useState<MCPServer | null>(null);
+  const [toolsSelected, setToolsSelected] = useState<string[]>([]);
+  const [toolsFilter, setToolsFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -239,6 +242,28 @@ export default function MCPPage() {
     setBindingFor(null);
   }
 
+  function openTools(server: MCPServer) {
+    setToolsFor(server);
+    setToolsSelected(server.clarify_tools ?? []);
+    setToolsFilter("");
+    setError(null);
+  }
+
+  async function saveTools() {
+    if (!toolsFor) return;
+    await runAction(
+      () =>
+        apiFetch(
+          workspaceApi(
+            `/mcp-servers/${encodeURIComponent(toolsFor.id)}/clarify-tools`,
+          ),
+          { method: "PUT", body: { tools: toolsSelected } },
+        ),
+      "保存工具权限失败，请重试。",
+    );
+    setToolsFor(null);
+  }
+
   const list = servers.data?.servers ?? [];
   const agentList = agents.data?.agents ?? [];
 
@@ -268,7 +293,8 @@ export default function MCPPage() {
       <div className="mt-5 rounded-[14px] bg-paper-raised px-4 py-3 text-[13px] leading-relaxed text-ink-muted">
         探测由绑定了这些智能体的运行时在线执行：daemon 上报
         <span className="mx-1 font-mono text-[12px]">mcp</span>
-        能力后才会收到探测任务；没有在线运行时时，状态会保持「未验证」。
+        能力后才会收到探测任务；没有在线运行时时，状态会保持「未验证」。正常执行注入全部工具；预检
+        / 澄清只注入你在「工具权限」里显式放行的工具，一个都没放行就整个不注入。
       </div>
 
       {error && !editorOpen ? <FormError>{error}</FormError> : null}
@@ -473,6 +499,150 @@ export default function MCPPage() {
         </section>
       ) : null}
 
+      {toolsFor ? (
+        <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
+          <h2 className="font-display text-xl font-semibold">
+            工具权限：{toolsFor.name}
+          </h2>
+          <p className="mt-1 max-w-[720px] text-[13px] leading-relaxed text-ink-muted">
+            预检 /
+            澄清能用这个服务器的哪些工具，由你逐个勾选。平台不替你判断「只读」还是「写入」——你勾的才放行，没勾的一律不注入。
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-[14px] bg-paper px-4 py-3">
+              <p className="font-display text-2xl font-semibold">
+                {(toolsFor.tools ?? []).length}
+              </p>
+              <p className="mt-1 text-[12px] text-ink-muted">
+                执行模式：全部工具可用（正常执行不限制）
+              </p>
+            </div>
+            <div className="rounded-[14px] bg-paper px-4 py-3">
+              <p className="font-display text-2xl font-semibold text-ember-strong">
+                {toolsSelected.length}
+              </p>
+              <p className="mt-1 text-[12px] text-ink-muted">
+                预检 / 澄清：你放行的工具数（未保存前不影响运行）
+              </p>
+            </div>
+            <div className="rounded-[14px] bg-paper px-4 py-3">
+              <p className="font-display text-2xl font-semibold text-ink-muted">
+                {(toolsFor.tools ?? []).length - toolsSelected.length}
+              </p>
+              <p className="mt-1 text-[12px] text-ink-muted">
+                预检不可用：模型看不到，调用会被平台拒绝
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 rounded-[14px] bg-paper px-4 py-3 text-[13px] leading-relaxed text-ink-muted">
+            <span className="font-semibold text-ink">
+              放行在通道层强制，不靠提示词。
+            </span>
+            预检启动时 daemon
+            只把你勾选的工具写进配置；即使模型幻觉出未放行的工具名，调用也会被代理拒绝并明确告知「该工具未在预检放行」。每次
+            MCP 调用（工具名、放行 / 拦截、次数）都会进入运行日志。
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={toolsFilter}
+              onChange={(event) => setToolsFilter(event.target.value)}
+              placeholder={`搜索工具名或描述…（共 ${(toolsFor.tools ?? []).length} 个）`}
+              aria-label="搜索工具"
+              className={`${inputClass} max-w-sm`}
+            />
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() =>
+                setToolsSelected(
+                  (toolsFor.tools ?? []).map((tool) => tool.name),
+                )
+              }
+            >
+              全选
+            </button>
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() => setToolsSelected([])}
+            >
+              清空
+            </button>
+          </div>
+          <div className="mt-3 max-h-[420px] overflow-auto rounded-[14px] bg-paper p-2">
+            {(toolsFor.tools ?? [])
+              .filter((tool) => {
+                const keyword = toolsFilter.trim().toLowerCase();
+                if (!keyword) return true;
+                return (
+                  tool.name.toLowerCase().includes(keyword) ||
+                  (tool.description ?? "").toLowerCase().includes(keyword)
+                );
+              })
+              .map((tool) => {
+                const checked = toolsSelected.includes(tool.name);
+                return (
+                  <label
+                    key={tool.name}
+                    className={`flex cursor-pointer items-start gap-3 rounded-[10px] px-3 py-2.5 transition-colors ${
+                      checked ? "bg-teal-soft/60" : "hover:bg-paper-deep"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setToolsSelected((current) =>
+                          checked
+                            ? current.filter((name) => name !== tool.name)
+                            : [...current, tool.name],
+                        )
+                      }
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="block font-mono text-[13px] font-semibold">
+                        {tool.name}
+                      </span>
+                      {tool.description ? (
+                        <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-muted">
+                          {tool.description}
+                        </span>
+                      ) : null}
+                    </span>
+                  </label>
+                );
+              })}
+          </div>
+          <p className="mt-2 text-[12px] text-ink-muted">
+            描述来自服务器自报，仅供参考，放行与否完全以你的勾选为准。
+          </p>
+          {error ? <FormError>{error}</FormError> : null}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              disabled={busy}
+              onClick={saveTools}
+            >
+              保存（预检放行 {toolsSelected.length} /{" "}
+              {(toolsFor.tools ?? []).length}）
+            </button>
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() => setToolsFor(null)}
+            >
+              取消
+            </button>
+            <span className="text-[12px] text-ink-muted">
+              保存后下一次预检生效；进行中的预检不中断。
+            </span>
+          </div>
+        </section>
+      ) : null}
+
       <section className="mt-7">
         {servers.isPending ? (
           <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
@@ -533,10 +703,11 @@ export default function MCPPage() {
                     ) : (
                       (server.tools ?? []).map((tool) => (
                         <span
-                          key={tool}
+                          key={tool.name}
+                          title={tool.description || undefined}
                           className="rounded-full bg-teal-soft px-2.5 py-1 font-mono text-[11px] font-medium text-ember-strong"
                         >
-                          {tool}
+                          {tool.name}
                         </span>
                       ))
                     )}
@@ -560,6 +731,20 @@ export default function MCPPage() {
                       ))
                     )}
                   </div>
+                  {(server.tools ?? []).length > 0 ? (
+                    <p className="mt-2 text-[12px] text-ink-muted">
+                      预检放行{" "}
+                      <span className="font-semibold text-ink">
+                        {(server.clarify_tools ?? []).length} /{" "}
+                        {(server.tools ?? []).length}
+                      </span>
+                      {server.transport === "sse"
+                        ? "（远程服务器暂不支持预检放行，预检时整体跳过）"
+                        : (server.clarify_tools ?? []).length === 0
+                          ? "（未配置，预检时不会注入）"
+                          : ""}
+                    </p>
+                  ) : null}
                   {(server.env_keys ?? []).length > 0 ||
                   (server.header_keys ?? []).length > 0 ? (
                     <p className="mt-2 text-[12px] text-ink-muted">
@@ -598,6 +783,14 @@ export default function MCPPage() {
                         onClick={() => openBinding(server)}
                       >
                         绑定智能体
+                      </button>
+                      <button
+                        type="button"
+                        className="font-semibold text-ink-muted hover:text-ink"
+                        disabled={(server.tools ?? []).length === 0}
+                        onClick={() => openTools(server)}
+                      >
+                        工具权限
                       </button>
                       <button
                         type="button"

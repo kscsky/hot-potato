@@ -1,11 +1,15 @@
 package loop
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -15,6 +19,7 @@ import (
 	"hotpotato/daemon/internal/client"
 	"hotpotato/daemon/internal/config"
 	"hotpotato/daemon/internal/mcpprobe"
+	"hotpotato/daemon/internal/mcpproxy"
 	"hotpotato/daemon/internal/redact"
 	"hotpotato/daemon/internal/repository"
 	"hotpotato/daemon/internal/sandbox"
@@ -234,14 +239,17 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	if claim.Intent == "clarify" {
 		switch claim.Agent.AdapterID {
 		case "claude", "codex":
-			startDetail += " · 只读预检（已强制只读工具）"
+			startDetail += " · 需求预检（文件工具只读，MCP 按放行清单）"
 		default:
-			startDetail += " · 只读预检（提示词约束，未强制）"
+			startDetail += " · 需求预检（MCP 按放行清单）"
 		}
 	}
 	events.add(structuredClientEvent("lifecycle", "启动 Agent CLI", startDetail, nil))
 	if note := mcpSupportNote(claim.Agent.AdapterID, invocation.MCPServers); note != "" {
 		events.add(structuredClientEvent("status", "MCP 配置未注入", note, nil))
+	}
+	if note := mcpClarifySkipNote(invocation); note != "" {
+		events.add(structuredClientEvent("status", "MCP 服务器已跳过", note, nil))
 	}
 
 	timeout := l.runTimeout(claim.Agent.TurnTimeoutMinutes)
@@ -328,6 +336,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 			},
 		))
 	}
+	appendMCPAuditEvent(events.add, dir)
 	events.close()
 	if err := workdir.RemoveSkills(dir); err != nil {
 		l.Logger.Warn("清理技能文件失败", "invocation_id", invocationID, "error", err)
@@ -382,6 +391,7 @@ func claimMCPServers(claim *client.Claim) []adapter.MCPServer {
 			Name: server.Name, Transport: server.Transport,
 			Command: server.Command, URL: server.URL,
 			Env: server.Env, Headers: server.Headers,
+			AllowedTools: server.AllowedTools,
 		})
 	}
 	return servers
@@ -398,6 +408,74 @@ func mcpSupportNote(adapterID string, servers []adapter.MCPServer) string {
 		names = append(names, server.Name)
 	}
 	return "适配器 " + adapterID + " 暂不支持注入 MCP 配置，已跳过: " + strings.Join(names, ", ")
+}
+
+// mcpClarifySkipNote lists remote (sse) servers dropped in clarify mode: the
+// precheck tool allowlist can only be enforced on stdio servers.
+func mcpClarifySkipNote(inv adapter.Invocation) string {
+	if inv.Mode != "clarify" {
+		return ""
+	}
+	names := []string{}
+	for _, server := range inv.MCPServers {
+		if server.Transport == "sse" {
+			names = append(names, server.Name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return "预检的工具放行只支持本地（stdio）服务器，已跳过远程服务器: " + strings.Join(names, ", ")
+}
+
+// appendMCPAuditEvent summarizes the mcp-proxy audit file (precheck tool
+// calls, allowed and intercepted) into one run-log event.
+func appendMCPAuditEvent(add func(client.Event), dir string) {
+	if dir == "" {
+		return
+	}
+	file, err := os.Open(filepath.Join(dir, mcpproxy.AuditFileName))
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	allowedCounts := map[string]int{}
+	deniedCounts := map[string]int{}
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		var record struct {
+			Tool    string `json:"tool"`
+			Allowed bool   `json:"allowed"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &record) != nil || record.Tool == "" {
+			continue
+		}
+		if record.Allowed {
+			allowedCounts[record.Tool]++
+		} else {
+			deniedCounts[record.Tool]++
+		}
+	}
+	if len(allowedCounts)+len(deniedCounts) == 0 {
+		return
+	}
+	parts := []string{}
+	for _, name := range sortedCountKeys(allowedCounts) {
+		parts = append(parts, fmt.Sprintf("放行 %s ×%d", name, allowedCounts[name]))
+	}
+	for _, name := range sortedCountKeys(deniedCounts) {
+		parts = append(parts, fmt.Sprintf("拦截 %s ×%d", name, deniedCounts[name]))
+	}
+	add(structuredClientEvent("status", "MCP 预检工具调用", strings.Join(parts, "；"), nil))
+}
+
+func sortedCountKeys(counts map[string]int) []string {
+	keys := make([]string, 0, len(counts))
+	for key := range counts {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func (l *Loop) executeMCPProbe(parent context.Context, claim *client.Claim) {
@@ -501,7 +579,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 				ID: claim.Repository.ID, Name: claim.Repository.Name,
 				Kind: claim.Repository.Kind, Mode: claim.Repository.Mode,
 				BaseBranch: claim.Repository.BaseBranch,
-				Branch: claim.Repository.Branch, Baseline: claim.Repository.Baseline,
+				Branch:     claim.Repository.Branch, Baseline: claim.Repository.Baseline,
 			},
 			claim.RunID, claim.Issue.ID,
 		)
@@ -631,6 +709,9 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	if note := mcpSupportNote(claim.Agent.AdapterID, invocation.MCPServers); note != "" {
 		addEvent(structuredClientEvent("status", "MCP 配置未注入", note, nil))
 	}
+	if note := mcpClarifySkipNote(invocation); note != "" {
+		addEvent(structuredClientEvent("status", "MCP 服务器已跳过", note, nil))
+	}
 	if invocation.ResumeMode == "resume" && invocation.ResumeFromRunID != "" {
 		addEvent(structuredClientEvent(
 			"lifecycle", "续跑", "已沿用上一次运行的文件与上下文。", nil,
@@ -674,6 +755,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 
 	stopHeartbeat()
 	heartbeatWG.Wait()
+	appendMCPAuditEvent(events.add, dir)
 	events.close()
 	if err := workdir.RemoveSkills(dir); err != nil {
 		l.Logger.Warn("清理技能文件失败", "run_id", claim.RunID, "error", err)

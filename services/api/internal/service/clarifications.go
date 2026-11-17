@@ -287,7 +287,7 @@ func (c *Clarifications) More(
 }
 
 // Recheck 作废当前轮：问题归档保留（只读、不带入下次预检上下文的方向），
-// 用户的补充信息注入新一轮只读预检。适用于预检方向偏差太大的情况。
+// 用户的补充信息注入新一轮需求预检。适用于预检方向偏差太大的情况。
 func (c *Clarifications) Recheck(
 	ctx context.Context, workspaceID, issueID string, actor Actor, note string,
 ) (*ClarifySession, error) {
@@ -602,7 +602,7 @@ func buildClarifyInvocationPrompt(
 ) string {
 	contextJSON, _ := json.Marshal(session)
 	var builder strings.Builder
-	builder.WriteString("这是 Hot Potato 的需求预检/澄清阶段。只读，不执行任务，不写文件，不推进路线。\n\n")
+	builder.WriteString("这是 Hot Potato 的需求预检/澄清阶段。不要开始交付实现，不写仓库或运行目录文件，不推进路线。MCP 工具权限以用户配置的预检放行清单为准。\n\n")
 	builder.WriteString("任务：")
 	builder.WriteString(issue.Title)
 	builder.WriteString("\n")

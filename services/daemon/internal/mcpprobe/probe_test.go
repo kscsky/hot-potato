@@ -68,7 +68,7 @@ func TestProbeListsTools(t *testing.T) {
 	if err != nil {
 		t.Fatalf("probe failed: %v", err)
 	}
-	if len(tools) != 2 || tools[0] != "search" || tools[1] != "fetch" {
+	if len(tools) != 2 || tools[0].Name != "search" || tools[1].Name != "fetch" {
 		t.Fatalf("unexpected tools: %v", tools)
 	}
 }
@@ -118,7 +118,7 @@ func TestProbeSSEListsTools(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sse probe failed: %v", err)
 	}
-	if len(tools) != 2 || tools[0] != "search" || tools[1] != "fetch" {
+	if len(tools) != 2 || tools[0].Name != "search" || tools[1].Name != "fetch" {
 		t.Fatalf("unexpected tools: %v", tools)
 	}
 }

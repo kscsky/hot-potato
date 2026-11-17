@@ -36,8 +36,8 @@ func parseInvocationResult(output string) (Result, error) {
 	return Result{}, lastErr
 }
 
-// parseClarifyResult extracts the strict JSON object used by the read-only
-// preflight invocation. It must not be converted into a handoff.
+// parseClarifyResult extracts the strict JSON object used by the preflight
+// invocation. It must not be converted into a handoff.
 func parseClarifyResult(output string) ([]byte, error) {
 	trimmed := strings.TrimSpace(output)
 	if trimmed == "" {

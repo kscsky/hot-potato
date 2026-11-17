@@ -33,8 +33,14 @@ type Config struct {
 	Headers   map[string]string
 }
 
-// Probe connects to the server and returns its tool names.
-func Probe(ctx context.Context, cfg Config) ([]string, error) {
+// Tool is one entry of a server's tools/list response.
+type Tool struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// Probe connects to the server and returns its tools.
+func Probe(ctx context.Context, cfg Config) ([]Tool, error) {
 	switch cfg.Transport {
 	case "stdio":
 		return probeStdio(ctx, cfg)
@@ -62,7 +68,7 @@ type rpcResponse struct {
 	} `json:"error"`
 }
 
-func probeStdio(ctx context.Context, cfg Config) ([]string, error) {
+func probeStdio(ctx context.Context, cfg Config) ([]Tool, error) {
 	parts := strings.Fields(cfg.Command)
 	if len(parts) == 0 {
 		return nil, errors.New("启动命令为空")
@@ -148,16 +154,17 @@ func probeStdio(ctx context.Context, cfg Config) ([]string, error) {
 
 	var listing struct {
 		Tools []struct {
-			Name string `json:"name"`
+			Name        string `json:"name"`
+			Description string `json:"description"`
 		} `json:"tools"`
 	}
 	if err := json.Unmarshal(result, &listing); err != nil {
 		return nil, fmt.Errorf("工具列表响应无法解析: %v", err)
 	}
-	names := make([]string, 0, len(listing.Tools))
+	names := make([]Tool, 0, len(listing.Tools))
 	for _, tool := range listing.Tools {
 		if tool.Name != "" {
-			names = append(names, tool.Name)
+			names = append(names, Tool{Name: tool.Name, Description: tool.Description})
 		}
 	}
 	return names, nil
@@ -166,7 +173,7 @@ func probeStdio(ctx context.Context, cfg Config) ([]string, error) {
 // probeSSE speaks the MCP SSE transport: open the event stream, read the
 // endpoint event to learn where to POST, then send initialize /
 // notifications/initialized / tools/list and read responses off the stream.
-func probeSSE(ctx context.Context, cfg Config) ([]string, error) {
+func probeSSE(ctx context.Context, cfg Config) ([]Tool, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
@@ -304,16 +311,17 @@ func probeSSE(ctx context.Context, cfg Config) ([]string, error) {
 			}
 			var listing struct {
 				Tools []struct {
-					Name string `json:"name"`
+					Name        string `json:"name"`
+					Description string `json:"description"`
 				} `json:"tools"`
 			}
 			if err := json.Unmarshal(response.Result, &listing); err != nil {
 				return nil, fmt.Errorf("工具列表响应无法解析: %v", err)
 			}
-			names := make([]string, 0, len(listing.Tools))
+			names := make([]Tool, 0, len(listing.Tools))
 			for _, tool := range listing.Tools {
 				if tool.Name != "" {
-					names = append(names, tool.Name)
+					names = append(names, Tool{Name: tool.Name, Description: tool.Description})
 				}
 			}
 			return names, nil

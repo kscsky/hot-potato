@@ -188,7 +188,7 @@
           <label class="mode-card on" data-mode="clarify">
             <input type="radio" name="start-mode" value="clarify" checked />
             <span class="mode-head">开工前澄清 <span class="mode-badge">默认 · 推荐</span></span>
-            <p>第 1 棒先只读预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。</p>
+            <p>第 1 棒先需求预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。</p>
           </label>
           <label class="mode-card" data-mode="direct">
             <input type="radio" name="start-mode" value="direct" />
@@ -217,7 +217,7 @@
       </section>
       <section class="card card-pad side-mini" data-ui>
         <div class="card-head"><h2 class="card-title">保存前</h2></div>
-        <p class="field-hint" id="create-hint">开始方式选了「开工前澄清」：创建后第 1 棒先只读预检，你确认理解确认单后才真正执行。</p>
+        <p class="field-hint" id="create-hint">开始方式选了「开工前澄清」：创建后第 1 棒先需求预检，你确认理解确认单后才真正执行。</p>
       </section>
     </div>
   </div>
@@ -377,7 +377,7 @@
     document.getElementById("summary-count").textContent = steps.length + " 棒";
     document.getElementById("summary-mode").textContent = startMode === "clarify" ? "开工前澄清" : "直接开工";
     document.getElementById("create-hint").textContent = startMode === "clarify"
-      ? "开始方式选了「开工前澄清」：创建后第 1 棒先只读预检，你确认理解确认单后才真正执行。"
+      ? "开始方式选了「开工前澄清」：创建后第 1 棒先需求预检，你确认理解确认单后才真正执行。"
       : "开始方式选了「直接开工」：创建后第 1 棒立即执行，任务详情里不会再有澄清环节。";
   }
 

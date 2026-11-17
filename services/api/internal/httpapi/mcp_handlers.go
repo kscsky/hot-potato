@@ -17,6 +17,11 @@ type mcpAgentBindingDTO struct {
 	RuntimeMCP  bool   `json:"runtime_mcp"`
 }
 
+type mcpToolDTO struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
 type mcpServerDTO struct {
 	ID           string               `json:"id"`
 	Name         string               `json:"name"`
@@ -28,7 +33,8 @@ type mcpServerDTO struct {
 	Enabled      bool                 `json:"enabled"`
 	Status       string               `json:"status"`
 	StatusDetail string               `json:"status_detail"`
-	Tools        []string             `json:"tools"`
+	Tools        []mcpToolDTO         `json:"tools"`
+	ClarifyTools []string             `json:"clarify_tools"`
 	LastProbeAt  *time.Time           `json:"last_probe_at"`
 	LastOKAt     *time.Time           `json:"last_ok_at"`
 	CreatedAt    time.Time            `json:"created_at"`
@@ -57,6 +63,10 @@ type mcpAgentsRequest struct {
 	AgentIDs []string `json:"agent_ids"`
 }
 
+type mcpClarifyToolsRequest struct {
+	Tools []string `json:"tools"`
+}
+
 type mcpProbeJobDTO struct {
 	ID          string     `json:"id"`
 	MCPServerID string     `json:"mcp_server_id"`
@@ -82,9 +92,13 @@ func toMCPServerDTO(server domain.MCPServer) mcpServerDTO {
 	if headerKeys == nil {
 		headerKeys = []string{}
 	}
-	tools := server.Tools
-	if tools == nil {
-		tools = []string{}
+	tools := make([]mcpToolDTO, 0, len(server.Tools))
+	for _, tool := range server.Tools {
+		tools = append(tools, mcpToolDTO{Name: tool.Name, Description: tool.Description})
+	}
+	clarifyTools := server.ClarifyTools
+	if clarifyTools == nil {
+		clarifyTools = []string{}
 	}
 	return mcpServerDTO{
 		ID: server.ID, Name: server.Name, Transport: server.Transport,
@@ -92,7 +106,8 @@ func toMCPServerDTO(server domain.MCPServer) mcpServerDTO {
 		EnvKeys: envKeys, HeaderKeys: headerKeys,
 		Enabled: server.Enabled, Status: server.Status,
 		StatusDetail: server.StatusDetail, Tools: tools,
-		LastProbeAt: server.LastProbeAt, LastOKAt: server.LastOKAt,
+		ClarifyTools: clarifyTools,
+		LastProbeAt:  server.LastProbeAt, LastOKAt: server.LastOKAt,
 		CreatedAt: server.CreatedAt, UpdatedAt: server.UpdatedAt,
 		Agents: bindings,
 	}
@@ -246,6 +261,28 @@ func (s *Server) handleRevealMCPServerSecrets(w http.ResponseWriter, r *http.Req
 		return
 	}
 	writeData(w, http.StatusOK, map[string]any{"env": env, "headers": headers})
+}
+
+func (s *Server) handleSetMCPClarifyTools(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	if !requireManage(membership) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有工作区所有者和管理员可以配置预检工具权限。"))
+		return
+	}
+	var req mcpClarifyToolsRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	server, err := s.mcp.SetClarifyTools(r.Context(), workspace.ID, r.PathValue("id"), req.Tools)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, toMCPServerDTO(server))
 }
 
 func (s *Server) handleProbeMCPServer(w http.ResponseWriter, r *http.Request) {

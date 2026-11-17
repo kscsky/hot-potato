@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"hotpotato/daemon/internal/mcpproxy"
 )
 
 // mcpConfigFileName is written into the run workdir so the CLI can load it and
@@ -30,11 +32,13 @@ func SupportsMCPInjection(adapterID string) bool {
 
 // prepareMCPArgs injects the resolved MCP servers into the CLI invocation in
 // the dialect each harness understands. Returns baseArgs unchanged for
-// adapters without an injection path (the run log warns once per run).
+// adapters without an injection path (the run log warns once per run). In
+// clarify mode stdio servers are wrapped in the filtering mcp-proxy and
+// remote (sse) servers are skipped entirely.
 func (a *ClaudeCodeAdapter) prepareMCPArgs(
 	inv Invocation, baseArgs []string,
 ) ([]string, func(), error) {
-	if len(inv.MCPServers) == 0 || inv.Mode == "clarify" {
+	if len(inv.MCPServers) == 0 {
 		return baseArgs, func() {}, nil
 	}
 	switch a.Name() {
@@ -47,6 +51,41 @@ func (a *ClaudeCodeAdapter) prepareMCPArgs(
 	default:
 		return baseArgs, func() {}, nil
 	}
+}
+
+// stdioCommand resolves the effective argv and env for a stdio server. In
+// clarify mode the command is wrapped in the mcp-proxy subcommand and the
+// audit sink is appended to the env; servers without an explicit allowlist
+// are dropped so precheck fails closed.
+func stdioCommand(inv Invocation, server MCPServer) ([]string, map[string]string, bool) {
+	parts := strings.Fields(server.Command)
+	if len(parts) == 0 {
+		return nil, nil, false
+	}
+	if inv.Mode != "clarify" {
+		return parts, server.Env, true
+	}
+	if len(server.AllowedTools) == 0 {
+		return nil, nil, false
+	}
+	self, err := os.Executable()
+	if err != nil || self == "" {
+		return nil, nil, false
+	}
+	env := make(map[string]string, len(server.Env)+1)
+	for key, value := range server.Env {
+		env[key] = value
+	}
+	if inv.WorkDir != "" {
+		env[mcpproxy.AuditEnvVar] = filepath.Join(inv.WorkDir, mcpproxy.AuditFileName)
+	}
+	return mcpproxy.WrapArgs(self, server.AllowedTools, parts), env, true
+}
+
+// skipRemote reports whether a remote (sse) server must be dropped for this
+// invocation: clarify mode can only enforce the allowlist on stdio servers.
+func skipRemote(inv Invocation) bool {
+	return inv.Mode == "clarify"
 }
 
 // claudeMCPArgs writes the resolved MCP servers as a Claude-compatible
@@ -62,19 +101,22 @@ func claudeMCPArgs(inv Invocation, baseArgs []string) ([]string, func(), error) 
 		}
 		switch server.Transport {
 		case "stdio":
-			parts := strings.Fields(server.Command)
-			if len(parts) == 0 {
+			parts, env, ok := stdioCommand(inv, server)
+			if !ok {
 				continue
 			}
 			entry := map[string]any{"command": parts[0]}
 			if len(parts) > 1 {
 				entry["args"] = parts[1:]
 			}
-			if len(server.Env) > 0 {
-				entry["env"] = server.Env
+			if len(env) > 0 {
+				entry["env"] = env
 			}
 			servers[name] = entry
 		case "sse":
+			if skipRemote(inv) {
+				continue
+			}
 			entry := map[string]any{"type": "sse", "url": server.URL}
 			if len(server.Headers) > 0 {
 				entry["headers"] = server.Headers
@@ -113,22 +155,25 @@ func codexMCPArgs(inv Invocation, baseArgs []string) []string {
 		prefix := "mcp_servers." + name + "."
 		switch server.Transport {
 		case "stdio":
-			parts := strings.Fields(server.Command)
-			if len(parts) == 0 {
+			parts, env, ok := stdioCommand(inv, server)
+			if !ok {
 				continue
 			}
 			overrides = append(overrides, "-c", prefix+"command="+tomlBasicString(parts[0]))
 			if len(parts) > 1 {
 				overrides = append(overrides, "-c", prefix+"args="+tomlStringArray(parts[1:]))
 			}
-			for _, key := range sortedKeys(server.Env) {
+			for _, key := range sortedKeys(env) {
 				if tomlBareKey(key) != key {
 					continue
 				}
 				overrides = append(overrides, "-c",
-					prefix+"env."+key+"="+tomlBasicString(server.Env[key]))
+					prefix+"env."+key+"="+tomlBasicString(env[key]))
 			}
 		case "sse":
+			if skipRemote(inv) {
+				continue
+			}
 			if strings.TrimSpace(server.URL) == "" {
 				continue
 			}
@@ -157,8 +202,8 @@ func dshMCPArgs(inv Invocation, baseArgs []string) ([]string, func(), error) {
 		var entry strings.Builder
 		switch server.Transport {
 		case "stdio":
-			parts := strings.Fields(server.Command)
-			if len(parts) == 0 {
+			parts, env, ok := stdioCommand(inv, server)
+			if !ok {
 				continue
 			}
 			entry.WriteString("        transport: stdio\n")
@@ -169,14 +214,17 @@ func dshMCPArgs(inv Invocation, baseArgs []string) ([]string, func(), error) {
 					entry.WriteString("          - " + yamlScalar(part) + "\n")
 				}
 			}
-			if len(server.Env) > 0 {
+			if len(env) > 0 {
 				entry.WriteString("        env:\n")
-				for _, key := range sortedKeys(server.Env) {
+				for _, key := range sortedKeys(env) {
 					entry.WriteString("          " + yamlScalar(key) + ": " +
-						yamlScalar(server.Env[key]) + "\n")
+						yamlScalar(env[key]) + "\n")
 				}
 			}
 		case "sse":
+			if skipRemote(inv) {
+				continue
+			}
 			if strings.TrimSpace(server.URL) == "" {
 				continue
 			}

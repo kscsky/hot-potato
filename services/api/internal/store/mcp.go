@@ -12,6 +12,7 @@ import (
 const mcpServerColumns = `
 	s.id::text, s.workspace_id::text, s.name, s.transport, s.command, s.url,
 	s.env_keys, s.headers_keys, s.enabled, s.status, s.status_detail, s.tools,
+	s.clarify_tools,
 	s.last_probe_at, s.last_ok_at, COALESCE(s.created_by::text, ''),
 	s.created_at, s.updated_at, s.archived_at,
 	COALESCE((
@@ -40,11 +41,12 @@ type mcpBindingRow struct {
 func scanMCPServer(row interface{ Scan(...any) error }) (domain.MCPServer, error) {
 	var server domain.MCPServer
 	var createdBy string
-	var toolsRaw, bindingsRaw []byte
+	var toolsRaw, clarifyRaw, bindingsRaw []byte
 	err := row.Scan(
 		&server.ID, &server.WorkspaceID, &server.Name, &server.Transport,
 		&server.Command, &server.URL, &server.EnvKeys, &server.HeaderKeys,
 		&server.Enabled, &server.Status, &server.StatusDetail, &toolsRaw,
+		&clarifyRaw,
 		&server.LastProbeAt, &server.LastOKAt, &createdBy,
 		&server.CreatedAt, &server.UpdatedAt, &server.ArchivedAt, &bindingsRaw,
 	)
@@ -54,9 +56,10 @@ func scanMCPServer(row interface{ Scan(...any) error }) (domain.MCPServer, error
 	if createdBy != "" {
 		server.CreatedBy = &createdBy
 	}
-	server.Tools = []string{}
-	if len(toolsRaw) > 0 {
-		_ = json.Unmarshal(toolsRaw, &server.Tools)
+	server.Tools = parseMCPTools(toolsRaw)
+	server.ClarifyTools = []string{}
+	if len(clarifyRaw) > 0 {
+		_ = json.Unmarshal(clarifyRaw, &server.ClarifyTools)
 	}
 	bindings := []mcpBindingRow{}
 	if len(bindingsRaw) > 0 {
@@ -71,6 +74,33 @@ func scanMCPServer(row interface{ Scan(...any) error }) (domain.MCPServer, error
 		})
 	}
 	return server, nil
+}
+
+// parseMCPTools tolerates both the legacy string array form and the current
+// [{name, description}] form so older rows and older daemon reports still load.
+func parseMCPTools(raw []byte) []domain.MCPTool {
+	tools := []domain.MCPTool{}
+	if len(raw) == 0 {
+		return tools
+	}
+	var elements []json.RawMessage
+	if err := json.Unmarshal(raw, &elements); err != nil {
+		return tools
+	}
+	for _, element := range elements {
+		var name string
+		if err := json.Unmarshal(element, &name); err == nil {
+			if name != "" {
+				tools = append(tools, domain.MCPTool{Name: name})
+			}
+			continue
+		}
+		var tool domain.MCPTool
+		if err := json.Unmarshal(element, &tool); err == nil && tool.Name != "" {
+			tools = append(tools, tool)
+		}
+	}
+	return tools
 }
 
 func (s *Store) CreateMCPServer(
@@ -180,6 +210,25 @@ func (s *Store) SetMCPServerEnabled(ctx context.Context, db DB, workspaceID, ser
 	return tag.RowsAffected() > 0, nil
 }
 
+func (s *Store) SetMCPClarifyTools(ctx context.Context, db DB, workspaceID, serverID string, tools []string) error {
+	payload, err := json.Marshal(tools)
+	if err != nil {
+		return err
+	}
+	tag, err := db.Exec(ctx, `
+		UPDATE mcp_servers
+		SET clarify_tools = $3::jsonb, updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
+	`, serverID, workspaceID, string(payload))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
 func (s *Store) ArchiveMCPServer(ctx context.Context, db DB, workspaceID, serverID string) (bool, error) {
 	tag, err := db.Exec(ctx, `
 		UPDATE mcp_servers
@@ -218,12 +267,13 @@ type mcpConfigRow struct {
 	url               string
 	envCiphertext     string
 	headersCiphertext string
+	clarifyTools      []string
 }
 
 func (s *Store) agentMCPConfigRows(ctx context.Context, db DB, workspaceID, agentID string) ([]mcpConfigRow, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.id::text, s.name, s.transport, s.command, s.url,
-		       s.env_ciphertext, s.headers_ciphertext
+		       s.env_ciphertext, s.headers_ciphertext, s.clarify_tools
 		FROM agent_mcp_servers am
 		JOIN mcp_servers s ON s.id = am.mcp_server_id
 		WHERE am.agent_id = $1::uuid AND s.workspace_id = $2::uuid
@@ -238,11 +288,16 @@ func (s *Store) agentMCPConfigRows(ctx context.Context, db DB, workspaceID, agen
 	configs := []mcpConfigRow{}
 	for rows.Next() {
 		var row mcpConfigRow
+		var clarifyRaw []byte
 		if err := rows.Scan(
 			&row.serverID, &row.name, &row.transport, &row.command, &row.url,
-			&row.envCiphertext, &row.headersCiphertext,
+			&row.envCiphertext, &row.headersCiphertext, &clarifyRaw,
 		); err != nil {
 			return nil, err
+		}
+		row.clarifyTools = []string{}
+		if len(clarifyRaw) > 0 {
+			_ = json.Unmarshal(clarifyRaw, &row.clarifyTools)
 		}
 		configs = append(configs, row)
 	}
@@ -265,6 +320,7 @@ func (s *Store) AgentMCPConfigs(
 			ServerID: row.serverID, Name: row.name, Transport: row.transport,
 			Command: row.command, URL: row.url,
 			Env: map[string]string{}, Headers: map[string]string{},
+			ClarifyTools: row.clarifyTools,
 		}
 		if row.envCiphertext != "" {
 			env, err := decrypt(row.envCiphertext)
@@ -325,7 +381,7 @@ func (s *Store) ClaimMCPProbe(ctx context.Context, runtime domain.Runtime) (*MCP
 	}
 
 	var claim MCPProbeClaim
-	claim.Job.Tools = []string{}
+	claim.Job.Tools = []domain.MCPTool{}
 	var runtimeID *string
 	err = tx.QueryRow(ctx, `
 		SELECT j.id::text, j.workspace_id::text, j.mcp_server_id::text, j.created_at,
@@ -371,7 +427,7 @@ func (s *Store) ClaimMCPProbe(ctx context.Context, runtime domain.Runtime) (*MCP
 func (s *Store) CompleteMCPProbe(
 	ctx context.Context, db DB,
 	runtime domain.Runtime, jobID, leaseID string,
-	tools []string, probeErr string,
+	tools []domain.MCPTool, probeErr string,
 ) (bool, error) {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {

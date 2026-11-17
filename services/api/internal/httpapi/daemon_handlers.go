@@ -106,13 +106,14 @@ type daemonClaimResponse struct {
 }
 
 type daemonMCPConfig struct {
-	ServerID  string            `json:"server_id"`
-	Name      string            `json:"name"`
-	Transport string            `json:"transport"`
-	Command   string            `json:"command"`
-	URL       string            `json:"url"`
-	Env       map[string]string `json:"env"`
-	Headers   map[string]string `json:"headers"`
+	ServerID     string            `json:"server_id"`
+	Name         string            `json:"name"`
+	Transport    string            `json:"transport"`
+	Command      string            `json:"command"`
+	URL          string            `json:"url"`
+	Env          map[string]string `json:"env"`
+	Headers      map[string]string `json:"headers"`
+	AllowedTools []string          `json:"allowed_tools,omitempty"`
 }
 
 type daemonMCPProbe struct {
@@ -404,7 +405,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					response.Clarification = json.RawMessage(raw)
 				}
 			}
-			response.MCPServers = s.daemonMCPConfigs(r, runCtx.WorkspaceID, runCtx.AgentID)
+			response.MCPServers = s.daemonMCPConfigs(r, runCtx.WorkspaceID, runCtx.AgentID, false)
 			writeData(w, http.StatusOK, response)
 			return
 		}
@@ -466,7 +467,7 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
-			response.MCPServers = s.daemonMCPConfigs(r, invocation.WorkspaceID, invocation.AgentID)
+			response.MCPServers = s.daemonMCPConfigs(r, invocation.WorkspaceID, invocation.AgentID, invocation.Intent == "clarify")
 			writeData(w, http.StatusOK, response)
 			return
 		}
@@ -792,8 +793,10 @@ func invalidDaemonIdentity() *apperr.Error {
 }
 
 // daemonMCPConfigs resolves the bound MCP servers for an agent on the claim
-// path; failures degrade to no config instead of blocking the run.
-func (s *Server) daemonMCPConfigs(r *http.Request, workspaceID, agentID string) []daemonMCPConfig {
+// path; failures degrade to no config instead of blocking the run. In clarify
+// mode only servers with an explicit precheck allowlist are handed out, with
+// allowed_tools attached so the daemon can enforce it.
+func (s *Server) daemonMCPConfigs(r *http.Request, workspaceID, agentID string, clarify bool) []daemonMCPConfig {
 	if s.mcp == nil {
 		return nil
 	}
@@ -805,19 +808,46 @@ func (s *Server) daemonMCPConfigs(r *http.Request, workspaceID, agentID string) 
 	}
 	items := make([]daemonMCPConfig, 0, len(configs))
 	for _, config := range configs {
-		items = append(items, daemonMCPConfig{
+		if clarify && len(config.ClarifyTools) == 0 {
+			continue
+		}
+		item := daemonMCPConfig{
 			ServerID: config.ServerID, Name: config.Name,
 			Transport: config.Transport, Command: config.Command,
 			URL: config.URL, Env: config.Env, Headers: config.Headers,
-		})
+		}
+		if clarify {
+			item.AllowedTools = config.ClarifyTools
+		}
+		items = append(items, item)
 	}
 	return items
 }
 
 type daemonMCPProbeResultRequest struct {
-	LeaseID string   `json:"lease_id"`
-	Tools   []string `json:"tools"`
-	Error   string   `json:"error"`
+	LeaseID string            `json:"lease_id"`
+	Tools   []json.RawMessage `json:"tools"`
+	Error   string            `json:"error"`
+}
+
+// parseProbeTools accepts both the current [{name, description}] form and the
+// legacy string array form reported by older daemons.
+func parseProbeTools(raw []json.RawMessage) []domain.MCPTool {
+	tools := make([]domain.MCPTool, 0, len(raw))
+	for _, element := range raw {
+		var name string
+		if err := json.Unmarshal(element, &name); err == nil {
+			if name != "" {
+				tools = append(tools, domain.MCPTool{Name: name})
+			}
+			continue
+		}
+		var tool domain.MCPTool
+		if err := json.Unmarshal(element, &tool); err == nil && tool.Name != "" {
+			tools = append(tools, tool)
+		}
+	}
+	return tools
 }
 
 func (s *Server) handleDaemonMCPProbeResult(w http.ResponseWriter, r *http.Request) {
@@ -836,7 +866,7 @@ func (s *Server) handleDaemonMCPProbeResult(w http.ResponseWriter, r *http.Reque
 	}
 	recorded, err := s.store.CompleteMCPProbe(
 		r.Context(), s.store.Pool, runtime,
-		r.PathValue("jobID"), req.LeaseID, req.Tools, req.Error,
+		r.PathValue("jobID"), req.LeaseID, parseProbeTools(req.Tools), req.Error,
 	)
 	if err != nil {
 		s.writeServiceError(w, r, apperr.Cause(err))

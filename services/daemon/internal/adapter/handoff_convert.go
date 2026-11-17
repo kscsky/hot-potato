@@ -224,7 +224,7 @@ func buildClarifyConvertPrompt(inv Invocation, finalText string) string {
 	builder.WriteString("原文：\n")
 	builder.WriteString(truncateRunes(strings.TrimSpace(finalText), 12000))
 	builder.WriteString("\n\n")
-	builder.WriteString(fmt.Sprintf("上下文：任务「%s」的只读预检，不涉及执行。\n", inv.IssueTitle))
+	builder.WriteString(fmt.Sprintf("上下文：任务「%s」的需求预检，不涉及交付执行。\n", inv.IssueTitle))
 	builder.WriteString("原文意图是提问时输出第一种，意图是确认清楚可以开工时输出第二种：\n")
 	builder.WriteString(`{"status":"questions","message":"一句话说明为什么还需要澄清","questions":[{"id":"q1","kind":"single","text":"问题","why":"为什么问","options":["选项A","选项B"],"allow_model_decide":true}]}`)
 	builder.WriteString("\n或\n")
