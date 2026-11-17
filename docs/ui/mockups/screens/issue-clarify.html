@@ -447,6 +447,7 @@
                   <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
                     <button class="btn btn-primary" type="button" data-submit disabled>提交回答，让拿铁继续</button>
                     <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button" data-demo-state="recheck">重新预检</button>
                     <button class="btn btn-ghost" type="button">不用澄清，直接开始执行</button>
                     <span class="hint">提交后拿铁会追问或给出理解确认单</span>
                   </div>
@@ -504,6 +505,7 @@
                   <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
                     <button class="btn btn-primary" type="button" data-submit disabled>提交回答</button>
                     <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button" data-demo-state="recheck">重新预检</button>
                     <button class="btn btn-ghost" type="button">不用澄清，直接开始执行</button>
                     <span class="hint">最多 5 轮；拿铁随时可以给出确认单</span>
                   </div>
@@ -559,6 +561,7 @@
                   <button class="btn btn-primary" type="button">确认理解无误，开始执行</button>
                   <button class="btn btn-secondary" type="button">继续澄清</button>
                   <span class="action-spacer"></span>
+                  <button class="text-link" type="button" data-demo-state="recheck">重新预检</button>
                   <button class="text-link" type="button">修改任务说明</button>
                 </div>
               </section>
@@ -590,6 +593,90 @@
                     <button class="btn btn-primary" type="button">开始执行</button>
                     <span class="action-spacer"></span>
                     <span class="hint">8 秒后自动开始 · 点任意处取消倒计时；自动开始可在工作区设置关闭</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 状态 6：重新预检（作废当前轮，补充信息再来一次） -->
+              <section data-stage="recheck" hidden data-ui class="card" aria-labelledby="recheck-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="recheck-title">重新预检</h2>
+                  <span class="badge butter">第 1 轮将作废</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <div class="banner info" style="margin-bottom: 14px">
+                    <span class="status-dot warning"></span>
+                    <div style="flex: 1">
+                      <strong>这一轮偏差太大？作废它，补充信息后让拿铁重新预检。</strong>
+                      当前 3 个问题会归档保留、不再要求回答；你的补充信息会和任务说明一起注入，重新做一次只读预检。
+                    </div>
+                  </div>
+
+                  <div class="qa" data-recheck-form>
+                    <p class="qa-title"><span class="q">补充</span>这次预检偏在哪？希望拿铁重点关注什么？</p>
+                    <p class="qa-why"><strong>为什么有效：</strong>模型重新预检时只会看到任务说明 + 这段补充，不会被上一轮跑偏的问题带偏。</p>
+                    <div class="qa-opts" data-kind="multi">
+                      <button class="qa-opt" type="button">方向不对</button>
+                      <button class="qa-opt" type="button">缺少背景</button>
+                      <button class="qa-opt" type="button">范围错了</button>
+                      <button class="qa-opt" type="button">问题不相关</button>
+                    </div>
+                    <div class="qa-input-row">
+                      <textarea class="qa-input" rows="3" placeholder="例如：这篇文章是给考虑转型独立开发的人看的，预检偏到了职业规划。重点是技能半衰期和收入结构，读者分层按「转型决策者」重新来…" aria-label="补充信息"></textarea>
+                    </div>
+                  </div>
+
+                  <details class="round-summary" style="margin-top: 14px">
+                    <summary>归档 · 第 1 轮的 3 个问题（作废后只读保留）</summary>
+                    <div class="round-answer"><span class="q">Q1</span><span class="a">主读者锁定哪一类人？<strong> · 未回答，随本轮作废</strong></span></div>
+                    <div class="round-answer"><span class="q">Q2</span><span class="a">文体和数据口径怎么定？<strong> · 未回答，随本轮作废</strong></span></div>
+                    <div class="round-answer"><span class="q">Q3</span><span class="a">目标篇幅和发布渠道？<strong> · 未回答，随本轮作废</strong></span></div>
+                  </details>
+
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <button class="btn btn-primary" type="button" data-demo-state="rechecking">提交并重新预检</button>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button" data-demo-state="questions">取消，回到当前轮</button>
+                    <span class="hint">第 1 轮问答保留在归档，可回看</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 状态 7：第 2 次预检中（带补充信息重跑） -->
+              <section data-stage="rechecking" hidden data-ui class="card" aria-labelledby="rechecking-title">
+                <div class="card-head" style="padding: 18px 18px 0">
+                  <h2 class="card-title" id="rechecking-title">开始前的需求预检</h2>
+                  <span class="badge butter">第 2 次预检中</span>
+                </div>
+                <div style="padding: 14px 18px 18px">
+                  <div class="banner info" style="margin-bottom: 12px">
+                    <span class="status-dot warning pulse"></span>
+                    <div style="flex: 1">
+                      <strong>拿铁正在结合你的补充信息重新预检。</strong>
+                      第 1 轮问答已归档、不带入本次；同样由 daemon 强制只读，不写仓库。
+                    </div>
+                  </div>
+                  <div style="background: var(--paper-deep); border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; line-height: 1.7; margin-bottom: 12px">
+                    <span style="display: inline-block; font-size: 11px; color: var(--ink-muted); margin-bottom: 4px">你补充的信息 · 已注入本次预检</span><br />
+                    这篇文章是给考虑转型独立开发的人看的，上一轮预检偏到了职业规划。重点是技能半衰期和收入结构，请按「转型决策者」这个读者分层重新提问。
+                  </div>
+                  <div class="log clarify-log" aria-label="预检日志">
+                    <div class="log-evt"><span class="log-time">14:06:33</span><span class="log-tag lifecycle">启动</span><div class="log-evt-body"><div class="log-evt-title">启动预检 · 第 2 次</div><div class="log-evt-detail">invocation=clarify · attempt=2 · 只读工具集</div></div><span class="log-evt-meta"></span></div>
+                    <div class="log-evt"><span class="log-time">14:06:34</span><span class="log-tag tool">工具</span><div class="log-evt-body"><div class="log-evt-title">Read</div><div class="log-evt-detail">ISSUE.md · 任务说明与路线</div></div><span class="log-evt-meta">0.3s</span></div>
+                    <div class="log-evt"><span class="log-time">14:06:34</span><span class="log-tag knowledge">注入</span><div class="log-evt-body"><div class="log-evt-title">载入你的补充信息</div><div class="log-evt-detail">读者=转型决策者 · 重点=技能半衰期 / 收入结构</div></div><span class="log-evt-meta"></span></div>
+                    <div class="log-evt"><span class="log-time">14:06:36</span><span class="log-tag knowledge">检索</span><div class="log-evt-body"><div class="log-evt-title">团队记忆检索</div><div class="log-evt-detail">命中 1 条相关内容</div></div><span class="log-evt-meta">1.1s</span></div>
+                    <div class="log-evt"><span class="log-time">14:06:39</span><span class="log-tag think">思考</span><div class="log-evt-body"><div class="log-evt-title">评估需求清晰度…</div></div><span class="log-evt-meta"></span></div>
+                    <div class="log-evt"><span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待事件…</div></div><span class="log-evt-meta"></span></div>
+                  </div>
+                  <details class="round-summary" style="margin-top: 12px">
+                    <summary>归档 · 第 1 轮的 3 个问题（已作废）</summary>
+                    <div class="round-answer"><span class="q">Q1</span><span class="a">主读者锁定哪一类人？<strong> · 已作废</strong></span></div>
+                    <div class="round-answer"><span class="q">Q2</span><span class="a">文体和数据口径怎么定？<strong> · 已作废</strong></span></div>
+                    <div class="round-answer"><span class="q">Q3</span><span class="a">目标篇幅和发布渠道？<strong> · 已作废</strong></span></div>
+                  </details>
+                  <div class="action-bar" style="padding: 16px 0 0; border-top: 0">
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-ghost" type="button">跳过预检，直接开始执行</button>
                   </div>
                 </div>
               </section>
@@ -669,6 +756,8 @@
       <button class="demo-chip" type="button" data-demo-state="round2" aria-pressed="false">第 2 轮</button>
       <button class="demo-chip" type="button" data-demo-state="confirm" aria-pressed="false">理解确认单</button>
       <button class="demo-chip" type="button" data-demo-state="clear" aria-pressed="false">无需澄清</button>
+      <button class="demo-chip" type="button" data-demo-state="recheck" aria-pressed="false">重新预检</button>
+      <button class="demo-chip" type="button" data-demo-state="rechecking" aria-pressed="false">第 2 次预检中</button>
       <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
     </div>
 
@@ -677,7 +766,7 @@
     <script>
       (function () {
         var params = new URLSearchParams(location.search);
-        var valid = ["checking", "questions", "round2", "confirm", "clear"];
+        var valid = ["checking", "questions", "round2", "confirm", "clear", "recheck", "rechecking"];
         var state = params.get("state") || "questions";
         if (valid.indexOf(state) < 0) state = "questions";
 
@@ -706,6 +795,16 @@
             issue: ["待开始", "leaf"],
             route: ["待开始", "leaf", "无需澄清，可直接开始"],
             side: ["已就绪", "leaf", "可以开工", "0 个", "24 秒"],
+          },
+          recheck: {
+            issue: ["澄清中", "butter"],
+            route: ["重新预检", "butter", "第 1 轮将作废 · 等你补充信息"],
+            side: ["重新预检", "butter", "等待你补充信息", "3 个 · 已归档", "—"],
+          },
+          rechecking: {
+            issue: ["预检中", "butter"],
+            route: ["预检中", "butter", "第 2 次预检 · 结合你的补充信息"],
+            side: ["第 2 次预检", "butter", "拿铁正在重新评估", "—", "8 秒"],
           },
         };
 
@@ -815,6 +914,15 @@
 
           refresh();
         });
+
+        // 重新预检表单：快捷原因可多选，仅做视觉反馈
+        var recheckForm = document.querySelector("[data-recheck-form]");
+        if (recheckForm) {
+          recheckForm.querySelector(".qa-opts").addEventListener("click", function (event) {
+            var opt = event.target.closest(".qa-opt");
+            if (opt) opt.classList.toggle("on");
+          });
+        }
 
         var demoBar = document.querySelector(".demo-bar");
         var demoToggle = document.querySelector("[data-demo-toggle]");

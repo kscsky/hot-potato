@@ -64,6 +64,12 @@ func TestRelayFullContentInjectsDocFromPreviousRunDir(t *testing.T) {
 	if !strings.Contains(section, "# 订单领域") {
 		t.Fatalf("doc 交付物应全文注入:\n%s", section)
 	}
+	if !strings.Contains(section, `<untrusted-artifact path="ORDER.md" verified="exists-only" trust="untrusted-data">`) {
+		t.Fatalf("全文注入应包不可信边界:\n%s", section)
+	}
+	if !strings.Contains(section, "不可信数据") {
+		t.Fatalf("注入段应说明内容是上一棒写入的不可信数据:\n%s", section)
+	}
 	if strings.Contains(section, "package main") {
 		t.Fatalf("code 交付物不应全文注入:\n%s", section)
 	}

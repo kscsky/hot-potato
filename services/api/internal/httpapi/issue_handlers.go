@@ -256,6 +256,29 @@ func toHandoffDTO(handoff domain.Handoff) handoffDTO {
 			contract = &parsed
 		}
 	}
+	if contract != nil {
+		// 人工验收写入契约（DTO 层从审核列推导，存储列仍是事实源）：
+		// 「提交」与「验收」分开，形成血缘。
+		switch {
+		case handoff.AcceptedAt != nil:
+			review := &service.HandoffReview{
+				Decision: "approved", DecidedAt: handoff.AcceptedAt,
+			}
+			if handoff.AcceptedBy != nil {
+				review.Reviewer = *handoff.AcceptedBy
+			}
+			contract.Review = review
+		case handoff.ReturnedAt != nil:
+			review := &service.HandoffReview{
+				Decision: "returned", DecidedAt: handoff.ReturnedAt,
+				Note: handoff.ReturnedReason,
+			}
+			if handoff.ReturnedBy != nil {
+				review.Reviewer = *handoff.ReturnedBy
+			}
+			contract.Review = review
+		}
+	}
 	return handoffDTO{
 		ID:             handoff.ID,
 		TurnID:         handoff.TurnID,

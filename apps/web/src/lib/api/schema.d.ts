@@ -784,6 +784,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/clarification/recheck": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Discard the current round and rerun the preflight with user-supplied notes */
+    post: operations["recheckClarification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/clarification/confirm": {
     parameters: {
       query?: never;
@@ -3514,16 +3531,31 @@ export interface components {
       resume: boolean;
       note?: string;
     };
-    /** @description handoff/2 契约。status 由模型自报、daemon 归一化；artifacts 的 sha256/size/verified 由 daemon 实测；v1 交接省略此字段。 */
+    /** @description handoff/2 契约。status 由模型自报、daemon 归一化；effective_status 由服务端按「自报 ∧ 机器校验」推导，路由与 UI 以它为准；artifacts 的 sha256/size/verified/hash_status 由 daemon 实测；review 由人工验收动作写入；v1 交接省略此字段。 */
     HandoffContract: {
       /** @enum {string} */
       status: "done" | "partial" | "blocked";
+      /**
+       * @description 机器结论：自报 done 但存在缺失交付物或失败检查时降级为 partial
+       * @enum {string}
+       */
+      effective_status?: "done" | "partial" | "blocked";
       blocked_by?: string;
       /** @enum {string} */
       confidence?: "high" | "medium" | "low" | "";
       delivered?: string;
       artifacts: components["schemas"]["HandoffArtifact"][];
       checks: components["schemas"]["HandoffCheck"][];
+      review?: components["schemas"]["HandoffReview"];
+    };
+    /** @description 人工验收记录，形成「提交 ≠ 验收」的血缘 */
+    HandoffReview: {
+      /** @enum {string} */
+      decision: "approved" | "returned";
+      reviewer?: string;
+      /** Format: date-time */
+      decided_at?: string;
+      note?: string;
     };
     HandoffArtifact: {
       path: string;
@@ -3534,12 +3566,22 @@ export interface components {
       size?: number;
       /** @description daemon 在运行目录实测文件存在才为 true；false 即「说了但没产出」 */
       verified: boolean;
+      /**
+       * @description hashed=已计算 sha256；skipped=超过 256MB 跳过哈希（≠完整性已验证）
+       * @enum {string}
+       */
+      hash_status?: "hashed" | "skipped" | "";
     };
     HandoffCheck: {
       name: string;
       /** @enum {string} */
       status: "pass" | "fail" | "skip";
       evidence?: string;
+      /**
+       * @description self=模型自报（平台不背书）；daemon=平台实测（可重跑）；reviewer=人工复核
+       * @enum {string}
+       */
+      authority?: "self" | "daemon" | "reviewer" | "";
       rerunnable?: boolean;
     };
     Handoff: {
@@ -4908,6 +4950,10 @@ export interface components {
       message: string;
       questions: components["schemas"]["ClarifyQuestion"][];
       history: components["schemas"]["ClarifyRound"][];
+      /** @description 被「重新预检」作废的轮次，只读归档保留，不带入后续预检 */
+      discarded: components["schemas"]["ClarifyRound"][];
+      /** @description 重新预检时用户补充的信息，仅在进行中的重跑轮展示 */
+      recheck_note?: string;
       understanding: components["schemas"]["ClarifyUnderstanding"] | null;
       assumptions: string[];
       error?: string;
@@ -6797,6 +6843,47 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Another round enqueued */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClarificationEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  recheckClarification: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description 用户补充信息，注入新一轮只读预检；作废轮次归档保留 */
+          note: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Recheck enqueued */
       200: {
         headers: {
           [name: string]: unknown;

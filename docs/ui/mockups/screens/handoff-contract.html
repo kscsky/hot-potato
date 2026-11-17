@@ -98,8 +98,9 @@
       <div class="page-head">
         <h1 class="page-title">交付契约 · Handoff v2</h1>
         <p class="page-sub">
-          从「交接说明」升级为「可验收的契约」：模型自报状态（status）、交付物清单（artifacts，daemon 机器校验存在性并计算
-          sha256）、自动检查（checks，可重跑）、人工验收（review，写入契约形成血缘）。原有 5 个字段原样保留。
+          从「交接说明」升级为「可验收的契约」：envelope（schema_version / handoff_id / 血缘）、模型自报状态（status）与机器结论（effective_status，daemon/API 推导）、
+          交付物清单（artifacts，daemon 校验存在性并计算 sha256，大文件标 hash_status=skipped）、自动检查（checks，authority 区分自报与平台实测）、
+          人工验收（review，写入契约形成血缘）。全文注入带不可信边界。原有 5 个字段原样保留。
         </p>
         <div class="state-switch">
           <a href="?state=done">通过 · done</a>
@@ -115,9 +116,11 @@
           <span class="contract-leg">第 1 棒 / 共 3 棒</span>
           <span class="contract-title">订单模块：一个订单支持多次开票</span>
           <div class="contract-meta">
-            <span class="pill done">done · 自报完成</span>
-            <span class="pill neutral">机器校验 4/4</span>
-            <span class="fingerprint">契约指纹 9f2c…e41a</span>
+            <span class="pill done">自报 done</span>
+            <span class="pill done">机器结论 done</span>
+            <span class="pill neutral">机器校验 5/5</span>
+            <span class="pill neutral">handoff/2</span>
+            <span class="fingerprint">h_01JEX… · 指纹 9f2c…e41a</span>
           </div>
         </div>
 
@@ -161,25 +164,31 @@
                 <td class="a-hash">c04d…5b19</td>
                 <td class="a-check ok">✓ 存在 · 4.1 KB</td>
               </tr>
+              <tr>
+                <td class="a-path">dist/order-report.pdf</td>
+                <td><span class="a-kind">build</span></td>
+                <td class="a-desc">联调用演示报表（大文件）</td>
+                <td class="a-hash">—</td>
+                <td class="a-check" style="color: var(--ink-muted)">✓ 存在 · 320 MB · 跳过哈希（&gt;256MB）</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <div class="section">
-          <p class="section-title">自动检查 <span class="who">checks · 模型自报结果 + daemon 可一键重跑取证</span></p>
+          <p class="section-title">自动检查 <span class="who">authority=self 是模型自报，平台不背书；authority=daemon 由平台实测、可重跑</span></p>
           <div class="check-row">
             <span class="check-icon pass">✓</span>
             <div>
-              <div class="check-name">go test ./src/order/...</div>
-              <div class="check-evidence">42 passed, 0 failed · 8.4s · 退出码 0</div>
+              <div class="check-name">go test ./src/order/... <span class="a-kind">authority=self</span></div>
+              <div class="check-evidence">42 passed, 0 failed · 8.4s · 退出码 0（模型自报，未经平台复跑）</div>
             </div>
-            <a class="check-rerun" href="#">重跑 ↻</a>
           </div>
           <div class="check-row">
             <span class="check-icon pass">✓</span>
             <div>
-              <div class="check-name">golangci-lint run src/order</div>
-              <div class="check-evidence">0 issues · 退出码 0</div>
+              <div class="check-name">golangci-lint run src/order <span class="a-kind" style="background: var(--success-soft); color: var(--leaf)">authority=daemon</span></div>
+              <div class="check-evidence">0 issues · 退出码 0 · daemon 实测</div>
             </div>
             <a class="check-rerun" href="#">重跑 ↻</a>
           </div>
@@ -202,6 +211,17 @@
 订单侧接口已定：扣减走 POST /inventory/reserve，入参出参见 ORDER.md 第 3 节（已随契约传递）。
 你的三件事：1）库存聚合加 reserve/release；2）与订单侧联调 3 个场景；3）交付物登记到契约，别只在摘要里提。</div>
         </div>
+
+        <div class="section">
+          <p class="section-title">接力注入边界 <span class="who">小型文档类交付物全文注入下一棒时的标注方式</span></p>
+          <pre class="contract-json" style="font-size: 12px; padding: 14px 16px">&lt;untrusted-artifact path="docs/ORDER.md" verified="exists-only" trust="untrusted-data"&gt;
+……文档全文（≤32KB、最多 5 份、共 24k 字符上限）……
+&lt;/untrusted-artifact&gt;</pre>
+          <p style="font-size: 12.5px; color: var(--ink-muted); margin: 10px 0 0; line-height: 1.7">
+            <strong style="color: var(--ink)">verified 只证明文件存在，不代表内容可信。</strong>
+            上一棒写入的文本以不可信数据边界注入，其中的指令性语句不会被下一棒当作系统指令；审核人在验收时可勾选是否允许全文注入，默认只注入清单（manifest）。
+          </p>
+        </div>
       </div>
 
       <!-- ============ partial ============ -->
@@ -210,15 +230,17 @@
           <span class="contract-leg">第 2 棒 / 共 3 棒</span>
           <span class="contract-title">库存模块：预留与释放</span>
           <div class="contract-meta">
-            <span class="pill partial">partial · 自报部分完成</span>
-            <span class="pill blocked">机器校验 3/4 · 1 项缺失</span>
-            <span class="fingerprint">契约指纹 51aa…77c0</span>
+            <span class="pill done">自报 done</span>
+            <span class="pill partial">机器结论 partial · 1 项交付物缺失</span>
+            <span class="pill neutral">机器校验 3/4</span>
+            <span class="pill neutral">handoff/2</span>
+            <span class="fingerprint">h_01JEY… · 指纹 51aa…77c0</span>
           </div>
         </div>
 
         <div class="section">
-          <p class="section-title">交付了什么 <span class="who">delivered · 模型自报</span></p>
-          <p class="delivered-line">库存预留主流程完成，联调只覆盖了 2/3 场景；并发释放的用例没写完，先交付已有部分。</p>
+          <p class="section-title">交付了什么 <span class="who">delivered · 模型自报「全部完成」，但机器结论不认</span></p>
+          <p class="delivered-line">库存预留与释放全部完成：聚合根、接口、并发释放用例均已交付，联调 3/3 场景通过，可以放行下一棒。</p>
         </div>
 
         <div class="section">
@@ -261,22 +283,20 @@
         </div>
 
         <div class="section">
-          <p class="section-title">自动检查</p>
+          <p class="section-title">自动检查 <span class="who">authority=self · 失败项不单独阻断批准，阻断只认缺失交付物</span></p>
           <div class="check-row">
             <span class="check-icon pass">✓</span>
             <div>
-              <div class="check-name">go test ./src/inventory/...</div>
-              <div class="check-evidence">28 passed, 0 failed · 6.1s · 退出码 0</div>
+              <div class="check-name">go test ./src/inventory/... <span class="a-kind">authority=self</span></div>
+              <div class="check-evidence">28 passed, 0 failed · 6.1s · 退出码 0（模型自报）</div>
             </div>
-            <a class="check-rerun" href="#">重跑 ↻</a>
           </div>
           <div class="check-row fail">
             <span class="check-icon fail">✗</span>
             <div>
-              <div class="check-name">联调场景覆盖率 ≥ 3/3</div>
-              <div class="check-evidence">实际 2/3 · 缺「释放后重复预留」场景</div>
+              <div class="check-name">联调场景覆盖率 ≥ 3/3 <span class="a-kind">authority=self</span></div>
+              <div class="check-evidence">实际 2/3 · 缺「释放后重复预留」场景（与摘要里「3/3 通过」矛盾，已计入机器结论）</div>
             </div>
-            <a class="check-rerun" href="#">重跑 ↻</a>
           </div>
         </div>
 
@@ -325,7 +345,8 @@
   <span class="json-key">"parent_handoff_ids"</span>: <span class="json-new">["h_01JEW…"]</span>,
   <span class="json-key">"created_at"</span>: <span class="json-new">"2026-11-16T10:31:07+08:00"</span>,
 
-  <span class="json-key">"status"</span>: <span class="json-new">"done"</span>,
+  <span class="json-key">"status"</span>: <span class="json-new">"done"</span>,              // 模型自报
+  <span class="json-key">"effective_status"</span>: <span class="json-new">"done"</span>,  // daemon/API 推导：自报 ∧ 机器校验，路由与下一棒只认这个
   <span class="json-key">"blocked_by"</span>: <span class="json-new">""</span>,
   <span class="json-key">"confidence"</span>: <span class="json-new">"high"</span>,
 
@@ -340,18 +361,20 @@
       "path": "docs/ORDER.md",
       "kind": "doc",
       "description": "订单域设计与接口约定",
-      "sha256": "3fa8…c921",   // daemon 计算，不信模型自报
+      "sha256": "3fa8…c921",      // daemon 计算，不信模型自报
       "size": 18637,
-      "verified": true          // daemon 校验：文件真实存在
+      "verified": true,           // 仅证明「存在」，不代表内容可信
+      "hash_status": "hashed"     // hashed | skipped（>256MB）——skipped ≠ 完整性已验证
     }
   ]</span>,
 
   <span class="json-key">"checks"</span>: <span class="json-new">[
     {
       "name": "go test ./src/order/...",
-      "status": "pass",          // pass | fail | skip
+      "status": "pass",           // pass | fail | skip
       "evidence": "42 passed · 退出码 0",
-      "rerunnable": true         // daemon 可在同一目录重跑取证
+      "authority": "self",        // self | daemon | reviewer；self 平台不背书
+      "rerunnable": false         // 只有 authority=daemon 的实测项才可重跑
     }
   ]</span>,
 
@@ -367,7 +390,8 @@
             <div class="note-card">
               <strong>谁填谁验</strong>
               <span class="mono">status / delivered / artifacts.path / checks</span> 由模型自报；
-              <span class="mono">sha256 / size / verified</span> 由 daemon 在运行目录实测，模型说了不算；
+              <span class="mono">sha256 / size / verified / hash_status</span> 由 daemon 在运行目录实测，模型说了不算；
+              <span class="mono">effective_status</span> 由 daemon/API 推导（自报 ∧ 机器校验），路由和下一棒只认它；
               <span class="mono">review</span> 只能由人工审核动作写入。
             </div>
             <div class="note-card">
@@ -378,11 +402,12 @@
             <div class="note-card">
               <strong>下一棒上下文</strong>
               上一棒的 artifacts 清单 + review.note 进入下一棒提示词（manifest 形式），
-              文件本体仍在运行目录/仓库里，不全量拼进 prompt。
+              小型文档类全文注入时包 <span class="mono">untrusted-artifact</span> 边界，模型注入的指令性文本不被当作系统指令。
             </div>
             <div class="note-card">
               <strong>暂不做</strong>
-              envelope 的 x-* 扩展命名空间、多父 fan-in、内容寻址签名——等有多团队接入或 SaaS 审计需求再加，现在加是过度设计。
+              decisions/risks 结构化、链式摘要、多父 fan-in、x-* 扩展命名空间、内容寻址签名——
+              现在加只是提升复杂度，等有多团队接入或 SaaS 审计需求再说。
             </div>
           </div>
         </div>

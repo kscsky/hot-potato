@@ -137,13 +137,17 @@ type ArtifactDraft struct {
 	SHA256      string `json:"sha256,omitempty"`
 	Size        int64  `json:"size,omitempty"`
 	Verified    bool   `json:"verified"`
+	// HashStatus：hashed（已算 sha256）| skipped（>256MB 跳哈希，≠完整性已验证）。
+	HashStatus string `json:"hash_status,omitempty"`
 }
 
-// CheckDraft 是模型自报的验证结果；rerunnable 由 daemon 标记，表示可在运行目录重跑取证。
+// CheckDraft 是模型自报的验证结果；authority 标记谁对结果负责——self（模型自报，
+// 平台不背书）| daemon（平台实测，可重跑）| reviewer（人工复核）。
 type CheckDraft struct {
 	Name       string `json:"name"`
 	Status     string `json:"status"`
 	Evidence   string `json:"evidence,omitempty"`
+	Authority  string `json:"authority,omitempty"`
 	ReRunnable bool   `json:"rerunnable,omitempty"`
 }
 

@@ -79,6 +79,7 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/start"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/answers"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/more"},
+		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/recheck"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/confirm"},
 		{http.MethodPost, "/api/workspaces/{ws}/issues/{id}/clarification/skip"},
 		{http.MethodGet, "/api/adapters"},

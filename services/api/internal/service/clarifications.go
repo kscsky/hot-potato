@@ -59,6 +59,8 @@ type ClarifySession struct {
 	Message       string                `json:"message"`
 	Questions     []ClarifyQuestion     `json:"questions"`
 	History       []ClarifyRound        `json:"history"`
+	Discarded     []ClarifyRound        `json:"discarded"`
+	RecheckNote   string                `json:"recheck_note,omitempty"`
 	Understanding *ClarifyUnderstanding `json:"understanding"`
 	Assumptions   []string              `json:"assumptions"`
 	Error         string                `json:"error,omitempty"`
@@ -274,6 +276,61 @@ func (c *Clarifications) More(
 	session.UpdatedAt = time.Now().UTC()
 	if err := c.save(ctx, workspaceID, issueID, session); err != nil {
 		return nil, err
+	}
+	if err := c.enqueue(ctx, workspaceID, actor.UserID, issue, turn, session); err != nil {
+		session.Status = "failed"
+		session.Error = err.Error()
+		_ = c.save(ctx, workspaceID, issueID, session)
+		return nil, err
+	}
+	return session, nil
+}
+
+// Recheck 作废当前轮：问题归档保留（只读、不带入下次预检上下文的方向），
+// 用户的补充信息注入新一轮只读预检。适用于预检方向偏差太大的情况。
+func (c *Clarifications) Recheck(
+	ctx context.Context, workspaceID, issueID string, actor Actor, note string,
+) (*ClarifySession, error) {
+	note = strings.TrimSpace(note)
+	if note == "" {
+		return nil, apperr.Validation(map[string]string{
+			"note": "请补充这次预检偏在哪、希望智能体重点关注什么。",
+		})
+	}
+	note = truncateRunes(note, 2000)
+	session, issue, turn, err := c.activeSession(ctx, workspaceID, issueID)
+	if err != nil {
+		return nil, err
+	}
+	if session.Status != "questions" && session.Status != "confirm" {
+		return nil, apperr.Conflict("clarification_not_recheckable", "当前不在可重新预检的阶段。")
+	}
+	if session.Round >= session.MaxRounds {
+		return nil, apperr.Conflict("clarification_round_limit", "已经达到最多 5 轮。")
+	}
+	// 作废当前轮：归档保留供回看，不进入下一轮的提问方向。
+	archived := ClarifyRound{
+		Round: session.Round, Message: session.Message,
+		Questions: session.Questions, Answers: []ClarifyAnswer{},
+	}
+	if session.Status == "confirm" && session.Understanding != nil {
+		archived.Message = strings.TrimSpace(session.Understanding.Task)
+	}
+	session.Discarded = append(session.Discarded, archived)
+	session.Round++
+	session.Status = "checking"
+	session.Message = ""
+	session.Questions = []ClarifyQuestion{}
+	session.Understanding = nil
+	session.Assumptions = []string{}
+	session.RecheckNote = note
+	session.UpdatedAt = time.Now().UTC()
+	if err := c.save(ctx, workspaceID, issueID, session); err != nil {
+		return nil, err
+	}
+	if session.InvocationID != "" {
+		// 旧预检若还在跑（竞态），立刻取消，迟到的结果会被终态守卫丢弃。
+		_, _ = c.Invocations.Cancel(ctx, workspaceID, session.InvocationID)
 	}
 	if err := c.enqueue(ctx, workspaceID, actor.UserID, issue, turn, session); err != nil {
 		session.Status = "failed"
@@ -521,6 +578,9 @@ func decodeClarifySession(raw []byte) (*ClarifySession, error) {
 	if session.History == nil {
 		session.History = []ClarifyRound{}
 	}
+	if session.Discarded == nil {
+		session.Discarded = []ClarifyRound{}
+	}
 	if session.Assumptions == nil {
 		session.Assumptions = []string{}
 	}
@@ -575,6 +635,12 @@ func buildClarifyInvocationPrompt(
 				builder.WriteString("\n")
 			}
 		}
+	}
+	if note := strings.TrimSpace(session.RecheckNote); note != "" {
+		builder.WriteString("\n【重要】用户认为上一轮预检方向偏差太大，已将其作废归档（见会话 discarded 字段，仅供你参考哪里跑偏了，不要沿用其中的提问方向）。\n")
+		builder.WriteString("用户的补充信息（以它和任务说明为准重新评估）：\n")
+		builder.WriteString(truncateRunes(note, 2000))
+		builder.WriteString("\n")
 	}
 	builder.WriteString("已有澄清状态：\n")
 	builder.WriteString(truncateRunes(string(contextJSON), 12000))
@@ -673,6 +739,8 @@ func applyClarifyResult(
 		payload.Status = "ready"
 	}
 	session.Message = strings.TrimSpace(payload.Message)
+	// 补充信息只服务这一次重跑，结果落地后清除，避免后续轮次误展示。
+	session.RecheckNote = ""
 	session.UpdatedAt = time.Now().UTC()
 	if payload.Status == "questions" {
 		questions := make([]ClarifyQuestion, 0, len(payload.Questions))

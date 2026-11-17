@@ -52,6 +52,8 @@ export type ClarifySession = {
   message: string;
   questions: ClarifyQuestion[];
   history: ClarifyRound[];
+  discarded: ClarifyRound[];
+  recheck_note?: string;
   understanding: ClarifyUnderstanding | null;
   assumptions: string[];
   error?: string;

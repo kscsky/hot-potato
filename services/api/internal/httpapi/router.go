@@ -340,6 +340,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/start", issueRoute(s.handleStartClarification))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/answers", issueRoute(s.handleClarificationAnswers))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/more", issueRoute(s.handleMoreClarification))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/recheck", issueRoute(s.handleRecheckClarification))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/confirm", issueRoute(s.handleConfirmClarification))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/clarification/skip", issueRoute(s.handleSkipClarification))
 		if s.store != nil && s.hub != nil {

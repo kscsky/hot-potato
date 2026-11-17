@@ -51,6 +51,9 @@ export function ClarificationPanel({
   const [error, setError] = useState<string | null>(null);
   const [autoCancelled, setAutoCancelled] = useState(false);
   const [countdown, setCountdown] = useState(8);
+  const [recheckOpen, setRecheckOpen] = useState(false);
+  const [recheckReasons, setRecheckReasons] = useState<string[]>([]);
+  const [recheckText, setRecheckText] = useState("");
   const agent = useAgent(slug, session.agent_id);
   const adapterId = agent.data?.adapter_id ?? "";
   const enforcedReadOnly = adapterId === "claude" || adapterId === "codex";
@@ -122,6 +125,31 @@ export function ClarificationPanel({
 
   async function more() {
     await action(`${base}/more`);
+  }
+
+  const RECHECK_REASONS = ["方向不对", "缺少背景", "范围错了", "问题不相关"];
+
+  function toggleRecheckReason(reason: string) {
+    setRecheckReasons((current) =>
+      current.includes(reason)
+        ? current.filter((item) => item !== reason)
+        : [...current, reason],
+    );
+  }
+
+  async function recheck() {
+    const parts = [...recheckReasons];
+    const text = recheckText.trim();
+    if (text) parts.push(text);
+    if (parts.length === 0) {
+      setError("请补充这次预检偏在哪、希望重点关注什么。");
+      return;
+    }
+    if (await action(`${base}/recheck`, { note: parts.join("；") })) {
+      setRecheckOpen(false);
+      setRecheckReasons([]);
+      setRecheckText("");
+    }
   }
 
   async function cancelPreflight() {
@@ -225,6 +253,16 @@ export function ClarificationPanel({
           </div>
         ) : null}
 
+        {session.status === "checking" && session.recheck_note ? (
+          <div className="rounded-[12px] bg-paper-deep px-4 py-3 text-[13px] leading-[1.7]">
+            <span className="mb-1 block text-[11px] text-ink-muted">
+              你补充的信息 · 已注入本次预检（第 {session.round} 轮作废归档，
+              不带入本次）
+            </span>
+            {session.recheck_note}
+          </div>
+        ) : null}
+
         {session.status === "checking" && session.invocation_id ? (
           <InvocationLogPanel
             slug={slug}
@@ -316,6 +354,97 @@ export function ClarificationPanel({
               ))}
             </div>
           </details>
+        ) : null}
+
+        {session.discarded.length > 0 ? (
+          <details className="rounded-[12px] border border-line bg-paper px-4 py-3">
+            <summary className="cursor-pointer text-[12px] font-medium text-ink-muted">
+              归档 · 已作废的 {session.discarded.length}{" "}
+              轮预检（只读保留，不带入后续预检）
+            </summary>
+            <div className="mt-3 space-y-2">
+              {session.discarded.map((round) => (
+                <div key={round.round} className="text-[12px] text-ink-muted">
+                  <span className="mr-2 font-mono">第 {round.round} 轮</span>
+                  {round.questions.length > 0 ? (
+                    round.questions.map((question) => (
+                      <div key={question.id} className="mt-1">
+                        {question.text}
+                        <strong className="text-ink"> · 随本轮作废</strong>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="mt-1">
+                      {round.message || "理解确认单"}
+                      <strong className="text-ink"> · 随本轮作废</strong>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+
+        {recheckOpen &&
+        (session.status === "questions" || session.status === "confirm") ? (
+          <div className="rounded-[12px] border border-line bg-paper px-4 py-3">
+            <p className="text-[13px] font-medium">
+              重新预检
+              <span className="ml-2 text-[11px] font-normal text-ink-muted">
+                第 {session.round} 轮将作废归档 · 补充信息后 {session.agent_name}{" "}
+                重新只读预检
+              </span>
+            </p>
+            <p className="mt-1 text-[12px] text-ink-muted">
+              <strong>为什么有效：</strong>
+              重新预检只看任务说明 + 你的补充，不会被这一轮跑偏的问题带偏。
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {RECHECK_REASONS.map((reason) => {
+                const on = recheckReasons.includes(reason);
+                return (
+                  <button
+                    key={reason}
+                    type="button"
+                    onClick={() => toggleRecheckReason(reason)}
+                    className={`rounded-[7px] border px-2.5 py-1 text-[12px] ${
+                      on
+                        ? "border-ink bg-ink text-paper"
+                        : "border-line bg-paper-raised hover:border-ink"
+                    }`}
+                  >
+                    {reason}
+                  </button>
+                );
+              })}
+            </div>
+            <textarea
+              className={`${inputClass} mt-2`}
+              rows={3}
+              value={recheckText}
+              onChange={(event) => setRecheckText(event.target.value)}
+              placeholder="例如：这篇文章是给考虑转型独立开发的人看的，预检偏到了职业规划。重点是技能半衰期和收入结构…"
+              aria-label="补充信息"
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void recheck()}
+                disabled={busy}
+                className={buttonPrimaryClass}
+              >
+                {busy ? "提交中…" : "提交并重新预检"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecheckOpen(false)}
+                disabled={busy}
+                className={buttonGhostClass}
+              >
+                取消，回到当前轮
+              </button>
+            </div>
+          </div>
         ) : null}
 
         {session.status === "questions" ? (
@@ -429,6 +558,14 @@ export function ClarificationPanel({
               </button>
               <button
                 type="button"
+                onClick={() => setRecheckOpen(true)}
+                disabled={busy || session.round >= session.max_rounds}
+                className={buttonGhostClass}
+              >
+                重新预检
+              </button>
+              <button
+                type="button"
                 onClick={() => void skip()}
                 disabled={busy}
                 className={buttonGhostClass}
@@ -516,6 +653,14 @@ export function ClarificationPanel({
                 className={buttonSecondaryClass}
               >
                 继续澄清
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecheckOpen(true)}
+                disabled={busy || session.round >= session.max_rounds}
+                className={buttonGhostClass}
+              >
+                重新预检
               </button>
               <button
                 type="button"

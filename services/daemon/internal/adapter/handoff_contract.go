@@ -72,10 +72,13 @@ func normalizeContract(result *Result) {
 			status = "skip"
 		}
 		checks = append(checks, CheckDraft{
-			Name:       name,
-			Status:     status,
-			Evidence:   truncateRunes(strings.TrimSpace(check.Evidence), maxCheckEvidenceRunes),
-			ReRunnable: true,
+			Name:     name,
+			Status:   status,
+			Evidence: truncateRunes(strings.TrimSpace(check.Evidence), maxCheckEvidenceRunes),
+			// 模型自报一律 authority=self、不可重跑：平台不背书，也不允许模型
+			// 自称 daemon 实测。将来 daemon 自己跑检查时才标 daemon/rerunnable。
+			Authority:  "self",
+			ReRunnable: false,
 		})
 		if len(checks) >= maxContractChecks {
 			break
@@ -123,7 +126,12 @@ func verifyArtifacts(result *Result, workDir string) {
 		if info.Size() <= maxArtifactFileForHashMB<<20 {
 			if hash, hashErr := hashFile(full); hashErr == nil {
 				artifact.SHA256 = hash
+				artifact.HashStatus = "hashed"
 			}
+		} else {
+			// 大文件跳过哈希：verified 只证明存在，hash_status=skipped
+			// 明确表达「完整性未验证」，避免被误读成已背书。
+			artifact.HashStatus = "skipped"
 		}
 		artifact.Verified = true
 	}

@@ -43,6 +43,8 @@ func (e *Execution) Complete(
 		// v1 交接（老 daemon 或模型没填 status）：Complete 语义上就是 done。
 		input.Contract.Status = "done"
 	}
+	// 机器结论：自报 ∧ 机器校验，路由与 UI 以 effective_status 为准。
+	input.Contract.DeriveEffectiveStatus()
 	input.Contract.Delivered = input.Delivered
 	questions := make([]string, 0, len(input.OpenQuestions))
 	for _, question := range input.OpenQuestions {

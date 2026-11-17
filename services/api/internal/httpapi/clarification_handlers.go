@@ -17,6 +17,10 @@ type clarificationAnswersRequest struct {
 	Answers []service.ClarifyAnswer `json:"answers"`
 }
 
+type clarificationRecheckRequest struct {
+	Note string `json:"note"`
+}
+
 type clarificationResponse struct {
 	Clarification *service.ClarifySession `json:"clarification"`
 }
@@ -91,6 +95,26 @@ func (s *Server) handleMoreClarification(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	session, err := s.clarifications.More(r.Context(), workspace.ID, r.PathValue("id"), actor)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, clarificationResponse{Clarification: session})
+}
+
+func (s *Server) handleRecheckClarification(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	var req clarificationRecheckRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	session, err := s.clarifications.Recheck(
+		r.Context(), workspace.ID, r.PathValue("id"), actor, req.Note,
+	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return

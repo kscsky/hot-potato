@@ -67,8 +67,11 @@ func TestNormalizeContractChecks(t *testing.T) {
 	if result.Checks[1].Status != "skip" {
 		t.Fatalf("非法检查状态应归一为 skip，实际 %q", result.Checks[1].Status)
 	}
-	if !result.Checks[0].ReRunnable {
-		t.Fatal("保留的检查应标记为可重跑")
+	if result.Checks[0].Authority != "self" {
+		t.Fatalf("模型自报检查应标记 authority=self，实际 %q", result.Checks[0].Authority)
+	}
+	if result.Checks[0].ReRunnable {
+		t.Fatal("self 自报检查不可重跑，平台不背书")
 	}
 }
 
@@ -97,6 +100,9 @@ func TestVerifyArtifacts(t *testing.T) {
 	}
 	if got.SHA256 == "model-lied" || len(got.SHA256) != 64 {
 		t.Fatalf("sha256 应为 daemon 实测覆盖模型自报，实际 %q", got.SHA256)
+	}
+	if got.HashStatus != "hashed" {
+		t.Fatalf("小文件应 hash_status=hashed，实际 %q", got.HashStatus)
 	}
 	if result.Artifacts[1].Verified {
 		t.Fatal("不存在的文件应 verified=false")

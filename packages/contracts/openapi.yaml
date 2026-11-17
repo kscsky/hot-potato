@@ -1586,6 +1586,44 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/workspaces/{ws}/issues/{id}/clarification/recheck:
+    post:
+      operationId: recheckClarification
+      summary: Discard the current round and rerun the preflight with user-supplied notes
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  description: 用户补充信息，注入新一轮只读预检；作废轮次归档保留
+      responses:
+        '200':
+          description: Recheck enqueued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClarificationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/issues/{id}/clarification/confirm:
     post:
       operationId: confirmClarification
@@ -7935,12 +7973,16 @@ components:
 
     HandoffContract:
       type: object
-      description: handoff/2 契约。status 由模型自报、daemon 归一化；artifacts 的 sha256/size/verified 由 daemon 实测；v1 交接省略此字段。
+      description: handoff/2 契约。status 由模型自报、daemon 归一化；effective_status 由服务端按「自报 ∧ 机器校验」推导，路由与 UI 以它为准；artifacts 的 sha256/size/verified/hash_status 由 daemon 实测；review 由人工验收动作写入；v1 交接省略此字段。
       required: [status, artifacts, checks]
       properties:
         status:
           type: string
           enum: [done, partial, blocked]
+        effective_status:
+          type: string
+          enum: [done, partial, blocked]
+          description: 机器结论：自报 done 但存在缺失交付物或失败检查时降级为 partial
         blocked_by:
           type: string
         confidence:
@@ -7956,6 +7998,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HandoffCheck'
+        review:
+          $ref: '#/components/schemas/HandoffReview'
+    HandoffReview:
+      type: object
+      description: 人工验收记录，形成「提交 ≠ 验收」的血缘
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, returned]
+        reviewer:
+          type: string
+        decided_at:
+          type: string
+          format: date-time
+        note:
+          type: string
     HandoffArtifact:
       type: object
       required: [path, verified]
@@ -7974,6 +8033,10 @@ components:
         verified:
           type: boolean
           description: daemon 在运行目录实测文件存在才为 true；false 即「说了但没产出」
+        hash_status:
+          type: string
+          enum: [hashed, skipped, ""]
+          description: hashed=已计算 sha256；skipped=超过 256MB 跳过哈希（≠完整性已验证）
     HandoffCheck:
       type: object
       required: [name, status]
@@ -7985,6 +8048,10 @@ components:
           enum: [pass, fail, skip]
         evidence:
           type: string
+        authority:
+          type: string
+          enum: [self, daemon, reviewer, ""]
+          description: self=模型自报（平台不背书）；daemon=平台实测（可重跑）；reviewer=人工复核
         rerunnable:
           type: boolean
     Handoff:
@@ -10769,6 +10836,7 @@ components:
         - message
         - questions
         - history
+        - discarded
         - understanding
         - assumptions
         - updated_at
@@ -10802,6 +10870,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClarifyRound'
+        discarded:
+          type: array
+          description: 被「重新预检」作废的轮次，只读归档保留，不带入后续预检
+          items:
+            $ref: '#/components/schemas/ClarifyRound'
+        recheck_note:
+          type: string
+          description: 重新预检时用户补充的信息，仅在进行中的重跑轮展示
         understanding:
           oneOf:
             - $ref: '#/components/schemas/ClarifyUnderstanding'
