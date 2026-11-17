@@ -134,6 +134,7 @@ type createIssueRequest struct {
 	Description  string              `json:"description"`
 	ProjectID    string              `json:"project_id"`
 	RepositoryID string              `json:"repository_id"`
+	AutoStart    *bool               `json:"auto_start"`
 	Turns        []createTurnRequest `json:"turns"`
 }
 
@@ -454,11 +455,16 @@ func (s *Server) handleCreateIssue(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	autoStart := false
+	if req.AutoStart != nil {
+		autoStart = *req.AutoStart
+	}
 	issueID, err := s.issues.Create(r.Context(), workspace.ID, actor, service.CreateIssueInput{
 		Title:        req.Title,
 		Description:  req.Description,
 		ProjectID:    req.ProjectID,
 		RepositoryID: req.RepositoryID,
+		AutoStart:    autoStart,
 		Turns:        turns,
 	})
 	if err != nil {

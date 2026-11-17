@@ -117,12 +117,6 @@ export function ClarificationPanel({
     }
   }
 
-  async function skip() {
-    if (await action(`${base}/skip`)) {
-      onStarted();
-    }
-  }
-
   async function more() {
     await action(`${base}/more`);
   }
@@ -315,14 +309,9 @@ export function ClarificationPanel({
             >
               {busy ? "重试中…" : "重试这一轮"}
             </button>
-            <button
-              type="button"
-              onClick={() => void skip()}
-              disabled={busy}
-              className={buttonGhostClass}
-            >
-              跳过预检，直接开始执行
-            </button>
+            <span className="text-[12px] text-ink-muted">
+              开始方式在创建任务时选定；不想走预检请重建任务并选「直接开工」。
+            </span>
           </div>
         ) : null}
 
@@ -535,7 +524,10 @@ export function ClarificationPanel({
                 <span>
                   已回答 {answered} / {session.questions.length}
                 </span>
-                <span>最多 {session.max_rounds} 轮 · 可随时跳过</span>
+                <span>
+                  最多 {session.max_rounds} 轮 · {session.agent_name}{" "}
+                  可随时给出确认单
+                </span>
               </div>
               <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-paper-deep">
                 <div
@@ -564,14 +556,9 @@ export function ClarificationPanel({
               >
                 重新预检
               </button>
-              <button
-                type="button"
-                onClick={() => void skip()}
-                disabled={busy}
-                className={buttonGhostClass}
-              >
-                不用澄清，直接开始
-              </button>
+              <span className="text-[12px] text-ink-muted">
+                提交后 {session.agent_name} 会追问或给出理解确认单
+              </span>
             </div>
           </>
         ) : null}
@@ -662,14 +649,6 @@ export function ClarificationPanel({
               >
                 重新预检
               </button>
-              <button
-                type="button"
-                onClick={() => void skip()}
-                disabled={busy}
-                className={buttonGhostClass}
-              >
-                不用澄清，直接开始
-              </button>
             </div>
           </>
         ) : null}
@@ -732,14 +711,10 @@ export function ClarificationPanel({
         ) : null}
 
         {session.status === "checking" ? (
-          <button
-            type="button"
-            onClick={() => void skip()}
-            disabled={busy}
-            className={buttonGhostClass}
-          >
-            跳过预检，直接开始执行
-          </button>
+          <p className="text-[12px] text-ink-muted">
+            预检只读不写仓库 ·
+            开始方式在创建任务时选定，预检结束后自动进入确认或下一轮提问。
+          </p>
         ) : null}
       </div>
     </section>

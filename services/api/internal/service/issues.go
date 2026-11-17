@@ -44,6 +44,7 @@ type CreateIssueInput struct {
 	Description  string
 	ProjectID    string
 	RepositoryID string
+	AutoStart    bool
 	Turns        []CreateTurnInput
 }
 
@@ -207,7 +208,7 @@ func (s *Issues) CreateWithSource(
 		source.RepositoryID = &repositoryID
 	}
 	issue, err := s.Store.CreateIssue(
-		ctx, tx, workspaceID, title, description, actor.UserID, actor.Automated, source,
+		ctx, tx, workspaceID, title, description, actor.UserID, actor.Automated || input.AutoStart, source,
 	)
 	if err != nil {
 		return "", apperr.Cause(err)

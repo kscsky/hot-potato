@@ -26,6 +26,72 @@ type Row = {
   brief: string;
 };
 
+type TemplateStep = {
+  kind: "member" | "agent";
+  title: string;
+  brief: string;
+};
+
+type Template = {
+  id: string;
+  name: string;
+  tag: string;
+  desc: string;
+  title: string;
+  description: string;
+  steps: TemplateStep[];
+};
+
+const templates: Template[] = [
+  {
+    id: "blank",
+    name: "空白任务",
+    tag: "从零开始",
+    desc: "自己写目标，自己排每一棒。",
+    title: "",
+    description: "",
+    steps: [{ kind: "agent", title: "第一棒", brief: "" }],
+  },
+  {
+    id: "release",
+    name: "发布报告",
+    tag: "3 棒",
+    desc: "起草 → 审核定向 → 收尾交付，带发布与回滚说明。",
+    title: "发布 Q3 报告",
+    description: "这条路线是为了把 Q3 功能集发布到生产环境并保留回滚路径。",
+    steps: [
+      { kind: "agent", title: "起草第一棒", brief: "明确方向，把风险摆到台面上。" },
+      { kind: "member", title: "审核与定向", brief: "在最后一棒前检查关键假设。" },
+      { kind: "agent", title: "收尾交付", brief: "带着已确认的上下文交付最终结果。" },
+    ],
+  },
+  {
+    id: "essay",
+    name: "分析长文",
+    tag: "2 棒",
+    desc: "确立方向与结构 → 成稿与审核，适合内容类接力。",
+    title: "写一篇分析长文",
+    description: "先对齐读者、文体和数据口径，再成稿。",
+    steps: [
+      { kind: "agent", title: "确立方向与结构", brief: "给出大纲、核心判断和风险清单。" },
+      { kind: "member", title: "成稿与审核", brief: "按确认的方向完稿并通读校对。" },
+    ],
+  },
+  {
+    id: "pipeline",
+    name: "功能发布流水线",
+    tag: "路线模板",
+    desc: "实现 → 测试与巡检 → 发布与回滚预案。",
+    title: "功能发布流水线",
+    description: "从实现到上线的标准三棒，发布棒必须附回滚预案。",
+    steps: [
+      { kind: "agent", title: "实现", brief: "按需求完成代码改动。" },
+      { kind: "agent", title: "测试与巡检", brief: "跑测试并检查关键路径。" },
+      { kind: "member", title: "发布与回滚预案", brief: "确认发布步骤和回滚路径后放行。" },
+    ],
+  },
+];
+
 let rowCounter = 0;
 function nextKey(): string {
   rowCounter += 1;
@@ -114,6 +180,8 @@ function NewIssueForm() {
   const [draftRows, setDraftRows] = useState<Row[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [startMode, setStartMode] = useState<"clarify" | "direct">("clarify");
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
 
   useEffect(() => {
     if (error) {
@@ -158,6 +226,28 @@ function NewIssueForm() {
       (current ?? initialRows).map((row) =>
         row.key === key ? { ...row, ...patch } : row,
       ),
+    );
+  }
+
+  function applyTemplate(template: Template) {
+    setSelectedTemplate(template.id);
+    setTitle(template.title);
+    setDescription(template.description);
+    const person = meId ?? membersData[0]?.user_id;
+    setDraftRows(
+      template.steps.map((step, index) => ({
+        key: `tpl-${template.id}-${index}`,
+        holder:
+          step.kind === "member"
+            ? person
+              ? `member:${person}`
+              : "member:"
+            : orderedAgents[0]
+              ? `agent:${orderedAgents[0].id}`
+              : "agent:",
+        title: step.title,
+        brief: step.brief,
+      })),
     );
   }
 
@@ -265,6 +355,7 @@ function NewIssueForm() {
             description,
             project_id: projectID || undefined,
             repository_id: effectiveRepositoryID || undefined,
+            auto_start: startMode === "direct",
             turns,
           },
         },
@@ -346,6 +437,61 @@ function NewIssueForm() {
       >
         <div>
           <section className="rounded-[18px] bg-paper-raised p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">模板</h2>
+              <span className="text-[13px] text-ink-muted">省得每次重写</span>
+            </div>
+            <p className="mt-1 text-[13px] text-ink-muted">
+              选一个模板，标题、说明、路线一次填好；填完还能继续改。
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {templates.map((template) => {
+                const active = selectedTemplate === template.id;
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => applyTemplate(template)}
+                    disabled={isViewer}
+                    aria-pressed={active}
+                    className={`rounded-[14px] border p-3.5 text-left transition-colors ${
+                      active
+                        ? "border-teal bg-teal-soft"
+                        : "border-line bg-paper hover:border-teal/60"
+                    } disabled:opacity-50`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] font-semibold">
+                        {template.name}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] ${
+                          active
+                            ? "bg-teal/15 text-teal-deep"
+                            : "bg-paper-deep text-ink-muted"
+                        }`}
+                      >
+                        {template.tag}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-[12px] leading-[1.6] text-ink-muted">
+                      {template.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 text-[13px]">
+              <Link
+                href={`/w/${slug}/playbooks`}
+                className="font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-ink"
+              >
+                团队路线模板库 →
+              </Link>
+            </div>
+          </section>
+
+          <section className="mt-4 rounded-[18px] bg-paper-raised p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-semibold">任务</h2>
               <span className="text-[13px] text-ink-muted">ISSUE</span>
@@ -467,6 +613,61 @@ function NewIssueForm() {
                     : "绑定 Git 仓库后，智能体回合会在 worktree 中执行，产出分支和 diff。"}
                 </p>
               </div>
+            </div>
+          </section>
+
+          <section className="mt-4 rounded-[18px] bg-paper-raised p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">开始方式</h2>
+              <span className="text-[13px] text-ink-muted">创建时定一次</span>
+            </div>
+            <p className="mt-1 text-[13px] text-ink-muted">
+              要不要先澄清在创建时选好，任务详情里就不会再出现「跳过澄清」。
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="开始方式">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={startMode === "clarify"}
+                onClick={() => setStartMode("clarify")}
+                disabled={isViewer}
+                className={`rounded-[14px] border p-3.5 text-left transition-colors ${
+                  startMode === "clarify"
+                    ? "border-teal bg-teal-soft"
+                    : "border-line bg-paper hover:border-teal/60"
+                } disabled:opacity-50`}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-[14px] font-semibold">开工前澄清</span>
+                  <span className="rounded-full bg-teal/15 px-2 py-0.5 text-[11px] text-teal-deep">
+                    默认 · 推荐
+                  </span>
+                </span>
+                <span className="mt-1 block text-[12px] leading-[1.6] text-ink-muted">
+                  第 1
+                  棒先只读预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={startMode === "direct"}
+                onClick={() => setStartMode("direct")}
+                disabled={isViewer}
+                className={`rounded-[14px] border p-3.5 text-left transition-colors ${
+                  startMode === "direct"
+                    ? "border-teal bg-teal-soft"
+                    : "border-line bg-paper hover:border-teal/60"
+                } disabled:opacity-50`}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-[14px] font-semibold">直接开工</span>
+                </span>
+                <span className="mt-1 block text-[12px] leading-[1.6] text-ink-muted">
+                  跳过澄清，创建后第 1
+                  棒立即执行。适合需求已经很明确、或模板化反复执行的任务——跑歪了可以随时退回重做。
+                </span>
+              </button>
             </div>
           </section>
 
@@ -728,6 +929,12 @@ function NewIssueForm() {
                 </div>
               ))}
               <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13px]">
+                <span className="text-ink-muted">开始方式</span>
+                <span className="truncate text-right">
+                  {startMode === "clarify" ? "开工前澄清" : "直接开工"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13px]">
                 <span className="text-ink-muted">执行位置</span>
                 <span className="truncate text-right">
                   {selectedRepository
@@ -748,11 +955,17 @@ function NewIssueForm() {
             <h2 className="text-base font-semibold">保存前</h2>
             <div className="mt-3 h-1.5 rounded-full bg-paper-deep" />
             <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
-              第 1 棒会立即开始
-              {rows[0]
-                ? `，由「${holderLabel(rows[0].holder) ?? "未绑定"}」承接`
-                : ""}
-              。创建后可以在任务详情里改派或跳过。
+              {startMode === "clarify"
+                ? `开始方式选了「开工前澄清」：创建后第 1 棒先只读预检${
+                    rows[0]
+                      ? `，由「${holderLabel(rows[0].holder) ?? "未绑定"}」承接`
+                      : ""
+                  }，你确认理解确认单后才真正执行。`
+                : `开始方式选了「直接开工」：创建后第 1 棒立即执行${
+                    rows[0]
+                      ? `，由「${holderLabel(rows[0].holder) ?? "未绑定"}」承接`
+                      : ""
+                  }，任务详情里不会再有澄清环节。`}
             </p>
             {selectedRepository ? (
               <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">

@@ -12,6 +12,38 @@
     />
     <link rel="stylesheet" href="../styles/tokens.css" />
     <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      /* 模板与开始方式 */
+      .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+      .tpl-card {
+        border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+        padding: 12px 14px; background: var(--paper-raised); cursor: pointer;
+        text-align: left; font: inherit;
+        transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+      }
+      .tpl-card:hover { border-color: var(--potato); }
+      .tpl-card.on { border-color: var(--potato); background: var(--teal-soft); box-shadow: inset 0 0 0 1px var(--potato); }
+      .tpl-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; font-size: 14px; color: var(--ink); }
+      .tpl-tag { font-size: 11px; font-weight: 500; color: var(--ink-muted); background: var(--paper-deep); border-radius: 999px; padding: 2px 8px; }
+      .tpl-card.on .tpl-tag { background: var(--paper-raised); color: var(--ember-strong); }
+      .tpl-desc { margin-top: 5px; font-size: 12.5px; color: var(--ink-muted); line-height: 1.55; }
+      .tpl-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
+      .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+      .mode-card {
+        position: relative; display: block; border: 1px solid var(--line-strong);
+        border-radius: var(--radius-md); padding: 14px 16px; cursor: pointer;
+        background: var(--paper-raised);
+        transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+      }
+      .mode-card:hover { border-color: var(--potato); }
+      .mode-card.on { border-color: var(--potato); background: var(--teal-soft); box-shadow: inset 0 0 0 1px var(--potato); }
+      .mode-card input { position: absolute; opacity: 0; pointer-events: none; }
+      .mode-card .mode-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
+      .mode-card .mode-badge { font-size: 11px; font-weight: 500; color: var(--ember-strong); background: var(--paper-raised); border-radius: 999px; padding: 2px 8px; }
+      .mode-card p { margin: 5px 0 0; font-size: 12.5px; color: var(--ink-muted); line-height: 1.6; }
+      @media (max-width: 720px) { .mode-grid { grid-template-columns: 1fr; } }
+    </style>
   </head>
   <body>
     <a class="sr-only" href="#main">跳到正文</a>
@@ -125,6 +157,15 @@
   <div class="edit-layout">
     <div>
       <section class="card card-pad edit-card" data-ui>
+        <div class="card-head"><h2 class="card-title">模板</h2><span class="card-meta">省得每次重写</span></div>
+        <p class="field-hint" style="margin-top: 4px">选一个模板，标题、说明、路线一次填好；改完还能存成自己的模板下次复用。</p>
+        <div class="tpl-grid" id="tpl-grid"></div>
+        <div class="tpl-foot">
+          <a class="text-link" href="playbooks.html">团队路线模板库 →</a>
+          <button class="text-link" type="button" id="tpl-save">把当前内容存为模板</button>
+        </div>
+      </section>
+      <section class="card card-pad edit-card" style="margin-top: 16px" data-ui>
         <div class="card-head"><h2 class="card-title">任务</h2><span class="card-meta">ISSUE</span></div>
         <div class="form-grid">
           <div class="field field-full"><label class="field-label" for="issue-title">标题</label><input class="input" id="issue-title" value="发布 Q3 报告" maxlength="80" /></div>
@@ -141,7 +182,23 @@
         </div>
       </section>
       <section class="card card-pad edit-card" style="margin-top: 16px" data-ui>
-        <div class="card-head"><h2 class="card-title">路线</h2><span class="card-meta">3 棒</span></div>
+        <div class="card-head"><h2 class="card-title">开始方式</h2><span class="card-meta">创建时定一次</span></div>
+        <p class="field-hint" style="margin-top: 4px">要不要先澄清在创建时选好，任务详情里就不会再出现「跳过澄清」。</p>
+        <div class="mode-grid" role="radiogroup" aria-label="开始方式">
+          <label class="mode-card on" data-mode="clarify">
+            <input type="radio" name="start-mode" value="clarify" checked />
+            <span class="mode-head">开工前澄清 <span class="mode-badge">默认 · 推荐</span></span>
+            <p>第 1 棒先只读预检：不清楚就摆出结构化问题找你，清楚了给出理解确认单，你确认后才真正执行。适合重要、模糊或第一次做的任务。</p>
+          </label>
+          <label class="mode-card" data-mode="direct">
+            <input type="radio" name="start-mode" value="direct" />
+            <span class="mode-head">直接开工</span>
+            <p>跳过澄清，创建后第 1 棒立即执行。适合需求已经很明确、或模板化反复执行的任务——跑歪了可以随时退回重做。</p>
+          </label>
+        </div>
+      </section>
+      <section class="card card-pad edit-card" style="margin-top: 16px" data-ui>
+        <div class="card-head"><h2 class="card-title">路线</h2><span class="card-meta" id="route-count">3 棒</span></div>
         <p class="field-hint" style="margin-top: 4px">每一棒都要有人承接；智能体会自动执行，成员只负责审核。</p>
         <div class="step-list" id="issue-step-list"></div>
         <div style="margin-top: 14px"><button class="btn btn-secondary" type="button">添加棒次</button></div>
@@ -150,18 +207,17 @@
     </div>
     <div class="edit-side">
       <section class="card card-pad side-mini" data-ui>
-        <div class="card-head"><h2 class="card-title">路线摘要</h2><span class="card-meta">3 棒</span></div>
+        <div class="card-head"><h2 class="card-title">路线摘要</h2><span class="card-meta" id="summary-count">3 棒</span></div>
         <div class="divider"></div>
-        <div class="muted-row"><span>第 1 棒</span><span>拿铁 · 起草第一棒</span></div>
-        <div class="muted-row"><span>第 2 棒</span><span>陈默 · 审核与定向</span></div>
-        <div class="muted-row"><span>第 3 棒</span><span>拿铁 · 收尾交付</span></div>
+        <div id="summary-steps"></div>
         <div class="divider"></div>
+        <div class="muted-row"><span>开始方式</span><span id="summary-mode">开工前澄清</span></div>
         <div class="muted-row"><span>仓库</span><span>hot-potato · worktree</span></div>
         <div class="muted-row"><span>记忆</span><span>带入团队记忆</span></div>
       </section>
       <section class="card card-pad side-mini" data-ui>
         <div class="card-head"><h2 class="card-title">保存前</h2></div>
-        <p class="field-hint">第 1 棒会立即开始，「拿铁」会在你的本机运行时上执行。创建后可以在任务详情里改派或跳过。</p>
+        <p class="field-hint" id="create-hint">开始方式选了「开工前澄清」：创建后第 1 棒先只读预检，你确认理解确认单后才真正执行。</p>
       </section>
     </div>
   </div>
@@ -219,25 +275,122 @@
     <script src="../fixtures/page.js"></script>
     <script>
 (function(){
-  var data = { steps: [
-    { pos: 1, title: "起草第一棒", assignee: "拿铁 · 智能体", brief: "明确方向，把风险摆到台面上。" },
-    { pos: 2, title: "审核与定向", assignee: "陈默 · 成员", brief: "在最后一棒前检查关键假设。" },
-    { pos: 3, title: "收尾交付", assignee: "拿铁 · 智能体", brief: "带着已确认的上下文交付最终结果。" }
-  ]};
+  var templates = [
+    {
+      id: "blank", name: "空白任务", tag: "从零开始",
+      desc: "自己写目标，自己排每一棒。",
+      title: "", issueDesc: "",
+      steps: [{ title: "", assignee: "拿铁 · 智能体", brief: "" }]
+    },
+    {
+      id: "release", name: "发布报告", tag: "最近使用 · 3 棒",
+      desc: "起草 → 审核定向 → 收尾交付，带发布与回滚说明。",
+      title: "发布 Q3 报告",
+      issueDesc: "这条路线是为了把 Q3 功能集发布到生产环境并保留回滚路径。",
+      steps: [
+        { title: "起草第一棒", assignee: "拿铁 · 智能体", brief: "明确方向，把风险摆到台面上。" },
+        { title: "审核与定向", assignee: "陈默 · 成员", brief: "在最后一棒前检查关键假设。" },
+        { title: "收尾交付", assignee: "拿铁 · 智能体", brief: "带着已确认的上下文交付最终结果。" }
+      ]
+    },
+    {
+      id: "essay", name: "分析长文", tag: "最近使用 · 2 棒",
+      desc: "确立方向与结构 → 成稿与审核，适合内容类接力。",
+      title: "写一篇《  》分析长文",
+      issueDesc: "先出方向稿和风险清单，再由人终审成稿。",
+      steps: [
+        { title: "确立方向与结构", assignee: "拿铁 · 智能体", brief: "给方向稿、大纲与风险清单。" },
+        { title: "成稿与审核", assignee: "陈默 · 成员", brief: "终审成稿，定发布口径。" }
+      ]
+    },
+    {
+      id: "pipeline", name: "功能发布流水线", tag: "路线模板",
+      desc: "实现 → 测试与巡检 → 发布与回滚预案。",
+      title: "发布 <功能名>",
+      issueDesc: "按流水线模板执行，每一棒带验收证据。",
+      steps: [
+        { title: "实现", assignee: "拿铁 · 智能体", brief: "按说明完成实现并自测。" },
+        { title: "测试与巡检", assignee: "薯条 · 智能体", brief: "跑测试与巡检清单，登记检查结果。" },
+        { title: "发布与回滚预案", assignee: "陈默 · 成员", brief: "确认发布步骤与回滚路径。" }
+      ]
+    }
+  ];
+
+  var steps = [];
+  var startMode = "clarify";
+
   function el(tag, className, text) { var n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; }
-  var list = document.getElementById("issue-step-list");
-  data.steps.forEach(function(s){
-    var row = el("div", "step-row");
-    row.innerHTML = '<span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">' + s.pos + '</span><div class="step-fields"></div>';
-    var fields = row.querySelector(".step-fields");
-    var t = el("div", "field"); t.innerHTML = '<label class="field-label">步骤标题</label><input class="input" value="' + s.title + '" />';
-    fields.appendChild(t);
-    var a = el("div", "field"); a.innerHTML = '<label class="field-label">承接人</label><select class="select"><option selected>' + s.assignee + '</option></select>';
-    fields.appendChild(a);
-    var b = el("div", "field step-brief"); b.innerHTML = '<label class="field-label">说明</label><input class="input" value="' + s.brief + '" />';
-    fields.appendChild(b);
-    list.appendChild(row);
+
+  function renderTemplates(activeId) {
+    var grid = document.getElementById("tpl-grid");
+    grid.innerHTML = "";
+    templates.forEach(function (t) {
+      var card = el("button", "tpl-card" + (t.id === activeId ? " on" : ""));
+      card.type = "button";
+      var name = el("span", "tpl-name", t.name);
+      var tag = el("span", "tpl-tag", t.tag);
+      name.appendChild(tag);
+      card.appendChild(name);
+      card.appendChild(el("p", "tpl-desc", t.desc));
+      card.addEventListener("click", function () { applyTemplate(t); });
+      grid.appendChild(card);
+    });
+  }
+
+  function applyTemplate(t) {
+    document.getElementById("issue-title").value = t.title;
+    document.getElementById("issue-desc").value = t.issueDesc;
+    steps = t.steps.map(function (s, i) { return { pos: i + 1, title: s.title, assignee: s.assignee, brief: s.brief }; });
+    renderTemplates(t.id);
+    renderSteps();
+    renderSummary();
+  }
+
+  function renderSteps() {
+    var list = document.getElementById("issue-step-list");
+    list.innerHTML = "";
+    steps.forEach(function (s) {
+      var row = el("div", "step-row");
+      row.innerHTML = '<span class="step-drag" aria-hidden="true"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg></span><span class="step-num">' + s.pos + '</span><div class="step-fields"></div>';
+      var fields = row.querySelector(".step-fields");
+      var tf = el("div", "field"); tf.innerHTML = '<label class="field-label">步骤标题</label><input class="input" value="' + s.title + '" />';
+      fields.appendChild(tf);
+      var af = el("div", "field"); af.innerHTML = '<label class="field-label">承接人</label><select class="select"><option selected>' + s.assignee + '</option></select>';
+      fields.appendChild(af);
+      var bf = el("div", "field step-brief"); bf.innerHTML = '<label class="field-label">说明</label><input class="input" value="' + s.brief + '" />';
+      fields.appendChild(bf);
+      list.appendChild(row);
+    });
+    document.getElementById("route-count").textContent = steps.length + " 棒";
+  }
+
+  function renderSummary() {
+    var box = document.getElementById("summary-steps");
+    box.innerHTML = "";
+    steps.forEach(function (s) {
+      var row = el("div", "muted-row");
+      row.appendChild(el("span", null, "第 " + s.pos + " 棒"));
+      var who = (s.assignee || "未指派").replace(/ ·.*/, "");
+      row.appendChild(el("span", null, who + " · " + (s.title || "未命名")));
+      box.appendChild(row);
+    });
+    document.getElementById("summary-count").textContent = steps.length + " 棒";
+    document.getElementById("summary-mode").textContent = startMode === "clarify" ? "开工前澄清" : "直接开工";
+    document.getElementById("create-hint").textContent = startMode === "clarify"
+      ? "开始方式选了「开工前澄清」：创建后第 1 棒先只读预检，你确认理解确认单后才真正执行。"
+      : "开始方式选了「直接开工」：创建后第 1 棒立即执行，任务详情里不会再有澄清环节。";
+  }
+
+  document.querySelectorAll(".mode-card").forEach(function (card) {
+    card.addEventListener("click", function () {
+      startMode = card.getAttribute("data-mode");
+      document.querySelectorAll(".mode-card").forEach(function (c) { c.classList.toggle("on", c === card); });
+      card.querySelector("input").checked = true;
+      renderSummary();
+    });
   });
+
+  applyTemplate(templates[1]);
 })();
 </script>
   </body>

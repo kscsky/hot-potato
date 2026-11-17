@@ -3504,6 +3504,8 @@ export interface components {
       project_id?: string;
       /** @description Optional workspace repository; binds a hotpotato/<issue> branch */
       repository_id?: string;
+      /** @description true=直接开工（第 1 棒立即执行，不做需求预检）；false/缺省=开工前澄清。自动化来源（autopilot 等）始终按 true 处理 */
+      auto_start?: boolean;
       turns: components["schemas"]["CreateTurnRequest"][];
     };
     PassRequest: {

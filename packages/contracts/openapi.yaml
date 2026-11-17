@@ -7907,6 +7907,9 @@ components:
         repository_id:
           type: string
           description: Optional workspace repository; binds a hotpotato/<issue> branch
+        auto_start:
+          type: boolean
+          description: true=直接开工（第 1 棒立即执行，不做需求预检）；false/缺省=开工前澄清。自动化来源（autopilot 等）始终按 true 处理
         turns:
           type: array
           minItems: 1
