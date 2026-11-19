@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"time"
@@ -175,9 +176,16 @@ func (w *Worker) handleSuccess(ctx context.Context, runCtx *store.RunContext, re
 		return err
 	}
 
+	var contractJSON []byte
+	if !result.Contract.IsZero() {
+		contractJSON, err = json.Marshal(result.Contract)
+		if err != nil {
+			return err
+		}
+	}
 	handoff, err := w.store.CreateHandoff(
 		ctx, tx, runCtx.TurnID, "agent", runCtx.AgentID,
-		result.Summary, result.NextBrief, result.OpenQuestions, nil, nil,
+		result.Summary, result.NextBrief, result.OpenQuestions, contractJSON, nil,
 	)
 	if err != nil {
 		return err
@@ -339,10 +347,14 @@ func outputPayload(result Result) map[string]any {
 	if questions == nil {
 		questions = []string{}
 	}
-	return map[string]any{
+	payload := map[string]any{
 		"delivered":      result.Delivered,
 		"summary":        result.Summary,
 		"next_brief":     result.NextBrief,
 		"open_questions": questions,
 	}
+	if !result.Contract.IsZero() {
+		payload["contract"] = result.Contract
+	}
+	return payload
 }
