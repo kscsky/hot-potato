@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { API_BASE_URL, ApiError, apiUpload } from "@/lib/api/client";
+import { useCallback, useState } from "react";
+import { ApiError, apiUpload } from "@/lib/api/client";
 import type { Attachment } from "@/lib/api/types";
 import { useIssueArtifacts, useIssueAttachments } from "@/lib/hooks/platform";
 import {
@@ -10,20 +10,13 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
-
-function formatBytes(value: number) {
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KiB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MiB`;
-}
-
-function downloadURL(
-  slug: string,
-  kind: "artifacts" | "attachments",
-  id: string,
-) {
-  return `${API_BASE_URL}/api/workspaces/${encodeURIComponent(slug)}/${kind}/${encodeURIComponent(id)}/download`;
-}
+import {
+  downloadURL,
+  FilePreviewDialog,
+  fileExtension,
+  formatBytes,
+  type FilePreviewTarget,
+} from "./file-preview";
 
 export function ArtifactsPanel({
   slug,
@@ -38,6 +31,8 @@ export function ArtifactsPanel({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<FilePreviewTarget | null>(null);
+  const closePreview = useCallback(() => setPreview(null), []);
 
   async function upload(event: React.FormEvent) {
     event.preventDefault();
@@ -107,12 +102,25 @@ export function ArtifactsPanel({
                     {artifact.sha256.slice(0, 10)}
                   </p>
                 </div>
-                <a
-                  href={downloadURL(slug, "artifacts", artifact.id)}
-                  className="text-sm font-medium text-ember-strong hover:underline"
-                >
-                  下载
-                </a>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="text-sm font-medium text-ember-strong hover:underline"
+                    aria-label={`预览 ${artifact.name}`}
+                    onClick={() =>
+                      setPreview({ source: "artifacts", file: artifact })
+                    }
+                  >
+                    预览
+                  </button>
+                  <a
+                    href={downloadURL(slug, "artifacts", artifact.id)}
+                    download={artifact.name}
+                    className="text-sm font-medium text-ember-strong hover:underline"
+                  >
+                    下载
+                  </a>
+                </div>
               </li>
             ))}
           </ul>
@@ -134,17 +142,31 @@ export function ArtifactsPanel({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{attachment.name}</p>
                   <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                    {fileExtension(attachment.name).toUpperCase()} ·{" "}
                     {attachment.mime_type} ·{" "}
                     {formatBytes(attachment.size_bytes)}
                     {attachment.comment_id ? " · 评论附件" : ""}
                   </p>
                 </div>
-                <a
-                  href={downloadURL(slug, "attachments", attachment.id)}
-                  className="text-sm font-medium text-ember-strong hover:underline"
-                >
-                  下载
-                </a>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="text-sm font-medium text-ember-strong hover:underline"
+                    aria-label={`预览 ${attachment.name}`}
+                    onClick={() =>
+                      setPreview({ source: "attachments", file: attachment })
+                    }
+                  >
+                    预览
+                  </button>
+                  <a
+                    href={downloadURL(slug, "attachments", attachment.id)}
+                    download={attachment.name}
+                    className="text-sm font-medium text-ember-strong hover:underline"
+                  >
+                    下载
+                  </a>
+                </div>
               </li>
             ))}
           </ul>
@@ -173,6 +195,7 @@ export function ArtifactsPanel({
         </div>
       </div>
       {error ? <FormError>{error}</FormError> : null}
+      <FilePreviewDialog slug={slug} target={preview} onClose={closePreview} />
     </section>
   );
 }

@@ -6,6 +6,7 @@ export const VERB_LABELS: Record<string, string> = {
   "turn.started": "开始了这一棒",
   "turn.passed": "交棒",
   "turn.approved": "批准了交接",
+  "turn.code_approved": "接受了代码",
   "turn.reassigned": "重新指派了这一棒",
   "turn.skipped": "跳过了这一棒",
   "turn.waiting": "停住了这一棒",

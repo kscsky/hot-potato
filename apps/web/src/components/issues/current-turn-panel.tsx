@@ -13,7 +13,7 @@ import {
   holderKindLabel,
   waitedFor,
 } from "@/lib/issues";
-import { HolderAvatar } from "@/components/ui/holder-avatar";
+import { parseHandoffSummary } from "@/lib/handoff";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -21,13 +21,97 @@ import {
   inputClass,
 } from "@/components/ui/form";
 import {
-  TurnStateBadge,
   waitingDetail,
   waitingLabel,
 } from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
-import { HandoffSummary } from "./handoff-summary";
-import { HandoffContractPanel } from "./handoff-contract";
+import { HandoffSummary, SectionLabel } from "./handoff-summary";
+import { AcceptanceWizard } from "./acceptance-wizard";
+import { InterventionPanel } from "./intervention-panel";
+
+function formatRunDuration(
+  started?: string | null,
+  finished?: string | null,
+): string | null {
+  if (!started || !finished) return null;
+  const ms = new Date(finished).getTime() - new Date(started).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds} 秒`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes < 60) return `${minutes} 分 ${rest} 秒`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours} 小时 ${minutes % 60} 分`;
+}
+
+function formatTokenCount(value: number): string {
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+  return String(value);
+}
+
+function splitBriefBranches(
+  text: string,
+): { title: string; body: string }[] | null {
+  const matches = [...text.matchAll(/(?:^|\s)(\d+)[)）.、]\s*/g)];
+  if (matches.length < 2) return null;
+  return matches.map((match, index) => {
+    const start = (match.index ?? 0) + match[0].length;
+    const end =
+      index + 1 < matches.length ? matches[index + 1].index : text.length;
+    const body = text.slice(start, end).trim();
+    const titleCut = body.search(/[：:。]/);
+    const title =
+      titleCut > 0 && titleCut <= 24
+        ? body.slice(0, titleCut).trim()
+        : body.slice(0, 18);
+    const rest =
+      titleCut > 0 && titleCut <= 24 ? body.slice(titleCut + 1).trim() : body;
+    return { title, body: rest };
+  });
+}
+
+function NextBriefCard({ text }: { text: string }) {
+  const branches = splitBriefBranches(text);
+  return (
+    <div className="grid gap-2.5">
+      <SectionLabel
+        title={branches ? "下一棒怎么走 · 两条分支" : "下一棒说明"}
+        color="#28765d"
+      />
+      {branches ? (
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {branches.map((branch, index) => (
+            <div
+              key={index}
+              className="rounded-[12px] border border-[#cfe4e0] bg-[linear-gradient(160deg,#eef7f5,#f7fbfb)] px-4 py-3"
+            >
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold tracking-[0.04em] text-ember-strong">
+                <span
+                  className="h-2 w-2 rounded-[3px] bg-ember"
+                  aria-hidden="true"
+                />
+                分支 {String.fromCharCode(65 + index)}
+              </span>
+              <h4 className="mt-1.5 mb-1 text-[13.5px] font-bold text-[#17383f]">
+                {branch.title}
+              </h4>
+              <p className="text-[12.5px] leading-[1.6] whitespace-pre-wrap text-[#45565c]">
+                {branch.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-[12px] border border-[#cfe4e0] bg-[linear-gradient(160deg,#eef7f5,#f7fbfb)] px-4 py-3">
+          <p className="text-[13px] leading-[1.65] whitespace-pre-wrap text-[#45565c]">
+            {text}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type CurrentTurnPanelProps = {
   slug: string;
@@ -35,6 +119,7 @@ type CurrentTurnPanelProps = {
   role: string;
   userId: string;
   onRefresh: () => void;
+  onViewDiff: () => void;
   runtimePickAvailable?: boolean;
 };
 
@@ -52,6 +137,7 @@ export function CurrentTurnPanel({
   role,
   userId,
   onRefresh,
+  onViewDiff,
   runtimePickAvailable = false,
 }: CurrentTurnPanelProps) {
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
@@ -92,16 +178,25 @@ export function CurrentTurnPanel({
     current.waiting_reason === "no_runtime" ||
     current.waiting_reason === "runtime_offline" ||
     current.waiting_reason === "needs_start";
+  const failed = current.waiting_reason === "agent_failed";
+  const intervention = Boolean(
+    failed &&
+    latestRun &&
+    current.state === "waiting" &&
+    current.holder_kind === "agent",
+  );
   const stop =
-    current.state === "waiting" && !(runtimeWaiting && runtimePickAvailable)
+    current.state === "waiting" &&
+    !intervention &&
+    !(runtimeWaiting && runtimePickAvailable)
       ? waitingDetail(current.waiting_reason, slug)
       : null;
-  const failed = current.waiting_reason === "agent_failed";
 
-  const chips: { label: string }[] = [];
+  const chips: { label: string; tone?: "butter" | "leaf" }[] = [];
   if (handoff) {
     chips.push({
       label: handoff.accepted_at ? "交接已接受" : "交接待审核",
+      tone: handoff.accepted_at ? "leaf" : "butter",
     });
   }
   if (latestRun) {
@@ -115,6 +210,19 @@ export function CurrentTurnPanel({
   if (current.state === "running") {
     chips.push({ label: "实时日志" });
   }
+  const handoffArtifacts = handoff?.contract?.artifacts ?? [];
+  const verifiedCount = handoffArtifacts.filter(
+    (artifact) => artifact.verified,
+  ).length;
+  if (handoff?.contract?.status) {
+    chips.push({ label: `模型自报 ${handoff.contract.status}` });
+  }
+  if (handoffArtifacts.length > 0) {
+    chips.push({
+      label: `交付物 ${verifiedCount}/${handoffArtifacts.length} 已核验`,
+      tone: verifiedCount === handoffArtifacts.length ? "leaf" : "butter",
+    });
+  }
 
   const waitedLabel =
     current.state === "review"
@@ -127,50 +235,98 @@ export function CurrentTurnPanel({
             ? `完成于 ${formatDateTime(current.completed_at)}`
             : "轮到你接手";
 
+  const parsedSummary = handoff ? parseHandoffSummary(handoff.summary) : null;
+  const riskCount =
+    parsedSummary?.kind === "sections"
+      ? parsedSummary.sections.reduce(
+          (total, section) => total + (section.risks?.length ?? 0),
+          0,
+        )
+      : 0;
+  const metrics: { value: string; label: string }[] = [];
+  const runDuration = formatRunDuration(
+    latestRun?.started_at,
+    latestRun?.finished_at,
+  );
+  if (runDuration) metrics.push({ value: runDuration, label: "用时" });
+  const tokenTotal = latestRun
+    ? (latestRun.input_tokens ?? 0) + (latestRun.output_tokens ?? 0)
+    : 0;
+  if (tokenTotal > 0)
+    metrics.push({ value: formatTokenCount(tokenTotal), label: "tokens" });
+  if (handoffArtifacts.length > 0)
+    metrics.push({ value: `${handoffArtifacts.length} 个`, label: "交付物" });
+  if (riskCount > 0) metrics.push({ value: `${riskCount} 项`, label: "风险" });
+  if (handoff && handoff.open_questions.length > 0)
+    metrics.push({
+      value: `${handoff.open_questions.length} 个`,
+      label: "未决问题",
+    });
+
   return (
     <section
       aria-live="polite"
       className="overflow-hidden rounded-[18px] bg-paper-raised"
     >
-      <div className="flex min-h-[190px] flex-wrap items-start justify-between gap-4 bg-slate px-[26px] py-[26px] text-[#f3f8f8]">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[#a9bdc2]">
-            <span>
-              第 {current.position} 棒 / 共 {detail.turns.length} 棒
-            </span>
-            <TurnStateBadge state={current.state} />
+      <div
+        className="px-[22px] pt-5 pb-[18px] text-[#e8f1f2]"
+        style={{
+          background:
+            "radial-gradient(120% 160% at 8% -20%, rgba(184, 224, 217, 0.16), transparent 55%), radial-gradient(90% 140% at 96% 0%, rgba(232, 170, 69, 0.14), transparent 50%), linear-gradient(180deg, #1c343d 0%, #172b33 100%)",
+        }}
+      >
+        <div className="flex flex-wrap items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] text-[17px] font-bold text-[#10262b] shadow-[0_0_0_2px_rgba(184,224,217,0.35)]"
+            style={{
+              background: "linear-gradient(135deg, #b8e0d9, #7fc4ba)",
+            }}
+          >
+            {(current.holder_label || "?").slice(0, 1)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-[20px] leading-[1.35] font-bold break-words">
+              {current.title}
+            </h2>
+            <p className="mt-1.5 text-[12.5px] text-[#9fb8bd]">
+              第 {current.position} 棒 / 共 {detail.turns.length} 棒 ·{" "}
+              {current.holder_label || "未绑定"} ·{" "}
+              {holderKindLabel(current.holder_kind)}
+              {current.holder_kind === "member" && current.holder_id === userId
+                ? "（你）"
+                : ""}
+              {latestRun ? ` · run_${latestRun.id.slice(0, 8)}` : ""}
+            </p>
+            <p className="mt-1 text-[12px] text-[#9fb8bd]">{waitedLabel}</p>
           </div>
-          <h2 className="mt-3.5 max-w-[580px] font-display text-[28px] font-medium leading-[1.2] tracking-[-0.035em] break-words">
-            {current.title}
-          </h2>
-          <div className="mt-5 flex flex-wrap items-center gap-x-[18px] gap-y-2.5 text-[13px] text-[#a9bdc2]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#eff6f6]">
-              <HolderAvatar
-                kind={current.holder_kind}
-                label={current.holder_label}
-                color={current.holder_color}
-                size="sm"
-              />
-              {current.holder_label || "未绑定"}
-              <small className="text-[13px] font-normal text-[#a9bdc2]">
-                {holderKindLabel(current.holder_kind)}
-                {current.holder_kind === "member" &&
-                current.holder_id === userId
-                  ? " · 你"
-                  : ""}
-              </small>
-            </span>
-            <span>{waitedLabel}</span>
-          </div>
+          {chips.length > 0 ? (
+            <div className="flex max-w-[320px] flex-wrap justify-end gap-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip.label}
+                  className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap ${
+                    chip.tone === "butter"
+                      ? "border-[rgba(232,170,69,0.55)] bg-[rgba(232,170,69,0.12)] text-[#f2cf96]"
+                      : chip.tone === "leaf"
+                        ? "border-[rgba(126,200,169,0.5)] bg-[rgba(40,118,93,0.25)] text-[#a8dcc4]"
+                        : "border-[rgba(184,224,217,0.35)] bg-[rgba(184,224,217,0.08)] text-[#cfe6e2]"
+                  }`}
+                >
+                  {chip.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
-        {chips.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {chips.map((chip) => (
-              <span
-                key={chip.label}
-                className="inline-flex items-center rounded-full bg-[#2a444c] px-2.5 py-1 text-[13px] text-[#d5e4e5]"
-              >
-                {chip.label}
+        {metrics.length > 0 ? (
+          <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-2 border-t border-[rgba(184,224,217,0.14)] pt-3">
+            {metrics.map((metric) => (
+              <span key={metric.label} className="text-[12px] text-[#9fb8bd]">
+                <strong className="mr-1.5 font-display text-[14px] font-bold text-[#eef6f5]">
+                  {metric.value}
+                </strong>
+                {metric.label}
               </span>
             ))}
           </div>
@@ -181,6 +337,17 @@ export function CurrentTurnPanel({
         <div className="bg-[#f0f4f5] px-[26px] py-5 text-[15px] leading-[1.7] text-[#485c64]">
           {current.brief}
         </div>
+      ) : null}
+
+      {intervention && latestRun ? (
+        <InterventionPanel
+          slug={slug}
+          detail={detail}
+          turn={current}
+          run={latestRun}
+          canRetry={canManage || isIssueCreator}
+          onRefresh={onRefresh}
+        />
       ) : null}
 
       {stop ? (
@@ -289,10 +456,11 @@ export function CurrentTurnPanel({
           canManage={canManage}
           isLastTurn={isLastTurn}
           onRefresh={onRefresh}
+          onViewDiff={onViewDiff}
         />
       ) : null}
 
-      {current.state === "waiting" ? (
+      {current.state === "waiting" && !intervention ? (
         <div className="px-6 pt-4 pb-6">
           {canManage ? (
             <WaitingActions
@@ -423,6 +591,7 @@ function ReviewSection({
   canManage,
   isLastTurn,
   onRefresh,
+  onViewDiff,
 }: {
   slug: string;
   detail: IssueDetail;
@@ -431,19 +600,18 @@ function ReviewSection({
   canManage: boolean;
   isLastTurn: boolean;
   onRefresh: () => void;
+  onViewDiff: () => void;
 }) {
   const commit = useCommit(slug, detail.issue.id);
   const { error, setError, handle } = useCommandError(onRefresh);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
+  const [acceptingCode, setAcceptingCode] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState("");
   const [returnMode, setReturnMode] = useState<"resume" | "fresh">("resume");
   const [returning, setReturning] = useState(false);
   const handoff = turn.handoff;
-  const missingArtifacts = (handoff?.contract?.artifacts ?? []).filter(
-    (artifact) => !artifact.verified,
-  ).length;
 
   async function approve() {
     setPending(true);
@@ -459,6 +627,22 @@ function ReviewSection({
       handle(err);
     } finally {
       setPending(false);
+    }
+  }
+
+  async function acceptCode() {
+    setAcceptingCode(true);
+    setError(null);
+    try {
+      const updated = await apiFetch<IssueDetail>(
+        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/accept-code`,
+        { method: "POST" },
+      );
+      commit(updated);
+    } catch (err) {
+      handle(err);
+    } finally {
+      setAcceptingCode(false);
     }
   }
 
@@ -485,49 +669,64 @@ function ReviewSection({
 
   return (
     <div>
-      <div className="px-6 pt-5">
-        <p className="text-base font-semibold">
-          {turn.holder_label} 完成了这一棒。
-        </p>
+      <div className="px-6 pt-5 pb-2">
         {handoff ? (
-          <div className="mt-3 space-y-4">
-            <div className="rounded-[12px] bg-[#f1f5f6] p-[18px]">
-              <p className="text-[13px] font-semibold text-[#61747b]">
-                交付摘要
-              </p>
-              <HandoffSummary summary={handoff.summary} />
-            </div>
-            {handoff.contract ? (
-              <HandoffContractPanel contract={handoff.contract} />
-            ) : null}
+          <div className="grid gap-4">
+            <HandoffSummary summary={handoff.summary} />
             {handoff.next_brief ? (
-              <div>
-                <p className="text-[13px] font-semibold text-[#61747b]">
-                  下一棒说明
-                </p>
-                <p className="mt-1.5 text-[15px] leading-[1.75] text-ink-muted">
-                  {handoff.next_brief}
-                </p>
-              </div>
+              <NextBriefCard text={handoff.next_brief} />
             ) : null}
             {handoff.open_questions.length > 0 ? (
-              <div>
-                <p className="text-[13px] font-semibold text-[#61747b]">
-                  未决问题
-                </p>
-                <ul className="mt-1.5 space-y-2">
+              <div className="grid gap-2.5">
+                <SectionLabel title="未决问题" color="#b64843" />
+                <div className="grid gap-2">
                   {handoff.open_questions.map((question, index) => (
-                    <li
+                    <div
                       key={question}
-                      className="flex gap-2 rounded-[10px] bg-warning-soft px-3.5 py-3 text-sm leading-relaxed"
+                      className={`flex items-start gap-3 rounded-[12px] border px-3.5 py-3 ${
+                        index === 0
+                          ? "border-[#eec873] bg-[#fffaf0]"
+                          : "border-[#e4ebec] bg-paper-raised"
+                      }`}
                     >
-                      <span className="shrink-0 text-[12px] font-semibold text-[#865814]">
+                      <span
+                        className={`mt-0.5 shrink-0 rounded-[8px] px-2 py-0.5 font-display text-[12px] font-bold ${
+                          index === 0
+                            ? "bg-[#f4e2bd] text-[#8a5b13]"
+                            : "bg-teal-soft text-ember-strong"
+                        }`}
+                      >
                         Q{index + 1}
                       </span>
-                      <span>{question}</span>
-                    </li>
+                      <p className="flex-1 text-[13px] leading-[1.55] text-[#33454c]">
+                        {index === 0 ? (
+                          <span className="mr-1 text-[11px] font-bold text-[#a97a1f]">
+                            优先回答 ·
+                          </span>
+                        ) : null}
+                        {question}
+                      </p>
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-[8px] border border-line bg-paper-raised px-3 py-1.5 text-[12px] font-semibold text-ink hover:bg-paper-deep"
+                        onClick={() => {
+                          const composer = document.getElementById(
+                            "comment-body",
+                          ) as HTMLTextAreaElement | null;
+                          if (composer) {
+                            composer.scrollIntoView({
+                              behavior: "smooth",
+                              block: "center",
+                            });
+                            composer.focus();
+                          }
+                        }}
+                      >
+                        回答
+                      </button>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
             ) : null}
             <p className="text-[12px] text-ink-muted">
@@ -548,6 +747,27 @@ function ReviewSection({
           <p className="mt-2 text-sm text-ink-muted">没有记录到交接内容。</p>
         )}
 
+        {handoff ? (
+          <AcceptanceWizard
+            key={handoff.id}
+            handoff={handoff}
+            slug={slug}
+            issueId={detail.issue.id}
+            position={turn.position}
+            isLastTurn={isLastTurn}
+            hasRepository={Boolean(detail.issue.repository_id)}
+            canApprove={canApprove}
+            confirming={confirming}
+            approving={pending}
+            acceptingCode={acceptingCode}
+            onStartApproval={() => setConfirming(true)}
+            onCancelApproval={() => setConfirming(false)}
+            onApprove={() => void approve()}
+            onAcceptCode={() => void acceptCode()}
+            onViewDiff={onViewDiff}
+          />
+        ) : null}
+
         {error ? <FormError>{error}</FormError> : null}
 
         {returnOpen ? (
@@ -555,7 +775,11 @@ function ReviewSection({
             <p className="text-sm font-semibold">
               退回给 {turn.holder_label}，选一种改法
             </p>
-            <div role="radiogroup" aria-label="退回方式" className="mt-3 grid gap-2">
+            <div
+              role="radiogroup"
+              aria-label="退回方式"
+              className="mt-3 grid gap-2"
+            >
               <label
                 className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border-[1.5px] bg-paper px-3.5 py-3 ${
                   returnMode === "resume" ? "border-ink" : "border-line"
@@ -659,53 +883,8 @@ function ReviewSection({
         ) : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 bg-[#e5efee] px-6 py-4">
-        {canApprove ? (
-          confirming ? (
-            <>
-              <button
-                type="button"
-                className={buttonPrimaryClass}
-                onClick={approve}
-                disabled={pending}
-              >
-                {pending ? "正在批准…" : "确认批准"}
-              </button>
-              <button
-                type="button"
-                className={buttonSecondaryClass}
-                onClick={() => setConfirming(false)}
-                disabled={pending}
-              >
-                取消
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={buttonPrimaryClass}
-                onClick={() => setConfirming(true)}
-                disabled={missingArtifacts > 0}
-                title={missingArtifacts > 0 ? "存在缺失交付物，不能通过" : undefined}
-              >
-                {missingArtifacts > 0
-                  ? `通过（${missingArtifacts} 项交付物缺失）`
-                  : "批准交接"}
-              </button>
-              {missingArtifacts > 0 ? (
-                <span className="text-[12px] text-danger">
-                  智能体声称交付的文件在运行目录里不存在，建议退回修正。
-                </span>
-              ) : null}
-            </>
-          )
-        ) : (
-          <span className="text-sm text-ink-muted">
-            工作区管理者或任务创建者可以审核这份交接。
-          </span>
-        )}
-        {canApprove && canManage && turn.holder_kind === "agent" ? (
+      {canApprove && canManage && turn.holder_kind === "agent" ? (
+        <div className="mt-5 flex flex-wrap items-center gap-2 bg-[#e5efee] px-6 py-4">
           <button
             type="button"
             className={buttonSecondaryClass}
@@ -714,13 +893,11 @@ function ReviewSection({
           >
             退回给 {turn.holder_label}
           </button>
-        ) : null}
-        <span className="ml-auto max-w-[220px] text-right text-[13px] text-[#577077]">
-          {isLastTurn
-            ? "批准后这条路线会结束并保留分支与产物"
-            : "批准后下一棒会立即激活"}
-        </span>
-      </div>
+          <span className="ml-auto max-w-[320px] text-right text-[13px] text-[#577077]">
+            验收不通过时，可保留本次产物并指出需要修正的地方
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -741,7 +918,12 @@ function WaitingActions({
   return (
     <div className="space-y-4">
       {canRetry ? (
-        <RetryActions slug={slug} detail={detail} turn={turn} onRefresh={onRefresh} />
+        <RetryActions
+          slug={slug}
+          detail={detail}
+          turn={turn}
+          onRefresh={onRefresh}
+        />
       ) : null}
       <AssignAndSkip
         slug={slug}
@@ -869,7 +1051,7 @@ function ManageActions({
   );
 }
 
-function AssignAndSkip({
+export function AssignAndSkip({
   slug,
   detail,
   turn,

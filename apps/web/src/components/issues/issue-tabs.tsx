@@ -1,10 +1,15 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api/client";
+import { useCallback, useState } from "react";
 import type { IssueDetail } from "@/lib/api/types";
 import { useIssueArtifacts } from "@/lib/hooks/platform";
 import { formatDateTime, verbLabel } from "@/lib/issues";
 import { RunLogPanel } from "@/components/issues/run-log-panel";
+import {
+  downloadURL,
+  FilePreviewDialog,
+  type FilePreviewTarget,
+} from "./file-preview";
 
 export type IssueTab = "log" | "diff" | "history";
 
@@ -28,6 +33,8 @@ export function IssueTabs({
   canCancel: boolean;
 }) {
   const artifacts = useIssueArtifacts(slug, detail.issue.id);
+  const [preview, setPreview] = useState<FilePreviewTarget | null>(null);
+  const closePreview = useCallback(() => setPreview(null), []);
   const run = detail.latest_run;
   const diffArtifacts = (artifacts.data?.artifacts ?? []).filter(
     (artifact) => artifact.kind === "diff",
@@ -103,9 +110,8 @@ export function IssueTabs({
             ) : (
               <div className="space-y-2">
                 {diffArtifacts.map((artifact) => (
-                  <a
+                  <div
                     key={artifact.id}
-                    href={`${API_BASE_URL}/api/workspaces/${encodeURIComponent(slug)}/artifacts/${encodeURIComponent(artifact.id)}/download`}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-[#f1f5f6] px-4 py-3 transition-colors hover:bg-teal-soft"
                   >
                     <div className="min-w-0">
@@ -117,10 +123,26 @@ export function IssueTabs({
                         sha {artifact.sha256.slice(0, 10)}
                       </p>
                     </div>
-                    <span className="text-[13px] font-medium text-ember-strong">
-                      下载 Diff →
-                    </span>
-                  </a>
+                    <div className="flex items-center gap-3 text-[13px] font-medium text-ember-strong">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreview({ source: "artifacts", file: artifact })
+                        }
+                        aria-label={`预览 ${artifact.name}`}
+                        className="hover:underline"
+                      >
+                        预览 Diff
+                      </button>
+                      <a
+                        href={downloadURL(slug, "artifacts", artifact.id)}
+                        download={artifact.name}
+                        className="hover:underline"
+                      >
+                        下载 →
+                      </a>
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
@@ -178,6 +200,7 @@ export function IssueTabs({
           </div>
         ) : null}
       </div>
+      <FilePreviewDialog slug={slug} target={preview} onClose={closePreview} />
     </section>
   );
 }

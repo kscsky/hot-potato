@@ -473,6 +473,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/accept-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept the turn code without advancing the route or merging */
+    post: operations["acceptTurnCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign": {
     parameters: {
       query?: never;
@@ -3614,6 +3631,9 @@ export interface components {
       contract?: components["schemas"]["HandoffContract"];
       accepted_at?: components["schemas"]["NullableTime"];
       accepted_by?: components["schemas"]["NullableString"];
+      /** @description 代码验收时间；与交接验收独立，不代表已合并 */
+      code_accepted_at?: components["schemas"]["NullableTime"];
+      code_accepted_by?: components["schemas"]["NullableString"];
       returned_reason?: string;
       returned_at?: components["schemas"]["NullableTime"];
       returned_by?: components["schemas"]["NullableString"];
@@ -6202,6 +6222,41 @@ export interface operations {
           "application/json": components["schemas"]["IssueDetailEnvelope"];
         };
       };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  acceptTurnCode: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+        turn: components["parameters"]["Turn"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Code accepted; full aggregate returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDetailEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

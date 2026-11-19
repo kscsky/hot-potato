@@ -2127,11 +2127,27 @@ body.demo-hidden .demo-bar {
 
 @media (max-width: 600px) {
   .log-evt {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 64px auto minmax(0, 1fr);
+    gap: 4px 8px;
+    padding: 8px 0;
+  }
+  .log-evt .log-time {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .log-evt .log-tag {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
   }
   .log-evt .log-evt-meta {
-    grid-column: 2;
-    text-align: left;
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .log-evt .log-evt-body {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 

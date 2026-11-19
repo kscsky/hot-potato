@@ -37,3 +37,15 @@ export async function keepSingleTurn(page: Page) {
     await expect(remove).toHaveCount(before - 1);
   }
 }
+
+export async function openAcceptanceDecisions(page: Page) {
+  const decisions = page.getByRole("button", { name: "验收决定" });
+  await expect(decisions).toBeVisible({ timeout: 25_000 });
+  await decisions.click();
+}
+
+export async function approveCurrentHandoff(page: Page) {
+  await openAcceptanceDecisions(page);
+  await page.getByRole("button", { name: "批准交接", exact: true }).click();
+  await page.getByRole("button", { name: "确认批准", exact: true }).click();
+}

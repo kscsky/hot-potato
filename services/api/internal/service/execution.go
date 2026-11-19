@@ -34,6 +34,10 @@ type Execution struct {
 	EventRetentionDays int
 	lastCleanup        time.Time
 	CommentLimiter     ratelimit.Limiter
+	// MinDaemonVersion, when set, is the oldest daemon build allowed to claim
+	// runs. Deploys stamp daemons as YYYYMMDD-HHMMSS-sha; "dev" and empty are
+	// always too old. Heartbeats stay open so old daemons remain observable.
+	MinDaemonVersion string
 	// AutoPreflight, when set, is invoked after a runtime comes back online for
 	// each manual issue whose turn was parked at needs_start instead of being
 	// force-run. Wired in main to Clarifications.MaybeAutoPreflight.

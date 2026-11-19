@@ -505,6 +505,63 @@ func (s *Issues) Pass(ctx context.Context, workspaceID, issueID, turnID string, 
 	return nil
 }
 
+func (s *Issues) AcceptCode(ctx context.Context, workspaceID, issueID, turnID string, actor Actor) error {
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if err := relay.GuardApprove(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}); err != nil {
+		return mapGuardError(err)
+	}
+	if issue.RepositoryID == nil {
+		return apperr.Validation(map[string]string{
+			"repository_id": "这一棒没有关联代码仓库，无需代码验收。",
+		})
+	}
+
+	handoff, err := s.Store.LatestHandoffForTurn(ctx, tx, turn.ID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Conflict("turn_state_changed", "这一棒没有可审核的交接，请刷新后重试。")
+		}
+		return apperr.Cause(err)
+	}
+	if handoff.CodeAcceptedAt != nil {
+		return nil
+	}
+	if err := s.Store.AcceptCode(ctx, tx, handoff.ID, actor.UserID); err != nil {
+		return apperr.Cause(err)
+	}
+
+	payload := map[string]any{
+		"turn_id":     turn.ID,
+		"handoff_id":  handoff.ID,
+		"position":    turn.Position,
+		"actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "turn.code_approved", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(ctx, tx, workspaceID, issueID, "turn.code_approved", payload); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
 func (s *Issues) Approve(ctx context.Context, workspaceID, issueID, turnID string, actor Actor) error {
 	tx, err := s.Store.Pool.Begin(ctx)
 	if err != nil {

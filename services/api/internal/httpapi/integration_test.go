@@ -444,6 +444,64 @@ func TestAuthCSRFAndWorkspaceIsolation(t *testing.T) {
 	_ = meA
 }
 
+func TestCodeAcceptanceDoesNotAdvanceRoute(t *testing.T) {
+	env := newTestEnv(t)
+	env.startWorker(instantRunner{})
+	client := env.client()
+	me := client.register("code-review@example.com")
+	workspace := client.createWorkspace("Code Review Lab", "code-review-lab")
+	agent := client.createAgent(workspace.ID, "Coder")
+	repository := client.createRepository(workspace.ID, map[string]any{
+		"name": "hot-potato", "provider": "local", "default_branch": "main",
+	})
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title:        "Review code separately",
+		RepositoryID: repository.ID,
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "Implement"},
+			{HolderKind: "member", HolderID: me.User.ID, Title: "Release"},
+		},
+	}, nil)
+	client.waitForTurn(workspace.ID, issue.Issue.ID, issue.Turns[0].ID, "review")
+
+	var accepted issueDetailDTO
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+"/turns/"+issue.Turns[0].ID+"/accept-code",
+		nil, client.csrf, nil, http.StatusOK, &accepted)
+	if accepted.Turns[0].State != "review" || accepted.Turns[1].State != "pending" {
+		t.Fatalf("code acceptance advanced the route: %s", turnStates(accepted))
+	}
+	if accepted.Turns[0].Handoff == nil || accepted.Turns[0].Handoff.CodeAcceptedAt == nil {
+		t.Fatal("code acceptance timestamp missing")
+	}
+	if accepted.Turns[0].Handoff.AcceptedAt != nil {
+		t.Fatal("code acceptance must not accept the handoff")
+	}
+	firstAcceptedAt := *accepted.Turns[0].Handoff.CodeAcceptedAt
+
+	var repeated issueDetailDTO
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/issues/"+issue.Issue.ID+"/turns/"+issue.Turns[0].ID+"/accept-code",
+		nil, client.csrf, nil, http.StatusOK, &repeated)
+	if repeated.Turns[0].Handoff.CodeAcceptedAt == nil ||
+		!repeated.Turns[0].Handoff.CodeAcceptedAt.Equal(firstAcceptedAt) {
+		t.Fatal("repeated code acceptance must be idempotent")
+	}
+
+	approved := client.approve(workspace.ID, issue.Issue.ID, issue.Turns[0].ID)
+	if approved.Turns[0].Handoff.CodeAcceptedAt == nil {
+		t.Fatal("code acceptance must survive handoff approval")
+	}
+	codeActivities := 0
+	for _, activity := range approved.Activities {
+		if activity.Verb == "turn.code_approved" {
+			codeActivities++
+		}
+	}
+	if codeActivities != 1 {
+		t.Fatalf("code approval activities = %d, want 1", codeActivities)
+	}
+}
+
 func TestRelayLoop(t *testing.T) {
 	env := newTestEnv(t)
 	env.startWorker(instantRunner{})

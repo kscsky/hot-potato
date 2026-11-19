@@ -4,6 +4,7 @@ import { API_BASE_URL } from "@/lib/api/client";
 import type { IssueDetail } from "@/lib/api/types";
 import { useIssueArtifacts, useRunCitations } from "@/lib/hooks/platform";
 import { formatDateTime } from "@/lib/issues";
+import { FileTypeIcon } from "./handoff-contract";
 
 const statusStyle: Record<
   string,
@@ -186,15 +187,13 @@ export function ArtifactsCard({
           </p>
         ) : (
           <div className="flex flex-col gap-2">
-            {items.slice(0, 2).map((artifact) => (
+            {items.slice(0, 6).map((artifact) => (
               <a
                 key={artifact.id}
                 href={`${API_BASE_URL}/api/workspaces/${encodeURIComponent(slug)}/artifacts/${encodeURIComponent(artifact.id)}/download`}
                 className="flex items-center gap-2.5 rounded-[10px] bg-[#f1f5f6] p-2.5 transition-colors hover:bg-teal-soft"
               >
-                <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#dce9e8] text-sm font-semibold text-ember-strong">
-                  {artifact.kind === "diff" ? "±" : "▤"}
-                </span>
+                <FileTypeIcon name={artifact.name} small />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">
                     {artifact.name}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -71,6 +72,15 @@ func normalizeAdapter(raw string) (string, bool) {
 		return "", false
 	}
 	return raw, true
+}
+
+func supportedAdapterMessage() string {
+	ids := make([]string, 0, len(agentAdapters))
+	for id := range agentAdapters {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return "adapter_id 只支持：" + strings.Join(ids, "、") + "。"
 }
 
 func (a *Agents) List(ctx context.Context, workspaceID string) ([]domain.Agent, error) {
@@ -143,7 +153,7 @@ func (a *Agents) Create(ctx context.Context, workspaceID, actorID string, input 
 	})
 	adapterID, ok := normalizeAdapter(input.AdapterID)
 	if !ok {
-		fields["adapter_id"] = "adapter_id 只能是 claude、codex 或 gemini。"
+		fields["adapter_id"] = supportedAdapterMessage()
 	}
 	if len(fields) > 0 {
 		return domain.Agent{}, apperr.Validation(fields)
@@ -246,7 +256,7 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 	adapterID, ok := normalizeAdapter(adapterRaw)
 	if !ok {
 		return domain.Agent{}, apperr.Validation(map[string]string{
-			"adapter_id": "adapter_id 只能是 claude、codex 或 gemini。",
+			"adapter_id": supportedAdapterMessage(),
 		})
 	}
 

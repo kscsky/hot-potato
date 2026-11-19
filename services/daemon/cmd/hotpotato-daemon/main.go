@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -25,6 +26,12 @@ import (
 )
 
 func main() {
+	for _, arg := range os.Args[1:] {
+		if arg == "--version" || arg == "-version" || arg == "version" {
+			fmt.Println(loop.Version)
+			return
+		}
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp-proxy" {
 		os.Exit(mcpproxy.Run(os.Args[2:]))
 	}
@@ -119,6 +126,7 @@ func main() {
 					fake.Delay = time.Duration(millis) * time.Millisecond
 				}
 			}
+			fake.WithArtifact = os.Getenv("HP_FAKE_ADAPTER_ARTIFACT") == "1"
 			adapters[id] = fake
 			continue
 		}

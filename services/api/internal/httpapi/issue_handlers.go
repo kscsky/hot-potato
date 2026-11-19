@@ -52,6 +52,8 @@ type handoffDTO struct {
 	Contract       *service.HandoffContract `json:"contract,omitempty"`
 	AcceptedAt     *time.Time               `json:"accepted_at"`
 	AcceptedBy     *string                  `json:"accepted_by"`
+	CodeAcceptedAt *time.Time               `json:"code_accepted_at"`
+	CodeAcceptedBy *string                  `json:"code_accepted_by"`
 	ReturnedReason string                   `json:"returned_reason"`
 	ReturnedAt     *time.Time               `json:"returned_at"`
 	ReturnedBy     *string                  `json:"returned_by"`
@@ -291,6 +293,8 @@ func toHandoffDTO(handoff domain.Handoff) handoffDTO {
 		Contract:       contract,
 		AcceptedAt:     handoff.AcceptedAt,
 		AcceptedBy:     handoff.AcceptedBy,
+		CodeAcceptedAt: handoff.CodeAcceptedAt,
+		CodeAcceptedBy: handoff.CodeAcceptedBy,
 		ReturnedReason: handoff.ReturnedReason,
 		ReturnedAt:     handoff.ReturnedAt,
 		ReturnedBy:     handoff.ReturnedBy,
@@ -575,6 +579,15 @@ func (s *Server) handleApproveTurn(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		s.clarifications.MaybeAutoPreflight(r.Context(), workspace.ID, r.PathValue("id"), actor)
 	}
+	s.respondWithIssueDetail(w, r, workspace.ID, err)
+}
+
+func (s *Server) handleAcceptCode(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	err := s.issues.AcceptCode(r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor)
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }
 

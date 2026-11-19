@@ -1,6 +1,7 @@
 "use client";
 
 import type { components } from "@/lib/api/schema";
+import type { Artifact } from "@/lib/api/types";
 
 type HandoffContract = components["schemas"]["HandoffContract"];
 type HandoffArtifact = components["schemas"]["HandoffArtifact"];
@@ -20,8 +21,14 @@ const CHECK_ICON: Record<string, { icon: string; className: string }> = {
 
 const AUTHORITY_META: Record<string, { label: string; className: string }> = {
   self: { label: "authority=self", className: "bg-[#ecf0f2] text-ink-muted" },
-  daemon: { label: "authority=daemon", className: "bg-[#e4f1eb] text-[#28765d]" },
-  reviewer: { label: "authority=reviewer", className: "bg-[#e4f1eb] text-[#28765d]" },
+  daemon: {
+    label: "authority=daemon",
+    className: "bg-[#e4f1eb] text-[#28765d]",
+  },
+  reviewer: {
+    label: "authority=reviewer",
+    className: "bg-[#e4f1eb] text-[#28765d]",
+  },
 };
 
 function formatSize(size?: number): string {
@@ -31,7 +38,63 @@ function formatSize(size?: number): string {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function ArtifactRow({ artifact }: { artifact: HandoffArtifact }) {
+const FILE_ICON_COLORS: Record<string, string> = {
+  pdf: "linear-gradient(135deg, #c25e52, #a4442c)",
+  json: "linear-gradient(135deg, #0f8a97, #0d7480)",
+  png: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  jpg: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  jpeg: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  gif: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  webp: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  svg: "linear-gradient(135deg, #7a6ab8, #5d4e9e)",
+  md: "linear-gradient(135deg, #5d7077, #43565d)",
+  txt: "linear-gradient(135deg, #5d7077, #43565d)",
+  diff: "linear-gradient(135deg, #2a444c, #172b33)",
+  patch: "linear-gradient(135deg, #2a444c, #172b33)",
+};
+
+export function FileTypeIcon({
+  name,
+  small = false,
+}: {
+  name: string;
+  small?: boolean;
+}) {
+  const ext = name.includes(".")
+    ? (name.split(".").pop() ?? "").toLowerCase()
+    : "";
+  const label = (ext === "markdown" ? "md" : ext || "file")
+    .slice(0, 4)
+    .toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center font-extrabold text-white ${
+        small
+          ? "h-[26px] w-[26px] rounded-[8px] text-[8.5px]"
+          : "h-[34px] w-[34px] rounded-[10px] text-[10px]"
+      }`}
+      style={{
+        background:
+          FILE_ICON_COLORS[ext] ?? "linear-gradient(135deg, #2a444c, #172b33)",
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
+export function ArtifactRow({
+  artifact,
+  file,
+  onPreview,
+  downloadHref,
+}: {
+  artifact: HandoffArtifact;
+  file?: Artifact | null;
+  onPreview?: (file: Artifact) => void;
+  downloadHref?: string;
+}) {
   const verified = artifact.verified ?? false;
   const hashSkipped = verified && artifact.hash_status === "skipped";
   return (
@@ -40,50 +103,72 @@ function ArtifactRow({ artifact }: { artifact: HandoffArtifact }) {
         verified ? "" : "bg-[#fbe9e7]"
       }`}
     >
+      <FileTypeIcon name={artifact.path} />
       <div className="min-w-0 flex-1">
         <p
-          className={`font-mono text-[12.5px] font-semibold ${
-            verified ? "text-ink" : "text-[#b04a41]"
+          className={`text-[13px] font-semibold break-all ${
+            verified ? "text-[#24424a]" : "text-[#b04a41]"
           }`}
         >
           {artifact.path}
         </p>
+        <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+          {artifact.size ? `${formatSize(artifact.size)} · ` : ""}
+          {verified && artifact.sha256
+            ? `sha256 ${artifact.sha256.slice(0, 12)}… · `
+            : ""}
+          <span
+            className={`font-bold ${verified ? "text-[#28765d]" : "text-[#b04a41]"}`}
+          >
+            {verified ? "已核验" : "缺失"}
+          </span>
+          {artifact.kind ? ` · ${artifact.kind}` : ""}
+        </p>
         {artifact.description ? (
-          <p className="mt-0.5 text-[12.5px] leading-[1.6] text-ink-muted">
+          <p className="mt-1 text-[12.5px] leading-[1.6] text-ink-muted">
             {artifact.description}
-          </p>
-        ) : null}
-        {verified && artifact.sha256 ? (
-          <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-            sha256 {artifact.sha256.slice(0, 12)}…
-            {artifact.size ? ` · ${formatSize(artifact.size)}` : ""}
           </p>
         ) : null}
         {hashSkipped ? (
           <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-            {formatSize(artifact.size)} · 跳过哈希（&gt;256MB，完整性未验证）
+            跳过哈希（&gt;256MB，完整性未验证）
           </p>
         ) : null}
       </div>
-      {artifact.kind ? (
-        <span className="shrink-0 rounded-full bg-[#ecf0f2] px-2 py-0.5 text-[11px] text-ink-muted">
-          {artifact.kind}
+      {file && onPreview && downloadHref ? (
+        <span className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            className="inline-flex items-center rounded-[8px] bg-ember px-3 py-1.5 text-[12px] font-semibold text-white hover:opacity-90"
+            aria-label={`预览 ${artifact.path}`}
+            onClick={() => onPreview(file)}
+          >
+            预览
+          </button>
+          <a
+            href={downloadHref}
+            download={file.name}
+            className="inline-flex items-center rounded-[8px] border border-line bg-paper-raised px-3 py-1.5 text-[12px] font-semibold text-ink hover:bg-paper-deep"
+          >
+            下载
+          </a>
+        </span>
+      ) : file === null && verified ? (
+        <span
+          className="shrink-0 text-[11px] text-ink-muted"
+          title="这份交付物没有归档为运行产物，无法在线预览；可能来自归档功能上线前的运行，或文件超过 20MB。"
+        >
+          未归档
         </span>
       ) : null}
-      <span
-        className={`shrink-0 text-[12px] font-semibold ${
-          verified ? "text-[#28765d]" : "text-[#b04a41]"
-        }`}
-      >
-        {verified ? "✓ 存在" : "✗ 缺失"}
-      </span>
     </div>
   );
 }
 
-function CheckRow({ check }: { check: HandoffCheck }) {
+export function CheckRow({ check }: { check: HandoffCheck }) {
   const meta = CHECK_ICON[check.status ?? "skip"] ?? CHECK_ICON.skip;
-  const authority = AUTHORITY_META[check.authority ?? "self"] ?? AUTHORITY_META.self;
+  const authority =
+    AUTHORITY_META[check.authority ?? "self"] ?? AUTHORITY_META.self;
   const isSelf = (check.authority ?? "self") === "self";
   return (
     <div
@@ -118,13 +203,19 @@ function CheckRow({ check }: { check: HandoffCheck }) {
   );
 }
 
-export function HandoffContractPanel({ contract }: { contract: HandoffContract }) {
+export function HandoffContractPanel({
+  contract,
+}: {
+  contract: HandoffContract;
+}) {
   const status = contract.status ?? "done";
   const effective = contract.effective_status || status;
   const effectiveOverrode = effective !== status;
   const artifacts = contract.artifacts ?? [];
   const checks = contract.checks ?? [];
-  const verifiedCount = artifacts.filter((artifact) => artifact.verified).length;
+  const verifiedCount = artifacts.filter(
+    (artifact) => artifact.verified,
+  ).length;
   const missingCount = artifacts.length - verifiedCount;
   const review = contract.review;
 
@@ -231,7 +322,9 @@ export function HandoffContractPanel({ contract }: { contract: HandoffContract }
             <div className="min-w-0 flex-1 text-[13px] leading-[1.6]">
               <p>
                 <strong>{review.reviewer || "审核人"}</strong>{" "}
-                {review.decision === "approved" ? "通过了这一棒" : "退回了这一棒"}
+                {review.decision === "approved"
+                  ? "通过了这一棒"
+                  : "退回了这一棒"}
                 {review.decided_at ? (
                   <span className="ml-1 text-[12px] text-ink-muted">
                     · {new Date(review.decided_at).toLocaleString("zh-CN")}

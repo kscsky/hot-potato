@@ -322,8 +322,7 @@ export function RunLogPanel({
           <>
             {silentMode ? (
               <p className="mb-2 rounded-[8px] border border-dashed border-[rgba(237,199,127,0.4)] px-2.5 py-2 text-[12px] leading-relaxed text-[#edc77f]">
-                该执行器不输出流式日志 · daemon 每 30
-                秒上报一次心跳与工作目录文件活动
+                心跳只说明进程存活，不代表正在读取文件；文件变更仅统计运行启动后的新写入，构建产物目录已忽略
               </p>
             ) : null}
             {visibleEvents.map((event) => {
@@ -358,7 +357,7 @@ export function RunLogPanel({
               return (
                 <div
                   key={event.id}
-                  className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-0.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]"
+                  className="grid grid-cols-[64px_auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 py-2 sm:grid-cols-[74px_64px_minmax(0,1fr)_auto] sm:gap-x-2.5 sm:gap-y-0.5 sm:py-[3px]"
                 >
                   <span className="col-start-1 row-start-1 text-[#829ba3]">
                     {formatClock(event.created_at)}
@@ -372,7 +371,7 @@ export function RunLogPanel({
                   >
                     {tag.label}
                   </span>
-                  <div className="col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-start-3 sm:row-start-1">
+                  <div className="col-span-3 col-start-1 row-start-2 min-w-0 [overflow-wrap:anywhere] sm:col-span-1 sm:col-start-3 sm:row-start-1">
                     <div
                       className={
                         log.type === "error"
@@ -388,7 +387,7 @@ export function RunLogPanel({
                       </div>
                     ) : null}
                   </div>
-                  <span className="col-start-2 row-start-2 whitespace-nowrap text-left text-[12px] text-[#829ba3] sm:col-start-4 sm:row-start-1 sm:text-right">
+                  <span className="col-start-3 row-start-1 whitespace-nowrap text-right text-[12px] text-[#829ba3] sm:col-start-4">
                     {meta}
                   </span>
                 </div>
@@ -397,7 +396,7 @@ export function RunLogPanel({
           </>
         )}
         {active && visibleEvents.length > 0 ? (
-          <div className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-2.5 py-[3px] sm:grid-cols-[74px_64px_minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-[64px_auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 py-2 sm:grid-cols-[74px_64px_minmax(0,1fr)_auto] sm:gap-x-2.5 sm:gap-y-0.5 sm:py-[3px]">
             <span className="col-start-1 row-start-1" />
             <span
               className="col-start-2 row-start-1 inline-block justify-self-start rounded-[6px] px-1.5 py-px text-center text-[11px] leading-[1.6]"
@@ -412,10 +411,10 @@ export function RunLogPanel({
             >
               live
             </span>
-            <div className="col-start-1 row-start-2 text-[#9eb2b8] sm:col-start-3 sm:row-start-1">
+            <div className="col-span-3 col-start-1 row-start-2 text-[#9eb2b8] sm:col-span-1 sm:col-start-3 sm:row-start-1">
               {silentMode ? "等待下一次心跳 · 每 30 秒一次" : "正在等待事件…"}
             </div>
-            <span className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1" />
+            <span className="col-start-3 row-start-1 sm:col-start-4" />
           </div>
         ) : null}
       </div>

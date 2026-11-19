@@ -53,7 +53,7 @@ describe("HandoffContractPanel", () => {
     expect(screen.getByText("自报 done")).toBeTruthy();
     expect(screen.getByText("机器结论 partial · 1 项交付物缺失")).toBeTruthy();
     expect(screen.getByText("机器校验 1/2")).toBeTruthy();
-    expect(screen.getByText("✗ 缺失")).toBeTruthy();
+    expect(screen.getByText("缺失")).toBeTruthy();
   });
 
   it("大文件跳过哈希时明确标注", () => {

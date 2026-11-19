@@ -6,7 +6,7 @@ import {
   type APIResponse,
   type BrowserContext,
 } from "@playwright/test";
-import { loginDemo, uniqueTitle } from "./helpers";
+import { loginDemo, openAcceptanceDecisions, uniqueTitle } from "./helpers";
 
 function resolveApiBaseURL(): string {
   const fromEnv = process.env.HP_API_BASE_URL?.trim();
@@ -196,9 +196,8 @@ test("human and agent comments meet in the inbox and notify", async ({
       },
     },
   });
-  await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible({
-    timeout: 20_000,
-  });
+  await openAcceptanceDecisions(page);
+  await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible();
 
   const bell = page.getByRole("button", { name: /^通知，\d+ 条未读$/ });
   await expect(bell).toBeVisible({ timeout: 20_000 });

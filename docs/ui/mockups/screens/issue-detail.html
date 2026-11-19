@@ -11,7 +11,10 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../styles/tokens.css" />
-    <link rel="stylesheet" href="../styles/app.css" />
+    <link rel="stylesheet" href="../styles/app.css?v=20261117-heartbeat" />
+    <link rel="stylesheet" href="../styles/acceptance-prototype.css" />
+    <link rel="stylesheet" href="../styles/intervention-prototype.css" />
+    <link rel="stylesheet" href="../styles/deliverables-prototype.css" />
   </head>
   <body>
     <a class="sr-only" href="#main">跳到正文</a>
@@ -171,11 +174,11 @@
               </p>
 
               <div class="repo-strip" aria-label="仓库上下文" data-ui>
-                <span><strong>hot-potato</strong> · worktree</span>
-                <span>分支 <span class="branch" data-field="repo-branch">hotpotato/8f2c19d4a0b3</span></span>
-                <span>baseline <span class="mono" data-field="repo-baseline">3f9a1c2</span></span>
-                <span>head <span class="mono" data-field="repo-head">9b0d4ee</span></span>
-                <span data-field="repo-diff">+382 / −127 · 14 个文件</span>
+                <span data-field="repo-context"><strong>hot-potato</strong> · worktree</span>
+                <span data-repo-vcs>分支 <span class="branch" data-field="repo-branch">hotpotato/8f2c19d4a0b3</span></span>
+                <span data-repo-vcs>baseline <span class="mono" data-field="repo-baseline">3f9a1c2</span></span>
+                <span data-repo-vcs>head <span class="mono" data-field="repo-head">9b0d4ee</span></span>
+                <span data-repo-vcs data-field="repo-diff">+382 / −127 · 14 个文件</span>
                 <span class="badge warning" id="repo-warning" hidden>仓库需要处理</span>
               </div>
             </header>
@@ -685,6 +688,7 @@
       <button class="demo-chip" type="button" data-demo-state="review" aria-pressed="true">待审核</button>
       <button class="demo-chip" type="button" data-demo-state="running" aria-pressed="false">运行中</button>
       <button class="demo-chip" type="button" data-demo-state="running_silent" aria-pressed="false">静默执行器</button>
+      <button class="demo-chip" type="button" data-demo-state="running_heartbeat" aria-pressed="false">心跳修正</button>
       <button class="demo-chip" type="button" data-demo-state="no_agent" aria-pressed="false">未绑定</button>
       <button class="demo-chip" type="button" data-demo-state="no_runtime" aria-pressed="false">无运行时</button>
       <button class="demo-chip" type="button" data-demo-state="pick_runtime" aria-pressed="false">选运行时</button>
@@ -878,19 +882,36 @@
           if (mode === "starting") {
             logs = [];
           }
-          if (mode === "silent") {
+          if (mode === "silent" || mode === "heartbeat") {
             logs = [
               { time: "09:46:18", kind: "lifecycle", title: "run 租约获取", detail: "runtime=kscsky · 宿主直接执行", meta: "" },
               { time: "09:46:19", kind: "lifecycle", title: "启动 Agent CLI", detail: "dsh --profile headless", meta: "" },
-              { time: "09:47:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 42s · 工作目录暂无新文件", meta: "每 30s" },
-              { time: "09:47:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 1m 12s", meta: "" },
+              { time: "09:47:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 42s · 本次检查无新变更", meta: "每 30s" },
+              { time: "09:47:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 1m 12s · 本次检查无新变更", meta: "" },
               { time: "09:48:02", kind: "file", title: "piano/compose.py", detail: "新建 · 13.2 KB", meta: "" },
-              { time: "09:48:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 2m 12s · 最近写入 piano/compose.py", meta: "" },
-              { time: "09:51:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 4m 42s · 最近写入 piano/compose.py", meta: "" },
+              { time: "09:48:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 2m 12s · 最近变更 piano/compose.py", meta: "" },
+              { time: "09:51:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 4m 42s · 本次检查无新变更", meta: "" },
               { time: "09:51:44", kind: "file", title: "piano/make_midi.py", detail: "新建 · 4.1 KB", meta: "" },
               { time: "09:52:10", kind: "file", title: "piano/verify_midi.py", detail: "新建 · 2.8 KB", meta: "" },
-              { time: "09:54:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 12s · 最近写入 piano/verify_midi.py · 共 3 个文件", meta: "" },
-              { time: "09:55:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 42s · 最近写入 piano/compose.py", meta: "" },
+              { time: "09:54:30", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 12s · 最近变更 piano/verify_midi.py · 共 2 个文件", meta: "" },
+              { time: "09:55:00", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 8m 42s · 本次检查无新变更", meta: "" },
+            ];
+          }
+          if (mode === "heartbeat") {
+            logs = [
+              { time: "16:56:24", kind: "lifecycle", title: "run 租约获取", detail: "runtime=kscsky · small-oa · direct 工作目录", meta: "" },
+              { time: "16:56:25", kind: "lifecycle", title: "启动 Agent CLI", detail: "dsh · 宿主直接执行 · 开始于 16:56:24", meta: "" },
+              { time: "16:56:38", kind: "tool", title: "Atlassian MCP 已连接", detail: "jira-stdio · stdio", meta: "13.2s" },
+              { time: "16:57:12", kind: "tool", title: "mcp__jira-stdio__jira_get_issue", detail: "NEOYW-5262 · 读取当前需求", meta: "1.4s" },
+              { time: "16:57:40", kind: "tool", title: "mcp__jira-stdio__jira_get_issue", detail: "NEOYW-4634 · 读取父需求", meta: "1.1s" },
+              { time: "16:58:02", kind: "tool", title: "mcp__jira-stdio__jira_search", detail: "parent = NEOYW-4634 · 查询关联子任务", meta: "1.3s" },
+              { time: "16:58:24", kind: "tool", title: "Skill dev-plan", detail: "按开发方案技能整理需求、影响面与验收清单", meta: "" },
+              { time: "16:58:56", kind: "tool", title: "Read", detail: "AfterServicesBuyServiceImpl.java · 购买与续费链路", meta: "0.2s" },
+              { time: "16:59:28", kind: "tool", title: "Grep", detail: "到期(推送|提醒|通知) · 搜索售后与配置引用", meta: "0.3s" },
+              { time: "17:02:28", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 6m 4s · 本次检查无新变更", meta: "每 30s" },
+              { time: "17:06:58", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 10m 34s · 本次检查无新变更", meta: "" },
+              { time: "17:09:27", kind: "file", title: "docs/NEOYW-5262/开发方案.md", detail: "新建 · 16.5 KB · 运行启动后", meta: "" },
+              { time: "17:09:27", kind: "heartbeat", title: "执行中 · 进程存活", detail: "已运行 13m 3s · 最近变更 docs/NEOYW-5262/开发方案.md · 共 1 个文件", meta: "" },
             ];
           }
           if (mode === "offline") {
@@ -901,10 +922,10 @@
             ];
           }
           logList.innerHTML = "";
-          if (mode === "silent") {
+          if (mode === "silent" || mode === "heartbeat") {
             var silentNote = document.createElement("div");
             silentNote.className = "log-silent-note";
-            silentNote.textContent = "该执行器不输出流式日志 · daemon 每 30 秒上报一次心跳与工作目录文件活动";
+            silentNote.textContent = "心跳只说明进程存活，不代表正在读取文件；文件变更仅统计运行启动后的新写入，构建产物目录已忽略";
             logList.appendChild(silentNote);
           }
           logEmpty.hidden = mode !== "empty";
@@ -953,7 +974,7 @@
             cursor.innerHTML = '<span class="log-time"></span><span class="log-tag think">live</span><div class="log-evt-body"><div class="log-evt-title">正在等待事件…</div></div><span class="log-evt-meta"></span>';
             logList.appendChild(cursor);
           }
-          if (mode === "silent") {
+          if (mode === "silent" || mode === "heartbeat") {
             var silentCursor = document.createElement("div");
             silentCursor.className = "log-evt";
             silentCursor.innerHTML = '<span class="log-time"></span><span class="log-tag heartbeat">live</span><div class="log-evt-body"><div class="log-evt-title">等待下一次心跳 · 每 30 秒一次</div></div><span class="log-evt-meta"></span>';
@@ -974,6 +995,13 @@
           if (state === "no_agent" || state === "no_runtime" || state === "pick_runtime" || state === "repository_busy" || state === "runtime_offline") {
             head = "—";
           }
+          var directHeartbeat = state === "running_heartbeat";
+          document.querySelector('[data-field="repo-context"]').innerHTML = directHeartbeat
+            ? "<strong>small-oa</strong> · direct 工作目录"
+            : "<strong>hot-potato</strong> · worktree";
+          document.querySelectorAll("[data-repo-vcs]").forEach(function (node) {
+            node.hidden = directHeartbeat;
+          });
           setText('[data-field="repo-branch"]', branch);
           setText('[data-field="repo-baseline"]', baseline);
           setText('[data-field="repo-head"]', head);
@@ -981,6 +1009,11 @@
           repoWarning.hidden = true;
           repoCapabilities.hidden = true;
           repoCapabilities.innerHTML = "";
+          if (directHeartbeat) {
+            repoWarning.hidden = false;
+            repoWarning.className = "badge";
+            repoWarning.textContent = "仅追踪 16:56:24 启动后的变更";
+          }
           if (state === "repository_missing") {
             repoWarning.hidden = false;
             repoWarning.className = "badge danger";
@@ -1018,6 +1051,7 @@
             done: [["12 项通过", "leaf"], ["最终交付", "leaf"]],
             running: [["实时日志", "ember"], ["剩余 18 秒", ""]],
             running_silent: [["心跳模式", "butter"], ["每 30 秒", ""]],
+            running_heartbeat: [["心跳已修正", "leaf"], ["忽略构建目录", ""]],
             starting: [["run 已创建", "ember"], ["等待第一行日志", ""]],
             pick_runtime: [["3 台运行时", ""], ["默认：本机", "leaf"]],
             no_runtime: [["0 台运行时", "butter"], ["0 个智能体", "butter"]],
@@ -1038,12 +1072,17 @@
         function applyStatus(state, config) {
           issueStatus.className = "badge " + config.issueStatus.tone;
           issueStatus.textContent = config.issueStatus.label;
+          setText(".issue-title .title-reveal", state === "running_heartbeat" ? "膜年包到期推送改为可配置的" : data.issue.title);
+          setText(".issue-description", state === "running_heartbeat"
+            ? "读取 NEOYW-5262 与父需求，梳理膜年包到期推送的订单、售后和配置链路，输出可验收的开发方案。"
+            : data.issue.description);
+          setText(".issue-header .breadcrumbs span:first-child", state === "running_heartbeat" ? "NEOYW-5262" : "HP-142");
           turnState.className = "badge " + config.turn.stateTone;
           turnState.textContent = config.turn.stateBadge;
           turnTitle.textContent = config.turn.title;
           turnBrief.textContent = config.turn.brief;
           holderNote.textContent = config.turn.holderNote;
-          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "running_silent" ? "9 分钟" : state === "starting" ? "8 秒" : state === "review" || state === "permission" ? "2 小时" : state === "pick_runtime" ? "刚刚" : "已停 18 分钟";
+          waited.textContent = state === "done" ? "已结束" : state === "running" ? "12 分钟" : state === "running_silent" ? "9 分钟" : state === "running_heartbeat" ? "13 分钟" : state === "starting" ? "8 秒" : state === "review" || state === "permission" ? "2 小时" : state === "pick_runtime" ? "刚刚" : "已停 18 分钟";
           renderTurnChips(state);
 
           route3.className = "route-item " + (config.route3.state === "running" || config.route3.state === "review" ? "active" : config.route3.state === "waiting" ? "waiting" : config.route3.state);
@@ -1105,7 +1144,7 @@
             showView("empty");
             return;
           }
-          document.querySelector("[data-breadcrumb-issue]").textContent = "HP-142";
+          document.querySelector("[data-breadcrumb-issue]").textContent = state === "running_heartbeat" ? "NEOYW-5262" : "HP-142";
           if (state === "loading") {
             showView("loading");
             return;
@@ -1275,5 +1314,8 @@
         });
       })();
     </script>
+    <script src="../scripts/acceptance-prototype.js"></script>
+    <script src="../scripts/intervention-prototype.js"></script>
+    <script src="../scripts/deliverables-prototype.js"></script>
   </body>
 </html>

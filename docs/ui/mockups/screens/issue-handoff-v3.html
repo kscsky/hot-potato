@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 交接详情改版 v3（简历任务真实内容）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      body { background: var(--paper); }
+      .page { max-width: 880px; margin: 0 auto; padding: 28px 20px 96px; }
+
+      /* ---------- 任务头 ---------- */
+      .crumb { font-size: 12.5px; color: var(--ink-muted); margin-bottom: 10px; }
+      .crumb a { color: var(--potato); text-decoration: none; }
+      .issue-head { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+      .issue-head h1 { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); margin: 0; flex: 1; min-width: 260px; }
+      .state-pill { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px; background: var(--warning-soft); color: #8a5b12; white-space: nowrap; margin-top: 4px; }
+
+      /* ---------- 交接 hero ---------- */
+      .leg-hero { display: flex; align-items: center; gap: 14px; margin: 30px 0 0; padding: 16px 20px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+      .leg-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--potato); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; }
+      .leg-hero-main { flex: 1; min-width: 0; }
+      .leg-hero-title { font-size: 15px; font-weight: 700; color: var(--ink); margin: 0; }
+      .leg-hero-title em { font-style: normal; color: var(--potato); }
+      .leg-hero-meta { font-size: 12.5px; color: var(--ink-muted); margin: 3px 0 0; }
+      .leg-review { font-size: 12px; font-weight: 600; color: #8a5b12; background: var(--warning-soft); padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+
+      /* ---------- 摘要：导语 + 分段 + 风险 ---------- */
+      .handoff-card { margin-top: 14px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+      .handoff-body { padding: 22px 26px 8px; }
+      .tldr { font-size: 15.5px; font-weight: 600; color: var(--ink); line-height: 1.75; margin: 0; padding-left: 14px; border-left: 3px solid var(--potato); }
+      .facts { margin-top: 18px; display: grid; gap: 14px; }
+      .fact { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: start; }
+      .fact-label { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-muted); padding-top: 3px; }
+      .fact-text { font-size: 13.5px; line-height: 1.8; color: var(--ink); margin: 0; }
+      .fact-text b { font-weight: 600; }
+      .fact-text code { font-family: var(--font-code); font-size: 12px; background: var(--paper-deep); padding: 1px 6px; border-radius: 6px; }
+      .risks { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line); display: grid; gap: 10px; padding-bottom: 20px; }
+      .risk { display: flex; gap: 12px; align-items: flex-start; background: var(--warning-soft); border-radius: var(--radius-md); padding: 12px 16px; }
+      .risk-tag { flex: none; font-size: 11px; font-weight: 700; color: #8a5b12; background: rgba(232, 170, 69, 0.35); border-radius: 6px; padding: 2px 8px; margin-top: 1px; }
+      .risk p { margin: 0; font-size: 13px; line-height: 1.7; color: #6b5316; }
+
+      /* ---------- 下一棒 ---------- */
+      .next-card { padding: 20px 26px 24px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(13, 116, 128, 0.03), transparent 40%); }
+      .block-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; margin: 0 0 12px; }
+      .block-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .branches { display: grid; gap: 10px; }
+      .branch { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper-raised); }
+      .branch-key { flex: none; font-size: 12px; font-weight: 700; color: var(--potato); background: var(--teal-soft); border-radius: 6px; padding: 3px 10px; margin-top: 1px; white-space: nowrap; }
+      .branch p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--ink); }
+
+      /* ---------- 未决问题 ---------- */
+      .questions { padding: 20px 26px 24px; border-top: 1px solid var(--line); }
+      .q-grid { display: grid; gap: 10px; }
+      .q-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--paper-raised); }
+      .q-card.blocking { border-color: var(--butter); background: linear-gradient(180deg, rgba(232, 170, 69, 0.06), transparent); }
+      .q-no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--paper-deep); color: var(--ink-muted); font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+      .q-card.blocking .q-no { background: var(--butter); color: #fff; }
+      .q-main { flex: 1; min-width: 0; }
+      .q-text { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+      .q-hint { margin: 4px 0 0; font-size: 12px; color: var(--ink-muted); }
+      .q-reply { flex: none; font-size: 12.5px; font-weight: 600; color: var(--potato); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+      .q-reply:hover { border-color: var(--potato); background: var(--teal-soft); }
+
+      /* ---------- 验收向导 · 第 1 步 ---------- */
+      .wizard { margin-top: 28px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+      .wizard-head { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      .wizard-steps { display: flex; gap: 6px; }
+      .wstep { font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); background: var(--paper-raised); }
+      .wstep.on { border-color: var(--potato); color: var(--ember-strong); background: var(--teal-soft); }
+      .wizard-count { margin-left: auto; font-size: 12.5px; color: var(--ink-muted); }
+      .wizard-count b { color: var(--leaf); }
+
+      .wizard-body { padding: 8px 22px 20px; }
+      .wizard-note { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; color: var(--ink-muted); margin: 12px 0 4px; line-height: 1.6; }
+      .wizard-note code { font-family: var(--font-code); font-size: 11.5px; background: var(--paper-deep); padding: 1px 6px; border-radius: 6px; }
+
+      .group-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; margin: 20px 0 8px; }
+      .files { display: grid; gap: 8px; }
+      .file { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--paper-deep); border-radius: var(--radius-md); }
+      .file:hover { border-color: var(--line-strong); }
+      .file-icon { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; }
+      .fi-pdf { background: #fbe9e7; color: #b04a41; }
+      .fi-json { background: #e2f0ef; color: var(--ember-strong); }
+      .fi-png { background: #eae6f7; color: #6554a8; }
+      .fi-md { background: var(--paper-deep); color: var(--ink-muted); }
+      .fi-txt { background: var(--paper-deep); color: var(--ink-muted); }
+      .file-main { flex: 1; min-width: 0; }
+      .file-name { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .file-dir { font-family: var(--font-code); font-size: 11.5px; font-weight: 400; color: var(--ink-muted); }
+      .file-desc { font-size: 12.5px; color: var(--ink-muted); margin: 3px 0 0; line-height: 1.6; }
+      .file-meta { flex: none; text-align: right; font-family: var(--font-code); font-size: 11px; color: var(--ink-muted); line-height: 1.7; white-space: nowrap; }
+      .file-check { flex: none; font-size: 12px; font-weight: 600; color: var(--leaf); white-space: nowrap; }
+      .file-actions { flex: none; display: flex; gap: 6px; }
+      .fbtn { font-size: 12.5px; font-weight: 600; color: var(--potato); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+      .fbtn:hover { border-color: var(--potato); background: var(--teal-soft); }
+      .fbtn.primary { background: var(--potato); border-color: var(--potato); color: #fff; }
+      .fbtn.primary:hover { background: var(--ember-strong); }
+
+      .wizard-foot { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--paper); flex-wrap: wrap; }
+      .wizard-foot p { flex: 1; min-width: 240px; margin: 0; font-size: 12px; color: var(--ink-muted); line-height: 1.6; }
+      .wnav { font-size: 13px; font-weight: 600; padding: 9px 20px; border-radius: 999px; cursor: pointer; }
+      .wnav.next { background: var(--potato); color: #fff; border: 1px solid var(--potato); }
+      .wnav.plain { background: none; border: 1px solid var(--line); color: var(--ink-muted); }
+
+      .variant-switch { position: fixed; right: 18px; bottom: 18px; display: flex; gap: 8px; z-index: 50; }
+      .variant-switch a { font-size: 12px; font-weight: 600; padding: 8px 16px; border-radius: 999px; background: var(--slate); color: #fff; text-decoration: none; opacity: 0.9; }
+      .variant-switch a:hover { opacity: 1; }
+
+      @media (max-width: 720px) {
+        .fact { grid-template-columns: 1fr; gap: 4px; }
+        .file { flex-wrap: wrap; }
+        .file-meta { text-align: left; }
+        .handoff-body, .next-card, .questions { padding-left: 18px; padding-right: 18px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <p class="crumb"><a href="#">土豆 relay</a> / <a href="#">简历定制与岗位采集</a></p>
+      <div class="issue-head">
+        <h1>基于我的真实简历生成 Agent 工程师定向简历，并拉取 BOSS 关键词岗位</h1>
+        <span class="state-pill">待审核 · 第 1 棒已完成</span>
+      </div>
+
+      <!-- ============ 交接区（重新设计） ============ -->
+      <div class="leg-hero">
+        <span class="leg-avatar">dh</span>
+        <div class="leg-hero-main">
+          <p class="leg-hero-title"><em>dhs</em> 完成了第 1 棒「简历生成与岗位采集」</p>
+          <p class="leg-hero-meta">2026-11-19 08:47 完成 · 用时 12 分 34 秒 · 工具调用 47 次 · 输入 128k / 输出 9k tokens</p>
+        </div>
+        <span class="leg-review">等你验收</span>
+      </div>
+
+      <section class="handoff-card" aria-label="交接内容">
+        <div class="handoff-body">
+          <p class="tldr">简历 PDF 已基于真实源简历生成（3 页、版式 QA 通过）；BOSS 直聘岗位拉取被平台登录墙 + IP 验证码阻断，证据与可执行的绕开路径已留档。</p>
+
+          <div class="facts">
+            <div class="fact">
+              <span class="fact-label">事实底座</span>
+              <p class="fact-text">100% 来自源简历 <code>刘冠甫的简历.pdf</code>（extract_resume.py 提取 6319 字），仅重排、强调、修字，<b>未新增公司、时间、数字或职责</b>，水印未复制。求职意向按任务改为「Agent 工程师 / 大模型应用工程师」，源简历原词已在 <code>resume_source.txt</code> 保留可回退。</p>
+            </div>
+            <div class="fact">
+              <span class="fact-label">产出</span>
+              <p class="fact-text"><code>刘冠甫_Agent工程师_简历.pdf</code>（615×870pt × 3 页）+ 可编辑 <code>resume.json</code> + 预览图 <code>preview/page1-3.png</code>；BOSS 拦截证据在 <code>BOSS拉取记录.md</code>（geetest 图片验证码 + code:35「IP异常」；joblist API code:37；移动端强制登录）。未尝试破解验证码或逆向 stoken。</p>
+            </div>
+            <div class="fact">
+              <span class="fact-label">质量验证</span>
+              <p class="fact-text">沙箱禁止 Chrome 子进程，渲染走等效路径：build_html + CSS（box-decoration-break:clone 修复续页留白）+ 沙箱外 headless Edge CDP printToPDF。模型无图像输入，排版用 <code>_qa_pdf.py</code> 做坐标级校验：章节顺序、无越界、17 项关键数字与联系方式齐全，<b>全部 PASS</b>。</p>
+            </div>
+          </div>
+
+          <div class="risks">
+            <div class="risk">
+              <span class="risk-tag">风险 1</span>
+              <p>未拿到真实 JD，本份简历只做到<b>岗位族粒度</b>定制；逐条对齐需你贴目标 JD，或在已登录 BOSS 的浏览器 + 住宅 IP 上重跑采集（config 已配好广州/深圳关键词）——需要你拍板。</p>
+            </div>
+            <div class="risk">
+              <span class="risk-tag">风险 2</span>
+              <p>本机 IP 已被 BOSS 风控标记，任何形态浏览器都触发验证码，短期内自动化重拉不可行。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="next-card">
+          <p class="block-label">下一棒说明 · 两条分支等你选</p>
+          <div class="branches">
+            <div class="branch">
+              <span class="branch-key">你贴 JD</span>
+              <p>按 resume-jd-tailor 规则仅对 resume.json 做重排/强调/措辞（禁新增事实），重跑 render_via_cdp.py（需无沙箱 headless Edge + CDP_PORT）并用 _qa_pdf.py 复核。</p>
+            </div>
+            <div class="branch">
+              <span class="branch-key">你给登录态</span>
+              <p>常用 Chrome 加 <code>--remote-debugging-port=9222</code> 后在 BossHunter 跑 scrape（Agent/AI 工程师、广州/深圳、5 页），jobs 落库后再做单岗位逐条定制。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="questions">
+          <p class="block-label">未决问题 · 4 个</p>
+          <div class="q-grid">
+            <div class="q-card blocking">
+              <span class="q-no">1</span>
+              <div class="q-main">
+                <p class="q-text">能否贴出拟投递的 BOSS 直聘 Agent/AI 开发工程师 JD 原文（或在住宅 IP + 已登录浏览器上让我重跑采集）？</p>
+                <p class="q-hint">不回答则维持岗位族粒度定制</p>
+              </div>
+              <button class="q-reply" type="button">回答</button>
+            </div>
+            <div class="q-card">
+              <span class="q-no">2</span>
+              <div class="q-main">
+                <p class="q-text">求职意向措辞确认：现为「Agent 工程师 / 大模型应用工程师」，源简历原文为「算法工程师 / 大模型算法工程师」，是否接受该改动？</p>
+              </div>
+              <button class="q-reply" type="button">回答</button>
+            </div>
+            <div class="q-card">
+              <span class="q-no">3</span>
+              <div class="q-main">
+                <p class="q-text">是否需要补充期望城市（广州/深圳）与薪资期望？源材料无薪资信息，按规则留空未填。</p>
+              </div>
+              <button class="q-reply" type="button">回答</button>
+            </div>
+            <div class="q-card">
+              <span class="q-no">4</span>
+              <div class="q-main">
+                <p class="q-text">请肉眼复核最终 PDF：本模型无图像输入，版式仅做了坐标级程序化 QA。</p>
+                <p class="q-hint">可直接在下方交付物里预览 page1-3.png</p>
+              </div>
+              <button class="q-reply" type="button">回答</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 验收向导 · 第 1 步（重新设计） ============ -->
+      <section class="wizard" aria-label="交接验收">
+        <div class="wizard-head">
+          <div class="wizard-steps">
+            <span class="wstep on">1 · 确认交付物</span>
+            <span class="wstep">2 · 核对检查来源</span>
+            <span class="wstep">3 · 做两个决定</span>
+          </div>
+          <span class="wizard-count"><b>6 / 6</b> 已核验 · daemon 实测存在性与哈希</span>
+        </div>
+
+        <div class="wizard-body">
+          <p class="group-label">交付文件 · 4 个</p>
+          <div class="files">
+            <div class="file">
+              <span class="file-icon fi-pdf">PDF</span>
+              <div class="file-main">
+                <p class="file-name">刘冠甫_Agent工程师_简历.pdf <span class="file-dir">./</span></p>
+                <p class="file-desc">最终简历 · 615×870pt × 3 页 · 版式 QA 17 项全部通过</p>
+              </div>
+              <span class="file-meta">612 KB<br />sha256 9f2a…c41e</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+            <div class="file">
+              <span class="file-icon fi-json">JSON</span>
+              <div class="file-main">
+                <p class="file-name">resume.json <span class="file-dir">./</span></p>
+                <p class="file-desc">可编辑简历源数据 · 下一棒贴 JD 后只改这个文件</p>
+              </div>
+              <span class="file-meta">18.2 KB<br />sha256 4ab0…17e2</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+            <div class="file">
+              <span class="file-icon fi-png">PNG</span>
+              <div class="file-main">
+                <p class="file-name">page1-3.png <span class="file-dir">preview/</span></p>
+                <p class="file-desc">3 张逐页预览图 · 肉眼复核版式用（对应 Q4）</p>
+              </div>
+              <span class="file-meta">1.4 MB<br />sha256 77c1…0a4f</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+            <div class="file">
+              <span class="file-icon fi-txt">TXT</span>
+              <div class="file-main">
+                <p class="file-name">resume_source.txt <span class="file-dir">./</span></p>
+                <p class="file-desc">源简历原文 6319 字 · 措辞改动可回退的对照底座</p>
+              </div>
+              <span class="file-meta">21.5 KB<br />sha256 c053…8b11</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+          </div>
+
+          <p class="group-label">证据与过程记录 · 2 个</p>
+          <div class="files">
+            <div class="file">
+              <span class="file-icon fi-md">MD</span>
+              <div class="file-main">
+                <p class="file-name">BOSS拉取记录.md <span class="file-dir">./</span></p>
+                <p class="file-desc">登录墙 + IP 验证码的完整拦截证据与绕开路径（对应风险 1/2）</p>
+              </div>
+              <span class="file-meta">6.8 KB<br />sha256 e21d…77b9</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+            <div class="file">
+              <span class="file-icon fi-md">MD</span>
+              <div class="file-main">
+                <p class="file-name">qa_report.md <span class="file-dir">out/</span></p>
+                <p class="file-desc">_qa_pdf.py 坐标级校验输出 · 模型自报，未经平台复跑</p>
+              </div>
+              <span class="file-meta">3.1 KB<br />sha256 52aa…9d03</span>
+              <span class="file-check">✓ 已核验</span>
+              <span class="file-actions">
+                <button class="fbtn primary" type="button">预览</button>
+                <button class="fbtn" type="button">下载</button>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-foot">
+          <p>文件存在性与哈希由 daemon 在运行目录实测；超过 256MB 跳过哈希会单独标注。缺文件时「批准交接」不可用。</p>
+          <button class="wnav next" type="button">下一步 · 核对检查来源</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="variant-switch">
+      <a href="issue-handoff-v3.html">v3 改版</a>
+      <a href="issue-detail.html?state=review">对照 · 现行版</a>
+    </nav>
+  </body>
+</html>

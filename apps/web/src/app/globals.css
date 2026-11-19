@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./intervention.css";
 
 @theme inline {
   --color-paper: var(--hp-paper);

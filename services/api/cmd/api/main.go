@@ -68,6 +68,7 @@ func run() error {
 	execution := service.NewExecution(db)
 	execution.EventMaxBytes = cfg.RunEventMaxBytes
 	execution.EventRetentionDays = cfg.RunEventRetentionDays
+	execution.MinDaemonVersion = cfg.MinDaemonVersion
 	var authLimiter, writeLimiter ratelimit.Limiter = ratelimit.New(20, time.Minute), ratelimit.New(60, time.Minute)
 	if cfg.RateLimitBackend == "postgres" {
 		authLimiter = ratelimit.NewPostgres(db.Pool, "auth", 20, time.Minute)

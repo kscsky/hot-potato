@@ -458,6 +458,45 @@ window.HP_MOCKUP = {
       logMode: "silent",
     },
 
+    running_heartbeat: {
+      issueStatus: { label: "进行中", tone: "ember" },
+      route3: { state: "running", badge: "执行中", tone: "ember", note: "已运行 13 分钟" },
+      route4: { state: "pending", badge: "未开始", tone: "muted", note: "尚未开始" },
+      turn: {
+        mode: "running",
+        stateBadge: "执行中",
+        stateTone: "ember",
+        title: "梳理膜年包到期推送链路并形成开发方案",
+        brief:
+          "dhs 正在读取 NEOYW-5262、父需求与订单售后代码，确认到期推送和配置链路。心跳只确认进程存活，具体读取内容以工具事件为准。",
+        holderNote: "kscsky · 在线",
+      },
+      actions: {
+        mode: "running",
+        primary: "取消运行",
+        secondary: [],
+        hint: "心跳不代表读取行为；文件变更只统计本次运行启动后的新写入",
+      },
+      run: {
+        label: "正在执行",
+        tone: "ember",
+        sub: "run_86f32361 · 已运行 13:03",
+        status: "运行中 · 心跳正常",
+        runtime: "kscsky · 在线",
+        runtimeDot: "online",
+        sandbox: "宿主直接执行 · small-oa/direct",
+        lease: "剩余 24 秒 · 自动续租",
+        note: "忽略 target、build、dist、out、node_modules 与 .git。",
+        error: null,
+      },
+      artifacts: "empty",
+      showStopBanner: false,
+      showHandoff: false,
+      showRunning: false,
+      showFinal: false,
+      logMode: "heartbeat",
+    },
+
     no_agent: {
       issueStatus: { label: "等待负责人", tone: "butter" },
       route3: { state: "waiting", badge: "未绑定", tone: "butter", note: "没有可执行的智能体" },

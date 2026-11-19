@@ -25,6 +25,7 @@ type Config struct {
 	SMTPPassword            string
 	SMTPFrom                string
 	Release                 string
+	MinDaemonVersion        string
 	MetricsAddr             string
 	SentryDSN               string
 	TrustProxy              bool
@@ -88,6 +89,7 @@ func Load() (Config, error) {
 		SMTPPassword:            os.Getenv("HP_SMTP_PASSWORD"),
 		SMTPFrom:                strings.TrimSpace(os.Getenv("HP_SMTP_FROM")),
 		Release:                 envOr("HP_RELEASE", "dev"),
+		MinDaemonVersion:        envOr("HP_MIN_DAEMON_VERSION", ""),
 		MetricsAddr:             envOr("HP_METRICS_ADDR", "127.0.0.1:9090"),
 		SentryDSN:               strings.TrimSpace(os.Getenv("HP_SENTRY_DSN")),
 		TrustProxy:              boolEnv("HP_TRUST_PROXY", false),

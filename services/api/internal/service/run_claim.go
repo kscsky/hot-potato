@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"hotpotato/api/internal/apperr"
@@ -174,6 +176,15 @@ func (e *Execution) Claim(
 	ctx context.Context,
 	runtime domain.Runtime,
 ) (*store.DaemonRunContext, *domain.Handoff, error) {
+	if daemonVersionTooOld(runtime.Version, e.MinDaemonVersion) {
+		return nil, nil, apperr.Conflict(
+			"daemon_upgrade_required",
+			fmt.Sprintf(
+				"daemon 版本过旧（当前 %q，最低要求 %s），请运行 scripts/deploy-dogfood.sh 升级。",
+				runtime.Version, e.MinDaemonVersion,
+			),
+		)
+	}
 	tx, err := e.Store.Pool.Begin(ctx)
 	if err != nil {
 		return nil, nil, apperr.Cause(err)
@@ -243,6 +254,21 @@ func (e *Execution) Claim(
 		return nil, nil, apperr.Cause(err)
 	}
 	return runCtx, previous, nil
+}
+
+// daemonVersionTooOld 判断运行时上报的 daemon 版本是否低于认领运行的最低
+// 要求。部署脚本给 daemon 打上 YYYYMMDD-HHMMSS-sha 版本号，字符串比较即可；
+// 空版本和 "dev"（本地直接 go run）一律视为过旧。
+func daemonVersionTooOld(version, min string) bool {
+	min = strings.TrimSpace(min)
+	if min == "" {
+		return false
+	}
+	version = strings.TrimSpace(version)
+	if version == "" || version == "dev" {
+		return true
+	}
+	return version < min
 }
 
 // repositoryCapabilityFailure refuses a repository run on a daemon that has

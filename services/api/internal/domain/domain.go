@@ -737,6 +737,8 @@ type Handoff struct {
 	Contract       []byte
 	AcceptedAt     *time.Time
 	AcceptedBy     *string
+	CodeAcceptedAt *time.Time
+	CodeAcceptedBy *string
 	ReturnedReason string
 	ReturnedAt     *time.Time
 	ReturnedBy     *string

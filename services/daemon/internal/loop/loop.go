@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -753,6 +754,12 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		))
 	}
 
+	if runErr == nil && !cancelled.Load() && len(result.Artifacts) > 0 {
+		uploadCtx, cancelUpload := context.WithTimeout(context.Background(), 60*time.Second)
+		l.uploadDeliverables(uploadCtx, claim, dir, result.Artifacts, addEvent)
+		cancelUpload()
+	}
+
 	stopHeartbeat()
 	heartbeatWG.Wait()
 	appendMCPAuditEvent(events.add, dir)
@@ -968,6 +975,51 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 		sleep(ctx, 500*time.Millisecond)
 	}
 	return lastErr
+}
+
+// deliverableUploadLimit 与 API 侧 25MB 上限留出余量。
+const deliverableUploadLimit = 20 << 20
+
+// uploadDeliverables 把契约里 daemon 实测通过的交付物作为 run 产物归档，
+// 供网页端在验收向导里直接预览。单个文件超限或读取/上传失败只跳过，
+// 不影响 run 的完成上报。
+func (l *Loop) uploadDeliverables(
+	ctx context.Context, claim *client.Claim, dir string,
+	artifacts []adapter.ArtifactDraft, addEvent func(client.Event),
+) {
+	archived, skipped := 0, 0
+	for _, artifact := range artifacts {
+		if !artifact.Verified || artifact.Path == "" ||
+			artifact.Size <= 0 || artifact.Size > deliverableUploadLimit {
+			skipped++
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(artifact.Path)))
+		if err != nil || len(data) > deliverableUploadLimit {
+			skipped++
+			if err != nil {
+				l.Logger.Warn("读取交付物失败，跳过归档",
+					"run_id", claim.RunID, "path", artifact.Path, "error", err)
+			}
+			continue
+		}
+		mimeType := http.DetectContentType(data[:min(len(data), 512)])
+		if err := l.Client.UploadArtifact(
+			ctx, claim.RunID, claim.LeaseID, "file", artifact.Path, mimeType, data,
+		); err != nil {
+			skipped++
+			l.Logger.Warn("上传交付物失败，跳过归档",
+				"run_id", claim.RunID, "path", artifact.Path, "error", err)
+			continue
+		}
+		archived++
+	}
+	if archived > 0 || skipped > 0 {
+		addEvent(structuredClientEvent(
+			"status", "交付文件归档",
+			fmt.Sprintf("已归档 %d 个交付文件，跳过 %d 个。", archived, skipped), nil,
+		))
+	}
 }
 
 func clientArtifacts(artifacts []adapter.ArtifactDraft) []client.ArtifactResult {

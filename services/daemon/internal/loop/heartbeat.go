@@ -83,7 +83,7 @@ func (w *heartbeatWatcher) maybeBeat() {
 	changedFiles := w.scanFiles()
 
 	for _, f := range changedFiles {
-		detail := fmt.Sprintf("%s · %s", f.op, humanBytes(f.size))
+		detail := fmt.Sprintf("%s · %s · 运行启动后", f.op, humanBytes(f.size))
 		w.events.add(structuredClientEvent("file", f.path, w.redactor.Redact(detail), map[string]any{
 			"size": f.size,
 		}))
@@ -91,14 +91,12 @@ func (w *heartbeatWatcher) maybeBeat() {
 
 	detail := fmt.Sprintf("已运行 %s", formatElapsed(elapsed))
 	if len(changedFiles) > 0 {
-		detail += " · 最近写入 " + changedFiles[len(changedFiles)-1].path
+		detail += " · 最近变更 " + changedFiles[len(changedFiles)-1].path
 		if len(changedFiles) > 1 {
 			detail += fmt.Sprintf(" · 共 %d 个文件", len(changedFiles))
 		}
-	} else if recent := w.mostRecentSeen(); recent != "" {
-		detail += " · 最近写入 " + recent
 	} else {
-		detail += " · 工作目录暂无新文件"
+		detail += " · 本次检查无新变更"
 	}
 
 	w.events.add(structuredClientEvent("heartbeat", "执行中 · 进程存活", w.redactor.Redact(detail), map[string]any{
@@ -116,7 +114,15 @@ func (w *heartbeatWatcher) scanFiles() []fileChange {
 			return nil
 		}
 		if d.IsDir() {
-			if name := filepath.Base(path); name == ".git" || name == "node_modules" || strings.HasPrefix(name, ".") {
+			if path == w.dir {
+				return nil
+			}
+			name := filepath.Base(path)
+			switch name {
+			case ".git", "node_modules", "target", "build", "dist", "out":
+				return filepath.SkipDir
+			}
+			if strings.HasPrefix(name, ".") {
 				return filepath.SkipDir
 			}
 			return nil
@@ -145,37 +151,6 @@ func (w *heartbeatWatcher) scanFiles() []fileChange {
 		return list[i].path < list[j].path
 	})
 	return list
-}
-
-func (w *heartbeatWatcher) mostRecentSeen() string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-
-	var recent string
-	var latest time.Time
-	_ = filepath.WalkDir(w.dir, func(path string, d os.DirEntry, err error) error {
-		if d.IsDir() {
-			if name := filepath.Base(path); name == ".git" || name == "node_modules" || strings.HasPrefix(name, ".") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		name := filepath.Base(path)
-		if strings.HasPrefix(name, ".") {
-			return nil
-		}
-		info, err := d.Info()
-		if err != nil {
-			return nil
-		}
-		if recent == "" || info.ModTime().After(latest) {
-			rel, _ := filepath.Rel(w.dir, path)
-			recent = rel
-			latest = info.ModTime()
-		}
-		return nil
-	})
-	return recent
 }
 
 func formatElapsed(d time.Duration) string {

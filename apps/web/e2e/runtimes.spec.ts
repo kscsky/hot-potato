@@ -3,7 +3,12 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { loginDemo, keepSingleTurn, uniqueTitle } from "./helpers";
+import {
+  keepSingleTurn,
+  loginDemo,
+  openAcceptanceDecisions,
+  uniqueTitle,
+} from "./helpers";
 
 const apiBase = process.env.PW_API_URL ?? "http://localhost:18080";
 const repoRoot = resolve(__dirname, "../../..");
@@ -173,9 +178,8 @@ test("fake daemon executes, shows logs, and cancellation stops the turn", async 
     await expect(page.getByText("模拟执行器已启动").first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible({
-      timeout: 25_000,
-    });
+    await openAcceptanceDecisions(page);
+    await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible();
     await expect(page.getByText("已成功").first()).toBeVisible();
 
     await createBoundIssue(page, agentName);

@@ -3,12 +3,18 @@ package adapter
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
 type FakeAdapter struct {
 	Delay time.Duration
 	Fail  bool
+	// WithArtifact 开启后模拟一次真实交付：写出文件并按 handoff v2 契约声明，
+	// 供交付物归档与预览链路做端到端验证。
+	WithArtifact bool
 }
 
 func NewFakeAdapter() *FakeAdapter {
@@ -54,7 +60,7 @@ func (f *FakeAdapter) Run(
 			return Result{}, err
 		}
 	}
-	return Result{
+	result := Result{
 		Delivered: fmt.Sprintf("「%s」的模拟交付。", inv.TurnTitle),
 		Summary: fmt.Sprintf(
 			"%s 在模拟执行环境中完成了「%s」，产出可供人工审核。",
@@ -62,5 +68,25 @@ func (f *FakeAdapter) Run(
 		),
 		NextBrief:     nextBrief,
 		OpenQuestions: []string{},
-	}, nil
+	}
+	if f.WithArtifact && strings.TrimSpace(inv.WorkDir) != "" {
+		relPath := "out/fake-deliverable.md"
+		content := fmt.Sprintf(
+			"# 模拟交付物\n\n任务：%s\n\n本文件由 fake 适配器生成，用于验证交付物归档与预览。\n",
+			inv.TurnTitle,
+		)
+		fullPath := filepath.Join(inv.WorkDir, filepath.FromSlash(relPath))
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err == nil {
+			if err := os.WriteFile(fullPath, []byte(content), 0o644); err == nil {
+				result.Artifacts = []ArtifactDraft{{
+					Path: relPath, Kind: "doc",
+					Description: "fake 适配器生成的模拟交付物",
+				}}
+				_ = emit(Event{Kind: "status", Content: "已写出模拟交付物 out/fake-deliverable.md"})
+			}
+		}
+	}
+	normalizeContract(&result)
+	verifyArtifacts(&result, inv.WorkDir)
+	return result, nil
 }

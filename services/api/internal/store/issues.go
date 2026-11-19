@@ -39,6 +39,7 @@ const turnReturningColumns = `
 const handoffColumns = `
 	id::text, turn_id::text, author_kind, author_id::text, summary, next_brief,
 	open_questions, contract, accepted_at, accepted_by::text,
+	code_accepted_at, code_accepted_by::text,
 	COALESCE(returned_reason, ''), returned_at, returned_by::text, created_at
 `
 
@@ -48,6 +49,7 @@ func scanHandoff(row interface{ Scan(dest ...any) error }, handoff *domain.Hando
 		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
 		&handoff.Contract,
 		&handoff.AcceptedAt, &handoff.AcceptedBy,
+		&handoff.CodeAcceptedAt, &handoff.CodeAcceptedBy,
 		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
 		&handoff.CreatedAt,
 	)
@@ -358,7 +360,7 @@ func (s *Store) CreateHandoff(
 	if len(contract) == 0 {
 		contract = []byte("{}")
 	}
-	err := db.QueryRow(ctx, `
+	err := scanHandoff(db.QueryRow(ctx, `
 		INSERT INTO handoffs (
 			turn_id, author_kind, author_id, summary, next_brief, open_questions,
 			contract, accepted_at, accepted_by
@@ -366,14 +368,7 @@ func (s *Store) CreateHandoff(
 		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7::jsonb, CASE WHEN $8 THEN now() ELSE NULL END, $9::uuid)
 		RETURNING `+handoffColumns,
 		turnID, authorKind, authorID, summary, nextBrief, questions, contract, accepted, acceptedBy,
-	).Scan(
-		&handoff.ID, &handoff.TurnID, &handoff.AuthorKind, &handoff.AuthorID,
-		&handoff.Summary, &handoff.NextBrief, &handoff.OpenQuestions,
-		&handoff.Contract,
-		&handoff.AcceptedAt, &handoff.AcceptedBy,
-		&handoff.ReturnedReason, &handoff.ReturnedAt, &handoff.ReturnedBy,
-		&handoff.CreatedAt,
-	)
+	), &handoff)
 	return handoff, err
 }
 
@@ -398,11 +393,21 @@ func (s *Store) AcceptHandoff(ctx context.Context, db DB, handoffID, acceptedBy 
 	return err
 }
 
+func (s *Store) AcceptCode(ctx context.Context, db DB, handoffID, acceptedBy string) error {
+	_, err := db.Exec(ctx, `
+		UPDATE handoffs
+		SET code_accepted_at = now(), code_accepted_by = $2::uuid
+		WHERE id = $1::uuid AND code_accepted_at IS NULL
+	`, handoffID, acceptedBy)
+	return err
+}
+
 func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID string) (map[string]domain.Handoff, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT ON (h.turn_id)
 		       h.id::text, h.turn_id::text, h.author_kind, h.author_id::text, h.summary,
 		       h.next_brief, h.open_questions, h.contract, h.accepted_at, h.accepted_by::text,
+		       h.code_accepted_at, h.code_accepted_by::text,
 		       COALESCE(h.returned_reason, ''), h.returned_at, h.returned_by::text, h.created_at
 		FROM handoffs h
 		JOIN turns t ON t.id = h.turn_id

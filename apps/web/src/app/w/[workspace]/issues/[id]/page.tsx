@@ -144,6 +144,12 @@ export default function IssueDetailPage() {
   const canManage = membership.role === "owner" || membership.role === "admin";
   const canCancel = canManage || detail.issue.created_by === me.data?.user.id;
   const current = findCurrentTurn(detail.turns, detail.current_turn_id);
+  const interventionActive = Boolean(
+    current?.state === "waiting" &&
+    current.waiting_reason === "agent_failed" &&
+    current.holder_kind === "agent" &&
+    detail.latest_run?.turn_id === current.id,
+  );
   const runtimeList = runtimes.data?.runtimes ?? [];
   const onlineRuntimes = runtimeList.filter((runtime) => runtime.online);
   const canStartRun = canManage || detail.issue.created_by === me.data?.user.id;
@@ -161,10 +167,12 @@ export default function IssueDetailPage() {
     detail.issue.status === "active" &&
     canStartRun &&
     agentWaiting &&
+    !interventionActive &&
     !clarificationActive &&
     onlineRuntimes.length > 0,
   );
   const showSetupGuide =
+    !interventionActive &&
     detail.issue.status === "active" &&
     !showRuntimePicker &&
     (agentWaiting ? onlineRuntimes.length === 0 : runtimeList.length === 0);
@@ -367,6 +375,7 @@ export default function IssueDetailPage() {
               role={membership.role}
               userId={me.data?.user.id ?? ""}
               onRefresh={() => void issue.refetch()}
+              onViewDiff={() => viewTab("diff")}
               runtimePickAvailable={showRuntimePicker}
             />
           )}
@@ -441,60 +450,76 @@ export default function IssueDetailPage() {
             onRefresh={() => void issue.refetch()}
           />
 
-          <section
-            aria-labelledby="comments-title"
-            className="mt-4 overflow-hidden rounded-[18px] bg-paper-raised"
-          >
-            <div className="flex items-center justify-between gap-3 px-6 pb-2.5 pt-5">
-              <h2 id="comments-title" className="text-base font-semibold">
-                讨论
-              </h2>
-              <span className="text-[13px] text-ink-muted">
-                {commentCount} 条评论
-              </span>
-            </div>
-            <div className="px-6 pb-6">
-              <CommentThread
-                slug={slug}
-                issueId={detail.issue.id}
-                userId={me.data?.user.id ?? ""}
-                role={membership.role}
-                active
-              />
-            </div>
-          </section>
+          {!interventionActive ? (
+            <section
+              aria-labelledby="comments-title"
+              className="mt-4 overflow-hidden rounded-[18px] bg-paper-raised"
+            >
+              <div className="flex items-center justify-between gap-3 px-6 pb-2.5 pt-5">
+                <h2 id="comments-title" className="text-base font-semibold">
+                  讨论
+                </h2>
+                <span className="text-[13px] text-ink-muted">
+                  {commentCount} 条评论
+                </span>
+              </div>
+              <div className="px-6 pb-6">
+                <CommentThread
+                  slug={slug}
+                  issueId={detail.issue.id}
+                  userId={me.data?.user.id ?? ""}
+                  role={membership.role}
+                  active
+                />
+              </div>
+            </section>
+          ) : null}
 
-          <IssueTabs
-            slug={slug}
-            detail={detail}
-            tab={tab}
-            onTabChange={setTab}
-            canCancel={canCancel}
-          />
+          {!interventionActive ? (
+            <IssueTabs
+              slug={slug}
+              detail={detail}
+              tab={tab}
+              onTabChange={setTab}
+              canCancel={canCancel}
+            />
+          ) : null}
         </div>
 
         <aside className="issue-side">
           <RunCard
             detail={detail}
             runtimeHint={runRuntimeHint}
-            onViewLog={() => viewTab("log")}
+            onViewLog={() => {
+              if (interventionActive) {
+                document
+                  .querySelector(".ip-live-log")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              } else {
+                viewTab("log");
+              }
+            }}
           />
-          <RepositoryPanel
-            slug={slug}
-            detail={detail}
-            canManage={canManage}
-            onRefresh={() => void issue.refetch()}
-          />
-          <ArtifactsCard
-            slug={slug}
-            detail={detail}
-            onViewArtifacts={() =>
-              document
-                .getElementById("issue-artifacts")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
-          <MemoryCard slug={slug} detail={detail} />
+          {!interventionActive ? (
+            <>
+              <RepositoryPanel
+                slug={slug}
+                detail={detail}
+                canManage={canManage}
+                onRefresh={() => void issue.refetch()}
+              />
+              <ArtifactsCard
+                slug={slug}
+                detail={detail}
+                onViewArtifacts={() =>
+                  document
+                    .getElementById("issue-artifacts")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+              />
+              <MemoryCard slug={slug} detail={detail} />
+            </>
+          ) : null}
         </aside>
       </div>
 

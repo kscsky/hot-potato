@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { createIssue, keepSingleTurn, loginDemo, uniqueTitle } from "./helpers";
+import {
+  approveCurrentHandoff,
+  createIssue,
+  keepSingleTurn,
+  loginDemo,
+  uniqueTitle,
+} from "./helpers";
 
 test("agent to human to agent relay completes and survives a refresh", async ({
   page,
@@ -12,11 +18,7 @@ test("agent to human to agent relay completes and survives a refresh", async ({
   await createIssue(page, title);
 
   // 第一棒：智能体执行后进入待审核。
-  await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: "批准交接" }).click();
-  await page.getByRole("button", { name: "确认批准" }).click();
+  await approveCurrentHandoff(page);
 
   // 第二棒：轮到成员。
   await expect(page.getByText("轮到你了。")).toBeVisible();
@@ -25,11 +27,7 @@ test("agent to human to agent relay completes and survives a refresh", async ({
   await page.getByRole("button", { name: "交棒" }).click();
 
   // 第三棒：最后一个智能体交付后等待审核。
-  await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: "批准交接" }).click();
-  await page.getByRole("button", { name: "确认批准" }).click();
+  await approveCurrentHandoff(page);
 
   await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
   await page.reload();

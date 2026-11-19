@@ -973,6 +973,34 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/workspaces/{ws}/issues/{id}/turns/{turn}/accept-code:
+    post:
+      operationId: acceptTurnCode
+      summary: Accept the turn code without advancing the route or merging
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Turn'
+        - $ref: '#/components/parameters/CSRFToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Code accepted; full aggregate returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign:
     post:
       operationId: assignTurn
@@ -8118,6 +8146,11 @@ components:
         accepted_at:
           $ref: '#/components/schemas/NullableTime'
         accepted_by:
+          $ref: '#/components/schemas/NullableString'
+        code_accepted_at:
+          $ref: '#/components/schemas/NullableTime'
+          description: 代码验收时间；与交接验收独立，不代表已合并
+        code_accepted_by:
           $ref: '#/components/schemas/NullableString'
         returned_reason:
           type: string

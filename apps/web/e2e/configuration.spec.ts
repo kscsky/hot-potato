@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginDemo, uniqueTitle } from "./helpers";
+import { approveCurrentHandoff, loginDemo, uniqueTitle } from "./helpers";
 
 test("squad and playbook dispatch stop, reassign, and finish", async ({
   page,
@@ -53,10 +53,6 @@ test("squad and playbook dispatch stop, reassign, and finish", async ({
     label: "薯条 · 智能体",
   });
   await page.getByRole("button", { name: "指派", exact: true }).click();
-  await expect(page.getByRole("button", { name: "批准交接" })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: "批准交接" }).click();
-  await page.getByRole("button", { name: "确认批准" }).click();
+  await approveCurrentHandoff(page);
   await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
 });
