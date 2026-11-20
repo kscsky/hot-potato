@@ -3506,6 +3506,12 @@ paths:
                 outcome:
                   type: string
                   enum: [failed, cancelled]
+                failure_class:
+                  type: string
+                  description: 失败分类 infra/parse/exit/timeout
+                failure_subtype:
+                  type: string
+                  description: 展示用子类，如「网关错误 502」
       responses:
         '200':
           description: 已上报
@@ -10112,7 +10118,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [diff, file]
+          enum: [diff, file, failure]
         name:
           type: string
         mime_type:
@@ -10218,7 +10224,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [diff, file]
+          enum: [diff, file, failure]
         name:
           type: string
 
@@ -10385,6 +10391,15 @@ components:
           $ref: '#/components/schemas/NullableString'
         error_message:
           $ref: '#/components/schemas/NullableString'
+        failure_class:
+          type: string
+          description: 失败分类 infra/parse/exit/timeout，空串表示未分类
+        failure_subtype:
+          type: string
+          description: 展示用子类，如「网关错误 502」
+        failure_excerpt:
+          type: string
+          description: 原始输出摘要（截断 8KB），完整留档见 failure artifact
         started_at:
           $ref: '#/components/schemas/NullableTime'
         finished_at:
@@ -10443,7 +10458,7 @@ components:
           type: integer
         kind:
           type: string
-          enum: [status, stdout, stderr, heartbeat]
+          enum: [status, stdout, stderr, heartbeat, retry]
         content:
           type: string
         payload:
@@ -10472,7 +10487,7 @@ components:
           type: integer
         kind:
           type: string
-          enum: [status, stdout, stderr, heartbeat]
+          enum: [status, stdout, stderr, heartbeat, retry]
         content:
           type: string
         payload:
@@ -10735,7 +10750,7 @@ components:
           type: integer
         kind:
           type: string
-          enum: [status, stdout, stderr, heartbeat]
+          enum: [status, stdout, stderr, heartbeat, retry]
         content:
           type: string
         payload:
@@ -10818,6 +10833,12 @@ components:
         repository_baseline:
           type: string
         repository_head:
+          type: string
+        failure_class:
+          type: string
+        failure_subtype:
+          type: string
+        failure_excerpt:
           type: string
     DaemonStatusResponse:
       type: object
@@ -10989,6 +11010,12 @@ components:
             type: string
         error:
           type: string
+        failure_class:
+          type: string
+          description: 失败分类 infra/parse/exit/timeout，仅 failed 态有值
+        failure_subtype:
+          type: string
+          description: 展示用子类，如「网关错误 502」
         updated_at:
           type: string
           format: date-time

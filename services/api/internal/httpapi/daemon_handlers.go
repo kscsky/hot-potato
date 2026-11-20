@@ -227,6 +227,9 @@ type daemonFailRequest struct {
 	RepositoryBranch   string `json:"repository_branch"`
 	RepositoryBaseline string `json:"repository_baseline"`
 	RepositoryHead     string `json:"repository_head"`
+	FailureClass       string `json:"failure_class"`
+	FailureSubtype     string `json:"failure_subtype"`
+	FailureExcerpt     string `json:"failure_excerpt"`
 }
 
 type daemonStatusResponse struct {
@@ -656,7 +659,11 @@ func (s *Server) handleDaemonFail(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.execution.Fail(
 		r.Context(), runtime, r.PathValue("runID"), req.LeaseID,
-		service.FailInput{Code: req.ErrorCode, Message: req.ErrorMessage, Outcome: req.Outcome},
+		service.FailInput{
+			Code: req.ErrorCode, Message: req.ErrorMessage, Outcome: req.Outcome,
+			FailureClass: req.FailureClass, FailureSubtype: req.FailureSubtype,
+			FailureExcerpt: req.FailureExcerpt,
+		},
 	); err != nil {
 		s.writeServiceError(w, r, err)
 		return
@@ -710,10 +717,12 @@ func (s *Server) handleDaemonInvocationEvents(w http.ResponseWriter, r *http.Req
 }
 
 type daemonInvocationFailRequest struct {
-	LeaseID      string `json:"lease_id"`
-	ErrorCode    string `json:"error_code"`
-	ErrorMessage string `json:"error_message"`
-	Outcome      string `json:"outcome"`
+	LeaseID        string `json:"lease_id"`
+	ErrorCode      string `json:"error_code"`
+	ErrorMessage   string `json:"error_message"`
+	Outcome        string `json:"outcome"`
+	FailureClass   string `json:"failure_class"`
+	FailureSubtype string `json:"failure_subtype"`
 }
 
 func (s *Server) handleDaemonInvocationHeartbeat(w http.ResponseWriter, r *http.Request) {
@@ -781,6 +790,7 @@ func (s *Server) handleDaemonInvocationFail(w http.ResponseWriter, r *http.Reque
 	if err := s.execution.FailInvocation(
 		r.Context(), runtime, r.PathValue("invocationID"), req.LeaseID,
 		req.ErrorCode, req.ErrorMessage, req.Outcome,
+		req.FailureClass, req.FailureSubtype,
 	); err != nil {
 		s.writeServiceError(w, r, err)
 		return

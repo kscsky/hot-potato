@@ -28,6 +28,7 @@ import { PassForm } from "./pass-form";
 import { HandoffSummary, SectionLabel } from "./handoff-summary";
 import { AcceptanceWizard } from "./acceptance-wizard";
 import { InterventionPanel } from "./intervention-panel";
+import { RunFailureCard } from "./failure-card";
 
 function formatRunDuration(
   started?: string | null,
@@ -514,7 +515,7 @@ function CompletedTurn({
           </span>
         </div>
         <h2 className="mt-3.5 font-display text-[28px] font-medium tracking-[-0.035em]">
-          这颗土豆落地了。
+          这条路线全部完成。
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#a9bdc2]">
           每一棒都已完成或跳过。交接、产物和分支都保留下来，供你审查或
@@ -925,13 +926,15 @@ function WaitingActions({
           onRefresh={onRefresh}
         />
       ) : null}
-      <AssignAndSkip
-        slug={slug}
-        detail={detail}
-        turn={turn}
-        onRefresh={onRefresh}
-        defaultOpen
-      />
+      <div id="turn-assign">
+        <AssignAndSkip
+          slug={slug}
+          detail={detail}
+          turn={turn}
+          onRefresh={onRefresh}
+          defaultOpen
+        />
+      </div>
     </div>
   );
 }
@@ -976,46 +979,77 @@ function RetryActions({
   }
 
   return (
-    <div className="rounded-[12px] border border-line bg-paper-deep p-4">
-      <p className="text-sm font-semibold">重试这一棒</p>
-      {failedRun?.error_message ? (
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-          上次失败：{failedRun.error_message}
-        </p>
+    <div className="space-y-4">
+      {failedRun ? (
+        <RunFailureCard
+          slug={slug}
+          issueId={detail.issue.id}
+          turn={turn}
+          run={failedRun}
+          onRetry={(resume) => void retry(resume)}
+          pending={pending}
+          onReassign={() =>
+            document
+              .getElementById("turn-assign")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" })
+          }
+          onEditIssue={() =>
+            window.scrollTo({ behavior: "smooth", top: 0 })
+          }
+        />
       ) : null}
-      <label htmlFor="retry-note" className="mt-3 block text-sm font-medium">
-        补充说明（可选，会带给 {turn.holder_label}）
-      </label>
-      <textarea
-        id="retry-note"
-        rows={2}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        className={inputClass}
-        placeholder="例如：换个思路重试，或忽略上次的临时错误。"
-      />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={buttonPrimaryClass}
-          onClick={() => retry(true)}
-          disabled={pending !== null}
+      <div className="rounded-[12px] border border-line bg-paper-deep p-4">
+        <p className="text-sm font-semibold">
+          {failedRun ? "重试补充说明" : "重试这一棒"}
+        </p>
+        {!failedRun && (
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            上次失败信息不可用，可以直接重试。
+          </p>
+        )}
+        <label
+          htmlFor="retry-note"
+          className="mt-3 block text-sm font-medium"
         >
-          {pending === "resume" ? "正在续跑…" : "带上下文续跑"}
-        </button>
-        <button
-          type="button"
-          className={buttonSecondaryClass}
-          onClick={() => retry(false)}
-          disabled={pending !== null}
-        >
-          {pending === "fresh" ? "正在重试…" : "全新重试"}
-        </button>
-        <span className="text-[12px] text-ink-muted">
-          续跑会沿用上次的运行文件与失败原因，让智能体接着修。
-        </span>
+          补充说明（可选，会带给 {turn.holder_label}）
+        </label>
+        <textarea
+          id="retry-note"
+          rows={2}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          className={inputClass}
+          placeholder="例如：换个思路重试，或忽略上次的临时错误。"
+        />
+        {failedRun ? (
+          <p className="mt-2 text-[12px] text-ink-muted">
+            补充说明会随上方分支卡的动作一起提交；续跑会沿用上次的运行文件与失败原因。
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={buttonPrimaryClass}
+              onClick={() => retry(true)}
+              disabled={pending !== null}
+            >
+              {pending === "resume" ? "正在续跑…" : "带上下文续跑"}
+            </button>
+            <button
+              type="button"
+              className={buttonSecondaryClass}
+              onClick={() => retry(false)}
+              disabled={pending !== null}
+            >
+              {pending === "fresh" ? "正在重试…" : "全新重试"}
+            </button>
+            <span className="text-[12px] text-ink-muted">
+              续跑会沿用上次的运行文件与失败原因，让智能体接着修。
+            </span>
+          </div>
+        )}
+        {error ? <FormError>{error}</FormError> : null}
       </div>
-      {error ? <FormError>{error}</FormError> : null}
     </div>
   );
 }

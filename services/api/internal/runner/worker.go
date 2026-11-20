@@ -232,7 +232,7 @@ func (w *Worker) handleFailure(ctx context.Context, runCtx *store.RunContext, fa
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	ok, err := w.store.FailRun(ctx, tx, runCtx.RunID, failure.Code, failure.Message)
+	ok, err := w.store.FailRun(ctx, tx, runCtx.RunID, failure.Code, failure.Message, "", "", "")
 	if err != nil {
 		return err
 	}

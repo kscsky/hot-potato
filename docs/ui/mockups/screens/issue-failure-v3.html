@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 执行失败与故障治理（v3 布局）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css?v=20261117-heartbeat" />
+    <style>
+      /* ============ 失败卡：沿用 v3 hero/body 骨架 ============ */
+      .f3-hero {
+        margin: 0;
+        border-radius: 16px 16px 0 0;
+        color: #e8f1f2;
+        padding: 20px 22px 18px;
+      }
+      .f3-hero.infra {
+        background:
+          radial-gradient(120% 160% at 8% -20%, rgba(126, 160, 224, 0.20), transparent 55%),
+          radial-gradient(90% 140% at 96% 0%, rgba(232, 170, 69, 0.10), transparent 50%),
+          linear-gradient(180deg, #232f45 0%, #1d2733 100%);
+      }
+      .f3-hero.model {
+        background:
+          radial-gradient(120% 160% at 8% -20%, rgba(232, 170, 69, 0.20), transparent 55%),
+          radial-gradient(90% 140% at 96% 0%, rgba(194, 94, 82, 0.16), transparent 50%),
+          linear-gradient(180deg, #3d2f1c 0%, #2c2620 100%);
+      }
+      .f3-hero.timeout {
+        background:
+          radial-gradient(120% 160% at 8% -20%, rgba(150, 158, 172, 0.18), transparent 55%),
+          linear-gradient(180deg, #2c3138 0%, #23272d 100%);
+      }
+      .f3-hero-top { display: flex; align-items: flex-start; gap: 14px; }
+      .f3-hero-avatar {
+        width: 44px; height: 44px; border-radius: 13px; flex: none;
+        display: grid; place-items: center;
+        font-weight: 700; font-size: 17px; color: #10262b;
+        background: linear-gradient(135deg, #b8e0d9, #7fc4ba);
+        box-shadow: 0 0 0 2px rgba(184, 224, 217, 0.35);
+      }
+      .f3-hero h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.01em; }
+      .f3-hero .sub { margin-top: 3px; font-size: 12.5px; color: #9fb0bb; }
+      .f3-hero-chips { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .f3-chip {
+        font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        border: 1px solid rgba(184, 224, 217, 0.35); color: #cfe6e2; background: rgba(184, 224, 217, 0.08);
+        white-space: nowrap;
+      }
+      .f3-chip.class-infra { border-color: rgba(126, 160, 224, 0.6); color: #b9cdf2; background: rgba(90, 124, 200, 0.18); font-weight: 700; }
+      .f3-chip.class-model { border-color: rgba(232, 170, 69, 0.6); color: #f2cf96; background: rgba(232, 170, 69, 0.14); font-weight: 700; }
+      .f3-chip.class-timeout { border-color: rgba(150, 158, 172, 0.55); color: #c7ccd4; background: rgba(150, 158, 172, 0.14); font-weight: 700; }
+      .f3-chip.retry { border-color: rgba(126, 200, 169, 0.5); color: #a8dcc4; background: rgba(40, 118, 93, 0.25); }
+      .f3-hero-metrics { display: flex; gap: 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(184, 224, 217, 0.14); flex-wrap: wrap; }
+      .f3-hero-metrics .m { font-size: 12px; color: #9fb0bb; }
+      .f3-hero-metrics .m strong { display: block; font-size: 14px; color: #eef6f5; font-weight: 700; font-family: var(--font-display); }
+
+      .f3-body { padding: 18px 22px 20px; display: grid; gap: 16px; }
+
+      .f3-tldr {
+        margin: 0; padding: 13px 16px; border-radius: 12px;
+        background: var(--teal-soft); border-left: 3px solid var(--potato);
+        font-size: 13.5px; line-height: 1.65; color: #17383f; font-weight: 500;
+      }
+      .f3-tldr .k { font-weight: 700; }
+      .f3-tldr.warn { background: #fdf6e8; border-left-color: var(--butter); color: #4d3d17; }
+
+      .f3-label {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6f838a;
+      }
+      .f3-label::after { content: ""; flex: 1; height: 1px; background: #e2e9ea; }
+      .f3-label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--potato); }
+
+      .f3-fact {
+        display: grid; grid-template-columns: 4px 1fr; border-radius: 12px; overflow: hidden;
+        background: #fff; border: 1px solid #e4ebec;
+      }
+      .f3-fact .rail { background: var(--potato); }
+      .f3-fact.r-infra .rail { background: #5a7cc8; }
+      .f3-fact.r-butter .rail { background: var(--butter); }
+      .f3-fact.r-ink .rail { background: var(--slate); }
+      .f3-fact .in { padding: 11px 14px; }
+      .f3-fact h4 { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; color: #24424a; display: flex; align-items: center; gap: 7px; }
+      .f3-fact p { margin: 0; font-size: 13px; line-height: 1.6; color: #45565c; }
+      .f3-fact code { font-family: var(--font-code); font-size: 11.5px; background: var(--paper-deep); padding: 1px 6px; border-radius: 5px; }
+      .f3-tag {
+        width: 18px; height: 18px; border-radius: 6px; display: inline-grid; place-items: center; flex: none;
+        font-size: 10.5px; font-weight: 700; color: #fff; background: var(--potato);
+      }
+      .f3-tag.infra { background: #5a7cc8; }
+      .f3-tag.butter { background: var(--butter); }
+      .f3-tag.ink { background: var(--slate); }
+
+      /* 自动重试时间线 */
+      .f3-retry { border: 1px solid #dfe8e9; border-radius: 12px; background: #fbfdfd; padding: 14px 16px; }
+      .f3-retry-steps { display: flex; align-items: center; flex-wrap: wrap; }
+      .f3-retry-step { display: flex; align-items: center; gap: 9px; }
+      .f3-rd { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+      .f3-rd.fail { background: #fbeaea; color: #a33; }
+      .f3-rd.wait { background: #eef3f4; color: #7d8f96; }
+      .f3-rd.live { background: var(--teal-soft); color: var(--ember-strong); box-shadow: 0 0 0 4px rgba(13, 116, 128, 0.12); }
+      .f3-retry-step .txt { font-size: 12.5px; color: #24424a; white-space: nowrap; font-weight: 600; }
+      .f3-retry-step .txt small { display: block; color: #8296a0; font-size: 11.5px; font-weight: 400; }
+      .f3-rl { flex: none; width: 40px; height: 2px; background: repeating-linear-gradient(90deg, #c9d5d8 0 5px, transparent 5px 9px); margin: 0 10px; border-radius: 2px; }
+      .f3-retry-note { margin: 12px 0 0; font-size: 12.5px; color: #6f838a; line-height: 1.7; }
+      .f3-retry-note b { color: #33454c; }
+
+      /* 原始输出留档 */
+      .f3-raw { border: 1px solid #dfe8e9; border-radius: 12px; background: #fff; overflow: hidden; }
+      .f3-raw summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; font-weight: 600; color: #24424a; }
+      .f3-raw summary::-webkit-details-marker { display: none; }
+      .f3-raw summary .meta { margin-left: auto; font-size: 11.5px; font-weight: 500; color: #8296a0; }
+      .f3-raw summary::after { content: "展开"; flex: none; font-size: 12px; font-weight: 600; color: var(--potato); }
+      .f3-raw[open] summary::after { content: "收起"; }
+      .f3-raw-body { border-top: 1px solid #edf2f3; }
+      .f3-raw-bar { display: flex; gap: 8px; align-items: center; padding: 9px 16px; border-bottom: 1px solid #edf2f3; background: #f7fafb; }
+      .f3-raw-bar .file { font-family: var(--font-code); font-size: 11.5px; color: #8296a0; }
+      .f3-raw-pre { margin: 0; padding: 14px 18px; font-family: var(--font-code); font-size: 12px; line-height: 1.75; color: #33454c; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; }
+      .f3-raw-pre .hl { background: rgba(232, 170, 69, 0.28); border-radius: 4px; padding: 0 3px; }
+
+      /* 出路分支（复用 v3-branch 风格） */
+      .f3-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .f3-branch {
+        border-radius: 12px; padding: 13px 15px;
+        background: linear-gradient(160deg, #eef7f5, #f7fbfb);
+        border: 1px solid #cfe4e0; text-align: left; cursor: pointer;
+      }
+      .f3-branch:hover { border-color: var(--potato); }
+      .f3-branch .opt {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800;
+        color: var(--potato); letter-spacing: 0.04em;
+      }
+      .f3-branch .opt::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--potato); }
+      .f3-branch h4 { margin: 6px 0 5px; font-size: 13.5px; font-weight: 700; color: #17383f; }
+      .f3-branch p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #45565c; }
+
+      /* 澄清轮次存档 */
+      .f3-round { border: 1px solid #e4ebec; border-radius: 12px; background: #fff; overflow: hidden; }
+      .f3-round + .f3-round { margin-top: 10px; }
+      .f3-round-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+      .f3-round-no { flex: none; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #eef3f4; color: #5d7077; }
+      .f3-round.failed .f3-round-no { background: #fbeaea; color: #a33; }
+      .f3-round-title { font-size: 13.5px; font-weight: 600; color: #24424a; margin: 0; flex: 1; min-width: 0; }
+      .f3-round-state { flex: none; font-size: 12px; font-weight: 600; }
+      .f3-round-state.ok { color: var(--leaf); }
+      .f3-round-state.bad { color: #a33; }
+      .f3-round-body { border-top: 1px dashed #e4ebec; padding: 10px 16px 14px; display: grid; gap: 7px; }
+      .f3-qa { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.65; color: #33454c; }
+      .f3-qa .qq { flex: none; font-weight: 700; color: #8296a0; font-size: 11.5px; padding-top: 2px; }
+      .f3-qa .aa b { font-weight: 600; }
+      .f3-fail-note { display: flex; gap: 10px; align-items: flex-start; background: #fbeaea; border-radius: 10px; padding: 10px 14px; font-size: 12.5px; line-height: 1.65; color: #7a2e2e; }
+      .f3-fail-note code { font-family: var(--font-code); font-size: 11px; background: rgba(0, 0, 0, 0.05); padding: 0 5px; border-radius: 4px; }
+
+      @media (max-width: 900px) {
+        .f3-branches { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，1 条未读">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html" aria-current="page"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 占用</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="mcp.html"><span class="nav-label">MCP</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">账户</p>
+            <a class="nav-link" href="pats.html"><span class="nav-label">PAT</span></a>
+            <a class="nav-link" href="orgs.html"><span class="nav-label">组织</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sidebar-user">
+            <span class="avatar">陈</span>
+            <div>
+              <p class="sidebar-user-name">陈默</p>
+              <p class="sidebar-user-email">chenmo@example.com</p>
+            </div>
+          </div>
+          <div class="sidebar-links">
+            <a href="#">账号设置</a>
+            <a href="#">退出登录</a>
+            <a href="../index.html">验收台</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="breadcrumbs">
+              <a href="shell.html">土豆实验室</a>
+              <span class="sep">/</span>
+              <a href="#">任务</a>
+              <span class="sep">/</span>
+              <span class="current">HP-152</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="search-label">搜索任务、成员和记忆</span>
+              <span class="kbd">⌘K</span>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+
+        <main class="content" id="main">
+          <section>
+            <header class="issue-header">
+              <div class="issue-title-row">
+                <div style="min-width: 0">
+                  <h1 class="issue-title">拉取 BOSS直聘 Agent 岗位 JD 并逐条定制简历</h1>
+                  <div class="issue-meta">
+                    <span class="badge ember" data-issue-badge>执行失败</span>
+                    <span>陈默 创建</span>
+                    <span class="sep">/</span>
+                    <span>今天 13:58</span>
+                    <span class="sep">/</span>
+                    <span>1 棒</span>
+                    <span class="sep">/</span>
+                    <span data-issue-note>失败于 14:02 · 自动重试中</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button class="btn btn-secondary" type="button">复制链接</button>
+                  <button class="btn btn-ghost" type="button" aria-label="更多操作">···</button>
+                </div>
+              </div>
+              <p class="issue-description">
+                拉取 BOSS直聘「Agent工程师 / AI工程师」关键词岗位 JD（广州 / 深圳，5 页），落库后对照简历逐条定制。
+              </p>
+
+              <div class="repo-strip" aria-label="执行上下文">
+                <span><strong>无仓库任务</strong> · 宿主直接执行</span>
+                <span>工作目录 <span class="mono">D:\hotpotato-data\runs\f1c441d4</span></span>
+                <span>智能体 <span class="mono">dhs · DeepSeek</span></span>
+              </div>
+            </header>
+
+            <div class="issue-layout">
+              <!-- 路线 -->
+              <div class="route-col">
+                <section class="card route-card" aria-labelledby="route-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="route-title">路线</h2>
+                    <span class="card-meta">1 棒</span>
+                  </div>
+                  <div class="route-list">
+                    <a class="route-item active" href="#">
+                      <span class="route-step"><span class="route-number">1</span></span>
+                      <div class="route-content">
+                        <p class="route-title">拉取 JD 并定制简历</p>
+                        <p class="route-holder"><span class="avatar sm agent">d</span>dhs <small>智能体</small></p>
+                        <p class="route-state"><span class="badge ember" data-route-badge>执行失败</span><span data-route-note>自动重试 1/2</span></p>
+                      </div>
+                    </a>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 主列 -->
+              <div class="main-col">
+
+                <!-- ============ 状态 1：基础设施故障 · 自动重试中 ============ -->
+                <section class="card turn-card" data-stage="infra" aria-label="执行失败" style="padding: 0; overflow: hidden">
+                  <div class="f3-hero infra">
+                    <div class="f3-hero-top">
+                      <span class="f3-hero-avatar">d</span>
+                      <div style="min-width: 0">
+                        <h3>这一棒中断了 · 不是模型的问题</h3>
+                        <p class="sub">第 1 棒 / 共 1 棒 · dhs · DeepSeek · run_f1c441d4</p>
+                      </div>
+                      <div class="f3-hero-chips">
+                        <span class="f3-chip class-infra">基础设施故障 · 网关 502</span>
+                        <span class="f3-chip retry">自动重试 1/2</span>
+                      </div>
+                    </div>
+                    <div class="f3-hero-metrics">
+                      <span class="m"><strong>4 分 12 秒</strong>中断前已运行</span>
+                      <span class="m"><strong>2 次</strong>尝试（含重试）</span>
+                      <span class="m"><strong>30s → 120s</strong>退避间隔</span>
+                      <span class="m"><strong>2 个</strong>留档文件</span>
+                    </div>
+                  </div>
+
+                  <div class="f3-body">
+                    <p class="f3-tldr">
+                      模型网关返回 <span class="k">502 Bad Gateway</span>，请求没有到达模型。这类故障通常是临时的，<span class="k">平台正在自动重试</span>，你不需要做任何事，已完成的澄清也不会重复消耗。
+                    </p>
+
+                    <p class="f3-label"><span class="dot" style="background:#5a7cc8"></span>故障定性</p>
+                    <div class="f3-fact r-infra">
+                      <span class="rail"></span>
+                      <div class="in">
+                        <h4><span class="f3-tag infra">定</span>为什么是「基础设施故障」</h4>
+                        <p>进程 stderr 出现 <code>SERVER: 502</code> + tengine 错误页，HTTP 层失败发生在模型生成之前——判为网关错误。网关 5xx、网络断开、daemon 掉线都归这一类：<strong>平台负责自动恢复，不消耗你的操作</strong>。</p>
+                      </div>
+                    </div>
+
+                    <p class="f3-label"><span class="dot" style="background:#5a7cc8"></span>自动重试 · 指数退避</p>
+                    <div class="f3-retry">
+                      <div class="f3-retry-steps">
+                        <div class="f3-retry-step">
+                          <span class="f3-rd fail">✕</span>
+                          <span class="txt">尝试 1<small>14:02:33 · 502 网关错误</small></span>
+                        </div>
+                        <span class="f3-rl"></span>
+                        <div class="f3-retry-step">
+                          <span class="f3-rd wait">⏱</span>
+                          <span class="txt">退避 30s<small>避免加重网关压力</small></span>
+                        </div>
+                        <span class="f3-rl"></span>
+                        <div class="f3-retry-step">
+                          <span class="f3-rd live">2</span>
+                          <span class="txt">尝试 2 · 进行中<small>14:03:05 开始 · 最后一次</small></span>
+                        </div>
+                      </div>
+                      <p class="f3-retry-note">
+                        若尝试 2 仍失败，转为「失败 · 待人工处理」，现场完整保留、可从断点继续。
+                        <b>模型自身的问题（输出不合规、答非所问）不会进入自动重试</b>——重试解决不了犯蠢。
+                      </p>
+                    </div>
+
+                    <details class="f3-raw">
+                      <summary>尝试 1 的原始响应（留档）<span class="meta">runs/f1c441d4/failures/attempt-1-response.txt</span></summary>
+                      <div class="f3-raw-body">
+                        <div class="f3-raw-bar">
+                          <span class="file">412 字节 · 已留档</span>
+                          <span style="flex:1"></span>
+                          <button class="btn btn-sm btn-secondary" type="button">复制</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </div>
+                        <pre class="f3-raw-pre">HTTP/1.1 502 Bad Gateway
+Server: tengine
+Date: Wed, 19 Nov 2026 06:02:33 GMT
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;502 Bad Gateway&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;&lt;center&gt;&lt;h1&gt;502 Bad Gateway&lt;/h1&gt;&lt;/center&gt;
+&lt;hr/&gt;Powered by ch999ws18&lt;/body&gt;&lt;/html&gt;</pre>
+                      </div>
+                    </details>
+                  </div>
+
+                  <div class="action-bar">
+                    <span class="hint">自动重试进行中，无需操作</span>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-secondary" type="button">停止重试，标记失败</button>
+                  </div>
+                </section>
+
+                <!-- ============ 状态 2：重试耗尽 · 转人工 ============ -->
+                <section class="card turn-card" data-stage="exhausted" hidden aria-label="执行失败" style="padding: 0; overflow: hidden">
+                  <div class="f3-hero infra">
+                    <div class="f3-hero-top">
+                      <span class="f3-hero-avatar">d</span>
+                      <div style="min-width: 0">
+                        <h3>自动重试 2 次都没过去 · 需要你介入</h3>
+                        <p class="sub">第 1 棒 / 共 1 棒 · dhs · DeepSeek · run_f1c441d4</p>
+                      </div>
+                      <div class="f3-hero-chips">
+                        <span class="f3-chip class-infra">基础设施故障 · 网关持续 502</span>
+                        <span class="f3-chip">重试已耗尽</span>
+                      </div>
+                    </div>
+                    <div class="f3-hero-metrics">
+                      <span class="m"><strong>8 分 05 秒</strong>两次尝试合计</span>
+                      <span class="m"><strong>2/2</strong>自动重试已用完</span>
+                      <span class="m"><strong>14:06:41</strong>放弃自动重试</span>
+                      <span class="m"><strong>完整</strong>现场保留</span>
+                    </div>
+                  </div>
+
+                  <div class="f3-body">
+                    <p class="f3-tldr warn">
+                      网关在过去 5 分钟持续不可用，平台不再自动重试（避免无意义排队）。<span class="k">澄清记录、提示词、已产出文件全部保留</span>，网关恢复后可以从断点继续，不用从头再来。
+                    </p>
+
+                    <p class="f3-label"><span class="dot" style="background:#5a7cc8"></span>两次尝试</p>
+                    <div class="f3-retry">
+                      <div class="f3-retry-steps">
+                        <div class="f3-retry-step">
+                          <span class="f3-rd fail">✕</span>
+                          <span class="txt">尝试 1<small>14:02:33 · 502</small></span>
+                        </div>
+                        <span class="f3-rl"></span>
+                        <div class="f3-retry-step">
+                          <span class="f3-rd wait">⏱</span>
+                          <span class="txt">退避 30s</span>
+                        </div>
+                        <span class="f3-rl"></span>
+                        <div class="f3-retry-step">
+                          <span class="f3-rd fail">✕</span>
+                          <span class="txt">尝试 2<small>14:06:41 · 502</small></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p class="f3-label"><span class="dot" style="background: var(--leaf)"></span>接下来怎么办</p>
+                    <div class="f3-branches">
+                      <button class="f3-branch" type="button">
+                        <span class="opt">推荐 · 网关恢复后</span>
+                        <h4>从断点继续</h4>
+                        <p>澄清记录与已产出文件原样保留，只重跑执行段。适合网关临时故障。</p>
+                      </button>
+                      <button class="f3-branch" type="button">
+                        <span class="opt">备选 · 网关长期不可用</span>
+                        <h4>换一个智能体跑</h4>
+                        <p>把这一棒改派给走其他通道的智能体（如 Claude），绕开故障网关。</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="action-bar">
+                    <button class="btn btn-primary" type="button">立即重跑（从断点继续）</button>
+                    <button class="btn btn-secondary" type="button">改派智能体</button>
+                    <button class="btn btn-secondary" type="button">退回这一棒</button>
+                    <span class="action-spacer"></span>
+                    <span class="hint">现场已完整保留</span>
+                  </div>
+                </section>
+
+                <!-- ============ 状态 3：结果解析失败 · 原始输出留档 ============ -->
+                <section class="card turn-card" data-stage="parse" hidden aria-label="执行失败" style="padding: 0; overflow: hidden">
+                  <div class="f3-hero model">
+                    <div class="f3-hero-top">
+                      <span class="f3-hero-avatar">d</span>
+                      <div style="min-width: 0">
+                        <h3>模型跑完了，但交回来的东西没法用</h3>
+                        <p class="sub">第 1 棒 / 共 1 棒 · dhs · DeepSeek · run_ea849842</p>
+                      </div>
+                      <div class="f3-hero-chips">
+                        <span class="f3-chip class-model">结果解析失败 · 输出缺交接契约</span>
+                        <span class="f3-chip">不自动重试</span>
+                      </div>
+                    </div>
+                    <div class="f3-hero-metrics">
+                      <span class="m"><strong>11 分 03 秒</strong>运行时长</span>
+                      <span class="m"><strong>0</strong>进程正常退出</span>
+                      <span class="m"><strong>12,408 字节</strong>原始输出已留档</span>
+                      <span class="m"><strong>28 次</strong>工具调用</span>
+                    </div>
+                  </div>
+
+                  <div class="f3-body">
+                    <p class="f3-tldr warn">
+                      进程正常结束，但输出里<span class="k">找不到结构化的交接结果</span>。这属于「模型没按约定交付」——平台不自动重试，原样重跑大概率得到同样结果。先看原始输出，再决定改提示词还是换模型。
+                    </p>
+
+                    <p class="f3-label"><span class="dot" style="background: var(--butter)"></span>故障定性</p>
+                    <div class="f3-fact r-butter">
+                      <span class="rail"></span>
+                      <div class="in">
+                        <h4><span class="f3-tag butter">定</span>为什么是「结果解析失败」</h4>
+                        <p>进程退出码 0、网关正常、时长合理——执行链路没有问题；但输出尾部 2,048 字符内未找到 <code>HANDOFF_RESULT</code> 契约标记。问题出在模型侧，归类为模型输出不合规。</p>
+                      </div>
+                    </div>
+
+                    <p class="f3-label"><span class="dot" style="background: var(--butter)"></span>原始输出留档</p>
+                    <details class="f3-raw" open>
+                      <summary>模型原始输出<span class="meta">12,408 字节 · 高亮缺失位置</span></summary>
+                      <div class="f3-raw-body">
+                        <div class="f3-raw-bar">
+                          <span class="file">runs/ea849842/failures/raw-output.md</span>
+                          <span style="flex:1"></span>
+                          <button class="btn btn-sm btn-secondary" type="button">复制</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </div>
+                        <pre class="f3-raw-pre">好的，我先看一下任务目录里有什么……
+
+（中间 380 行工具调用与思考，略）
+
+我把网站源码里的 5 处 linear gradients 全部替换完成了，
+渐变方向从 135deg 调整为 90deg，颜色值也按新配色更新。
+
+<span class="hl">── 此处应输出 HANDOFF_RESULT 结构化结果（delivered / summary /
+next_brief / artifacts），但模型直接结束了对话 ──</span>
+
+解析器在输出尾部 2,048 字符内未找到契约标记，按「无可用结果」处理。</pre>
+                      </div>
+                    </details>
+
+                    <p class="f3-label"><span class="dot" style="background: var(--leaf)"></span>接下来怎么办</p>
+                    <div class="f3-branches">
+                      <button class="f3-branch" type="button">
+                        <span class="opt">先试这个</span>
+                        <h4>原样重跑这一棒</h4>
+                        <p>模型输出有随机性，同样的提示词再跑一次，多半能交出契约。</p>
+                      </button>
+                      <button class="f3-branch" type="button">
+                        <span class="opt">反复出现时</span>
+                        <h4>换智能体 / 改提示词</h4>
+                        <p>同一个模型连续两次不交契约，说明它跟不上约定——改派或补充任务说明。</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="action-bar">
+                    <button class="btn btn-primary" type="button">重跑这一棒</button>
+                    <button class="btn btn-secondary" type="button">换个智能体重跑</button>
+                    <button class="btn btn-secondary" type="button">编辑任务说明</button>
+                    <span class="action-spacer"></span>
+                    <span class="hint">原始输出已留档，重跑不覆盖</span>
+                  </div>
+                </section>
+
+                <!-- ============ 状态 4：超时 ============ -->
+                <section class="card turn-card" data-stage="timeout" hidden aria-label="执行失败" style="padding: 0; overflow: hidden">
+                  <div class="f3-hero timeout">
+                    <div class="f3-hero-top">
+                      <span class="f3-hero-avatar">d</span>
+                      <div style="min-width: 0">
+                        <h3>跑了 60 分钟没收敛，被超时保护终止</h3>
+                        <p class="sub">第 1 棒 / 共 1 棒 · dhs · DeepSeek · run_9c21e077</p>
+                      </div>
+                      <div class="f3-hero-chips">
+                        <span class="f3-chip class-timeout">超时 · 非崩溃</span>
+                        <span class="f3-chip">已产出 9 个文件</span>
+                      </div>
+                    </div>
+                    <div class="f3-hero-metrics">
+                      <span class="m"><strong>60 分 00 秒</strong>超时上限</span>
+                      <span class="m"><strong>37 秒前</strong>最后心跳</span>
+                      <span class="m"><strong>9 个</strong>已产出文件保留</span>
+                      <span class="m"><strong>17 次</strong>工具调用</span>
+                    </div>
+                  </div>
+
+                  <div class="f3-body">
+                    <p class="f3-tldr">
+                      进程一直活着、也在写文件，但 60 分钟内没有交付结果。超时不是「坏了」，是<span class="k">任务可能太大或模型在绕圈</span>。已产出的文件保留在运行目录，可以接着干，不用从零开始。
+                    </p>
+
+                    <p class="f3-label"><span class="dot"></span>终止前在做什么</p>
+                    <div class="f3-fact">
+                      <span class="rail"></span>
+                      <div class="in">
+                        <h4><span class="f3-tag">尾</span>最后的心跳与产出</h4>
+                        <p>终止前 37 秒心跳正常；正在写 <code>piano/compose.py</code>（13 KB，持续更新中）。9 个已产出文件在运行目录，<strong>「基于现状修正」会原样保留它们</strong>。</p>
+                      </div>
+                    </div>
+
+                    <p class="f3-label"><span class="dot" style="background: var(--leaf)"></span>接下来怎么办</p>
+                    <div class="f3-branches">
+                      <button class="f3-branch" type="button">
+                        <span class="opt">推荐 · 差一步就跑完</span>
+                        <h4>基于现状继续</h4>
+                        <p>沿用运行目录和已产出的 9 个文件，模型接着收尾，不重复劳动。</p>
+                      </button>
+                      <button class="f3-branch" type="button">
+                        <span class="opt">治本 · 任务确实大</span>
+                        <h4>拆小这一棒再跑</h4>
+                        <p>把目标切成两棒，单棒时长远低于超时上限，每棒都有可验收交付。</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="action-bar">
+                    <button class="btn btn-primary" type="button">基于现状继续</button>
+                    <button class="btn btn-secondary" type="button">拆小这一棒</button>
+                    <span class="action-spacer"></span>
+                    <span class="hint">超时上限 60 分钟 · 工作区设置中可调</span>
+                  </div>
+                </section>
+
+                <!-- ============ 状态 5：澄清断点续答 ============ -->
+                <section class="card turn-card" data-stage="clarify" hidden aria-label="澄清中断" style="padding: 0; overflow: hidden">
+                  <div class="f3-hero model">
+                    <div class="f3-hero-top">
+                      <span class="f3-hero-avatar">拿</span>
+                      <div style="min-width: 0">
+                        <h3>澄清第 2 轮生成失败 · 已答的 3 题都还在</h3>
+                        <p class="sub">需求澄清 · 拿铁 · Claude · 会话 clarify-6176b782</p>
+                      </div>
+                      <div class="f3-hero-chips">
+                        <span class="f3-chip class-model">结果解析失败 · 进程退出码 1</span>
+                        <span class="f3-chip retry">断点续答可用</span>
+                      </div>
+                    </div>
+                    <div class="f3-hero-metrics">
+                      <span class="m"><strong>第 2 轮</strong>失败轮次</span>
+                      <span class="m"><strong>3/3</strong>第 1 轮已答保留</span>
+                      <span class="m"><strong>3,812 字节</strong>原始输出留档</span>
+                      <span class="m"><strong>0</strong>需要重答</span>
+                    </div>
+                  </div>
+
+                  <div class="f3-body">
+                    <p class="f3-tldr">
+                      澄清是<span class="k">分轮存档</span>的：每一轮的提问和你的回答独立持久化。这一轮失败<span class="k">只需要重跑当前轮</span>，第 1 轮的 3 个问答原样保留，不用从头再答一遍。
+                    </p>
+
+                    <p class="f3-label"><span class="dot"></span>澄清轮次</p>
+                    <div>
+                      <div class="f3-round">
+                        <div class="f3-round-head">
+                          <span class="f3-round-no">第 1 轮</span>
+                          <p class="f3-round-title">方向对齐 · 3 个问题</p>
+                          <span class="f3-round-state ok">✓ 已完成 · 已归档</span>
+                        </div>
+                        <div class="f3-round-body">
+                          <div class="f3-qa"><span class="qq">Q1</span><span class="aa">主读者锁定谁？ → <b>3–8 年经验的中级工程师</b></span></div>
+                          <div class="f3-qa"><span class="qq">Q2</span><span class="aa">文体与数据口径？ → <b>报告体，引用 BLS 与 Levels.fyi，允许标注估计值</b></span></div>
+                          <div class="f3-qa"><span class="qq">Q3</span><span class="aa">篇幅与渠道？ → <b>4,000–5,000 字，先发公众号</b></span></div>
+                        </div>
+                      </div>
+
+                      <div class="f3-round failed">
+                        <div class="f3-round-head">
+                          <span class="f3-round-no">第 2 轮</span>
+                          <p class="f3-round-title">基于你的回答生成追问……</p>
+                          <span class="f3-round-state bad">✕ 生成失败</span>
+                        </div>
+                        <div class="f3-round-body">
+                          <div class="f3-fail-note">
+                            <span style="flex:none">✕</span>
+                            <span>追问生成进程异常退出（exit code 1），未产出有效问题列表。原始输出已留档，展开可查看。</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <details class="f3-raw">
+                      <summary>第 2 轮原始输出（留档）<span class="meta">3,812 字节</span></summary>
+                      <div class="f3-raw-body">
+                        <div class="f3-raw-bar">
+                          <span class="file">runs/clarify-6176b782/failures/raw-output.txt</span>
+                          <span style="flex:1"></span>
+                          <button class="btn btn-sm btn-secondary" type="button">复制</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </div>
+                        <pre class="f3-raw-pre">dsh: SERVER: stream terminated before completion
+step=5 tool_calls=8 last_tool=Write
+error: context deadline exceeded while waiting for tool result</pre>
+                      </div>
+                    </details>
+                  </div>
+
+                  <div class="action-bar">
+                    <button class="btn btn-primary" type="button">重跑第 2 轮（保留已答）</button>
+                    <button class="btn btn-secondary" type="button">不要追问了，直接出确认单</button>
+                    <span class="action-spacer"></span>
+                    <span class="hint">第 1 轮的 3 个已答问题不会丢失</span>
+                  </div>
+                </section>
+
+                <!-- 页签 -->
+                <section class="card tabs-card" aria-label="详情页签">
+                  <div class="tabs" role="tablist">
+                    <button class="tab" type="button" role="tab" aria-selected="true">运行日志</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false">接管与干预</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false">历史交接</button>
+                  </div>
+                  <div class="tab-panel">
+                    <div class="log" style="max-height: 300px; overflow-y: auto">
+                      <div class="log-line"><span class="log-time">13:58:03</span><span class="log-level">info</span><span class="log-text">run_f1c441d4 启动 · dsh --profile headless · 宿主直接执行</span></div>
+                      <div class="log-line"><span class="log-time">13:58:41</span><span class="log-level ok">tool</span><span class="log-text">读取 ISSUE.md · 任务说明与澄清上下文注入 · 0.4s</span></div>
+                      <div class="log-line"><span class="log-time">13:59:20</span><span class="log-level ok">tool</span><span class="log-text">mcp__jira-stdio__jira_search · 命中 12 条 · 3.2s</span></div>
+                      <div class="log-line"><span class="log-time">14:02:15</span><span class="log-level warn">tool</span><span class="log-text">写文件 · out/jobs-raw.json · 进行中</span></div>
+                      <div class="log-line"><span class="log-time">14:02:33</span><span class="log-level danger">error</span><span class="log-text">网关返回 502 Bad Gateway · 分类：基础设施故障</span></div>
+                      <div class="log-line"><span class="log-time">14:02:33</span><span class="log-level warn">retry</span><span class="log-text">自动重试已排入 · 退避 30s · 第 2/2 次</span></div>
+                      <div class="log-line"><span class="log-time">14:02:33</span><span class="log-level">info</span><span class="log-text">原始响应已留档 · failures/attempt-1-response.txt（412 字节）</span></div>
+                    </div>
+                    <div class="log-sum">
+                      <span>已运行 <strong>4 分 12 秒</strong></span>
+                      <span>工具调用 <strong>9 次</strong></span>
+                      <span>错误分类 <strong>基础设施故障</strong></span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 右栏 -->
+              <aside class="side-col">
+                <section class="card side-card" aria-labelledby="run-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="run-title">运行</h2>
+                    <span class="badge ember" data-side-badge>失败 · 重试中</span>
+                  </div>
+                  <div class="side-body">
+                    <div class="run-status-line">
+                      <span data-side-line>自动重试 · 第 2/2 次进行中</span>
+                      <span class="mono" style="font-size: 13px">4m 12s</span>
+                    </div>
+                    <p class="run-sub">run_f1c441d4 · 宿主直接执行</p>
+                    <dl class="kv">
+                      <dt>错误分类</dt><dd data-side-class>基础设施故障 · 网关 502</dd>
+                      <dt>适配器</dt><dd>dsh · DeepSeek</dd>
+                      <dt>尝试</dt><dd data-side-attempt>第 2 次（自动）</dd>
+                      <dt>留档</dt><dd data-side-file>attempt-1-response.txt</dd>
+                    </dl>
+                    <p class="run-sub" style="margin-top: 10px">基础设施故障自动指数退避重试（30s → 120s，最多 2 次）；模型输出问题不自动重试。</p>
+                    <button class="btn btn-sm btn-secondary" type="button" style="width: 100%; margin-top: 12px">查看完整日志</button>
+                  </div>
+                </section>
+
+                <section class="card side-card" aria-labelledby="class-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="class-title">错误分类体系</h2>
+                    <span class="card-meta">4 类</span>
+                  </div>
+                  <div class="side-body" style="padding-top: 6px; padding-bottom: 6px">
+                    <div class="citation-row"><span class="tag" style="background:#5a7cc8">网</span><div><p class="title">基础设施故障</p><p class="meta">网关 5xx / 掉线 · 自动重试</p></div></div>
+                    <div class="citation-row"><span class="tag" style="background: var(--butter)">解</span><div><p class="title">结果解析失败</p><p class="meta">输出缺契约 · 留档不 retry</p></div></div>
+                    <div class="citation-row"><span class="tag" style="background: var(--butter)">退</span><div><p class="title">进程退出码非零</p><p class="meta">按 stderr 再细分归因</p></div></div>
+                    <div class="citation-row"><span class="tag" style="background:#8a8a94">时</span><div><p class="title">超时</p><p class="meta">没收敛 · 给续跑/拆小出路</p></div></div>
+                  </div>
+                </section>
+
+                <section class="card side-card" aria-labelledby="policy-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="policy-title">重试策略</h2>
+                    <span class="card-meta">工作区级</span>
+                  </div>
+                  <div class="side-body">
+                    <dl class="kv">
+                      <dt>自动重试</dt><dd>仅基础设施故障</dd>
+                      <dt>退避</dt><dd>30s → 120s</dd>
+                      <dt>上限</dt><dd>2 次</dd>
+                      <dt>超时上限</dt><dd>60 分钟</dd>
+                    </dl>
+                    <a class="side-link" href="#" style="margin-top: 10px"><span>在工作区设置中调整</span><span>→</span></a>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="infra" aria-pressed="true">网关故障·重试中</button>
+      <button class="demo-chip" type="button" data-demo-state="exhausted" aria-pressed="false">重试耗尽</button>
+      <button class="demo-chip" type="button" data-demo-state="parse" aria-pressed="false">解析失败·留档</button>
+      <button class="demo-chip" type="button" data-demo-state="timeout" aria-pressed="false">超时</button>
+      <button class="demo-chip" type="button" data-demo-state="clarify" aria-pressed="false">澄清断点续答</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+
+    <script src="../fixtures/page.js"></script>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var valid = ["infra", "exhausted", "parse", "timeout", "clarify"];
+        var state = params.get("state") || "infra";
+        if (valid.indexOf(state) < 0) state = "infra";
+
+        var meta = {
+          infra:     { badge: "ember", note: "失败于 14:02 · 自动重试中", route: ["执行失败", "自动重试 1/2"], side: "失败 · 重试中", line: "自动重试 · 第 2/2 次进行中", cls: "基础设施故障 · 网关 502", attempt: "第 2 次（自动）", file: "attempt-1-response.txt" },
+          exhausted: { badge: "ember", note: "失败于 14:06 · 重试已耗尽", route: ["执行失败", "等待人工处理"], side: "失败 · 待处理", line: "自动重试已耗尽 · 待人工", cls: "基础设施故障 · 网关持续 502", attempt: "第 2 次（自动）", file: "attempt-2-response.txt" },
+          parse:     { badge: "ember", note: "失败于 14:13 · 结果不可用", route: ["执行失败", "模型输出不合规"], side: "失败 · 解析失败", line: "已结束 · 进程正常退出", cls: "结果解析失败 · 缺交接契约", attempt: "第 1 次", file: "raw-output.md" },
+          timeout:   { badge: "ember", note: "失败于 15:02 · 超时终止", route: ["执行失败", "60 分钟未收敛"], side: "失败 · 超时", line: "已终止 · 超时保护", cls: "超时 · 非崩溃", attempt: "第 1 次", file: "无（产出文件原样保留）" },
+          clarify:   { badge: "butter", note: "澄清中断 · 可续答", route: ["澄清中断", "第 2 轮生成失败"], side: "澄清 · 第 2 轮失败", line: "断点续答可用", cls: "结果解析失败 · 退出码 1", attempt: "第 2 轮（共 2 轮）", file: "clarify 第 2 轮 raw-output.txt" },
+        };
+
+        var issueBadge = document.querySelector("[data-issue-badge]");
+        var issueNote = document.querySelector("[data-issue-note]");
+        var routeBadge = document.querySelector("[data-route-badge]");
+        var routeNote = document.querySelector("[data-route-note]");
+        var sideBadge = document.querySelector("[data-side-badge]");
+        var sideLine = document.querySelector("[data-side-line]");
+        var sideClass = document.querySelector("[data-side-class]");
+        var sideAttempt = document.querySelector("[data-side-attempt]");
+        var sideFile = document.querySelector("[data-side-file]");
+
+        function setState(next) {
+          state = next;
+          document.querySelectorAll("[data-stage]").forEach(function (node) {
+            node.hidden = node.getAttribute("data-stage") !== next;
+          });
+          var m = meta[next];
+          issueBadge.textContent = next === "clarify" ? "澄清中断" : "执行失败";
+          issueBadge.className = "badge " + (m.badge || "ember");
+          issueNote.textContent = m.note;
+          routeBadge.textContent = m.route[0];
+          routeNote.textContent = m.route[1];
+          sideBadge.textContent = m.side;
+          if (sideLine) sideLine.textContent = m.line;
+          if (sideClass) sideClass.textContent = m.cls || "";
+          if (sideAttempt) sideAttempt.textContent = m.attempt || "";
+          if (sideFile) sideFile.textContent = m.file || "";
+          document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+            chip.setAttribute("aria-pressed", chip.getAttribute("data-demo-state") === next ? "true" : "false");
+          });
+          var url = new URL(location.href);
+          url.searchParams.set("state", next);
+          history.replaceState(null, "", url);
+        }
+
+        document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            setState(chip.getAttribute("data-demo-state"));
+          });
+        });
+
+        setState(state);
+      })();
+    </script>
+  </body>
+</html>

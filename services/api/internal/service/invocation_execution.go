@@ -212,6 +212,7 @@ func (e *Execution) CompleteInvocation(
 func (e *Execution) FailInvocation(
 	ctx context.Context, runtime domain.Runtime,
 	invocationID, leaseID, code, message, outcome string,
+	failureClass, failureSubtype string,
 ) error {
 	code = strings.TrimSpace(code)
 	if code == "" {
@@ -235,7 +236,7 @@ func (e *Execution) FailInvocation(
 		return runStateChanged()
 	}
 	if invocation.Intent == IntentClarify {
-		if err := failClarifyResult(ctx, e.Store, tx, invocation, message); err != nil {
+		if err := failClarifyResult(ctx, e.Store, tx, invocation, message, failureClass, failureSubtype); err != nil {
 			return err
 		}
 	}
@@ -546,7 +547,7 @@ func (e *Execution) RecoverExpiredInvocations(ctx context.Context) {
 			continue
 		}
 		if invocation.Intent == IntentClarify {
-			_ = failClarifyResult(ctx, e.Store, tx, invocation, "运行时未在租约内上报进度。")
+			_ = failClarifyResult(ctx, e.Store, tx, invocation, "运行时未在租约内上报进度。", "infra", "运行时失联")
 		}
 		_ = e.Store.FinishInvocation(
 			ctx, tx, invocation.ID, "failed", "worker_lost", "运行时未在租约内上报进度。", nil,

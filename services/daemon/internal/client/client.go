@@ -337,14 +337,31 @@ func (c *Client) CompleteInvocation(
 		map[string]any{"lease_id": leaseID, "result": result}, nil)
 }
 
+// FailureInfo 是失败分类与留档：class 回答「是谁的问题」（infra/parse/exit/
+// timeout），subtype 是展示用子类（如「网关错误 502」），excerpt 是截断后的
+// 原始输出片段，进数据库供 UI 展开；完整原文由 daemon 另传 failure artifact。
+type FailureInfo struct {
+	Class   string `json:"failure_class"`
+	Subtype string `json:"failure_subtype"`
+	Excerpt string `json:"failure_excerpt,omitempty"`
+}
+
 func (c *Client) FailInvocation(
 	ctx context.Context, invocationID, leaseID, code, message, outcome string,
+	failure *FailureInfo,
 ) error {
 	body := map[string]any{
 		"lease_id": leaseID, "error_code": code, "error_message": message,
 	}
 	if outcome != "" {
 		body["outcome"] = outcome
+	}
+	if failure != nil {
+		body["failure_class"] = failure.Class
+		body["failure_subtype"] = failure.Subtype
+		if failure.Excerpt != "" {
+			body["failure_excerpt"] = failure.Excerpt
+		}
 	}
 	return c.do(ctx, http.MethodPost,
 		"/api/daemon/invocations/"+invocationID+"/fail", body, nil)
@@ -478,12 +495,12 @@ func (c *Client) Complete(ctx context.Context, runID, leaseID string, result Res
 }
 
 func (c *Client) Fail(ctx context.Context, runID, leaseID, code, message, outcome string) error {
-	return c.FailWithRepository(ctx, runID, leaseID, code, message, outcome, nil)
+	return c.FailWithRepository(ctx, runID, leaseID, code, message, outcome, nil, nil)
 }
 
 func (c *Client) FailWithRepository(
 	ctx context.Context, runID, leaseID, code, message, outcome string,
-	repository *RepositoryMetadata,
+	repository *RepositoryMetadata, failure *FailureInfo,
 ) error {
 	body := map[string]any{
 		"lease_id": leaseID, "error_code": code, "error_message": message,
@@ -495,6 +512,13 @@ func (c *Client) FailWithRepository(
 		body["repository_branch"] = repository.Branch
 		body["repository_baseline"] = repository.Baseline
 		body["repository_head"] = repository.Head
+	}
+	if failure != nil {
+		body["failure_class"] = failure.Class
+		body["failure_subtype"] = failure.Subtype
+		if failure.Excerpt != "" {
+			body["failure_excerpt"] = failure.Excerpt
+		}
 	}
 	return c.do(ctx, http.MethodPost, "/api/daemon/runs/"+runID+"/fail", body, nil)
 }

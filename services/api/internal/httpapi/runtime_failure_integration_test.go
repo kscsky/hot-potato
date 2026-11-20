@@ -43,6 +43,9 @@ func TestDaemonFailureMatrix(t *testing.T) {
 				runtime.Token, map[string]any{
 					"lease_id": claim.LeaseID, "error_code": tc.code,
 					"error_message": "测试失败", "outcome": tc.outcome,
+					"failure_class":   "infra",
+					"failure_subtype": "网关错误 502",
+					"failure_excerpt": "SERVER: 502 Bad Gateway",
 				}, http.StatusOK, nil)
 
 			detail := client.getIssue(workspace.ID, issue.Issue.ID)
@@ -53,6 +56,19 @@ func TestDaemonFailureMatrix(t *testing.T) {
 			}
 			if detail.LatestRun == nil || detail.LatestRun.Status != tc.wantStatus {
 				t.Fatalf("latest run = %+v, want %s", detail.LatestRun, tc.wantStatus)
+			}
+			if tc.wantStatus == "failed" {
+				var class, subtype, excerpt string
+				if err := env.store.Pool.QueryRow(context.Background(), `
+					SELECT failure_class, failure_subtype, failure_excerpt
+					FROM runs WHERE id = $1::uuid
+				`, claim.RunID).Scan(&class, &subtype, &excerpt); err != nil {
+					t.Fatal(err)
+				}
+				if class != "infra" || subtype != "网关错误 502" ||
+					excerpt != "SERVER: 502 Bad Gateway" {
+					t.Fatalf("failure classification = %q/%q/%q", class, subtype, excerpt)
+				}
 			}
 			var runs int
 			if err := env.store.Pool.QueryRow(context.Background(), `

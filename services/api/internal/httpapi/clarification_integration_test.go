@@ -239,6 +239,7 @@ func TestClarificationFailSkip(t *testing.T) {
 			"error_code":    "cli_exit",
 			"error_message": "预检进程退出",
 			"outcome":       "failed",
+			"failure_class": "infra", "failure_subtype": "网关错误 502",
 		}, http.StatusOK, nil)
 
 	var failed clarificationResponse
@@ -246,6 +247,11 @@ func TestClarificationFailSkip(t *testing.T) {
 	if failed.Clarification == nil || failed.Clarification.Status != "failed" ||
 		failed.Clarification.Error == "" {
 		t.Fatalf("failed session = %+v", failed.Clarification)
+	}
+	if failed.Clarification.FailureClass != "infra" ||
+		failed.Clarification.FailureSubtype != "网关错误 502" {
+		t.Fatalf("failed session classification = %q/%q",
+			failed.Clarification.FailureClass, failed.Clarification.FailureSubtype)
 	}
 
 	// 确认按钮在 failed 状态下仍不可用。

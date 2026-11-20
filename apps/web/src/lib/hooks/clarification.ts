@@ -57,6 +57,8 @@ export type ClarifySession = {
   understanding: ClarifyUnderstanding | null;
   assumptions: string[];
   error?: string;
+  failure_class?: string;
+  failure_subtype?: string;
 };
 
 type ClarificationResponse = { clarification: ClarifySession | null };

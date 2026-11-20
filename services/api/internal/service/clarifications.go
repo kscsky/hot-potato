@@ -64,7 +64,11 @@ type ClarifySession struct {
 	Understanding *ClarifyUnderstanding `json:"understanding"`
 	Assumptions   []string              `json:"assumptions"`
 	Error         string                `json:"error,omitempty"`
-	UpdatedAt     time.Time             `json:"updated_at"`
+	// 失败分类（infra/parse/exit/timeout）与子类，供 UI 区分「模型犯蠢」
+	// 和「基础设施故障」；仅 status=failed 时有值。
+	FailureClass   string    `json:"failure_class,omitempty"`
+	FailureSubtype string    `json:"failure_subtype,omitempty"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type Clarifications struct {
@@ -659,7 +663,7 @@ type clarifyPayload struct {
 
 func failClarifyResult(
 	ctx context.Context, st *store.Store, tx store.DB,
-	invocation domain.Invocation, message string,
+	invocation domain.Invocation, message, failureClass, failureSubtype string,
 ) error {
 	turnID, raw, err := st.TurnClarificationByInvocationForUpdate(
 		ctx, tx, invocation.WorkspaceID, invocation.IssueID, invocation.ID,
@@ -680,6 +684,8 @@ func failClarifyResult(
 	}
 	session.Status = "failed"
 	session.Error = truncateRunes(message, 500)
+	session.FailureClass = failureClass
+	session.FailureSubtype = failureSubtype
 	session.UpdatedAt = time.Now().UTC()
 	encoded, err := json.Marshal(session)
 	if err != nil {

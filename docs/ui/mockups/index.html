@@ -835,6 +835,41 @@
             </div>
           </div>
         </article>
+
+        <article class="mock-card">
+          <a class="mock-card-link" href="screens/issue-failure-v3.html?state=infra">
+            <div class="mock-copy">
+              <h2>执行失败：<br />先分清是谁的问题。</h2>
+              <p>在任务详情 v3 布局里治理失败：错误按「网关/超时/解析/退出码」分类，基础设施故障自动指数退避重试，模型问题不瞎重试、原始输出留档可展开，澄清按轮存档、断点续答不从头来。</p>
+              <span class="mock-open">打开故障治理</span>
+            </div>
+            <div class="mock-preview" data-ui aria-hidden="true">
+              <div class="preview-issue">
+                <div class="preview-handoff" data-ui>
+                  <div class="preview-turn">
+                    <span>第 1 棒 · dhs · 失败</span>
+                    <strong>基础设施故障 · 网关 502</strong>
+                  </div>
+                  <div class="preview-delivery">
+                    <h3>自动重试 · 指数退避</h3>
+                    <p>尝试 1 ✕ → 退避 30s → 尝试 2 进行中。模型犯蠢不重试，基础设施故障才重试。</p>
+                  </div>
+                  <span class="preview-approve">原始输出已留档 · 可展开</span>
+                </div>
+              </div>
+            </div>
+          </a>
+          <div class="state-panel">
+            <h3>故障分类状态</h3>
+            <div class="state-links">
+              <a href="screens/issue-failure-v3.html?state=infra">网关故障·重试中</a>
+              <a href="screens/issue-failure-v3.html?state=exhausted">重试耗尽</a>
+              <a href="screens/issue-failure-v3.html?state=parse">解析失败·留档</a>
+              <a href="screens/issue-failure-v3.html?state=timeout">超时</a>
+              <a href="screens/issue-failure-v3.html?state=clarify">澄清断点续答</a>
+            </div>
+          </div>
+        </article>
       </section>
 
       <section class="mock-list" id="batch-b" aria-label="批次 B 页面" style="margin-top: 24px">

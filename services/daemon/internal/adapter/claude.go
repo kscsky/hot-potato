@@ -126,7 +126,10 @@ func (a *ClaudeCodeAdapter) Run(
 		if errors.Is(convertErr, ErrCancelled) && errors.Is(ctx.Err(), context.Canceled) {
 			return Result{}, convertErr
 		}
-		return Result{}, fmt.Errorf("%w: %v", ErrInvalidInvocation, clarifyErr)
+		return Result{}, &OutputError{
+			Raw: truncateRunes(strings.TrimSpace(finalText), 65536),
+			Err: fmt.Errorf("%w: %v", ErrInvalidInvocation, clarifyErr),
+		}
 	}
 
 	result, parseErr := parse(finalText)
@@ -224,13 +227,23 @@ func (a *ClaudeCodeAdapter) Run(
 		Kind:    "status",
 		Content: errorKind + ": " + truncateRunes(tail, 2000),
 	})
+	raw := strings.TrimSpace(strings.Join(
+		[]string{strings.TrimSpace(finalText), strings.TrimSpace(converted), strings.TrimSpace(handoffFile)},
+		"\n\n── ── ──\n\n",
+	))
+	wrap := func(cause error) error {
+		if cause == nil {
+			cause = invalidErr
+		}
+		return &OutputError{Raw: truncateRunes(raw, 65536), Err: fmt.Errorf("%w: %v", invalidErr, cause)}
+	}
 	switch {
 	case convertValidationErr != nil:
-		return Result{}, fmt.Errorf("%w: %v", invalidErr, convertValidationErr)
+		return Result{}, wrap(convertValidationErr)
 	case convertErr != nil:
-		return Result{}, fmt.Errorf("%w: %v", invalidErr, convertErr)
+		return Result{}, wrap(convertErr)
 	default:
-		return Result{}, fmt.Errorf("%w: %v", invalidErr, parseErr)
+		return Result{}, wrap(parseErr)
 	}
 }
 

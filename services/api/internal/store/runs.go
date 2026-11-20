@@ -133,13 +133,17 @@ func (s *Store) SetRunUsage(ctx context.Context, db DB, runID string, usage RunU
 	return err
 }
 
-func (s *Store) FailRun(ctx context.Context, db DB, runID, code, message string) (bool, error) {
+func (s *Store) FailRun(
+	ctx context.Context, db DB, runID, code, message string,
+	failureClass, failureSubtype, failureExcerpt string,
+) (bool, error) {
 	tag, err := db.Exec(ctx, `
 		UPDATE runs
 		SET status = 'failed', error_code = $2, error_message = $3,
+		    failure_class = $4, failure_subtype = $5, failure_excerpt = $6,
 		    finished_at = now(), heartbeat_at = now()
 		WHERE id = $1::uuid AND status = 'running'
-	`, runID, code, message)
+	`, runID, code, message, failureClass, failureSubtype, failureExcerpt)
 	if err != nil {
 		return false, err
 	}

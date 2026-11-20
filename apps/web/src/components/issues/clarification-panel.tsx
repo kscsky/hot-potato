@@ -284,11 +284,33 @@ export function ClarificationPanel({
 
         {session.status === "failed" ? (
           <div className="rounded-[12px] border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] text-danger">
-            {session.error || "预检失败。"}
+            <div className="flex flex-wrap items-center gap-2">
+              {session.failure_class ? (
+                <span className="rounded-full border border-danger/40 bg-white/60 px-2.5 py-0.5 text-[11.5px] font-bold">
+                  {session.failure_class === "infra"
+                    ? "基础设施故障"
+                    : session.failure_class === "parse"
+                      ? "结果解析失败"
+                      : session.failure_class === "timeout"
+                        ? "超时"
+                        : "进程退出"}
+                  {session.failure_subtype
+                    ? ` · ${session.failure_subtype}`
+                    : ""}
+                </span>
+              ) : null}
+              <span>{session.error || "预检失败。"}</span>
+            </div>
             {session.history.length > 0 ? (
               <p className="mt-1 text-[12px]">
-                已完成的 {session.history.length}{" "}
-                轮回答会保留，只重试失败的这一轮，不需要重新澄清。
+                澄清是分轮存档的：已完成的 {session.history.length}{" "}
+                轮问答原样保留，只重跑失败的这一轮，不需要从头再答。
+              </p>
+            ) : null}
+            {session.failure_class === "infra" ? (
+              <p className="mt-1 text-[12px]">
+                这是平台侧故障（网关/网络），不是模型的问题；daemon
+                已自动重试过，仍失败才转到这里。
               </p>
             ) : null}
           </div>
@@ -305,12 +327,24 @@ export function ClarificationPanel({
                 })
               }
               disabled={busy}
+              className={buttonPrimaryClass}
+            >
+              {busy
+                ? "重试中…"
+                : session.history.length > 0
+                  ? `重跑第 ${session.round} 轮（保留已答）`
+                  : "重试这一轮"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void action(`${base}/skip`, undefined)}
+              disabled={busy}
               className={buttonSecondaryClass}
             >
-              {busy ? "重试中…" : "重试这一轮"}
+              不再澄清，直接开始
             </button>
             <span className="text-[12px] text-ink-muted">
-              开始方式在创建任务时选定；不想走预检请重建任务并选「直接开工」。
+              已归档的轮次不会丢失；直接开始则放弃剩余追问。
             </span>
           </div>
         ) : null}

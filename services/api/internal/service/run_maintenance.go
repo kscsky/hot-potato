@@ -90,7 +90,10 @@ func (e *Execution) RecoverExpiredLeases(ctx context.Context, logger *slog.Logge
 			_ = tx.Rollback(ctx)
 			continue
 		}
-		if _, err := e.Store.FailRun(ctx, tx, run.ID, "worker_lost", "运行时未在租约内上报进度。"); err != nil {
+		if _, err := e.Store.FailRun(
+			ctx, tx, run.ID, "worker_lost", "运行时未在租约内上报进度。",
+			"infra", "运行时失联", "",
+		); err != nil {
 			_ = tx.Rollback(ctx)
 			continue
 		}

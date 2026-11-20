@@ -4573,7 +4573,7 @@ export interface components {
       run_id: string;
       issue_id: string;
       /** @enum {string} */
-      kind: "diff" | "file";
+      kind: "diff" | "file" | "failure";
       name: string;
       mime_type: string;
       /** Format: int64 */
@@ -4627,7 +4627,7 @@ export interface components {
       file: string;
       lease_id: string;
       /** @enum {string} */
-      kind: "diff" | "file";
+      kind: "diff" | "file" | "failure";
       name?: string;
     };
     Runtime: {
@@ -4707,6 +4707,12 @@ export interface components {
       max_attempts: number;
       error_code?: components["schemas"]["NullableString"];
       error_message?: components["schemas"]["NullableString"];
+      /** @description 失败分类 infra/parse/exit/timeout，空串表示未分类 */
+      failure_class?: string;
+      /** @description 展示用子类，如「网关错误 502」 */
+      failure_subtype?: string;
+      /** @description 原始输出摘要（截断 8KB），完整留档见 failure artifact */
+      failure_excerpt?: string;
       started_at?: components["schemas"]["NullableTime"];
       finished_at?: components["schemas"]["NullableTime"];
       cancel_requested_at?: components["schemas"]["NullableTime"];
@@ -4738,7 +4744,7 @@ export interface components {
       id: number;
       seq: number;
       /** @enum {string} */
-      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      kind: "status" | "stdout" | "stderr" | "heartbeat" | "retry";
       content: string;
       payload: {
         [key: string]: unknown;
@@ -4754,7 +4760,7 @@ export interface components {
       id: number;
       seq: number;
       /** @enum {string} */
-      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      kind: "status" | "stdout" | "stderr" | "heartbeat" | "retry";
       content: string;
       payload: {
         [key: string]: unknown;
@@ -4895,7 +4901,7 @@ export interface components {
     DaemonEvent: {
       seq: number;
       /** @enum {string} */
-      kind: "status" | "stdout" | "stderr" | "heartbeat";
+      kind: "status" | "stdout" | "stderr" | "heartbeat" | "retry";
       content?: string;
       payload?: {
         [key: string]: unknown;
@@ -4936,6 +4942,9 @@ export interface components {
       repository_branch?: string;
       repository_baseline?: string;
       repository_head?: string;
+      failure_class?: string;
+      failure_subtype?: string;
+      failure_excerpt?: string;
     };
     DaemonStatusResponse: {
       status: string;
@@ -5005,6 +5014,10 @@ export interface components {
       understanding: components["schemas"]["ClarifyUnderstanding"] | null;
       assumptions: string[];
       error?: string;
+      /** @description 失败分类 infra/parse/exit/timeout，仅 failed 态有值 */
+      failure_class?: string;
+      /** @description 展示用子类，如「网关错误 502」 */
+      failure_subtype?: string;
       /** Format: date-time */
       updated_at: string;
     };
@@ -8913,6 +8926,10 @@ export interface operations {
           error_message: string;
           /** @enum {string} */
           outcome?: "failed" | "cancelled";
+          /** @description 失败分类 infra/parse/exit/timeout */
+          failure_class?: string;
+          /** @description 展示用子类，如「网关错误 502」 */
+          failure_subtype?: string;
         };
       };
     };

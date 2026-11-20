@@ -173,9 +173,11 @@ export function InvocationLogPanel({
                   className={`grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 whitespace-pre-wrap break-words py-[3px] sm:grid-cols-[74px_minmax(0,1fr)] ${
                     event.kind === "stderr"
                       ? "text-[#ee9a92]"
-                      : event.kind === "status"
-                        ? "text-[#edc77f]"
-                        : "text-[#d7e4e6]"
+                      : event.kind === "retry"
+                        ? "text-[#9ec7ee]"
+                        : event.kind === "status"
+                          ? "text-[#edc77f]"
+                          : "text-[#d7e4e6]"
                   }`}
                 >
                   <span className="text-[#829ba3]">

@@ -207,6 +207,11 @@ type FailInput struct {
 	RepositoryBranch   string
 	RepositoryBaseline string
 	RepositoryHead     string
+	// 失败分类：infra（基础设施，daemon 已自动重试过）/parse（结果解析）/
+	// exit（进程退出码）/timeout（超时）。UI 据此区分「模型犯蠢」与「平台故障」。
+	FailureClass   string
+	FailureSubtype string
+	FailureExcerpt string
 }
 
 var nonRetryableRunFailures = map[string]bool{
@@ -293,7 +298,11 @@ func (e *Execution) Fail(
 		if _, err := e.Store.MarkRunCancelled(ctx, tx, runID, input.Code, input.Message); err != nil {
 			return apperr.Cause(err)
 		}
-	} else if _, err := e.Store.FailRun(ctx, tx, runID, input.Code, input.Message); err != nil {
+	} else if _, err := e.Store.FailRun(
+		ctx, tx, runID, input.Code, input.Message,
+		input.FailureClass, input.FailureSubtype,
+		truncateRunes(strings.TrimSpace(input.FailureExcerpt), 8000),
+	); err != nil {
 		return apperr.Cause(err)
 	}
 

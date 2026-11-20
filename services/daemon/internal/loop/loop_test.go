@@ -186,6 +186,7 @@ func TestLoopStopsWhenTokenIsRejected(t *testing.T) {
 }
 
 func TestLoopMapsAdapterErrors(t *testing.T) {
+	withFastBackoffs(t)
 	cases := []struct {
 		name        string
 		err         error

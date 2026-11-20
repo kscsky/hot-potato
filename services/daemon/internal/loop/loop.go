@@ -186,7 +186,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		l.Logger.Warn("本地没有配置该适配器", "invocation_id", invocationID,
 			"adapter", claim.Agent.AdapterID)
 		l.reportInvocationFail(context.Background(), claim, "adapter_not_configured",
-			"daemon 本地没有配置这个智能体需要的适配器。", "failed")
+			"daemon 本地没有配置这个智能体需要的适配器。", "failed", nil)
 		return
 	}
 	invocation := adapter.Invocation{
@@ -230,7 +230,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	if err != nil {
 		l.Logger.Error("创建调用目录失败", "invocation_id", invocationID, "error", err)
 		l.reportInvocationFail(context.Background(), claim, "workdir_error",
-			"无法创建运行目录。", "failed")
+			"无法创建运行目录。", "failed", nil)
 		return
 	}
 	invocation.WorkDir = dir
@@ -294,7 +294,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	}()
 
 	startedAt := time.Now()
-	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
+	result, runErr := l.runWithInfraRetry(runCtx, &cancelled, agent, invocation, func(event adapter.Event) error {
 		if event.Kind == "stdout" {
 			l.Logger.Debug("调用输出", "invocation_id", invocationID,
 				"content", truncateRunes(event.Content, 500))
@@ -320,9 +320,13 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		))
 	case runErr != nil:
 		code, message, _ := l.classifyRunError(runErr)
+		class, subtype := adapter.ClassifyFailure(runErr)
 		events.add(structuredClientEvent(
 			"error", "调用失败", code+": "+truncateRunes(message, 300),
-			map[string]any{"duration_ms": elapsed.Milliseconds()},
+			map[string]any{
+				"duration_ms": elapsed.Milliseconds(),
+				"failure_class": class, "failure_subtype": subtype,
+			},
 		))
 	default:
 		events.add(structuredClientEvent(
@@ -347,15 +351,18 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 	defer cancelFinish()
 	switch {
 	case cancelled.Load():
-		l.reportInvocationFail(finishCtx, claim, "cancelled", "用户取消了这次调用。", "cancelled")
+		l.reportInvocationFail(finishCtx, claim, "cancelled", "用户取消了这次调用。", "cancelled", nil)
 	case runErr != nil:
 		code, message, outcome := l.classifyRunError(runErr)
+		var failure *client.FailureInfo
 		if parent.Err() != nil {
 			code = "daemon_shutdown"
 			message = "daemon 正在退出。"
 			outcome = "failed"
+		} else {
+			failure = buildFailureInfo(runErr)
 		}
-		l.reportInvocationFail(finishCtx, claim, code, message, outcome)
+		l.reportInvocationFail(finishCtx, claim, code, message, outcome, failure)
 	default:
 		result.Delivered = l.Redactor.Redact(result.Delivered)
 		result.Summary = l.Redactor.Redact(result.Summary)
@@ -506,15 +513,70 @@ func (l *Loop) executeMCPProbe(parent context.Context, claim *client.Claim) {
 	}
 }
 
+// infraRetryBackoffs 基础设施故障的自动重试退避：30s → 120s，最多 2 次。
+// 模型侧问题（解析失败、退出码、超时）不进入自动重试——重试解决不了犯蠢。
+var infraRetryBackoffs = []time.Duration{30 * time.Second, 120 * time.Second}
+
+// runWithInfraRetry 包装适配器执行：仅当失败被分类为基础设施故障（网关 5xx、
+// 网络断开、环境问题）时自动指数退避重试；取消、超时、daemon 退出都不重试。
+// 每次重试都发射 retry 事件，UI 据此渲染「尝试 1 ✕ → 退避 30s → 尝试 2」时间线。
+func (l *Loop) runWithInfraRetry(
+	ctx context.Context, cancelled *atomic.Bool,
+	agent adapter.Adapter, invocation adapter.Invocation,
+	emit func(adapter.Event) error,
+) (adapter.Result, error) {
+	result, err := agent.Run(ctx, invocation, emit)
+	for attempt := 1; err != nil && attempt <= len(infraRetryBackoffs); attempt++ {
+		if cancelled.Load() || ctx.Err() != nil {
+			return result, err
+		}
+		if errors.Is(err, adapter.ErrCancelled) || errors.Is(err, adapter.ErrTimeout) {
+			return result, err
+		}
+		class, subtype := adapter.ClassifyFailure(err)
+		if !adapter.RetryableClass(class) {
+			return result, err
+		}
+		backoff := infraRetryBackoffs[attempt-1]
+		_ = emit(adapter.Event{
+			Kind:    "retry",
+			Content: fmt.Sprintf("%s（%s），%.0f 秒后自动重试（第 %d/%d 次）", subtype, truncateRunes(err.Error(), 200), backoff.Seconds(), attempt, len(infraRetryBackoffs)),
+			Payload: map[string]any{
+				"attempt": attempt, "max_attempts": len(infraRetryBackoffs),
+				"backoff_seconds": int(backoff.Seconds()),
+				"failure_class": class, "failure_subtype": subtype,
+			},
+		})
+		timer := time.NewTimer(backoff)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return result, err
+		case <-timer.C:
+		}
+		if cancelled.Load() {
+			return result, err
+		}
+		_ = emit(adapter.Event{
+			Kind:    "lifecycle",
+			Content: fmt.Sprintf("自动重试 · 第 %d/%d 次开始", attempt, len(infraRetryBackoffs)),
+			Payload: map[string]any{"attempt": attempt},
+		})
+		result, err = agent.Run(ctx, invocation, emit)
+	}
+	return result, err
+}
+
 func (l *Loop) reportInvocationFail(
 	ctx context.Context, claim *client.Claim, code, message, outcome string,
+	failure *client.FailureInfo,
 ) {
 	if claim.InvocationID == nil {
 		return
 	}
 	for attempt := 0; attempt < 5; attempt++ {
 		err := l.Client.FailInvocation(
-			ctx, *claim.InvocationID, claim.LeaseID, code, message, outcome,
+			ctx, *claim.InvocationID, claim.LeaseID, code, message, outcome, failure,
 		)
 		if err == nil {
 			return
@@ -533,7 +595,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		l.Logger.Warn("本地没有配置该适配器", "run_id", claim.RunID,
 			"adapter", claim.Agent.AdapterID)
 		l.reportFail(context.Background(), claim, "adapter_not_configured",
-			"daemon 本地没有配置这个智能体需要的适配器。", "failed")
+			"daemon 本地没有配置这个智能体需要的适配器。", "failed", nil, nil)
 		return
 	}
 	invocation := adapter.Invocation{
@@ -571,7 +633,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	if claim.Repository != nil {
 		if l.Repos == nil {
 			l.reportFail(context.Background(), claim, "repository_unsupported",
-				"daemon 未配置仓库能力。", "failed")
+				"daemon 未配置仓库能力。", "failed", nil, nil)
 			return
 		}
 		workspace, repoErr := l.Repos.Prepare(
@@ -587,7 +649,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		if repoErr != nil {
 			code := repositoryFailureCode(repoErr)
 			l.Logger.Warn("仓库准备失败", "run_id", claim.RunID, "code", code, "error", repoErr)
-			l.reportFail(context.Background(), claim, code, repositoryFailureMessage(code), "failed")
+			l.reportFail(context.Background(), claim, code, repositoryFailureMessage(code), "failed", nil, nil)
 			return
 		}
 		repoWorkspace = workspace
@@ -596,7 +658,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 			if err := workdir.WriteMetadata(dir, invocation); err != nil {
 				workspace.Cleanup(context.WithoutCancel(parent))
 				l.Logger.Error("写入运行上下文失败", "run_id", claim.RunID, "error", err)
-				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed")
+				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed", nil, nil)
 				return
 			}
 		}
@@ -605,7 +667,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		dir, err = workdir.Prepare(l.Config.WorkRoot, invocation)
 		if err != nil {
 			l.Logger.Error("创建运行目录失败", "run_id", claim.RunID, "error", err)
-			l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed")
+			l.reportFail(context.Background(), claim, "workdir_error", "无法创建运行目录。", "failed", nil, nil)
 			return
 		}
 		if invocation.ResumeMode == "resume" && invocation.ResumeFromRunID != "" {
@@ -614,7 +676,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 					"run_id", claim.RunID, "from", invocation.ResumeFromRunID, "error", err)
 			} else if err := workdir.WriteMetadata(dir, invocation); err != nil {
 				l.Logger.Error("写入运行上下文失败", "run_id", claim.RunID, "error", err)
-				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed")
+				l.reportFail(context.Background(), claim, "workdir_error", "无法写入运行上下文。", "failed", nil, nil)
 				return
 			}
 		}
@@ -719,7 +781,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		))
 	}
 
-	result, runErr := agent.Run(runCtx, invocation, func(event adapter.Event) error {
+	result, runErr := l.runWithInfraRetry(runCtx, &cancelled, agent, invocation, func(event adapter.Event) error {
 		addEvent(client.Event{
 			Kind: event.Kind, Content: l.Redactor.Redact(event.Content),
 			Payload: redactPayload(l.Redactor, event.Payload),
@@ -736,9 +798,13 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		))
 	case runErr != nil:
 		code, message, _ := l.classifyRunError(runErr)
+		class, subtype := adapter.ClassifyFailure(runErr)
 		addEvent(structuredClientEvent(
 			"error", "run 失败", code+": "+truncateRunes(message, 300),
-			map[string]any{"duration_ms": elapsed.Milliseconds()},
+			map[string]any{
+				"duration_ms": elapsed.Milliseconds(),
+				"failure_class": class, "failure_subtype": subtype,
+			},
 		))
 	default:
 		addEvent(structuredClientEvent(
@@ -789,7 +855,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 				repoWorkspace.Cleanup(context.WithoutCancel(parent))
 				l.Logger.Error("仓库收尾失败", "run_id", claim.RunID, "error", finalizeErr)
 			}
-			l.reportFail(finishCtx, claim, "repository_commit_failed", finalizeErr.Error(), "failed")
+			l.reportFail(finishCtx, claim, "repository_commit_failed", finalizeErr.Error(), "failed", nil, nil)
 			return
 		}
 		repoMetadata = &metadata
@@ -803,7 +869,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 			); err != nil {
 				repoWorkspace.Cleanup(context.WithoutCancel(parent))
 				l.Logger.Error("上传 diff 产物失败", "run_id", claim.RunID, "error", err)
-				l.reportFail(finishCtx, claim, "artifact_upload_failed", err.Error(), "failed", repoClientMetadata)
+				l.reportFail(finishCtx, claim, "artifact_upload_failed", err.Error(), "failed", repoClientMetadata, nil)
 				return
 			}
 		}
@@ -824,17 +890,20 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 	switch {
 	case cancelled.Load():
 		l.Logger.Info("运行被用户取消", "run_id", claim.RunID)
-		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled", repoClientMetadata)
+		l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled", repoClientMetadata, nil)
 	case runErr != nil:
 		code, message, outcome := l.classifyRunError(runErr)
+		var failure *client.FailureInfo
 		if parent.Err() != nil {
 			code = "daemon_shutdown"
 			message = "daemon 正在退出。"
 			outcome = "failed"
 		} else {
 			l.Logger.Warn("运行失败", "run_id", claim.RunID, "code", code, "error", message)
+			failure = buildFailureInfo(runErr)
+			l.archiveFailureOutput(finishCtx, claim, runErr)
 		}
-		l.reportFail(finishCtx, claim, code, message, outcome, repoClientMetadata)
+		l.reportFail(finishCtx, claim, code, message, outcome, repoClientMetadata, failure)
 	default:
 		result.Delivered = l.Redactor.Redact(result.Delivered)
 		result.Summary = l.Redactor.Redact(result.Summary)
@@ -853,11 +922,11 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 				switch apiErr.Code {
 				case "validation_failed":
 					l.Logger.Warn("交接内容不完整，已上报失败", "run_id", claim.RunID)
-					l.reportFail(finishCtx, claim, "invalid_output", apiErr.Message, "failed")
+					l.reportFail(finishCtx, claim, "invalid_output", apiErr.Message, "failed", nil, nil)
 					return
 				case "cancel_requested":
 					l.Logger.Info("完成前发现取消请求", "run_id", claim.RunID)
-					l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled")
+					l.reportFail(finishCtx, claim, "cancelled", "用户取消了这次运行。", "cancelled", nil, nil)
 					return
 				}
 			}
@@ -917,17 +986,39 @@ func repositoryFailureMessage(code string) string {
 	}
 }
 
+// buildFailureInfo 从执行错误构造失败分类与留档摘要：class 决定 UI 呈现与
+// 是否允许自动重试，excerpt 截断到 8KB 进数据库；完整原文另行上传 artifact。
+func buildFailureInfo(err error) *client.FailureInfo {
+	class, subtype := adapter.ClassifyFailure(err)
+	info := &client.FailureInfo{Class: class, Subtype: subtype}
+	if raw := strings.TrimSpace(adapter.RawFailureOutput(err)); raw != "" {
+		info.Excerpt = truncateRunes(raw, 8192)
+	}
+	return info
+}
+
+// archiveFailureOutput 把完整原始输出作为 failure artifact 上传，
+// UI 的「原始输出留档」面板据此展开/下载。失败也在所不惜——不阻断上报。
+func (l *Loop) archiveFailureOutput(ctx context.Context, claim *client.Claim, err error) {
+	raw := strings.TrimSpace(adapter.RawFailureOutput(err))
+	if raw == "" || claim.RunID == "" {
+		return
+	}
+	if uploadErr := l.Client.UploadArtifact(
+		ctx, claim.RunID, claim.LeaseID, "failure", "raw-output.txt",
+		"text/plain; charset=utf-8", []byte(raw),
+	); uploadErr != nil {
+		l.Logger.Warn("上传失败留档失败", "run_id", claim.RunID, "error", uploadErr)
+	}
+}
+
 func (l *Loop) reportFail(
 	ctx context.Context, claim *client.Claim, code, message, outcome string,
-	repositoryMetadata ...*client.RepositoryMetadata,
+	repositoryMetadata *client.RepositoryMetadata, failure *client.FailureInfo,
 ) {
-	var repo *client.RepositoryMetadata
-	if len(repositoryMetadata) > 0 {
-		repo = repositoryMetadata[0]
-	}
 	var lastErr error
 	for attempt := 0; attempt < 5; attempt++ {
-		if err := l.Client.FailWithRepository(ctx, claim.RunID, claim.LeaseID, code, message, outcome, repo); err == nil {
+		if err := l.Client.FailWithRepository(ctx, claim.RunID, claim.LeaseID, code, message, outcome, repositoryMetadata, failure); err == nil {
 			return
 		} else {
 			lastErr = err

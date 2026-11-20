@@ -229,6 +229,12 @@ export function RunLogPanel({
   const silentMode = visibleEvents.some(
     (event) => structuredLog(event)?.type === "heartbeat",
   );
+  const lastRetry = active
+    ? [...visibleEvents].reverse().find((event) => event.kind === "retry")
+    : undefined;
+  const retryPayload = lastRetry?.payload as
+    | { attempt?: number; max_attempts?: number; failure_subtype?: string }
+    | undefined;
   const totals = runTotals(run, visibleEvents);
   const showSummary = run.status === "succeeded" || run.status === "failed";
 
@@ -283,6 +289,15 @@ export function RunLogPanel({
           已请求取消，等待执行器终止进程。
         </p>
       ) : null}
+      {lastRetry ? (
+        <p className="mt-2 rounded-[8px] border border-[rgba(91,141,184,0.35)] bg-[rgba(91,141,184,0.1)] px-2.5 py-2 text-[12.5px] leading-relaxed text-[#3a5a7a]">
+          {retryPayload?.failure_subtype ?? "基础设施故障"}，平台正在自动重试
+          {retryPayload?.attempt && retryPayload?.max_attempts
+            ? `（第 ${retryPayload.attempt}/${retryPayload.max_attempts} 次）`
+            : ""}
+          ，无需操作。
+        </p>
+      ) : null}
       {run.error_message ? (
         <p className="mt-2 text-[13px] text-danger">{run.error_message}</p>
       ) : null}
@@ -334,9 +349,11 @@ export function RunLogPanel({
                     className={`grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 whitespace-pre-wrap break-words py-[3px] sm:grid-cols-[74px_minmax(0,1fr)] ${
                       event.kind === "stderr"
                         ? "text-[#ee9a92]"
-                        : event.kind === "status"
-                          ? "text-[#edc77f]"
-                          : "text-[#d7e4e6]"
+                        : event.kind === "retry"
+                          ? "text-[#9ec7ee]"
+                          : event.kind === "status"
+                            ? "text-[#edc77f]"
+                            : "text-[#d7e4e6]"
                     }`}
                   >
                     <span className="text-[#829ba3]">

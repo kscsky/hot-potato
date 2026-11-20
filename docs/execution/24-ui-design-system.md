@@ -222,6 +222,24 @@ docs/ui/mockups/
 
 Issue 详情额外覆盖：`no_agent`、`agent_failed`、`runtime_offline`、`repository_busy`、`repository_missing`、`repository_unsupported`。
 
+## 失败分类与故障治理（v3 失败卡）
+
+执行失败按「是谁的问题」分四类，决定平台行为与 UI 呈现：
+
+| 分类 | 含义 | 平台行为 | 出路 |
+|---|---|---|---|
+| infra 基础设施故障 | 网关 5xx、网络断开、CLI 环境缺失 | daemon 自动指数退避重试（30s→120s，最多 2 次），运行日志出现 retry 事件与「自动重试中」横幅 | 从断点继续 / 改派智能体 |
+| parse 结果解析失败 | 进程正常退出但输出缺交接契约 | 不自动重试，原始输出留档（failure artifact + 8KB 内联摘要） | 原样重跑 / 换智能体改提示词 |
+| exit 进程退出码非零 | stderr 无网关特征的非零退出 | 不自动重试，stderr 尾部留档 | 基于现状重跑 / 全新重试 |
+| timeout 超时 | 进程活着但没收敛 | 不自动重试，已产出文件保留 | 基于现状继续 / 拆小这一棒 |
+
+实现要点：
+
+- 分类在 daemon 侧完成（`adapter.ClassifyFailure`），随 fail 上报存入 `runs.failure_class/subtype/excerpt`；
+- 澄清会话失败同样带分类（存在 session JSON），分轮存档、断点续答——只重跑失败的当前轮；
+- 失败卡组件 `apps/web/src/components/issues/failure-card.tsx`，mock 见 `docs/ui/mockups/screens/issue-failure-v3.html`；
+- daemon_shutdown / 用户取消不产生分类。
+
 ## 实现与验收
 
 确认后的实现规则：

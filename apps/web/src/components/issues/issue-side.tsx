@@ -119,6 +119,21 @@ export function RunCard({
               <dd>{formatDateTime(run.started_at)}</dd>
               <dt className="text-ink-muted">结束</dt>
               <dd>{formatDateTime(run.finished_at)}</dd>
+              {run.failure_class ? (
+                <>
+                  <dt className="text-ink-muted">错误分类</dt>
+                  <dd className="break-words">
+                    {run.failure_class === "infra"
+                      ? "基础设施故障"
+                      : run.failure_class === "parse"
+                        ? "结果解析失败"
+                        : run.failure_class === "timeout"
+                          ? "超时"
+                          : "进程退出"}
+                    {run.failure_subtype ? ` · ${run.failure_subtype}` : ""}
+                  </dd>
+                </>
+              ) : null}
             </dl>
             {run.error_message ? (
               <p className="mt-3 rounded-[10px] bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger">

@@ -37,9 +37,9 @@ func (a *Artifacts) UploadRun(
 	runID, leaseID, kind, name, mimeType string, data []byte,
 ) (domain.Artifact, error) {
 	kind = strings.TrimSpace(kind)
-	if kind != "diff" && kind != "file" {
+	if kind != "diff" && kind != "file" && kind != "failure" {
 		return domain.Artifact{}, apperr.Validation(map[string]string{
-			"kind": "产物类型只能是 diff 或 file。",
+			"kind": "产物类型只能是 diff、file 或 failure。",
 		})
 	}
 	run, err := a.Store.RunByID(ctx, a.Store.Pool, runtime.WorkspaceID, runID)

@@ -147,6 +147,9 @@ type Run struct {
 	Output             map[string]any
 	ErrorCode          *string
 	ErrorMessage       *string
+	FailureClass       string
+	FailureSubtype     string
+	FailureExcerpt     string
 	AvailableAt        *time.Time
 	ClaimedAt          *time.Time
 	HeartbeatAt        *time.Time

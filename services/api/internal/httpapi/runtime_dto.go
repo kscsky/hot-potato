@@ -55,6 +55,9 @@ type runDTO struct {
 	MaxAttempts        int            `json:"max_attempts"`
 	ErrorCode          *string        `json:"error_code"`
 	ErrorMessage       *string        `json:"error_message"`
+	FailureClass       string         `json:"failure_class"`
+	FailureSubtype     string         `json:"failure_subtype"`
+	FailureExcerpt     string         `json:"failure_excerpt"`
 	StartedAt          *time.Time     `json:"started_at"`
 	FinishedAt         *time.Time     `json:"finished_at"`
 	CancelRequestedAt  *time.Time     `json:"cancel_requested_at"`
@@ -133,6 +136,8 @@ func toRunDTO(run domain.Run) runDTO {
 		RuntimeID: run.RuntimeID, RuntimeName: run.RuntimeName,
 		Status: run.Status, Attempt: run.Attempt, MaxAttempts: run.MaxAttempts,
 		ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
+		FailureClass: run.FailureClass, FailureSubtype: run.FailureSubtype,
+		FailureExcerpt: run.FailureExcerpt,
 		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 		CancelRequestedAt: run.CancelRequestedAt, SandboxKind: run.SandboxKind,
 		SandboxRef: run.SandboxRef, InputTokens: run.InputTokens,
