@@ -206,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ProductFrame>
         <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
           <h1 className="font-display text-2xl font-semibold">
-            这颗土豆暂时够不着。
+            这个工作区暂时打不开。
           </h1>
           <p className="text-ink-muted">
             无法加载登录状态，请检查 API 后重试。

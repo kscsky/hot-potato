@@ -131,7 +131,7 @@ export function LoginForm() {
           className={`${buttonPrimaryClass} w-full`}
           disabled={pending}
         >
-          {pending ? "正在接住…" : "接住这颗土豆"}
+          {pending ? "正在登录…" : "登录"}
         </button>
       </form>
 

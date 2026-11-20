@@ -41,7 +41,7 @@ import {
 
 const colorChoices: { value: AgentColor; label: string; className: string }[] =
   [
-    { value: "potato", label: "土豆", className: "bg-[#d9a066]" },
+    { value: "potato", label: "暖棕", className: "bg-[#d9a066]" },
     { value: "ember", label: "余烬", className: "bg-ember" },
     { value: "butter", label: "奶油", className: "bg-butter" },
     { value: "leaf", label: "苔绿", className: "bg-leaf" },

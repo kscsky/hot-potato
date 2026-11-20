@@ -33,9 +33,9 @@ export function AuthShell({
 
           <div>
             <p className="text-[30px] font-medium leading-[1.18] tracking-[-0.04em]">
-              接住再走，
+              一棒接一棒，
               <br />
-              别让它掉。
+              事事有交代。
             </p>
             <div className="mt-[22px] rounded-[12px] bg-slate-raised px-4 py-3.5 text-[13px]">
               <strong className="block text-sm font-semibold">

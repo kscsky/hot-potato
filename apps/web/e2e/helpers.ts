@@ -7,7 +7,7 @@ export async function loginDemo(page: Page) {
   await page.goto("/login");
   await page.getByLabel("邮箱").fill(demoEmail);
   await page.getByLabel("密码").fill(demoPassword);
-  await page.getByRole("button", { name: "接住这颗土豆" }).click();
+  await page.getByRole("button", { name: "登录" }).click();
   await page.waitForURL(/\/w\/spud-lab/);
 }
 

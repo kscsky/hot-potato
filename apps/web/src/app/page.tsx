@@ -102,7 +102,7 @@ export default function HomePage() {
                 看一次现场接力
               </a>
             </div>
-            <p className="mt-5 text-sm text-ink-muted">接住再走，别让它掉。</p>
+            <p className="mt-5 text-sm text-ink-muted">一棒接一棒，事事有交代。</p>
           </div>
 
           <LiveRouteDemo />
@@ -176,7 +176,7 @@ export default function HomePage() {
       </main>
 
       <footer className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-4 px-5 py-10 text-[13px] text-ink-muted sm:px-6">
-        <p>Hot Potato · 烫手山芋，也得有人接得住。</p>
+        <p>Hot Potato · 再烫手的事，也能一棒棒交付。</p>
         <nav aria-label="页脚" className="flex flex-wrap gap-x-[18px] gap-y-2">
           <Link href="/status" className="hover:text-ink">
             状态

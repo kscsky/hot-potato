@@ -163,7 +163,7 @@ export function CreateAgentDialog({
           value={name}
           onChange={(event) => setName(event.target.value)}
           error={fieldErrors.name}
-          placeholder="土豆泥"
+          placeholder="订单助手"
           required
         />
 

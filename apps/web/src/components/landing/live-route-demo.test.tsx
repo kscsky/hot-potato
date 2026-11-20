@@ -10,13 +10,13 @@ describe("LiveRouteDemo", () => {
 
     expect(screen.getByText("待审核")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /审核土豆泥的交接/i }));
+    await user.click(screen.getByRole("button", { name: /审核小序的交接/i }));
     expect(screen.getByText("轮到我")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^交棒$/i }));
     expect(screen.getByText("执行中")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /看薯条收尾/i }));
+    await user.click(screen.getByRole("button", { name: /看阿渡收尾/i }));
     expect(screen.getByText("待审核")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /审核并完成/i }));

@@ -9,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Hot Potato — 接住再走，别让它掉。",
+    default: "Hot Potato — 每一棒，都有交代。",
     template: "%s · Hot Potato",
   },
   description: "人与 AI 智能体的接力工作台。",

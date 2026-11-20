@@ -11,7 +11,7 @@ export type AgentColorName = keyof typeof AGENT_COLORS;
 export const AGENT_COLOR_NAMES = Object.keys(AGENT_COLORS) as AgentColorName[];
 
 export const AGENT_COLOR_LABELS: Record<AgentColorName, string> = {
-  potato: "土豆棕",
+  potato: "暖棕",
   ember: "炭火红",
   butter: "黄油黄",
   leaf: "叶绿",

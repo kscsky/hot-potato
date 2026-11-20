@@ -115,7 +115,7 @@ export default function WorkspaceOverviewPage() {
         <div>
           <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
             <span className="hp-title-reveal">
-              {allQuiet ? "现在没有烫手的活。" : "现在需要你拍板。"}
+              {allQuiet ? "现在没有待处理的任务。" : "现在需要你拍板。"}
             </span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">

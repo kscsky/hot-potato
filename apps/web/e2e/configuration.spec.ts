@@ -54,5 +54,5 @@ test("squad and playbook dispatch stop, reassign, and finish", async ({
   });
   await page.getByRole("button", { name: "指派", exact: true }).click();
   await approveCurrentHandoff(page);
-  await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+  await expect(page.getByText("这条路线全部完成。")).toBeVisible();
 });

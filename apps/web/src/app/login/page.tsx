@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthShell title="接住这颗土豆。" subtitle="登录后，看看哪一棒正在等你。">
+    <AuthShell title="欢迎回来。" subtitle="登录后，看看哪一棒正在等你。">
       <Suspense
         fallback={<p className="mt-7 text-sm text-ink-muted">加载中…</p>}
       >

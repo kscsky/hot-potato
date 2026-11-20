@@ -80,7 +80,7 @@ export default function IssuesPage() {
       <div className="flex flex-wrap items-end justify-between gap-7">
         <div>
           <h1 className="max-w-[900px] overflow-hidden font-display text-[clamp(36px,4vw,52px)] font-medium leading-[1.08] tracking-[-0.045em]">
-            <span className="hp-title-reveal">所有在路上的土豆。</span>
+            <span className="hp-title-reveal">所有在路上的任务。</span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
             每条路线和当前承接人都列在这里。打开一项，可以交棒、审核智能体，或查看它为什么停住。
@@ -166,7 +166,7 @@ export default function IssuesPage() {
               </svg>
             </span>
             <h2 className="mt-5 font-display text-2xl font-medium tracking-[-0.03em]">
-              还没有土豆上路。
+              还没有进行中的任务。
             </h2>
             <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
               试着排一条“智能体 → 你审核 → 智能体”的路线。第一棒会立刻开始。

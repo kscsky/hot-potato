@@ -110,7 +110,7 @@ test("skill, autopilot, and webhook notifications work together", async ({
     await expect(page.getByRole("link", { name: "PR #42" })).toBeVisible();
 
     await approveCurrentHandoff(page);
-    await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+    await expect(page.getByText("这条路线全部完成。")).toBeVisible();
 
     const deadline = Date.now() + 20_000;
     while (calls.length === 0 && Date.now() < deadline) {

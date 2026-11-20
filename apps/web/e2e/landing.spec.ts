@@ -19,7 +19,7 @@ test("landing page explains the loop and the demo advances", async ({
     page.getByRole("heading", { level: 1, name: /把活传下去/ }),
   ).toBeVisible();
 
-  const approve = page.getByRole("button", { name: "审核土豆泥的交接" });
+  const approve = page.getByRole("button", { name: "审核小序的交接" });
   await approve.click();
   await expect(page.getByText("轮到我")).toBeVisible();
 
@@ -32,14 +32,12 @@ test("landing page explains the loop and the demo advances", async ({
   });
 });
 
-test("login page uses the Hot Potato language", async ({ page }) => {
+test("login page uses the sign-in language", async ({ page }) => {
   await page.goto("/login");
   await expect(
-    page.getByRole("heading", { level: 1, name: "接住这颗土豆。" }),
+    page.getByRole("heading", { level: 1, name: "欢迎回来。" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "接住这颗土豆" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
 });
 
 test("landing and workspace pages fit a 390px viewport", async ({ page }) => {
@@ -77,7 +75,7 @@ test("capture the seeded completed route", async ({ page }) => {
     await nextPage;
   }
   await seeded.click();
-  await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+  await expect(page.getByText("这条路线全部完成。")).toBeVisible();
   await page.screenshot({
     path: "../../docs/screenshots/issue-done.png",
     fullPage: true,

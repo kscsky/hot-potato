@@ -29,9 +29,9 @@ test("agent to human to agent relay completes and survives a refresh", async ({
   // 第三棒：最后一个智能体交付后等待审核。
   await approveCurrentHandoff(page);
 
-  await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+  await expect(page.getByText("这条路线全部完成。")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+  await expect(page.getByText("这条路线全部完成。")).toBeVisible();
 });
 
 test("a route with no bound agent waits instead of advancing", async ({
@@ -74,7 +74,7 @@ test("two stale tabs produce a conflict instead of a second pass", async ({
   await expect(page.getByText("轮到你了。")).toBeVisible();
   await page.locator("#pass-summary").fill("第一个标签页先交棒。");
   await page.getByRole("button", { name: "交棒" }).click();
-  await expect(page.getByText("这颗土豆落地了。")).toBeVisible();
+  await expect(page.getByText("这条路线全部完成。")).toBeVisible();
 
   await stale.locator("#pass-summary").fill("第二个标签页已经过期。");
   await stale.getByRole("button", { name: "交棒" }).click();

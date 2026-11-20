@@ -8,7 +8,7 @@ import { buttonPrimaryClass, buttonSecondaryClass } from "@/components/ui/form";
 const turns = [
   {
     title: "整理方案",
-    holder: "土豆泥",
+    holder: "小序",
     kind: "agent" as const,
     note: "盘点迁移风险，给出执行顺序。",
   },
@@ -20,7 +20,7 @@ const turns = [
   },
   {
     title: "交付报告",
-    holder: "薯条",
+    holder: "阿渡",
     kind: "agent" as const,
     note: "带着确认过的上下文发布最终稿。",
   },
@@ -35,9 +35,9 @@ const phaseStates: Record<number, TurnState[]> = {
 };
 
 const phaseActions: Record<number, string> = {
-  0: "审核土豆泥的交接",
+  0: "审核小序的交接",
   1: "交棒",
-  2: "看薯条收尾",
+  2: "看阿渡收尾",
   3: "审核并完成",
   4: "重新演示",
 };
@@ -59,10 +59,10 @@ const phaseCurrent: Record<number, number | null> = {
 };
 
 const announcements: Record<number, string> = {
-  0: "土豆泥交来一份交接，正在等你的审核。",
+  0: "小序交来一份交接，正在等你的审核。",
   1: "已批准。第二棒现在轮到你了。",
-  2: "你已经交棒，薯条正在跑最后一棒。",
-  3: "薯条交来了最终交接，审核后即可完成。",
+  2: "你已经交棒，阿渡正在跑最后一棒。",
+  3: "阿渡交来了最终交接，审核后即可完成。",
   4: "这条路线已经完成。",
 };
 
