@@ -38,16 +38,26 @@ Hot Potato 把一条任务沿有序的回合推进。每个人或智能体负责
 
 规范全文：[docs/spec/handoff-v2.md](docs/spec/handoff-v2.md)；JSON Schema：[packages/contracts/handoff-v2.schema.json](packages/contracts/handoff-v2.schema.json)。
 
+## 功能全景
+
+- **接力路线**：任务按「棒」推进，支持智能体与成员混排；交接必须带摘要、下一棒说明和未决问题，否则不能前进。
+- **需求预检**：创建任务时可选澄清流程——模型追问、你作答，确认理解一致才开工；某一轮失败可从断点续跑，不必从头再来。
+- **Handoff v2 契约**：交付物机器核验、检查分级（自检/机检/人检）、`effective_status` 机器结论、跨棒血缘链。
+- **验收向导**：交付物 → 检查来源 → 验收决定三步走；「接受交接」与「接受代码」是两个独立动作。
+- **退回与接管**：支持「基于现状修正」（保留运行目录，告诉模型哪里错了）与「全部重做」；运行卡住可就地人工介入，处理后原回合继续。
+- **失败治理**：错误四分类（网关/超时/解析/退出码），基础设施故障自动指数退避重试，原始输出留档可查。
+- **MCP 与 Skills**：工作区级 MCP 服务器维护（stdio/HTTP、探活、密钥保管），按智能体绑定并配置工具白名单——预检放行哪些工具由你决定；Skills 同理。
+- **多适配器**：Claude Code、Codex、Gemini、DeepSeek（dsh）、Pi，按智能体选择运行时与 harness。
+- **桌面客户端**：Windows 安装包内捆绑 daemon，一键接入本机；本地目录绑定走客户端（浏览器无法触碰文件系统），绑定后浏览器同步可见、可访问。
+- **协作面**：Inbox、评论（@智能体直接触发调用）、Squad、Playbook、记忆（注入与引用回存）、Autopilot。
+- **仓库执行**：支持 worktree 隔离与 direct 本机目录两种模式，非 git 目录也可直接执行。
+
 ## 当前状态
 
-M0–M4 与账号生命周期（Gate 1）已完成并通过本地验收：
-
-- Go 单元测试、PostgreSQL 集成测试通过。
-- Web 组件测试、TypeScript、ESLint、Prettier、生产构建通过。
-- Playwright 端到端测试 11/11 通过：完整接力、无智能体停住、双标签冲突、智能体增删停用、移动端布局、运行时接入、fake daemon 执行日志与取消、注册→验证→邀请→接受。
+- Go 单元测试与 PostgreSQL 集成测试通过；Web 组件测试 50 个、TypeScript、ESLint、Prettier、生产构建通过。
+- Playwright 端到端测试 19 个通过：完整接力、预检澄清、验收向导、就地接管、仓库绑定、MCP 配置、移动端布局等。
 - 真实 Claude Code smoke 已跑通（显式开启，消耗模型额度，默认 CI 不执行）。
-
-M4 已接入真实 Agent Runtime：运行时 token、独立 daemon、租约/心跳/取消/日志和 Claude Code 适配器均已实现；默认演示仍使用 Mock。Gate 1 补齐了邮箱验证、密码重置、成员邀请、数据导出和账号删除；Gate 2–3 补齐了生产部署、指标、状态端点、备份恢复、token 轮换、双层脱敏、日志上限/保留和每工作区配额；Gate 4 补齐了 Apache-2.0 许可证、隐私/条款/数据删除/状态/支持页面、演示隔离和 clean-room 审计。项目定位为**自部署**，不提供仓库维护者运营的公共托管服务；SSE、限流、worker 和 daemon 协议仍假设单个 API 进程。
+- 项目定位为**自部署**，不提供仓库维护者运营的公共托管服务；SSE、限流和 daemon 协议仍假设单个 API 进程。
 
 ## 运行环境
 
@@ -87,11 +97,23 @@ docker compose -f compose.prod.yml --env-file .env.prod run --rm migrate
 docker compose -f compose.prod.yml --env-file .env.prod up -d
 ```
 
-只有 nginx 暴露宿主机 80/443；API、Web、数据库和指标都在 compose 内网。部署、回滚、
+只有 nginx 暴露宿主机 80/443；API、Web、数据库和指标都在 compose 内网。日常迭代可用一键部署脚本
+`scripts/deploy-dogfood.sh`（构建 → 迁移 → 替换 → 健康检查 → daemon 版本回报）。部署、回滚、
 `/statusz`、指标、错误追踪和备份恢复见：
 
 - [部署与可观测性](docs/operations/deployment.md)
 - [备份与恢复](docs/operations/backup.md)
+
+## 桌面客户端
+
+桌面端（Electron）复用 Web 界面，额外提供浏览器做不到的本机能力：捆绑并托管 daemon、选择本地目录绑定为仓库资源、托盘常驻：
+
+```bash
+pnpm dev:desktop        # 开发模式
+pnpm package:desktop    # 打出 Windows 安装包（内捆绑 daemon，开箱即用）
+```
+
+在客户端里把本机目录绑定给仓库后，浏览器端同步可见该资源；direct 模式下任务直接在所选目录执行。
 
 ## 演示数据
 
@@ -142,12 +164,12 @@ HP_PUBLIC_URL=https://your-public-url
 - 成员页支持管理员/所有者邀请成员、撤销邀请；邀请 token 绑定邮箱和工作区，7 天有效。
 - 账号设置页可以导出个人数据（资料、所属工作区、创建的 Issue、交接记录、发出的邀请），也可以密码确认后删除账号。独占工作区会删除，有其他人的工作区会转交所有权。
 
-## 真实 Agent Runtime（M4）
+## 真实 Agent Runtime
 
 默认演示使用 Mock。要让真实 CLI 执行某一棒：
 
-1. 打开 **运行时 → 接入运行时**，创建运行时并复制一次性 token。
-2. 构建并启动本机 daemon：
+1. 打开 **运行时 → 接入运行时**，创建运行时并复制一次性 token（或直接用桌面客户端，daemon 已捆绑）。
+2. 手动接入则构建并启动本机 daemon：
 
 ```bash
 cd services/daemon
@@ -155,23 +177,26 @@ go build -o hotpotato-daemon ./cmd/hotpotato-daemon
 ./hotpotato-daemon --server http://localhost:8080 --token <runtime-token> --adapter claude
 ```
 
-3. 创建或编辑智能体时选择这台运行时。绑定后，智能体回合会由 daemon 领取；运行时离线时回合停在 `runtime_offline`，daemon 恢复心跳后自动继续。
-4. Issue 详情可以查看实时执行日志，并由工作区管理者或任务创建者取消运行。
+3. 创建或编辑智能体时选择适配器（`claude` / `codex` / `gemini` / `deepseek` / `pi`）和这台运行时，按需绑定 MCP 服务器与 Skills。绑定后，智能体回合会由 daemon 领取；运行时离线时回合停在 `runtime_offline`，daemon 恢复心跳后自动继续。
+4. Issue 详情可以查看实时执行日志与心跳进度（静默 harness 也有 30 秒心跳），并由工作区管理者或任务创建者取消运行。
 
 daemon 配置也可以放在 `~/.hotpotato/daemon.json`，或使用 `HP_SERVER_URL`、`HP_RUNTIME_TOKEN`、`HP_AGENT_ADAPTER`、`HP_AGENT_CLI`、`HP_AGENT_CLI_ARGS`。`--adapter fake` 是不调用真实 CLI 的演示适配器。默认 CLI 参数保守；包含自动批准权限的参数必须显式加 `--allow-dangerous-args`。
 
-失败与取消：
+失败与恢复：
 
-- CLI 不存在、启动失败、非零退出、输出不是单个合法 JSON：run 进入 `failed`，回合停在 `waiting(agent_failed)`，不做自动重试。
-- 超时或用户取消：run 进入 `cancelled`，回合停在 `waiting(agent_failed)`；取消会终止整个进程树，不会无限重试。
+- 失败按四类归因：**网关故障**（自动指数退避重试）、**超时**、**结果解析失败**（原始输出留档可展开）、**进程退出码**；UI 明确区分「模型犯蠢」与「平台故障」。
+- CLI 不存在、启动失败、非零退出等不可重试错误：run 进入 `failed`，回合停在 `waiting(agent_failed)`。
+- 超时或用户取消：run 进入 `cancelled`；取消会终止整个进程树，不会无限重试。
 - daemon 崩溃、租约过期或 complete/fail 未送达：API 按租约回收并重试，最多 `MaxAttempts` 次，之后停在 `agent_failed`。
 - 重复 complete/fail 是幂等的；取消请求到达后，迟到的 complete 会被拒绝，不会产生第二个 handoff。
+- 澄清会话任一轮失败可从断点续跑，已问已答保留。
 
 安全边界：
 
 - Runtime token 只在创建时显示一次，数据库只存 SHA-256；撤销立即生效。
 - daemon 不继承 API 的数据库、session 或 runtime token 环境变量；子进程只拿到 OS 基础变量和 CLI 自己的模型凭证。
-- 每次运行使用独立工作目录，写入 `ISSUE.md` 与 `PREVIOUS_HANDOFF.json`；当前不做 Git 克隆或容器沙箱。
+- worktree 模式每次运行使用独立工作目录；direct 模式在本机所选目录直接执行（由桌面客户端显式绑定）。
+- MCP 服务器密钥（env/请求头）只在服务端保管、不下发界面回显；预检模式只放行你配置的工具白名单。
 - daemon 与 API 双层脱敏 Bearer、API key、数据库 URL、绝对用户路径等敏感内容。
 - 单条事件 8000 字符、单批 200000 字符；每个 run 默认最多 1 MiB 日志，超限后写入 `log_truncated` 并停止保存。
 - 运行日志默认保留 30 天；每个工作区默认 3 个活跃 run、每 Agent 1 个并发、每日 50 个 run，超限返回 `quota_exceeded`。
@@ -187,7 +212,7 @@ HP_RUN_REAL_AGENT_SMOKE=1 go test -tags=agentintegration ./internal/adapter -run
 ## 测试
 
 ```bash
-pnpm test                 # Go 单元测试 + daemon 测试 + Web 组件测试
+pnpm test                 # CLI + API + daemon + Web 组件测试
 pnpm lint                 # ESLint
 pnpm format:check         # Prettier
 pnpm typecheck            # TypeScript strict
@@ -206,12 +231,12 @@ TEST_DATABASE_URL='postgres://hotpotato:<password>@127.0.0.1:55432/hotpotato_tes
 
 ```bash
 pnpm demo:seed
-pnpm --filter web e2e
+pnpm e2e
 ```
 
 ## 架构
 
-实现说明见 [docs/architecture.md](docs/architecture.md)，逐步执行方案见 [docs/execution/](docs/execution/)。HTTP 契约的唯一来源是 [packages/contracts/openapi.yaml](packages/contracts/openapi.yaml)；TypeScript 类型由它生成，Go 端有契约测试保持一致。
+实现说明见 [docs/architecture.md](docs/architecture.md)，逐步执行方案见 [docs/execution/](docs/execution/)。HTTP 契约的唯一来源是 [packages/contracts/openapi.yaml](packages/contracts/openapi.yaml)；TypeScript 类型由它生成，Go 端有契约测试保持一致。交接协议规范见 [docs/spec/handoff-v2.md](docs/spec/handoff-v2.md)。
 
 核心边界：
 
@@ -240,10 +265,10 @@ pnpm --filter web e2e
 - 仅面向自部署；不提供由仓库维护者运营的公共托管服务。
 - 配额使用固定默认值，管理页面和费用限制尚未实现。
 - 运行日志按保留期清理；已完成 run 的空壳记录保留用于审计。
-- Mock 仍是默认演示执行方式；真实执行通过可选 daemon + Claude Code，尚未提供容器沙箱。
+- 检查项的平台复跑（`authority: daemon` 自动重跑命令）尚未实现，目前机检仅覆盖交付物存在性与哈希。
 - SSE、限流、模拟 worker 和 daemon 协议只支持单 API 进程。
-- daemon 的安全边界是最小进程隔离与脱敏，不是生产级沙箱。
-- 没有计费、GitHub 集成、桌面端或移动端。
+- direct 模式的执行边界是桌面客户端显式授权的本机目录，不是容器沙箱。
+- 桌面端目前只打 Windows 安装包；没有计费与 GitHub 集成。
 
 ## 许可证
 
