@@ -4,9 +4,9 @@
 
 ## 演示视频
 
-一个新账号从零走完整流程：建任务 → 需求预检问答 → 确认开工 → 执行 → 三步验收 → 人工棒接力 → 收尾。
+一个新账号从零走完整流程：注册 → 接入执行者 → 建任务 → 需求预检问答 → 确认开工 → 执行 → 交付契约 → 三步验收 → 人工棒接力 → 收尾。
 
-[![观看产品演示（约 75 秒）](docs/video/poster.png)](docs/video/product-tour.mp4)
+[![观看产品演示（约 80 秒）](docs/video/poster.png)](docs/video/product-tour.mp4)
 
 ## 它在解决什么问题
 
@@ -167,7 +167,7 @@ docker compose -f compose.prod.yml --env-file .env.prod run --rm migrate
 docker compose -f compose.prod.yml --env-file .env.prod up -d
 ```
 
-只有 nginx 暴露宿主机 80/443；API、Web、数据库和指标都在 compose 内网。日常迭代可用一键部署脚本
+只有 nginx 对外暴露 80/443；API 另映射到宿主机回环 `127.0.0.1:18085` 供本机 daemon 接入，Web、数据库和指标都在 compose 内网。日常迭代可用一键部署脚本
 `scripts/deploy-dogfood.sh`（构建 → 迁移 → 替换 → 健康检查 → daemon 版本回报）。部署、回滚、
 `/statusz`、指标、错误追踪和备份恢复见：
 
@@ -248,11 +248,11 @@ pnpm e2e
 ## 当前限制
 
 - 仅面向自部署；不提供由仓库维护者运营的公共托管服务。
-- 配额使用固定默认值，管理页面和费用限制尚未实现。
+- 配额使用固定默认值（每工作区 3 个活跃 run、单 Agent 1 并发、每日 50 run），暂无配额调整界面；用量与成本可查看，费用上限不强制执行。
 - 检查项的平台复跑（`authority: daemon` 自动重跑命令）尚未实现，目前机检仅覆盖交付物存在性与哈希。
-- SSE、限流、模拟 worker 和 daemon 协议只支持单 API 进程。
+- 多 API 实例依赖 `HP_REALTIME_BACKEND=postgres` 与 `HP_RATE_LIMIT_BACKEND=postgres`（生产 compose 默认开启）；默认配置仍按单 API 进程运行。
 - direct 模式的执行边界是桌面客户端显式授权的本机目录，不是容器沙箱。
-- 桌面端目前只打 Windows 安装包；没有计费与 GitHub 集成。
+- 桌面端目前只打 Windows 安装包；GitHub 集成（OAuth / 仓库导入 / PR 链接 / webhook）与组织计费（Stripe）是需要显式配置的可选能力。
 
 ## 许可证
 
