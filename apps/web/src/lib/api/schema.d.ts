@@ -3567,8 +3567,22 @@ export interface components {
       resume: boolean;
       note?: string;
     };
-    /** @description handoff/2 契约。status 由模型自报、daemon 归一化；effective_status 由服务端按「自报 ∧ 机器校验」推导，路由与 UI 以它为准；artifacts 的 sha256/size/verified/hash_status 由 daemon 实测；review 由人工验收动作写入；v1 交接省略此字段。 */
+    /** @description hotpotato.handoff/2 契约。envelope（schema/handoff_id/issue_id/turn_id/parents/from/created_at）由平台在读取时注入，模型提交时会被剥掉；status 由模型自报、daemon 归一化；effective_status 由服务端按「自报 ∧ 机器校验」推导，路由与 UI 以它为准；artifacts 的 sha256/size/verified/hash_status 由 daemon 实测；review 由人工验收动作写入；v1 交接省略此字段。规范全文见 docs/spec/handoff-v2.md。 */
     HandoffContract: {
+      /**
+       * @description 规范标识，平台注入
+       * @enum {string}
+       */
+      schema?: "hotpotato.handoff/2";
+      /** @description 交接单 id，平台注入 */
+      handoff_id?: string;
+      issue_id?: string;
+      turn_id?: string;
+      /** @description 上一张已验收交接的 handoff_id，形成跨棒血缘链 */
+      parents?: string[];
+      from?: components["schemas"]["HandoffParty"];
+      /** Format: date-time */
+      created_at?: string;
       /** @enum {string} */
       status: "done" | "partial" | "blocked";
       /**
@@ -3583,6 +3597,13 @@ export interface components {
       artifacts: components["schemas"]["HandoffArtifact"][];
       checks: components["schemas"]["HandoffCheck"][];
       review?: components["schemas"]["HandoffReview"];
+    };
+    /** @description 交接发出方（from）。to 由路由决定，不进契约。 */
+    HandoffParty: {
+      /** @enum {string} */
+      kind: "agent" | "member" | "system";
+      id?: string;
+      name?: string;
     };
     /** @description 人工验收记录，形成「提交 ≠ 验收」的血缘 */
     HandoffReview: {

@@ -352,6 +352,39 @@ func toIssueDetailDTO(detail service.IssueDetail) issueDetailDTO {
 			currentTurnID = &id
 		}
 	}
+
+	// 注入 hotpotato.handoff/2 信封：身份与血缘只认数据库列，parents 指向
+	// 上一张已验收的交接，形成跨棒血缘链。
+	type envelopeInfo struct {
+		holder  string
+		parents []string
+	}
+	envelopeByHandoff := map[string]envelopeInfo{}
+	lastAccepted := ""
+	for index := range turns {
+		handoff := turns[index].Handoff
+		if handoff == nil || handoff.Contract == nil {
+			continue
+		}
+		parents := []string{}
+		if lastAccepted != "" {
+			parents = []string{lastAccepted}
+		}
+		holder := ""
+		if index < len(detail.Turns) {
+			holder = detail.Turns[index].Turn.HolderLabelSnapshot
+		}
+		handoff.Contract.HydrateEnvelope(
+			handoff.ID, detail.Issue.ID, handoff.TurnID,
+			service.HandoffParty{Kind: handoff.AuthorKind, ID: handoff.AuthorID, Name: holder},
+			parents, handoff.CreatedAt,
+		)
+		envelopeByHandoff[handoff.ID] = envelopeInfo{holder: holder, parents: parents}
+		if handoff.AcceptedAt != nil {
+			lastAccepted = handoff.ID
+		}
+	}
+
 	activities := make([]activityDTO, 0, len(detail.Activities))
 	for _, activity := range detail.Activities {
 		activities = append(activities, toActivityDTO(activity))
@@ -360,6 +393,14 @@ func toIssueDetailDTO(detail service.IssueDetail) issueDetailDTO {
 	var latest *handoffDTO
 	if detail.LatestHandoff != nil {
 		view := toHandoffDTO(*detail.LatestHandoff)
+		if view.Contract != nil {
+			info := envelopeByHandoff[view.ID]
+			view.Contract.HydrateEnvelope(
+				view.ID, detail.Issue.ID, view.TurnID,
+				service.HandoffParty{Kind: view.AuthorKind, ID: view.AuthorID, Name: info.holder},
+				info.parents, view.CreatedAt,
+			)
+		}
 		latest = &view
 	}
 

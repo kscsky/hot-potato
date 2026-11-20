@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotpotato.dev/schemas/handoff-v2.schema.json",
+  "title": "Hot Potato Handoff",
+  "description": "hotpotato.handoff/2 责任交接契约。规范全文见 docs/spec/handoff-v2.md。",
+  "type": "object",
+  "required": ["schema", "handoff_id", "turn_id", "from", "created_at", "status", "artifacts", "checks"],
+  "properties": {
+    "schema": {
+      "const": "hotpotato.handoff/2"
+    },
+    "handoff_id": { "type": "string", "minLength": 1 },
+    "issue_id": { "type": "string" },
+    "turn_id": { "type": "string", "minLength": 1 },
+    "parents": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "from": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["agent", "member", "system"] },
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "status": { "enum": ["done", "partial", "blocked"] },
+    "effective_status": { "enum": ["done", "partial", "blocked"] },
+    "blocked_by": { "type": "string", "maxLength": 500 },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "delivered": { "type": "string" },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["path", "verified"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "kind": { "type": "string", "maxLength": 30 },
+          "description": { "type": "string", "maxLength": 220 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 },
+          "verified": { "type": "boolean" },
+          "hash_status": { "enum": ["hashed", "skipped"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "status": { "enum": ["pass", "fail", "skip"] },
+          "evidence": { "type": "string", "maxLength": 500 },
+          "authority": { "enum": ["self", "daemon", "reviewer"] },
+          "rerunnable": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["decision"],
+      "properties": {
+        "decision": { "enum": ["approved", "returned"] },
+        "reviewer": { "type": "string" },
+        "decided_at": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "blocked" } } },
+      "then": { "required": ["blocked_by"] }
+    }
+  ]
+}

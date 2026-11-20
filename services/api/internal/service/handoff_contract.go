@@ -9,6 +9,10 @@ import (
 // Handoff v2 契约：模型自报 + daemon 机器校验的结果。服务端再做一遍 lenient
 // 收敛——字段写错不拒收整棒，只丢弃坏条目；status 为空时按运行结果推导。
 
+// HandoffSchemaV2 是契约文档的规范标识。envelope（schema/handoff_id/parents/
+// from/created_at）只由平台在读取时注入，模型提交的内容一律不带信封。
+const HandoffSchemaV2 = "hotpotato.handoff/2"
+
 const (
 	maxContractArtifacts     = 50
 	maxContractChecks        = 20
@@ -19,6 +23,13 @@ const (
 	maxCheckEvidenceRunes    = 500
 	maxBlockedByRunes        = 500
 )
+
+// HandoffParty 标识交接的发出方（from）。to 由路由决定，不进契约。
+type HandoffParty struct {
+	Kind string `json:"kind"` // agent | member | system
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name,omitempty"`
+}
 
 type HandoffArtifact struct {
 	Path        string `json:"path"`
@@ -49,6 +60,16 @@ type HandoffReview struct {
 }
 
 type HandoffContract struct {
+	// envelope：平台元数据，读取时由服务端注入，存储列中不存在，
+	// 模型提交时即使伪造也会在归一化时被剥掉。
+	Schema    string         `json:"schema,omitempty"`
+	HandoffID string         `json:"handoff_id,omitempty"`
+	IssueID   string         `json:"issue_id,omitempty"`
+	TurnID    string         `json:"turn_id,omitempty"`
+	Parents   []string       `json:"parents,omitempty"`
+	From      *HandoffParty  `json:"from,omitempty"`
+	CreatedAt *time.Time     `json:"created_at,omitempty"`
+	// body：模型自报 + daemon 机器校验。
 	Status          string            `json:"status"`
 	EffectiveStatus string            `json:"effective_status,omitempty"`
 	BlockedBy       string            `json:"blocked_by,omitempty"`
@@ -85,6 +106,24 @@ func (c *HandoffContract) DeriveEffectiveStatus() {
 	c.EffectiveStatus = effective
 }
 
+// HydrateEnvelope 在读取路径给契约包上平台信封。存储列只有 body，
+// 身份与血缘（handoff_id/parents/from/review）始终以数据库列为准。
+func (c *HandoffContract) HydrateEnvelope(
+	handoffID, issueID, turnID string,
+	from HandoffParty, parents []string, createdAt time.Time,
+) {
+	c.Schema = HandoffSchemaV2
+	c.HandoffID = handoffID
+	c.IssueID = issueID
+	c.TurnID = turnID
+	c.From = &from
+	c.Parents = parents
+	if !createdAt.IsZero() {
+		stamp := createdAt
+		c.CreatedAt = &stamp
+	}
+}
+
 // IsZero 判断是否为 v1 交接（没有任何 v2 字段），DTO 层据此省略 contract。
 func (c HandoffContract) IsZero() bool {
 	return c.Status == "" && c.BlockedBy == "" && c.Confidence == "" &&
@@ -103,6 +142,16 @@ func (c HandoffContract) VerifiedCount() (verified, total int) {
 }
 
 func normalizeHandoffContract(c *HandoffContract) {
+	// 剥掉模型可能伪造的平台字段：信封与验收记录只能由服务端写入。
+	c.Schema = ""
+	c.HandoffID = ""
+	c.IssueID = ""
+	c.TurnID = ""
+	c.Parents = nil
+	c.From = nil
+	c.CreatedAt = nil
+	c.Review = nil
+
 	switch c.Status {
 	case "done", "partial", "blocked":
 	default:

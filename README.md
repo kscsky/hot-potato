@@ -1,10 +1,42 @@
 # Hot Potato
 
-**接住再走，别让它掉。** 人与 AI 智能体的接力工作台。
+**一棒接一棒，事事有交代。** 人与 AI 智能体的接力工作台。
 
 Hot Potato 把一条任务沿有序的回合推进。每个人或智能体负责一棒；没有交接就不能前进，智能体的产出先进入人工审核，跑不动的回合会停在原地，并给出准确原因。
 
 ![Hot Potato 落地页](docs/screenshots/landing.png)
+
+## Handoff 协议：带责任的交付
+
+> MCP 管工具，A2A 管通信，**Hot Potato 管带责任的交付**。
+
+每个 agent 平台都会给你一段「我完成了」的总结。Hot Potato 给出的是一张**可校验的交接单**（`hotpotato.handoff/2`）：
+
+- **提交 ≠ 验收**：模型提交交接，人验收，分开记录。
+- **自报 ≠ 事实**：模型声明的交付物由执行环境实测存在性、大小和 SHA-256；「说了但没产出」会直接阻断批准。
+- **自检 ≠ 机检**：检查项区分模型自报（`authority: self`）与平台实测（`authority: daemon`），平台不为自报背书。
+- **信封与正文分离**：身份、血缘（`parents` 链）、时间戳由平台注入，模型伪造会被剥掉。
+- **机器结论**：`effective_status` = 自报状态 ∧ 机器校验，路由和下一棒只认它。
+
+```json
+{
+  "schema": "hotpotato.handoff/2",
+  "handoff_id": "9c2f…",
+  "parents": ["51cd…"],
+  "from": { "kind": "agent", "name": "小序" },
+  "status": "done",
+  "effective_status": "partial",
+  "artifacts": [
+    { "path": "resume/简历.pdf", "verified": true, "sha256": "9f2c…", "hash_status": "hashed" }
+  ],
+  "checks": [
+    { "name": "版式 QA", "status": "pass", "authority": "self" }
+  ],
+  "review": { "decision": "approved", "reviewer": "kscsky" }
+}
+```
+
+规范全文：[docs/spec/handoff-v2.md](docs/spec/handoff-v2.md)；JSON Schema：[packages/contracts/handoff-v2.schema.json](packages/contracts/handoff-v2.schema.json)。
 
 ## 当前状态
 

@@ -53,6 +53,12 @@ func (s *Server) daemonPreviousHandoffFrom(
 	if len(previous.Contract) > 0 {
 		var contract service.HandoffContract
 		if json.Unmarshal(previous.Contract, &contract) == nil && !contract.IsZero() {
+			// 带上信封，daemon 注入下一棒提示词时连同血缘一起进入上下文。
+			contract.HydrateEnvelope(
+				previous.ID, "", previous.TurnID,
+				service.HandoffParty{Kind: previous.AuthorKind, ID: previous.AuthorID},
+				nil, previous.CreatedAt,
+			)
 			out.Contract = &contract
 		}
 	}
