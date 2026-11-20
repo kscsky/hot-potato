@@ -7857,9 +7857,14 @@ components:
           maximum: 240
         mention_enabled:
           type: boolean
+        max_concurrency:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Per-agent concurrency limit; 0 falls back to the workspace quota
     Agent:
       type: object
-      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, model, turn_timeout_minutes, mention_enabled, usage_count, created_at, updated_at]
+      required: [id, name, color, initials, instructions, enabled, runtime_id, runtime_name, runtime_online, execution_mode, owner_user_id, adapter_id, model, turn_timeout_minutes, mention_enabled, max_concurrency, usage_count, created_at, updated_at]
       properties:
         id:
           type: string
@@ -7898,6 +7903,11 @@ components:
         mention_enabled:
           type: boolean
           description: Whether @name comments enqueue an invocation for this agent
+        max_concurrency:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Per-agent concurrency limit; 0 falls back to the workspace quota
         usage_count:
           type: integer
         created_at:

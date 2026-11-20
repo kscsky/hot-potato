@@ -157,6 +157,9 @@ function AgentEditForm({
   const [timeoutMinutes, setTimeoutMinutes] = useState<string>(
     agent.turn_timeout_minutes > 0 ? String(agent.turn_timeout_minutes) : "",
   );
+  const [maxConcurrency, setMaxConcurrency] = useState<string>(
+    agent.max_concurrency > 0 ? String(agent.max_concurrency) : "",
+  );
   const [mentionEnabled, setMentionEnabled] = useState(agent.mention_enabled);
   const [skillIds, setSkillIds] = useState<string[] | null>(null);
   const [mcpIds, setMcpIds] = useState<string[] | null>(null);
@@ -253,6 +256,8 @@ function AgentEditForm({
             model: model.trim(),
             turn_timeout_minutes:
               timeoutMinutes.trim() === "" ? 0 : Number(timeoutMinutes),
+            max_concurrency:
+              maxConcurrency.trim() === "" ? 0 : Number(maxConcurrency),
             mention_enabled: mentionEnabled,
           },
         },
@@ -586,6 +591,28 @@ function AgentEditForm({
                 {fieldErrors.turn_timeout_minutes ? (
                   <span className="mt-1 block text-xs text-danger">
                     {fieldErrors.turn_timeout_minutes}
+                  </span>
+                ) : null}
+              </label>
+              <label className="block text-[13px] font-semibold">
+                最大并发
+                <input
+                  value={maxConcurrency}
+                  onChange={(event) => setMaxConcurrency(event.target.value)}
+                  readOnly={!canManage}
+                  type="number"
+                  min={0}
+                  max={10}
+                  placeholder="0 = 跟随工作区配额"
+                  className={inputClass}
+                />
+                <span className="mt-1 block text-[12px] font-normal text-ink-muted">
+                  这个智能体最多同时执行几个任务（含预检）；0 表示跟随工作区配额，最大
+                  10。
+                </span>
+                {fieldErrors.max_concurrency ? (
+                  <span className="mt-1 block text-xs text-danger">
+                    {fieldErrors.max_concurrency}
                   </span>
                 ) : null}
               </label>

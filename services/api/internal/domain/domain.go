@@ -88,6 +88,7 @@ type Agent struct {
 	Model              string
 	TurnTimeoutMinutes int
 	MentionEnabled     bool
+	MaxConcurrency     int
 	CreatedBy          string
 	OwnerUserID        string
 	CreatedAt          time.Time

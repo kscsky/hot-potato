@@ -53,6 +53,8 @@ type AgentPatch struct {
 	// TurnTimeoutMinutes overrides the daemon default when > 0; 0 keeps it.
 	TurnTimeoutMinutes *int
 	MentionEnabled     *bool
+	// MaxConcurrency overrides the workspace per-agent quota when > 0; 0 keeps it.
+	MaxConcurrency *int
 }
 
 var agentAdapters = map[string]struct{}{
@@ -282,11 +284,20 @@ func (a *Agents) Update(ctx context.Context, workspaceID, actorID, agentID strin
 	if patch.MentionEnabled != nil {
 		mentionEnabled = *patch.MentionEnabled
 	}
+	maxConcurrency := existing.MaxConcurrency
+	if patch.MaxConcurrency != nil {
+		maxConcurrency = *patch.MaxConcurrency
+		if maxConcurrency < 0 || maxConcurrency > 10 {
+			return domain.Agent{}, apperr.Validation(map[string]string{
+				"max_concurrency": "最大并发要在 0 到 10 之间，0 表示跟随工作区配额。",
+			})
+		}
+	}
 
 	updated, err := a.Store.UpdateAgent(
 		ctx, tx, agentID,
 		normalized.Name, normalized.Color, normalized.Initials, normalized.Instructions,
-		enabled, runtimeID, ownerID, adapterID, model, turnTimeout, mentionEnabled,
+		enabled, runtimeID, ownerID, adapterID, model, turnTimeout, mentionEnabled, maxConcurrency,
 	)
 	if err != nil {
 		if store.IsUniqueViolation(err) {

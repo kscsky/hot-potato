@@ -3476,6 +3476,8 @@ export interface components {
       model?: string;
       turn_timeout_minutes?: number;
       mention_enabled?: boolean;
+      /** @description Per-agent concurrency limit; 0 falls back to the workspace quota */
+      max_concurrency?: number;
     };
     Agent: {
       id: string;
@@ -3498,6 +3500,8 @@ export interface components {
       turn_timeout_minutes: number;
       /** @description Whether @name comments enqueue an invocation for this agent */
       mention_enabled: boolean;
+      /** @description Per-agent concurrency limit; 0 falls back to the workspace quota */
+      max_concurrency: number;
       usage_count: number;
       /** Format: date-time */
       created_at: string;

@@ -275,3 +275,25 @@ func TestWorkdirPrepareSkipsGit(t *testing.T) {
 		t.Fatalf("missing dir err = %v", err)
 	}
 }
+
+func TestWorkdirSerializesRuns(t *testing.T) {
+	dir := t.TempDir()
+	manager := New(map[string]string{"wd-1": dir}, t.TempDir(), "worktree")
+	ctx := context.Background()
+	claim := Claim{ID: "wd-1", Name: "notes", Kind: "workdir"}
+
+	first, err := manager.Prepare(ctx, claim, "run-1", "issue-1")
+	if err != nil {
+		t.Fatalf("prepare first workdir: %v", err)
+	}
+	if _, err := manager.Prepare(ctx, claim, "run-2", "issue-2"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second workdir run error = %v, want ErrBusy", err)
+	}
+	first.Cleanup(ctx)
+
+	second, err := manager.Prepare(ctx, claim, "run-3", "issue-3")
+	if err != nil {
+		t.Fatalf("prepare after release: %v", err)
+	}
+	second.Cleanup(ctx)
+}

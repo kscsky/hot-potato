@@ -169,10 +169,14 @@ func (m *Manager) prepareWorkdir(ctx context.Context, claim Claim, repoPath stri
 	if err != nil || !info.IsDir() {
 		return nil, ErrMissing
 	}
+	lock := m.lockFor(repoPath)
+	if !lock.TryLock() {
+		return nil, ErrBusy
+	}
 	return &Workspace{
 		Path: repoPath, RepoPath: repoPath, Branch: "", Baseline: "",
 		mode: "workdir", gitPath: "",
-		release: func() {},
+		release: lock.Unlock,
 	}, nil
 }
 

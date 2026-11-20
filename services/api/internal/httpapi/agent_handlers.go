@@ -25,6 +25,7 @@ type agentDTO struct {
 	Model              string    `json:"model"`
 	TurnTimeoutMinutes int       `json:"turn_timeout_minutes"`
 	MentionEnabled     bool      `json:"mention_enabled"`
+	MaxConcurrency     int       `json:"max_concurrency"`
 	UsageCount         int       `json:"usage_count"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
@@ -53,10 +54,11 @@ type updateAgentRequest struct {
 	RuntimeID          *string `json:"runtime_id"`
 	OwnerUserID        *string `json:"owner_user_id"`
 	AdapterID          *string `json:"adapter_id"`
-	Model              *string `json:"model"`
-	TurnTimeoutMinutes *int    `json:"turn_timeout_minutes"`
-	MentionEnabled     *bool   `json:"mention_enabled"`
-}
+		Model              *string `json:"model"`
+		TurnTimeoutMinutes *int    `json:"turn_timeout_minutes"`
+		MentionEnabled     *bool   `json:"mention_enabled"`
+		MaxConcurrency     *int    `json:"max_concurrency"`
+	}
 
 func toAgentDTO(agent domain.Agent) agentDTO {
 	var owner *string
@@ -79,6 +81,7 @@ func toAgentDTO(agent domain.Agent) agentDTO {
 		Model:              agent.Model,
 		TurnTimeoutMinutes: agent.TurnTimeoutMinutes,
 		MentionEnabled:     agent.MentionEnabled,
+		MaxConcurrency:     agent.MaxConcurrency,
 		UsageCount:         agent.UsageCount,
 		CreatedAt:          agent.CreatedAt,
 		UpdatedAt:          agent.UpdatedAt,
@@ -187,6 +190,7 @@ func (s *Server) handleUpdateAgent(w http.ResponseWriter, r *http.Request) {
 		Model:              req.Model,
 		TurnTimeoutMinutes: req.TurnTimeoutMinutes,
 		MentionEnabled:     req.MentionEnabled,
+		MaxConcurrency:     req.MaxConcurrency,
 	})
 	if err != nil {
 		s.writeServiceError(w, r, err)

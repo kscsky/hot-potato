@@ -14,7 +14,7 @@ const agentSelectColumns = `
 	a.id::text, a.workspace_id::text, a.name, a.color, a.initials, a.instructions,
 	a.enabled, a.runtime_id::text, COALESCE(a.created_by::text, ''),
 	COALESCE(a.owner_user_id::text, ''), a.adapter_id,
-	a.model, a.turn_timeout_minutes, a.mention_enabled,
+	a.model, a.turn_timeout_minutes, a.mention_enabled, a.max_concurrency,
 	a.created_at, a.updated_at, a.deleted_at
 `
 
@@ -22,7 +22,7 @@ const agentReturningColumns = `
 	id::text, workspace_id::text, name, color, initials, instructions,
 	enabled, runtime_id::text, COALESCE(created_by::text, ''),
 	COALESCE(owner_user_id::text, ''), adapter_id,
-	model, turn_timeout_minutes, mention_enabled,
+	model, turn_timeout_minutes, mention_enabled, max_concurrency,
 	created_at, updated_at, deleted_at
 `
 
@@ -33,7 +33,7 @@ func scanAgent(row interface {
 		&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 		&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
 		&agent.OwnerUserID, &agent.AdapterID,
-		&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled,
+		&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled, &agent.MaxConcurrency,
 		&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt,
 	)
 }
@@ -77,7 +77,7 @@ func (s *Store) ListAgents(ctx context.Context, db DB, workspaceID string) ([]do
 			&agent.ID, &agent.WorkspaceID, &agent.Name, &agent.Color, &agent.Initials,
 			&agent.Instructions, &agent.Enabled, &agent.RuntimeID, &agent.CreatedBy,
 			&agent.OwnerUserID, &agent.AdapterID,
-			&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled,
+			&agent.Model, &agent.TurnTimeoutMinutes, &agent.MentionEnabled, &agent.MaxConcurrency,
 			&agent.CreatedAt, &agent.UpdatedAt, &agent.DeletedAt, &agent.UsageCount,
 		); err != nil {
 			return nil, err
@@ -135,6 +135,7 @@ func (s *Store) UpdateAgent(
 	ownerUserID, adapterID, model string,
 	turnTimeoutMinutes int,
 	mentionEnabled bool,
+	maxConcurrency int,
 ) (domain.Agent, error) {
 	var agent domain.Agent
 	err := scanAgent(db.QueryRow(ctx, `
@@ -142,11 +143,11 @@ func (s *Store) UpdateAgent(
 		SET name = $2, color = $3, initials = $4, instructions = $5,
 		    enabled = $6, runtime_id = $7::uuid, owner_user_id = $8::uuid,
 		    adapter_id = $9, model = $10, turn_timeout_minutes = $11,
-		    mention_enabled = $12, updated_at = now()
+		    mention_enabled = $12, max_concurrency = $13, updated_at = now()
 		WHERE id = $1::uuid AND deleted_at IS NULL
 		RETURNING `+agentReturningColumns,
 		agentID, name, color, initials, instructions, enabled, runtimeID, ownerUserID, adapterID,
-		model, turnTimeoutMinutes, mentionEnabled,
+		model, turnTimeoutMinutes, mentionEnabled, maxConcurrency,
 	), &agent)
 	return agent, err
 }

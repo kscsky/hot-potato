@@ -13,7 +13,7 @@ func TestAgentParamsPatch(t *testing.T) {
 	workspace := client.createWorkspace("Params Lab", "params-lab")
 	agent := client.createAgent(workspace.ID, "Mash")
 
-	if !agent.MentionEnabled || agent.Model != "" || agent.TurnTimeoutMinutes != 0 {
+	if !agent.MentionEnabled || agent.Model != "" || agent.TurnTimeoutMinutes != 0 || agent.MaxConcurrency != 0 {
 		t.Fatalf("default agent fields = %+v", agent)
 	}
 
@@ -23,14 +23,15 @@ func TestAgentParamsPatch(t *testing.T) {
 		"model":                "claude-sonnet-4-5",
 		"turn_timeout_minutes": 60,
 		"mention_enabled":      false,
+		"max_concurrency":      3,
 	}, client.csrf, nil, http.StatusOK, &updated)
-	if updated.Model != "claude-sonnet-4-5" || updated.TurnTimeoutMinutes != 60 || updated.MentionEnabled {
+	if updated.Model != "claude-sonnet-4-5" || updated.TurnTimeoutMinutes != 60 || updated.MentionEnabled || updated.MaxConcurrency != 3 {
 		t.Fatalf("patched agent = %+v", updated)
 	}
 
 	var fetched agentDTO
 	client.do("GET", path, nil, "", nil, http.StatusOK, &fetched)
-	if fetched.Model != "claude-sonnet-4-5" || fetched.TurnTimeoutMinutes != 60 || fetched.MentionEnabled {
+	if fetched.Model != "claude-sonnet-4-5" || fetched.TurnTimeoutMinutes != 60 || fetched.MentionEnabled || fetched.MaxConcurrency != 3 {
 		t.Fatalf("fetched agent = %+v", fetched)
 	}
 
@@ -39,6 +40,13 @@ func TestAgentParamsPatch(t *testing.T) {
 	}, client.csrf, nil, http.StatusBadRequest, nil)
 	if resp.Code == "" {
 		t.Fatalf("timeout 241 should fail validation")
+	}
+
+	resp = client.do("PATCH", path, map[string]any{
+		"max_concurrency": 11,
+	}, client.csrf, nil, http.StatusBadRequest, nil)
+	if resp.Code == "" {
+		t.Fatalf("max_concurrency 11 should fail validation")
 	}
 
 	resp = client.do("PATCH", path, map[string]any{

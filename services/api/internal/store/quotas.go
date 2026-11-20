@@ -71,8 +71,20 @@ func (s *Store) CheckRunQuota(ctx context.Context, db DB, workspaceID, agentID s
 	`, agentID).Scan(&agentRunning); err != nil {
 		return err
 	}
-	if agentRunning >= maxAgent {
-		return &QuotaError{Kind: "agent_concurrency", Limit: maxAgent, Current: agentRunning, Window: "agent"}
+	agentLimit := maxAgent
+	if agentID != "" {
+		var agentOverride int
+		if err := db.QueryRow(ctx, `
+			SELECT max_concurrency FROM agents WHERE id = $1::uuid
+		`, agentID).Scan(&agentOverride); err != nil {
+			return err
+		}
+		if agentOverride > 0 {
+			agentLimit = agentOverride
+		}
+	}
+	if agentRunning >= agentLimit {
+		return &QuotaError{Kind: "agent_concurrency", Limit: agentLimit, Current: agentRunning, Window: "agent"}
 	}
 
 	var daily int
