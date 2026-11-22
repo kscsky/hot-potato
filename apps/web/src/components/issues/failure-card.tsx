@@ -312,7 +312,8 @@ export function RunFailureCard({
               {meta.title}
             </h3>
             <p className="mt-[3px] text-[12.5px] text-[#9fb0bb]">
-              第 {turn.position} 棒 · {turn.holder_label} · run_{run.id.slice(0, 8)}
+              第 {turn.position} 棒 · {turn.holder_label} · run_
+              {run.id.slice(0, 8)}
             </p>
           </div>
           <div className="ml-auto flex flex-wrap justify-end gap-1.5">
@@ -335,10 +336,19 @@ export function RunFailureCard({
           </div>
         </div>
         <div className="mt-3.5 flex flex-wrap gap-x-[18px] gap-y-2 border-t border-[rgba(184,224,217,0.14)] pt-3">
-          <Metric value={formatDuration(run.started_at, run.finished_at)} label="运行时长" />
+          <Metric
+            value={formatDuration(run.started_at, run.finished_at)}
+            label="运行时长"
+          />
           <Metric value={`${attempts} 次`} label="尝试（含自动重试）" />
           <Metric
-            value={failureArtifacts.length > 0 ? `${failureArtifacts.length} 个` : excerpt ? "内联摘要" : "无"}
+            value={
+              failureArtifacts.length > 0
+                ? `${failureArtifacts.length} 个`
+                : excerpt
+                  ? "内联摘要"
+                  : "无"
+            }
             label="留档"
           />
           <Metric value={`${run.tool_calls} 次`} label="工具调用" />
@@ -386,7 +396,11 @@ export function RunFailureCard({
             <SectionDot label="自动重试 · 指数退避" color={meta.rail} />
             <div className="rounded-[12px] border border-line bg-[#fbfdfd] px-4 py-3.5">
               <div className="flex flex-wrap items-center">
-                <RetryStep state="fail" title="尝试 1" note={`${formatClock(run.started_at ?? run.created_at)} · ${subtype || "失败"}`} />
+                <RetryStep
+                  state="fail"
+                  title="尝试 1"
+                  note={`${formatClock(run.started_at ?? run.created_at)} · ${subtype || "失败"}`}
+                />
                 {retries.map((event, index) => {
                   const backoff =
                     typeof event.payload?.backoff_seconds === "number"
@@ -436,7 +450,9 @@ export function RunFailureCard({
               <div className="border-t border-line">
                 <div className="flex items-center gap-2 border-b border-line bg-paper-deep px-4 py-[9px]">
                   <span className="font-mono text-[11.5px] text-ink-muted">
-                    {rawArtifact ? "已留档为运行产物" : "数据库内联摘要（8KB 截断）"}
+                    {rawArtifact
+                      ? "已留档为运行产物"
+                      : "数据库内联摘要（8KB 截断）"}
                   </span>
                   <span className="flex-1" />
                   {excerpt ? (

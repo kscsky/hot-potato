@@ -173,10 +173,7 @@ export default function MCPPage() {
     }
   }
 
-  async function runAction(
-    action: () => Promise<unknown>,
-    fallback: string,
-  ) {
+  async function runAction(action: () => Promise<unknown>, fallback: string) {
     setBusy(true);
     setError(null);
     try {
@@ -214,9 +211,12 @@ export default function MCPPage() {
   function archive(server: MCPServer) {
     return runAction(
       () =>
-        apiFetch(workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}`), {
-          method: "DELETE",
-        }),
+        apiFetch(
+          workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}`),
+          {
+            method: "DELETE",
+          },
+        ),
       "删除失败，请重试。",
     );
   }
@@ -333,7 +333,9 @@ export default function MCPPage() {
                         : "bg-paper text-ink-muted hover:bg-teal-soft hover:text-ink"
                     }`}
                   >
-                    {value === "stdio" ? "stdio（本地命令）" : "SSE（远程 URL）"}
+                    {value === "stdio"
+                      ? "stdio（本地命令）"
+                      : "SSE（远程 URL）"}
                   </button>
                 ))}
               </div>
@@ -409,7 +411,14 @@ export default function MCPPage() {
               生效配置预览（注入到运行时的 JSON）
             </span>
             <pre className="mt-1 max-h-64 overflow-auto rounded-[12px] bg-slate px-4 py-3 font-mono text-[12px] leading-relaxed text-white/90">
-              {buildConfigPreview(name, transport, command, url, envText, headersText)}
+              {buildConfigPreview(
+                name,
+                transport,
+                command,
+                url,
+                envText,
+                headersText,
+              )}
             </pre>
           </div>
           {error ? <FormError>{error}</FormError> : null}
@@ -449,9 +458,7 @@ export default function MCPPage() {
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {agentList.length === 0 ? (
-              <p className="text-[13px] text-ink-muted">
-                工作区还没有智能体。
-              </p>
+              <p className="text-[13px] text-ink-muted">工作区还没有智能体。</p>
             ) : (
               agentList.map((agent) => {
                 const selected = bindingIds.includes(agent.id);
@@ -674,14 +681,19 @@ export default function MCPPage() {
             {list.map((server) => {
               const badge = statusBadge(server);
               return (
-                <li key={server.id} className="rounded-[18px] bg-paper-raised p-5">
+                <li
+                  key={server.id}
+                  className="rounded-[18px] bg-paper-raised p-5"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
                         {server.name}
                       </h2>
                       <p className="mt-1 font-mono text-[12px] text-ink-muted">
-                        {server.transport === "stdio" ? server.command : server.url}
+                        {server.transport === "stdio"
+                          ? server.command
+                          : server.url}
                       </p>
                     </div>
                     <span
@@ -724,9 +736,7 @@ export default function MCPPage() {
                           className="rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-medium text-ink"
                         >
                           {agent.agent_name}
-                          {agent.runtime_mcp
-                            ? ""
-                            : "（运行时未上报 mcp 能力）"}
+                          {agent.runtime_mcp ? "" : "（运行时未上报 mcp 能力）"}
                         </span>
                       ))
                     )}
@@ -749,9 +759,10 @@ export default function MCPPage() {
                   (server.header_keys ?? []).length > 0 ? (
                     <p className="mt-2 text-[12px] text-ink-muted">
                       密钥：
-                      {[...(server.env_keys ?? []), ...(server.header_keys ?? [])].join(
-                        "、",
-                      )}
+                      {[
+                        ...(server.env_keys ?? []),
+                        ...(server.header_keys ?? []),
+                      ].join("、")}
                       （已加密保存，编辑时可见）
                     </p>
                   ) : null}

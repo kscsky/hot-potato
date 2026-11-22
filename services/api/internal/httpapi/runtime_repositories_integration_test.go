@@ -30,7 +30,7 @@ func TestRuntimeRepositoryMappingsLifecycle(t *testing.T) {
 	client.daemonJSON("POST", "/api/daemon/heartbeat", runtime.Token, map[string]any{
 		"version": "test-repomap", "capabilities": map[string]bool{"git": true, "worktree": true},
 		"repositories": map[string]string{
-			repository.ID: "D:\\code\\small-oa",
+			repository.ID:                          "D:\\code\\small-oa",
 			"00000000-0000-0000-0000-000000000000": "/tmp/nope",
 		},
 	}, http.StatusOK, nil)

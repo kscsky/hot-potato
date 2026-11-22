@@ -33,10 +33,10 @@ func TestNormalizeContractArtifacts(t *testing.T) {
 	}
 	result := &Result{Artifacts: []ArtifactDraft{
 		{Path: "docs/ORDER.md", Kind: "doc", Description: string(long)},
-		{Path: "docs/ORDER.md"},                       // 重复
-		{Path: "../outside.txt"},                      // 越界
-		{Path: "/abs/path.txt"},                       // 绝对路径
-		{Path: " ", Kind: "doc"},                      // 空路径
+		{Path: "docs/ORDER.md"},                          // 重复
+		{Path: "../outside.txt"},                         // 越界
+		{Path: "/abs/path.txt"},                          // 绝对路径
+		{Path: " ", Kind: "doc"},                         // 空路径
 		{Path: "src\\order\\aggregate.go", Kind: "code"}, // Windows 分隔符归一
 	}}
 	normalizeContract(result)

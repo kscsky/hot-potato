@@ -414,8 +414,8 @@ export function ClarificationPanel({
             <p className="text-[13px] font-medium">
               重新预检
               <span className="ml-2 text-[11px] font-normal text-ink-muted">
-                第 {session.round} 轮将作废归档 · 补充信息后 {session.agent_name}{" "}
-                重新预检
+                第 {session.round} 轮将作废归档 · 补充信息后{" "}
+                {session.agent_name} 重新预检
               </span>
             </p>
             <p className="mt-1 text-[12px] text-ink-muted">

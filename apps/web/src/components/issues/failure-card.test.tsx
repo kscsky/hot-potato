@@ -110,11 +110,17 @@ describe("RunFailureCard", () => {
         failure_excerpt: "模型直接结束了对话，没有 HANDOFF_RESULT",
       }),
     );
-    render(<RunFailureCard {...makeProps(makeRun({
-      failure_class: "parse",
-      failure_subtype: "输出缺少交接契约",
-      failure_excerpt: "模型直接结束了对话，没有 HANDOFF_RESULT",
-    }))} />);
+    render(
+      <RunFailureCard
+        {...makeProps(
+          makeRun({
+            failure_class: "parse",
+            failure_subtype: "输出缺少交接契约",
+            failure_excerpt: "模型直接结束了对话，没有 HANDOFF_RESULT",
+          }),
+        )}
+      />,
+    );
     expect(screen.getByText("模型跑完了，但交回来的东西没法用")).toBeTruthy();
     expect(screen.getByText("不自动重试")).toBeTruthy();
     expect(screen.getAllByText(/HANDOFF_RESULT/).length).toBeGreaterThan(0);
@@ -122,12 +128,13 @@ describe("RunFailureCard", () => {
   });
 
   it("超时：出路指向基于现状继续", () => {
-    const run = makeRun({ failure_class: "timeout", failure_subtype: "执行超时" });
+    const run = makeRun({
+      failure_class: "timeout",
+      failure_subtype: "执行超时",
+    });
     const props = makeProps(run);
     render(<RunFailureCard {...props} />);
-    expect(
-      screen.getByText("跑了很久没收敛，被超时保护终止"),
-    ).toBeTruthy();
+    expect(screen.getByText("跑了很久没收敛，被超时保护终止")).toBeTruthy();
     fireEvent.click(screen.getByText("基于现状继续"));
     expect(props.onRetry).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByText("拆小这一棒再跑"));
@@ -135,7 +142,10 @@ describe("RunFailureCard", () => {
   });
 
   it("有重试事件时渲染自动重试时间线", () => {
-    const run = makeRun({ failure_class: "infra", failure_subtype: "网关错误 502" });
+    const run = makeRun({
+      failure_class: "infra",
+      failure_subtype: "网关错误 502",
+    });
     useRunEventsMock.mockReturnValue(
       eventsReturn([
         {
@@ -197,6 +207,8 @@ describe("RunFailureCard", () => {
     );
     expect(screen.getByText(/raw-output.txt · 412 字节/)).toBeTruthy();
     const download = screen.getByText("下载");
-    expect(download.getAttribute("href")).toContain("/artifacts/art-1/download");
+    expect(download.getAttribute("href")).toContain(
+      "/artifacts/art-1/download",
+    );
   });
 });

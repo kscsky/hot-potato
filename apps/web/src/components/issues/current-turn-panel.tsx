@@ -20,10 +20,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/ui/form";
-import {
-  waitingDetail,
-  waitingLabel,
-} from "@/components/ui/turn-state-badge";
+import { waitingDetail, waitingLabel } from "@/components/ui/turn-state-badge";
 import { PassForm } from "./pass-form";
 import { HandoffSummary, SectionLabel } from "./handoff-summary";
 import { AcceptanceWizard } from "./acceptance-wizard";
@@ -993,9 +990,7 @@ function RetryActions({
               .getElementById("turn-assign")
               ?.scrollIntoView({ behavior: "smooth", block: "start" })
           }
-          onEditIssue={() =>
-            window.scrollTo({ behavior: "smooth", top: 0 })
-          }
+          onEditIssue={() => window.scrollTo({ behavior: "smooth", top: 0 })}
         />
       ) : null}
       <div className="rounded-[12px] border border-line bg-paper-deep p-4">
@@ -1007,10 +1002,7 @@ function RetryActions({
             上次失败信息不可用，可以直接重试。
           </p>
         )}
-        <label
-          htmlFor="retry-note"
-          className="mt-3 block text-sm font-medium"
-        >
+        <label htmlFor="retry-note" className="mt-3 block text-sm font-medium">
           补充说明（可选，会带给 {turn.holder_label}）
         </label>
         <textarea

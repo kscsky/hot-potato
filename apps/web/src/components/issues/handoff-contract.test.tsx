@@ -15,14 +15,20 @@ describe("HandoffContractPanel", () => {
               path: "docs/ORDER.md",
               kind: "doc",
               description: "设计文档",
-              sha256: "3fa8c921000000000000000000000000000000000000000000000000000000abcd",
+              sha256:
+                "3fa8c921000000000000000000000000000000000000000000000000000000abcd",
               size: 18637,
               verified: true,
               hash_status: "hashed",
             },
           ],
           checks: [
-            { name: "go test ./...", status: "pass", evidence: "42 通过", authority: "self" },
+            {
+              name: "go test ./...",
+              status: "pass",
+              evidence: "42 通过",
+              authority: "self",
+            },
           ],
         }}
       />,

@@ -86,7 +86,8 @@ export default function UsagePage() {
             <span className="hp-title-reveal">用量。</span>
           </h1>
           <p className="mt-3.5 max-w-[650px] text-base leading-[1.65] text-ink-muted">
-            按智能体汇总 token、成本和运行时长，数据来自每一次 run 和旁路调用的上报。
+            按智能体汇总 token、成本和运行时长，数据来自每一次 run
+            和旁路调用的上报。
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="统计周期">
@@ -243,7 +244,10 @@ export default function UsagePage() {
                 </thead>
                 <tbody>
                   {data.agents.map((agent) => (
-                    <tr key={agent.agent_id} className="border-b border-line/60">
+                    <tr
+                      key={agent.agent_id}
+                      className="border-b border-line/60"
+                    >
                       <td className="py-2.5 pr-4 font-medium">
                         {agent.name || "（已删除智能体）"}
                       </td>
@@ -300,7 +304,9 @@ export default function UsagePage() {
                       style={{
                         width: `${Math.max(
                           3,
-                          Math.round((row.executions / maxPurposeExecutions) * 100),
+                          Math.round(
+                            (row.executions / maxPurposeExecutions) * 100,
+                          ),
                         )}%`,
                       }}
                     />

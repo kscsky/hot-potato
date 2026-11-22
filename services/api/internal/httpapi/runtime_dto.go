@@ -138,7 +138,7 @@ func toRunDTO(run domain.Run) runDTO {
 		ErrorCode: run.ErrorCode, ErrorMessage: run.ErrorMessage,
 		FailureClass: run.FailureClass, FailureSubtype: run.FailureSubtype,
 		FailureExcerpt: run.FailureExcerpt,
-		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
+		StartedAt:      run.StartedAt, FinishedAt: run.FinishedAt,
 		CancelRequestedAt: run.CancelRequestedAt, SandboxKind: run.SandboxKind,
 		SandboxRef: run.SandboxRef, InputTokens: run.InputTokens,
 		OutputTokens: run.OutputTokens, CacheReadTokens: run.CacheReadTokens,

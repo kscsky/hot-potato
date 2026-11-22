@@ -102,7 +102,9 @@ export default function HomePage() {
                 看一次现场接力
               </a>
             </div>
-            <p className="mt-5 text-sm text-ink-muted">一棒接一棒，事事有交代。</p>
+            <p className="mt-5 text-sm text-ink-muted">
+              一棒接一棒，事事有交代。
+            </p>
           </div>
 
           <LiveRouteDemo />

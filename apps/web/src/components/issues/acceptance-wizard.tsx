@@ -111,8 +111,14 @@ export function AcceptanceWizard({
     EVIDENCE_KINDS.has(artifact.kind ?? ""),
   );
   const groups = [
-    { title: `交付文件 · ${deliverableArtifacts.length}`, items: deliverableArtifacts },
-    { title: `证据与过程记录 · ${evidenceArtifacts.length}`, items: evidenceArtifacts },
+    {
+      title: `交付文件 · ${deliverableArtifacts.length}`,
+      items: deliverableArtifacts,
+    },
+    {
+      title: `证据与过程记录 · ${evidenceArtifacts.length}`,
+      items: evidenceArtifacts,
+    },
   ].filter((group) => group.items.length > 0);
 
   const stepNotes = [
@@ -134,14 +140,19 @@ export function AcceptanceWizard({
           onPreview={(target) =>
             setPreview({ source: "artifacts", file: target })
           }
-          downloadHref={file ? downloadURL(slug, "artifacts", file.id) : undefined}
+          downloadHref={
+            file ? downloadURL(slug, "artifacts", file.id) : undefined
+          }
         />
       </div>
     );
   }
 
   return (
-    <section aria-labelledby="acceptance-wizard-title" className="mt-5 grid gap-2.5">
+    <section
+      aria-labelledby="acceptance-wizard-title"
+      className="mt-5 grid gap-2.5"
+    >
       <SectionLabel title={`验收 · 第 ${step} 步 / 共 3 步`} />
       <h2 id="acceptance-wizard-title" className="sr-only">
         交接验收
@@ -149,14 +160,20 @@ export function AcceptanceWizard({
 
       <div className="overflow-hidden rounded-[14px] border border-[#dfe8e9] bg-paper-raised">
         <div className="flex flex-wrap items-center gap-3 border-b border-[#e4ebec] bg-[linear-gradient(90deg,#f0f6f5,#fafcf9)] px-4 py-3">
-          <ol aria-label="验收步骤" className="flex flex-wrap items-center gap-1.5">
+          <ol
+            aria-label="验收步骤"
+            className="flex flex-wrap items-center gap-1.5"
+          >
             {steps.map((label, index) => {
               const itemStep = index + 1;
               const active = step === itemStep;
               return (
                 <li key={label} className="flex items-center gap-1.5">
                   {index > 0 ? (
-                    <span aria-hidden="true" className="text-[12px] text-[#b7c5c8]">
+                    <span
+                      aria-hidden="true"
+                      className="text-[12px] text-[#b7c5c8]"
+                    >
                       →
                     </span>
                   ) : null}

@@ -126,8 +126,12 @@ export default function RepositoriesPage() {
   }
 
   const allRepositories = repositories.data?.repositories ?? [];
-  const gitRepositories = allRepositories.filter((repo) => repo.kind !== "workdir");
-  const workdirRepositories = allRepositories.filter((repo) => repo.kind === "workdir");
+  const gitRepositories = allRepositories.filter(
+    (repo) => repo.kind !== "workdir",
+  );
+  const workdirRepositories = allRepositories.filter(
+    (repo) => repo.kind === "workdir",
+  );
 
   return (
     <div className="hp-rise">
@@ -137,7 +141,9 @@ export default function RepositoriesPage() {
             <span className="hp-title-reveal">仓库与工作目录。</span>
           </h1>
           <p className="mt-3.5 max-w-[680px] text-base leading-[1.65] text-ink-muted">
-            Git 仓库有 worktree 隔离、diff 和占用排队；工作目录是任意本地文件夹，直接执行。本地路径都必须由 daemon 显式绑定，系统不会猜目录。
+            Git 仓库有 worktree 隔离、diff
+            和占用排队；工作目录是任意本地文件夹，直接执行。本地路径都必须由
+            daemon 显式绑定，系统不会猜目录。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -217,7 +223,8 @@ export default function RepositoriesPage() {
                     onChange={(event) =>
                       setDraft({
                         ...draft,
-                        provider: event.target.value as RepositoryDraft["provider"],
+                        provider: event.target
+                          .value as RepositoryDraft["provider"],
                       })
                     }
                   >
@@ -268,7 +275,9 @@ export default function RepositoriesPage() {
               </>
             ) : (
               <p className="text-[13px] leading-relaxed text-ink-muted sm:col-span-2">
-                工作目录是任意本地文件夹：登记后，在 daemon 的本地绑定页选择目录即可，不要求 git。运行直接读写该目录，没有 worktree 隔离、diff 和占用排队。
+                工作目录是任意本地文件夹：登记后，在 daemon
+                的本地绑定页选择目录即可，不要求 git。运行直接读写该目录，没有
+                worktree 隔离、diff 和占用排队。
               </p>
             )}
           </div>
@@ -316,7 +325,8 @@ export default function RepositoriesPage() {
               还没有登记位置。
             </h2>
             <p className="mt-2 max-w-[470px] text-base leading-[1.65] text-ink-muted">
-              先登记一个 Git 仓库或工作目录，再在 daemon 的本地绑定页面把它映射到本机路径。
+              先登记一个 Git 仓库或工作目录，再在 daemon
+              的本地绑定页面把它映射到本机路径。
             </p>
             {canManage ? (
               <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -670,7 +680,10 @@ function WorkdirCard({
       };
       note = "已绑定的运行时全部离线；机器恢复心跳后才会领取新任务。";
     } else {
-      state = { label: "已映射 · 可执行", className: "bg-success-soft text-leaf" };
+      state = {
+        label: "已映射 · 可执行",
+        className: "bg-success-soft text-leaf",
+      };
       note = "运行直接在这个目录里读写文件，不做 git 校验、隔离和 diff。";
     }
   }
@@ -761,7 +774,8 @@ function WorkdirCard({
             打开本地绑定页面
           </a>
           <span className="text-[12px] text-ink-muted">
-            绑定页面要在运行 daemon 的那台机器上打开，任意目录都可以，不要求 git。
+            绑定页面要在运行 daemon 的那台机器上打开，任意目录都可以，不要求
+            git。
           </span>
         </div>
       ) : null}

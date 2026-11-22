@@ -60,9 +60,21 @@ const templates: Template[] = [
     title: "发布 Q3 报告",
     description: "这条路线是为了把 Q3 功能集发布到生产环境并保留回滚路径。",
     steps: [
-      { kind: "agent", title: "起草第一棒", brief: "明确方向，把风险摆到台面上。" },
-      { kind: "member", title: "审核与定向", brief: "在最后一棒前检查关键假设。" },
-      { kind: "agent", title: "收尾交付", brief: "带着已确认的上下文交付最终结果。" },
+      {
+        kind: "agent",
+        title: "起草第一棒",
+        brief: "明确方向，把风险摆到台面上。",
+      },
+      {
+        kind: "member",
+        title: "审核与定向",
+        brief: "在最后一棒前检查关键假设。",
+      },
+      {
+        kind: "agent",
+        title: "收尾交付",
+        brief: "带着已确认的上下文交付最终结果。",
+      },
     ],
   },
   {
@@ -73,8 +85,16 @@ const templates: Template[] = [
     title: "写一篇分析长文",
     description: "先对齐读者、文体和数据口径，再成稿。",
     steps: [
-      { kind: "agent", title: "确立方向与结构", brief: "给出大纲、核心判断和风险清单。" },
-      { kind: "member", title: "成稿与审核", brief: "按确认的方向完稿并通读校对。" },
+      {
+        kind: "agent",
+        title: "确立方向与结构",
+        brief: "给出大纲、核心判断和风险清单。",
+      },
+      {
+        kind: "member",
+        title: "成稿与审核",
+        brief: "按确认的方向完稿并通读校对。",
+      },
     ],
   },
   {
@@ -87,7 +107,11 @@ const templates: Template[] = [
     steps: [
       { kind: "agent", title: "实现", brief: "按需求完成代码改动。" },
       { kind: "agent", title: "测试与巡检", brief: "跑测试并检查关键路径。" },
-      { kind: "member", title: "发布与回滚预案", brief: "确认发布步骤和回滚路径后放行。" },
+      {
+        kind: "member",
+        title: "发布与回滚预案",
+        brief: "确认发布步骤和回滚路径后放行。",
+      },
     ],
   },
 ];
@@ -624,7 +648,11 @@ function NewIssueForm() {
             <p className="mt-1 text-[13px] text-ink-muted">
               要不要先澄清在创建时选好，任务详情里就不会再出现「跳过澄清」。
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="开始方式">
+            <div
+              className="mt-4 grid gap-3 sm:grid-cols-2"
+              role="radiogroup"
+              aria-label="开始方式"
+            >
               <button
                 type="button"
                 role="radio"

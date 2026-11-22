@@ -54,11 +54,11 @@ type updateAgentRequest struct {
 	RuntimeID          *string `json:"runtime_id"`
 	OwnerUserID        *string `json:"owner_user_id"`
 	AdapterID          *string `json:"adapter_id"`
-		Model              *string `json:"model"`
-		TurnTimeoutMinutes *int    `json:"turn_timeout_minutes"`
-		MentionEnabled     *bool   `json:"mention_enabled"`
-		MaxConcurrency     *int    `json:"max_concurrency"`
-	}
+	Model              *string `json:"model"`
+	TurnTimeoutMinutes *int    `json:"turn_timeout_minutes"`
+	MentionEnabled     *bool   `json:"mention_enabled"`
+	MaxConcurrency     *int    `json:"max_concurrency"`
+}
 
 func toAgentDTO(agent domain.Agent) agentDTO {
 	var owner *string

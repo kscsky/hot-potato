@@ -214,7 +214,8 @@ function AgentEditForm({
     workspace.data.default_agent_id === agent.id;
 
   const activityRuns = activity.data?.runs ?? [];
-  const finished = (activity.data?.succeeded ?? 0) + (activity.data?.failed ?? 0);
+  const finished =
+    (activity.data?.succeeded ?? 0) + (activity.data?.failed ?? 0);
   const successRate =
     finished > 0
       ? Math.round(((activity.data?.succeeded ?? 0) / finished) * 100)
@@ -270,7 +271,9 @@ function AgentEditForm({
       }
       if (mcpIds) {
         for (const server of serverList) {
-          const current = (server.agents ?? []).map((binding) => binding.agent_id);
+          const current = (server.agents ?? []).map(
+            (binding) => binding.agent_id,
+          );
           const shouldBind = mcpIds.includes(server.id);
           const isBound = current.includes(agent.id);
           if (shouldBind === isBound) continue;
@@ -278,7 +281,9 @@ function AgentEditForm({
             ? [...current, agent.id]
             : current.filter((id) => id !== agent.id);
           await apiFetch(
-            workspaceApi(`/mcp-servers/${encodeURIComponent(server.id)}/agents`),
+            workspaceApi(
+              `/mcp-servers/${encodeURIComponent(server.id)}/agents`,
+            ),
             { method: "PUT", body: { agent_ids: next } },
           );
         }
@@ -324,10 +329,10 @@ function AgentEditForm({
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(
-        workspaceApi(`/agents/${encodeURIComponent(agent.id)}`),
-        { method: "PATCH", body: { enabled: !agent.enabled } },
-      );
+      await apiFetch(workspaceApi(`/agents/${encodeURIComponent(agent.id)}`), {
+        method: "PATCH",
+        body: { enabled: !agent.enabled },
+      });
       await queryClient.invalidateQueries({
         queryKey: ["agent", slug, agent.id],
       });
@@ -343,10 +348,9 @@ function AgentEditForm({
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(
-        workspaceApi(`/agents/${encodeURIComponent(agent.id)}`),
-        { method: "DELETE" },
-      );
+      await apiFetch(workspaceApi(`/agents/${encodeURIComponent(agent.id)}`), {
+        method: "DELETE",
+      });
       await queryClient.invalidateQueries({ queryKey: ["agents", slug] });
       router.push(`/w/${slug}/agents`);
     } catch (err) {
@@ -607,8 +611,8 @@ function AgentEditForm({
                   className={inputClass}
                 />
                 <span className="mt-1 block text-[12px] font-normal text-ink-muted">
-                  这个智能体最多同时执行几个任务（含预检）；0 表示跟随工作区配额，最大
-                  10。
+                  这个智能体最多同时执行几个任务（含预检）；0
+                  表示跟随工作区配额，最大 10。
                 </span>
                 {fieldErrors.max_concurrency ? (
                   <span className="mt-1 block text-xs text-danger">
@@ -652,7 +656,8 @@ function AgentEditForm({
           <Card>
             <CardHead title="MCP 服务器" meta="MCP" />
             <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-              勾选后，该智能体运行时会注入对应 MCP 配置。仅探测成功且已启用的服务器可绑定。
+              勾选后，该智能体运行时会注入对应 MCP
+              配置。仅探测成功且已启用的服务器可绑定。
             </p>
             <div className="mt-3 space-y-2">
               {serverList.length === 0 ? (
@@ -761,7 +766,8 @@ function AgentEditForm({
                 <span>
                   <strong>允许 @Agent 触发</strong>
                   <span className="mt-0.5 block text-[12px] text-ink-muted">
-                    评论 @{name || agent.name} 时自动创建旁路调用；关闭后 @ 它不会有反应。
+                    评论 @{name || agent.name} 时自动创建旁路调用；关闭后 @
+                    它不会有反应。
                   </span>
                 </span>
               </label>

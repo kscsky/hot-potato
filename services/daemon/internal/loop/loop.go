@@ -324,7 +324,7 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		events.add(structuredClientEvent(
 			"error", "调用失败", code+": "+truncateRunes(message, 300),
 			map[string]any{
-				"duration_ms": elapsed.Milliseconds(),
+				"duration_ms":   elapsed.Milliseconds(),
 				"failure_class": class, "failure_subtype": subtype,
 			},
 		))
@@ -544,7 +544,7 @@ func (l *Loop) runWithInfraRetry(
 			Payload: map[string]any{
 				"attempt": attempt, "max_attempts": len(infraRetryBackoffs),
 				"backoff_seconds": int(backoff.Seconds()),
-				"failure_class": class, "failure_subtype": subtype,
+				"failure_class":   class, "failure_subtype": subtype,
 			},
 		})
 		timer := time.NewTimer(backoff)
@@ -802,7 +802,7 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		addEvent(structuredClientEvent(
 			"error", "run 失败", code+": "+truncateRunes(message, 300),
 			map[string]any{
-				"duration_ms": elapsed.Milliseconds(),
+				"duration_ms":   elapsed.Milliseconds(),
 				"failure_class": class, "failure_subtype": subtype,
 			},
 		))

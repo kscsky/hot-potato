@@ -127,7 +127,9 @@ export default function RepositoryDetailPage() {
                   </div>
                   <div>
                     <dt className="text-ink-muted">默认分支</dt>
-                    <dd className="mt-1 font-semibold">{data.default_branch}</dd>
+                    <dd className="mt-1 font-semibold">
+                      {data.default_branch}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-ink-muted">执行模式</dt>
@@ -145,7 +147,8 @@ export default function RepositoryDetailPage() {
           <Card>
             <CardHead title="本地路径映射" meta="DAEMON" />
             <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-              服务端只保存逻辑仓库；本地路径由 daemon 显式绑定并随心跳上报，浏览器无法访问本机目录。
+              服务端只保存逻辑仓库；本地路径由 daemon
+              显式绑定并随心跳上报，浏览器无法访问本机目录。
             </p>
             {runtimeList.some((runtime) => runtime.path) ? (
               <ul className="mt-3 space-y-2">
@@ -183,7 +186,8 @@ export default function RepositoryDetailPage() {
                 打开本地绑定页面
               </a>
               <span className="text-[12px] text-ink-muted">
-                绑定页面要在运行 daemon 的那台机器上打开；绑定后立即生效，无需重启 daemon。
+                绑定页面要在运行 daemon
+                的那台机器上打开；绑定后立即生效，无需重启 daemon。
               </span>
             </div>
           </Card>
@@ -221,7 +225,9 @@ export default function RepositoryDetailPage() {
                 ))}
               </div>
             )}
-            {!isWorkdir && data.execution_mode === "worktree" && !worktreeReady ? (
+            {!isWorkdir &&
+            data.execution_mode === "worktree" &&
+            !worktreeReady ? (
               <div className="mt-3 rounded-[10px] bg-warning-soft p-3 text-[12px] text-warning-ink">
                 worktree 模式需要至少一台在线运行时声明 worktree
                 能力。否则任务会停在 repository_unsupported。

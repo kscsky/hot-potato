@@ -14,14 +14,14 @@ import (
 const HandoffSchemaV2 = "hotpotato.handoff/2"
 
 const (
-	maxContractArtifacts     = 50
-	maxContractChecks        = 20
-	maxArtifactPathRunes     = 300
-	maxArtifactDescRunes     = 220
-	maxArtifactKindRunes     = 30
-	maxCheckNameRunes        = 100
-	maxCheckEvidenceRunes    = 500
-	maxBlockedByRunes        = 500
+	maxContractArtifacts  = 50
+	maxContractChecks     = 20
+	maxArtifactPathRunes  = 300
+	maxArtifactDescRunes  = 220
+	maxArtifactKindRunes  = 30
+	maxCheckNameRunes     = 100
+	maxCheckEvidenceRunes = 500
+	maxBlockedByRunes     = 500
 )
 
 // HandoffParty 标识交接的发出方（from）。to 由路由决定，不进契约。
@@ -43,9 +43,9 @@ type HandoffArtifact struct {
 }
 
 type HandoffCheck struct {
-	Name      string `json:"name"`
-	Status    string `json:"status"`
-	Evidence  string `json:"evidence,omitempty"`
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Evidence string `json:"evidence,omitempty"`
 	// Authority：self（模型自报，平台不背书）| daemon（平台实测，可重跑）| reviewer（人工复核）。
 	Authority  string `json:"authority,omitempty"`
 	ReRunnable bool   `json:"rerunnable,omitempty"`
@@ -62,13 +62,13 @@ type HandoffReview struct {
 type HandoffContract struct {
 	// envelope：平台元数据，读取时由服务端注入，存储列中不存在，
 	// 模型提交时即使伪造也会在归一化时被剥掉。
-	Schema    string         `json:"schema,omitempty"`
-	HandoffID string         `json:"handoff_id,omitempty"`
-	IssueID   string         `json:"issue_id,omitempty"`
-	TurnID    string         `json:"turn_id,omitempty"`
-	Parents   []string       `json:"parents,omitempty"`
-	From      *HandoffParty  `json:"from,omitempty"`
-	CreatedAt *time.Time     `json:"created_at,omitempty"`
+	Schema    string        `json:"schema,omitempty"`
+	HandoffID string        `json:"handoff_id,omitempty"`
+	IssueID   string        `json:"issue_id,omitempty"`
+	TurnID    string        `json:"turn_id,omitempty"`
+	Parents   []string      `json:"parents,omitempty"`
+	From      *HandoffParty `json:"from,omitempty"`
+	CreatedAt *time.Time    `json:"created_at,omitempty"`
 	// body：模型自报 + daemon 机器校验。
 	Status          string            `json:"status"`
 	EffectiveStatus string            `json:"effective_status,omitempty"`
