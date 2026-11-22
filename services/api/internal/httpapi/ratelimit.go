@@ -13,10 +13,8 @@ func (s *Server) limiterFor(r *http.Request) ratelimit.Limiter {
 	}
 	switch {
 	case r.URL.Path == "/api/auth/login" || r.URL.Path == "/api/auth/register" ||
-		r.URL.Path == "/api/auth/verify-email" ||
 		r.URL.Path == "/api/auth/password/forgot" ||
-		r.URL.Path == "/api/auth/password/reset" ||
-		r.URL.Path == "/api/me/email-verification/resend":
+		r.URL.Path == "/api/auth/password/reset":
 		return s.authLimiter
 	case r.URL.Path == "/api/workspaces" || isWorkspaceChildCreate(r.URL.Path) ||
 		r.URL.Path == "/api/invitations/accept" || r.URL.Path == "/api/account/delete":

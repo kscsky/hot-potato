@@ -19,7 +19,6 @@ type Config struct {
 	WebOrigin               string
 	PublicURL               string
 	EmailSender             string
-	AutoVerifyEmails        bool
 	SMTPAddr                string
 	SMTPUsername            string
 	SMTPPassword            string
@@ -83,7 +82,6 @@ func Load() (Config, error) {
 		DatabaseURL:             strings.TrimSpace(os.Getenv("HP_DATABASE_URL")),
 		WebOrigin:               strings.TrimSpace(envOr("HP_WEB_ORIGIN", "http://localhost:3000")),
 		EmailSender:             strings.ToLower(strings.TrimSpace(envOr("HP_EMAIL_SENDER", "log"))),
-		AutoVerifyEmails:        boolEnv("HP_AUTO_VERIFY_EMAILS", false),
 		SMTPAddr:                strings.TrimSpace(os.Getenv("HP_SMTP_ADDR")),
 		SMTPUsername:            strings.TrimSpace(os.Getenv("HP_SMTP_USERNAME")),
 		SMTPPassword:            os.Getenv("HP_SMTP_PASSWORD"),

@@ -13,17 +13,14 @@ import (
 )
 
 const (
-	SessionTTL          = 30 * 24 * time.Hour
-	EmailVerifyTokenTTL = 24 * time.Hour
-	PasswordResetTTL    = time.Hour
+	SessionTTL       = 30 * 24 * time.Hour
+	PasswordResetTTL = time.Hour
 )
 
 type Auth struct {
-	Store           *store.Store
-	Secret          []byte
-	SessionTTL      time.Duration
-	Email           Emailer
-	AutoVerifyEmail bool
+	Store      *store.Store
+	Secret     []byte
+	SessionTTL time.Duration
 }
 
 func NewAuth(st *store.Store, secret []byte) *Auth {
@@ -51,11 +48,10 @@ type LoginInput struct {
 }
 
 type AuthResult struct {
-	User               domain.User
-	Memberships        []domain.MeMembership
-	SessionToken       string
-	CSRFToken          string
-	DevVerificationURL string
+	User         domain.User
+	Memberships  []domain.MeMembership
+	SessionToken string
+	CSRFToken    string
 }
 
 func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, error) {
@@ -91,13 +87,6 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	csrfToken, err := auth.NewCSRFToken(a.Secret)
 	if err != nil {
 		return AuthResult{}, apperr.Internal()
-	}
-	var verifyRaw, verifyHash string
-	if !a.AutoVerifyEmail {
-		verifyRaw, verifyHash, err = auth.NewSessionToken()
-		if err != nil {
-			return AuthResult{}, apperr.Internal()
-		}
 	}
 
 	tx, err := a.Store.Pool.Begin(ctx)
@@ -140,13 +129,7 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 	); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
-	if a.AutoVerifyEmail {
-		if err := a.Store.MarkEmailVerified(ctx, tx, user.ID); err != nil {
-			return AuthResult{}, apperr.Internal()
-		}
-	} else if err := a.Store.CreateEmailVerificationToken(
-		ctx, tx, user.ID, verifyHash, time.Now().Add(EmailVerifyTokenTTL),
-	); err != nil {
+	if err := a.Store.MarkEmailVerified(ctx, tx, user.ID); err != nil {
 		return AuthResult{}, apperr.Internal()
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -165,16 +148,8 @@ func (a *Auth) Register(ctx context.Context, input RegisterInput) (AuthResult, e
 		SessionToken: rawToken,
 		CSRFToken:    csrfToken,
 	}
-	if a.AutoVerifyEmail {
-		now := time.Now()
-		result.User.EmailVerifiedAt = &now
-	} else {
-		verifyURL := a.Email.link("/verify-email", verifyRaw)
-		a.Email.send(ctx, user.Email, "验证你的 Hot Potato 邮箱", verificationEmailBody(user.DisplayName, verifyURL))
-		if a.Email.ExposeDevLinks {
-			result.DevVerificationURL = verifyURL
-		}
-	}
+	now := time.Now()
+	result.User.EmailVerifiedAt = &now
 	return result, nil
 }
 
@@ -209,13 +184,6 @@ func (a *Auth) registrationWorkspaceSlug(
 		return base, nil
 	}
 	return "", err
-}
-
-func verificationEmailBody(displayName, link string) string {
-	return "你好 " + displayName + "：\n\n" +
-		"请打开下面的链接验证你的 Hot Potato 邮箱，链接 24 小时内有效：\n\n" +
-		link + "\n\n" +
-		"如果这不是你发起的注册，忽略这封邮件即可。\n"
 }
 
 func (a *Auth) Login(ctx context.Context, input LoginInput) (AuthResult, error) {

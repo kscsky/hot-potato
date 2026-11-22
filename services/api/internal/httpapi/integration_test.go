@@ -78,8 +78,6 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		ExposeDevLinks: true,
 	}
 	auth := service.NewAuth(db, cfg.SessionSecret)
-	auth.Email = emailer
-	auth.AutoVerifyEmail = cfg.AutoVerifyEmails
 	accounts := service.NewAccounts(db)
 	accounts.Email = emailer
 	invitations := service.NewInvitations(db)
@@ -304,28 +302,15 @@ func (c *apiClient) do(
 
 func (c *apiClient) register(email string) meResponse {
 	c.t.Helper()
-	me := c.registerUnverified(email)
-	if me.DevVerificationURL == "" {
-		c.t.Fatal("register response did not include a development verification link")
-	}
-	c.verifyEmailToken(tokenFromURL(c.t, me.DevVerificationURL))
-	me.User.EmailVerified = true
-	return me
-}
-
-func (c *apiClient) registerUnverified(email string) meResponse {
-	c.t.Helper()
 	var me meResponse
 	c.do("POST", "/api/auth/register", map[string]any{
 		"email": email, "password": "correct-horse-1", "display_name": "Test User",
 	}, "", nil, http.StatusCreated, &me)
 	c.csrf = me.CSRFToken
+	if !me.User.EmailVerified {
+		c.t.Fatalf("register %s should return a verified email", email)
+	}
 	return me
-}
-
-func (c *apiClient) verifyEmailToken(token string) {
-	c.t.Helper()
-	c.do("POST", "/api/auth/verify-email", map[string]any{"token": token}, "", nil, http.StatusOK, nil)
 }
 
 func tokenFromURL(t *testing.T, raw string) string {

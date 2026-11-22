@@ -5,7 +5,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import type { AccountExport } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
-import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
 import { SiteShell } from "@/components/site/site-shell";
 import { Card, CardHead, PageHeader, Pill } from "@/components/ui/platform";
 import {
@@ -106,10 +105,6 @@ export default function AccountPage() {
         subtitle="资料、数据与账号生命周期；工作区身份在工作区里单独管理。"
       />
 
-      <div className="mt-5">
-        <EmailVerificationBanner user={user} />
-      </div>
-
       <Card>
         <CardHead title="资料" meta="PROFILE" />
         <dl className="mt-3 divide-y divide-line text-sm">
@@ -121,9 +116,6 @@ export default function AccountPage() {
             <dt className="text-ink-muted">邮箱</dt>
             <dd className="flex min-w-0 items-center gap-2">
               <span className="truncate font-mono text-xs">{user.email}</span>
-              <Pill tone={user.email_verified ? "ok" : "warn"}>
-                {user.email_verified ? "已验证" : "未验证"}
-              </Pill>
             </dd>
           </div>
         </dl>

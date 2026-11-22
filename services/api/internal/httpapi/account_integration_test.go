@@ -5,82 +5,43 @@ import (
 	"net/http"
 	"testing"
 
-	"hotpotato/api/internal/config"
 	"hotpotato/api/internal/service"
 )
 
-func TestAutoVerifyEmailsSkipsVerification(t *testing.T) {
-	env := newTestEnvWithConfig(t, func(cfg *config.Config) {
-		cfg.AutoVerifyEmails = true
-	})
+func TestRegistrationVerifiesEmailWithoutVerification(t *testing.T) {
+	env := newTestEnv(t)
 	client := env.client()
-	me := client.registerUnverified("auto-verify@example.com")
+	var me meResponse
+	client.do("POST", "/api/auth/register", map[string]any{
+		"email": "no-verify@example.com", "password": "correct-horse-1", "display_name": "Test User",
+	}, "", nil, http.StatusCreated, &me)
+	client.csrf = me.CSRFToken
+
 	if !me.User.EmailVerified {
-		t.Fatal("auto-verified registration should return verified email")
-	}
-	if me.DevVerificationURL != "" {
-		t.Fatal("auto-verified registration must not expose a verification link")
+		t.Fatal("registration should return a verified email")
 	}
 	if len(me.Memberships) != 1 ||
 		me.Memberships[0].WorkspaceName != "Test User" ||
-		me.Memberships[0].WorkspaceSlug != "auto-verify" {
+		me.Memberships[0].WorkspaceSlug != "no-verify" {
 		t.Fatalf("registration workspace = %+v", me.Memberships)
 	}
 
-	workspace := client.createWorkspace("Auto Lab", "auto-lab")
+	workspace := client.createWorkspace("No Verify Lab", "no-verify-lab")
 	client.do("POST", "/api/workspaces/"+workspace.ID+"/agents", map[string]any{
 		"name": "Allowed",
 	}, client.csrf, nil, http.StatusCreated, nil)
+	client.do("POST", "/api/workspaces/"+workspace.ID+"/runtimes", map[string]any{
+		"name": "Allowed Runtime",
+	}, client.csrf, nil, http.StatusCreated, nil)
 
-	resent := client.do("POST", "/api/me/email-verification/resend", nil, client.csrf, nil, http.StatusConflict, nil)
-	if resent == nil || resent.Code != "already_verified" {
-		t.Fatalf("resend after auto verification = %+v", resent)
-	}
-}
-
-func TestEmailVerificationGateAndTokenReplay(t *testing.T) {
-	env := newTestEnv(t)
-	client := env.client()
-	me := client.registerUnverified("verify@example.com")
-	workspace := client.createWorkspace("Verify Lab", "verify-lab")
-
-	forbidden := client.do("POST", "/api/workspaces/"+workspace.ID+"/agents", map[string]any{
-		"name": "Blocked",
-	}, client.csrf, nil, http.StatusForbidden, nil)
-	if forbidden == nil || forbidden.Code != "email_not_verified" {
-		t.Fatalf("unverified agent error = %+v", forbidden)
-	}
-	forbidden = client.do("POST", "/api/workspaces/"+workspace.ID+"/runtimes", map[string]any{
-		"name": "Blocked Runtime",
-	}, client.csrf, nil, http.StatusForbidden, nil)
-	if forbidden == nil || forbidden.Code != "email_not_verified" {
-		t.Fatalf("unverified runtime error = %+v", forbidden)
-	}
-
-	token := tokenFromURL(t, me.DevVerificationURL)
-	client.verifyEmailToken(token)
-
-	var agent agentDTO
-	client.do("POST", "/api/workspaces/"+workspace.ID+"/agents", map[string]any{
-		"name": "Allowed",
-	}, client.csrf, nil, http.StatusCreated, &agent)
-
-	status, envelope := client.raw("POST", "/api/auth/verify-email", map[string]any{
-		"token": token,
-	}, "", nil)
-	if status != http.StatusBadRequest || envelope.Error == nil || envelope.Error.Code != "invalid_token" {
-		t.Fatalf("verification replay = %d %+v", status, envelope.Error)
-	}
-
-	var current meResponse
-	client.do("GET", "/api/me", nil, "", nil, http.StatusOK, &current)
-	if !current.User.EmailVerified {
-		t.Fatal("email_verified should be true after verification")
-	}
-
-	resent := client.do("POST", "/api/me/email-verification/resend", nil, client.csrf, nil, http.StatusConflict, nil)
-	if resent == nil || resent.Code != "already_verified" {
-		t.Fatalf("resend after verification = %+v", resent)
+	for _, path := range []string{
+		"/api/auth/verify-email",
+		"/api/me/email-verification/resend",
+	} {
+		status, envelope := client.raw("POST", path, nil, client.csrf, nil)
+		if status != http.StatusNotFound || envelope.Error == nil || envelope.Error.Code != "not_found" {
+			t.Fatalf("%s removed = %d %+v", path, status, envelope.Error)
+		}
 	}
 }
 

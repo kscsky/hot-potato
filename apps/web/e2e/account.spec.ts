@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("register, verify, invite and accept a workspace invitation", async ({
-  page,
-}) => {
+test("register, invite and accept a workspace invitation", async ({ page }) => {
   const suffix = `${Date.now()}`;
   const ownerEmail = `owner-${suffix}@example.com`;
   const inviteeEmail = `invitee-${suffix}@example.com`;

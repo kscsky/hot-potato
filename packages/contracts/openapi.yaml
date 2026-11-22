@@ -141,29 +141,6 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /api/auth/verify-email:
-    post:
-      operationId: verifyEmail
-      summary: Verify an email address with a one-time token
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TokenRequest'
-      responses:
-        '200':
-          description: Email verified
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OkEnvelope'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/Internal'
-
   /api/auth/password/forgot:
     post:
       operationId: forgotPassword
@@ -209,26 +186,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/Internal'
-
-  /api/me/email-verification/resend:
-    post:
-      operationId: resendEmailVerification
-      summary: Send another verification link to the current user
-      parameters:
-        - $ref: '#/components/parameters/CSRFToken'
-      responses:
-        '200':
-          description: Email queued
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResendVerificationEnvelope'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
 
   /api/invitations/accept:
     post:
@@ -7391,22 +7348,6 @@ components:
           $ref: '#/components/schemas/ForgotPasswordResponse'
         error:
           type: 'null'
-    ResendVerificationResponse:
-      type: object
-      required: [ok]
-      properties:
-        ok:
-          type: boolean
-        dev_verification_url:
-          type: string
-    ResendVerificationEnvelope:
-      type: object
-      required: [data, error]
-      properties:
-        data:
-          $ref: '#/components/schemas/ResendVerificationResponse'
-        error:
-          type: 'null'
     DeleteAccountRequest:
       type: object
       required: [password]
@@ -7475,9 +7416,6 @@ components:
             $ref: '#/components/schemas/Membership'
         csrf_token:
           type: string
-        dev_verification_url:
-          type: string
-          description: Only present when running outside production with the log email sender
 
     CreateWorkspaceRequest:
       type: object

@@ -271,11 +271,8 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	if s.auth != nil && s.accounts != nil {
-		mux.HandleFunc("POST /api/auth/verify-email", s.handleVerifyEmail)
 		mux.HandleFunc("POST /api/auth/password/forgot", s.handleForgotPassword)
 		mux.HandleFunc("POST /api/auth/password/reset", s.handleResetPassword)
-		mux.Handle("POST /api/me/email-verification/resend",
-			s.requireUser(http.HandlerFunc(s.handleResendVerification)))
 		mux.Handle("GET /api/account/export",
 			s.requireUser(http.HandlerFunc(s.handleExportAccount)))
 		mux.Handle("POST /api/account/delete",
@@ -314,7 +311,7 @@ func (s *Server) Handler() http.Handler {
 			return s.requireUser(s.requireWorkspace(h))
 		}
 		mux.Handle("GET /api/workspaces/{ws}/agents", agentRoute(s.handleListAgents))
-		mux.Handle("POST /api/workspaces/{ws}/agents", s.requireVerified(agentRoute(s.handleCreateAgent)))
+		mux.Handle("POST /api/workspaces/{ws}/agents", agentRoute(s.handleCreateAgent))
 		mux.Handle("GET /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleGetAgent))
 		mux.Handle("PATCH /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleUpdateAgent))
 		mux.Handle("DELETE /api/workspaces/{ws}/agents/{id}", agentRoute(s.handleDeleteAgent))
@@ -369,7 +366,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/repositories", repositoryRoute(s.handleListRepositories))
 		mux.Handle("POST /api/workspaces/{ws}/repositories",
-			s.notInDemo(s.requireVerified(repositoryRoute(s.handleCreateRepository))))
+			s.notInDemo(repositoryRoute(s.handleCreateRepository)))
 		mux.Handle("GET /api/workspaces/{ws}/repositories/{id}", repositoryRoute(s.handleGetRepository))
 		mux.Handle("PATCH /api/workspaces/{ws}/repositories/{id}", repositoryRoute(s.handleUpdateRepository))
 		mux.Handle("DELETE /api/workspaces/{ws}/repositories/{id}",
@@ -408,7 +405,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/squads", squadRoute(s.handleListSquads))
 		mux.Handle("POST /api/workspaces/{ws}/squads",
-			s.notInDemo(s.requireVerified(squadRoute(s.handleCreateSquad))))
+			s.notInDemo(squadRoute(s.handleCreateSquad)))
 		mux.Handle("GET /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleGetSquad))
 		mux.Handle("PATCH /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleUpdateSquad))
 		mux.Handle("DELETE /api/workspaces/{ws}/squads/{id}", squadRoute(s.handleDeleteSquad))
@@ -422,7 +419,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/playbooks", playbookRoute(s.handleListPlaybooks))
 		mux.Handle("POST /api/workspaces/{ws}/playbooks",
-			s.notInDemo(s.requireVerified(playbookRoute(s.handleCreatePlaybook))))
+			s.notInDemo(playbookRoute(s.handleCreatePlaybook)))
 		mux.Handle("GET /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleGetPlaybook))
 		mux.Handle("PUT /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleUpdatePlaybook))
 		mux.Handle("DELETE /api/workspaces/{ws}/playbooks/{id}", playbookRoute(s.handleDeletePlaybook))
@@ -513,7 +510,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/projects", projectRoute(s.handleListProjects))
 		mux.Handle("POST /api/workspaces/{ws}/projects",
-			s.notInDemo(s.requireVerified(projectRoute(s.handleCreateProject))))
+			s.notInDemo(projectRoute(s.handleCreateProject)))
 		mux.Handle("GET /api/workspaces/{ws}/projects/{id}", projectRoute(s.handleGetProject))
 		mux.Handle("PATCH /api/workspaces/{ws}/projects/{id}", projectRoute(s.handleUpdateProject))
 		mux.Handle("POST /api/workspaces/{ws}/projects/{id}/archive",
@@ -534,7 +531,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/knowledge", knowledgeRoute(s.handleListKnowledge))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge",
-			s.notInDemo(s.requireVerified(knowledgeRoute(s.handleCreateKnowledge))))
+			s.notInDemo(knowledgeRoute(s.handleCreateKnowledge)))
 		mux.Handle("GET /api/workspaces/{ws}/knowledge/index-status",
 			knowledgeRoute(s.handleKnowledgeIndexStatus))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge/reindex",
@@ -558,7 +555,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/skills", skillRoute(s.handleListSkills))
 		mux.Handle("POST /api/workspaces/{ws}/skills",
-			s.notInDemo(s.requireVerified(skillRoute(s.handleCreateSkill))))
+			s.notInDemo(skillRoute(s.handleCreateSkill)))
 		mux.Handle("GET /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleGetSkill))
 		mux.Handle("PATCH /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleUpdateSkill))
 		mux.Handle("DELETE /api/workspaces/{ws}/skills/{id}", skillRoute(s.handleArchiveSkill))
@@ -579,7 +576,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/mcp-servers", mcpRoute(s.handleListMCPServers))
 		mux.Handle("POST /api/workspaces/{ws}/mcp-servers",
-			s.notInDemo(s.requireVerified(mcpRoute(s.handleCreateMCPServer))))
+			s.notInDemo(mcpRoute(s.handleCreateMCPServer)))
 		mux.Handle("PATCH /api/workspaces/{ws}/mcp-servers/{id}", mcpRoute(s.handleUpdateMCPServer))
 		mux.Handle("DELETE /api/workspaces/{ws}/mcp-servers/{id}", mcpRoute(s.handleArchiveMCPServer))
 		mux.Handle("POST /api/workspaces/{ws}/mcp-servers/{id}/enabled", mcpRoute(s.handleSetMCPServerEnabled))
@@ -595,7 +592,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.Handle("GET /api/workspaces/{ws}/autopilots", autopilotRoute(s.handleListAutopilots))
 		mux.Handle("POST /api/workspaces/{ws}/autopilots",
-			s.notInDemo(s.requireVerified(autopilotRoute(s.handleCreateAutopilot))))
+			s.notInDemo(autopilotRoute(s.handleCreateAutopilot)))
 		mux.Handle("PATCH /api/workspaces/{ws}/autopilots/{id}",
 			autopilotRoute(s.handleUpdateAutopilot))
 		mux.Handle("DELETE /api/workspaces/{ws}/autopilots/{id}",
@@ -613,7 +610,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/integrations",
 			integrationRoute(s.handleListIntegrations))
 		mux.Handle("POST /api/workspaces/{ws}/integrations",
-			s.notInDemo(s.requireVerified(integrationRoute(s.handleCreateIntegration))))
+			s.notInDemo(integrationRoute(s.handleCreateIntegration)))
 		mux.Handle("PATCH /api/workspaces/{ws}/integrations/{id}",
 			integrationRoute(s.handleUpdateIntegration))
 		mux.Handle("DELETE /api/workspaces/{ws}/integrations/{id}",
@@ -642,7 +639,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET /api/workspaces/{ws}/runtimes", runtimeRoute(s.handleListRuntimes))
 		mux.Handle("GET /api/workspaces/{ws}/runtimes/{runtimeID}", runtimeRoute(s.handleGetRuntime))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes",
-			s.notInDemo(s.requireVerified(runtimeRoute(s.handleCreateRuntime))))
+			s.notInDemo(runtimeRoute(s.handleCreateRuntime)))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/rotate",
 			s.notInDemo(runtimeRoute(s.handleRotateRuntime)))
 		mux.Handle("POST /api/workspaces/{ws}/runtimes/{runtimeID}/default",

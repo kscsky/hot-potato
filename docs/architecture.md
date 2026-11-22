@@ -196,9 +196,9 @@ type Runner interface {
 - session token 为 32 字节随机值，数据库只存 SHA-256 哈希。
 - `hp_session` 为 HttpOnly、SameSite=Lax，生产环境 Secure，空闲 30 天过期。
 - `hp_csrf` 是签名的 double-submit token；已认证写操作必须携带匹配的 `X-CSRF-Token`。
-- 邮箱验证和密码重置 token 都是 32 字节随机值，只存 SHA-256 哈希，一次性使用并带过期时间；重置密码会在同一事务里删除该用户全部 session。
-- 邀请 token 绑定 workspace 和规范化邮箱，7 天有效，可撤销；接受时要求登录邮箱与邀请邮箱一致，接受成功即视为验证了该邮箱。
-- 未验证用户可以浏览工作区，但创建智能体/运行时返回 `403 email_not_verified`。
+- 密码重置 token 为 32 字节随机值，只存 SHA-256 哈希，一次性使用并带过期时间；重置密码会在同一事务里删除该用户全部 session。
+- 邀请 token 绑定 workspace 和规范化邮箱，7 天有效，可撤销；接受时要求登录邮箱与邀请邮箱一致。
+- 注册在创建用户的同一事务里写入 `email_verified_at`，不存在邮箱验证环节，也没有 `403 email_not_verified` 拦截。
 - 邮件通过 `internal/mailer` 发送：开发环境用日志发送器并把链接写进 API 日志，生产环境强制 SMTP；demo 模式使用 no-op。
 - Runtime token 带可展示前缀，可轮换和撤销；轮换后旧 hash 立即失效。
 - 运行日志在 daemon 和 API 双层脱敏，单条 8000 字符、单批 200000 字符、单 run 默认 1 MiB，超过后写 `log_truncated`；默认保留 30 天。

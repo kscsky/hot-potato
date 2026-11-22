@@ -23,10 +23,9 @@ type membershipDTO struct {
 }
 
 type meResponse struct {
-	User               userDTO         `json:"user"`
-	Memberships        []membershipDTO `json:"memberships"`
-	CSRFToken          string          `json:"csrf_token"`
-	DevVerificationURL string          `json:"dev_verification_url,omitempty"`
+	User        userDTO         `json:"user"`
+	Memberships []membershipDTO `json:"memberships"`
+	CSRFToken   string          `json:"csrf_token"`
 }
 
 type workspaceDTO struct {
@@ -108,9 +107,8 @@ func toMemberDTOs(members []domain.MemberView) []memberDTO {
 
 func toAuthMeResponse(result service.AuthResult) meResponse {
 	return meResponse{
-		User:               toUserDTO(result.User),
-		Memberships:        toMembershipDTOs(result.Memberships),
-		CSRFToken:          result.CSRFToken,
-		DevVerificationURL: result.DevVerificationURL,
+		User:        toUserDTO(result.User),
+		Memberships: toMembershipDTOs(result.Memberships),
+		CSRFToken:   result.CSRFToken,
 	}
 }

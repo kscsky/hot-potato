@@ -106,23 +106,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/auth/verify-email": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Verify an email address with a one-time token */
-    post: operations["verifyEmail"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/auth/password/forgot": {
     parameters: {
       query?: never;
@@ -151,23 +134,6 @@ export interface paths {
     put?: never;
     /** Replace a password with a one-time reset token */
     post: operations["resetPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/me/email-verification/resend": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Send another verification link to the current user */
-    post: operations["resendEmailVerification"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3241,14 +3207,6 @@ export interface components {
       data: components["schemas"]["ForgotPasswordResponse"];
       error: null;
     };
-    ResendVerificationResponse: {
-      ok: boolean;
-      dev_verification_url?: string;
-    };
-    ResendVerificationEnvelope: {
-      data: components["schemas"]["ResendVerificationResponse"];
-      error: null;
-    };
     DeleteAccountRequest: {
       password: string;
     };
@@ -3281,8 +3239,6 @@ export interface components {
       user: components["schemas"]["User"];
       memberships: components["schemas"]["Membership"][];
       csrf_token: string;
-      /** @description Only present when running outside production with the log email sender */
-      dev_verification_url?: string;
     };
     CreateWorkspaceRequest: {
       name: string;
@@ -5295,32 +5251,6 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
     };
   };
-  verifyEmail: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TokenRequest"];
-      };
-    };
-    responses: {
-      /** @description Email verified */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["OkEnvelope"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      500: components["responses"]["Internal"];
-    };
-  };
   forgotPassword: {
     parameters: {
       query?: never;
@@ -5371,32 +5301,6 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       500: components["responses"]["Internal"];
-    };
-  };
-  resendEmailVerification: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Must match the hp_csrf cookie (double submit) */
-        "X-CSRF-Token": components["parameters"]["CSRFToken"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Email queued */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ResendVerificationEnvelope"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      409: components["responses"]["Conflict"];
     };
   };
   acceptInvitation: {

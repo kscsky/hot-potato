@@ -20,55 +20,6 @@ func NewAccounts(st *store.Store) *Accounts {
 	return &Accounts{Store: st}
 }
 
-func (a *Accounts) VerifyEmail(ctx context.Context, rawToken string) error {
-	rawToken = strings.TrimSpace(rawToken)
-	if rawToken == "" {
-		return invalidAccountToken()
-	}
-
-	tx, err := a.Store.Pool.Begin(ctx)
-	if err != nil {
-		return apperr.Internal()
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	userID, err := a.Store.UseEmailVerificationToken(ctx, tx, auth.HashToken(rawToken))
-	if err != nil {
-		if store.IsNotFound(err) {
-			return invalidAccountToken()
-		}
-		return apperr.Internal()
-	}
-	if err := a.Store.MarkEmailVerified(ctx, tx, userID); err != nil {
-		return apperr.Internal()
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return apperr.Internal()
-	}
-	return nil
-}
-
-func (a *Accounts) ResendVerification(ctx context.Context, user domain.User) (string, error) {
-	if user.EmailVerified() {
-		return "", apperr.Conflict("already_verified", "邮箱已经验证过了。")
-	}
-	rawToken, tokenHash, err := auth.NewSessionToken()
-	if err != nil {
-		return "", apperr.Internal()
-	}
-	if err := a.Store.CreateEmailVerificationToken(
-		ctx, a.Store.Pool, user.ID, tokenHash, time.Now().Add(EmailVerifyTokenTTL),
-	); err != nil {
-		return "", apperr.Internal()
-	}
-	link := a.Email.link("/verify-email", rawToken)
-	a.Email.send(ctx, user.Email, "验证你的 Hot Potato 邮箱", verificationEmailBody(user.DisplayName, link))
-	if a.Email.ExposeDevLinks {
-		return link, nil
-	}
-	return "", nil
-}
-
 func (a *Accounts) ForgotPassword(ctx context.Context, email string) (string, error) {
 	email = auth.NormalizeEmail(email)
 	if !auth.ValidEmail(email) {

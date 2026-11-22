@@ -7,7 +7,6 @@ import { ApiError, apiFetch } from "@/lib/api/client";
 import { usePublicConfig } from "@/lib/api/use-public-config";
 import { useMe } from "@/lib/auth/use-me";
 import { RelayMark } from "@/components/brand/relay-mark";
-import { EmailVerificationBanner } from "@/components/app/email-verification-banner";
 import { NotificationBell } from "@/components/app/notification-bell";
 import { WorkspaceSearch } from "@/components/app/workspace-search";
 import { useInbox, useUserEvents } from "@/lib/hooks/collaboration";
@@ -574,7 +573,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             id="workspace-main"
             className="mx-auto w-full max-w-[1520px] px-8 pb-[110px] pt-9 max-lg:px-6 max-sm:px-3.5"
           >
-            <EmailVerificationBanner user={me.data.user} />
             {children}
           </main>
         </div>
