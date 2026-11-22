@@ -252,8 +252,8 @@ func TestMCPClarifyTools(t *testing.T) {
 	}
 	client.daemonJSON("POST", "/api/daemon/invocations/"+*clarifyClaim.InvocationID+"/fail",
 		runtime.Token, map[string]any{
-			"lease_id": clarifyClaim.LeaseID,
-			"code":     "test_done", "message": "测试完成", "outcome": "failed",
+			"lease_id":   clarifyClaim.LeaseID,
+			"error_code": "test_done", "error_message": "测试完成", "outcome": "failed",
 		}, http.StatusOK, nil)
 
 	// 清空放行清单后，预检不再下发这个服务器。

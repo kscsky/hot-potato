@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -89,17 +90,22 @@ func normalizeContract(result *Result) {
 
 // normalizeArtifactPath 只接受运行目录内的相对路径；绝对路径与越界路径一律拒绝。
 func normalizeArtifactPath(raw string) (string, bool) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" || filepath.IsAbs(trimmed) ||
-		strings.HasPrefix(trimmed, "/") || strings.HasPrefix(trimmed, `\\`) {
+	trimmed := strings.ReplaceAll(strings.TrimSpace(raw), `\`, "/")
+	if trimmed == "" || path.IsAbs(trimmed) || strings.HasPrefix(trimmed, "/") {
 		return "", false
 	}
-	cleaned := filepath.Clean(trimmed)
-	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) ||
-		strings.HasPrefix(cleaned, "../") {
+	if len(trimmed) >= 2 && trimmed[1] == ':' && isASCIILetter(trimmed[0]) {
 		return "", false
 	}
-	return filepath.ToSlash(cleaned), true
+	cleaned := path.Clean(trimmed)
+	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return "", false
+	}
+	return cleaned, true
+}
+
+func isASCIILetter(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
 // verifyArtifacts 在运行目录里实测每个交付物：存在性、大小、sha256。

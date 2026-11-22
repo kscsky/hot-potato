@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -295,10 +295,11 @@ func hasArg(args []string, name string) bool {
 }
 
 func containerExecutableName(cli string) string {
-	base := filepath.Base(strings.TrimSpace(cli))
-	switch strings.ToLower(filepath.Ext(base)) {
+	base := path.Base(strings.ReplaceAll(strings.TrimSpace(cli), `\`, "/"))
+	ext := path.Ext(base)
+	switch strings.ToLower(ext) {
 	case ".exe", ".cmd", ".bat", ".ps1":
-		return strings.TrimSuffix(base, filepath.Ext(base))
+		return strings.TrimSuffix(base, ext)
 	default:
 		return base
 	}
