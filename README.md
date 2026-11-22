@@ -6,7 +6,9 @@
 
 一个新账号从零走完整流程：注册 → 接入执行者 → 建任务 → 需求预检问答 → 确认开工 → 执行 → 交付契约 → 三步验收 → 人工棒接力 → 收尾。
 
-[![观看产品演示（约 80 秒）](docs/video/poster.png)](docs/video/product-tour.mp4)
+https://github.com/user-attachments/assets/e65f4028-9cf7-405e-8589-b63e9fa708d4
+
+内嵌演示约 80 秒（720p）；封面：[poster.png](docs/video/poster.png) · 高清版（1080p）：[product-tour.mp4](docs/video/product-tour.mp4)
 
 ## 它在解决什么问题
 
