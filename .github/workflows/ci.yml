@@ -156,6 +156,7 @@ jobs:
       HP_MOCK_RUNNER: "1"
       HP_MOCK_RUNNER_SEED: "20260901"
       HP_AUTO_MIGRATE: "1"
+      HP_AUTO_VERIFY_EMAILS: "1"
       HP_METRICS_ADDR: "off"
       HP_RELEASE: ci
       HP_DEMO_PASSWORD: hot-potato-demo
