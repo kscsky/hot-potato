@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 检索与向量模型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <style>
+      .ks-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: var(--paper-raised); border: 1px solid var(--line); color: var(--ink-muted); font-size: 12px; font-weight: 600; }
+      .ks-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); }
+      .ks-pill.warn i { background: var(--butter); }
+      .ks-pill.danger i { background: var(--danger); }
+
+      .ks-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; margin-top: 20px; padding: 22px; border: 1px solid #cfe4e0; border-radius: 20px; background: radial-gradient(120% 180% at 0% 0%, rgba(184,224,217,.5), transparent 48%), linear-gradient(135deg,#f7fcfb,#eef7f4); }
+      .ks-hero-main { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+      .ks-mark { width: 52px; height: 52px; border-radius: 16px; flex: none; display: grid; place-items: center; background: var(--slate); color: #fff; font-size: 20px; font-weight: 800; box-shadow: 0 10px 24px rgba(15,138,151,.18); }
+      .ks-mark.warn { background: var(--butter); }
+      .ks-hero h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.03em; color: #17383f; }
+      .ks-hero p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; color: #5d7077; }
+      .ks-hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; font-size: 12px; color: #5d7077; }
+      .ks-hero-meta span { padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1px solid #d5e6e3; }
+      .ks-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+      .ks-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 14px; }
+      .ks-card { padding: 17px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper-raised); }
+      .ks-card.wide { grid-column: 1 / -1; }
+      .ks-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .ks-card-title { margin: 0; font-size: 14px; font-weight: 800; color: #24424a; }
+      .ks-state { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--success-soft); color: var(--leaf); }
+      .ks-state.warn { background: var(--warning-soft); color: #a97a1f; }
+      .ks-kv { display: grid; gap: 8px; font-size: 13px; }
+      .ks-kv div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 8px; border-bottom: 1px dashed #dfe8e9; }
+      .ks-kv div:last-child { padding-bottom: 0; border-bottom: 0; }
+      .ks-kv span { color: var(--ink-muted); }
+      .ks-kv strong { color: #24424a; text-align: right; font-weight: 700; }
+
+      .ks-mode { display: flex; gap: 5px; padding: 4px; border-radius: 11px; background: var(--paper-deep); width: fit-content; }
+      .ks-mode span { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+      .ks-mode .on { background: var(--slate); color: #fff; }
+      .ks-note { margin: 10px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-muted); }
+
+      .ks-profiles { display: grid; gap: 9px; }
+      .ks-profile { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+      .ks-profile.active { border-color: #8ecbc3; background: #f3faf8; }
+      .ks-profile .mini { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--slate); color: #fff; font-weight: 800; }
+      .ks-profile h3 { margin: 0; font-size: 13px; color: #24424a; }
+      .ks-profile p { margin: 4px 0 0; font-family: var(--font-code); font-size: 11.5px; color: var(--ink-muted); }
+      .ks-profile-actions { display: flex; align-items: center; gap: 7px; }
+
+      .ks-rules { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+      .ks-rule { padding: 13px; border-radius: 13px; background: var(--paper-deep); }
+      .ks-rule b { display: block; font-size: 12.5px; color: #24424a; }
+      .ks-rule p { margin: 5px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink-muted); }
+
+      .ks-config-layout { display: grid; grid-template-columns: minmax(0,1.5fr) 340px; gap: 14px; margin-top: 18px; align-items: start; }
+      .ks-provider-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }
+      .ks-provider { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+      .ks-provider.on { border-color: var(--potato); box-shadow: 0 0 0 3px rgba(15,138,151,.08); }
+      .ks-provider .mini { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--slate); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+      .ks-provider b { display: block; font-size: 12.5px; color: #24424a; }
+      .ks-provider span:last-child { display: block; margin-top: 2px; font-family: var(--font-code); font-size: 10.5px; color: var(--ink-muted); }
+      .ks-form { display: grid; gap: 13px; margin-top: 16px; }
+      .ks-form-row { display: grid; grid-template-columns: 1fr 160px; gap: 10px; }
+      .ks-match { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .ks-model { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 12px; border: 1px solid #8ecbc3; border-radius: 13px; background: #f3faf8; }
+      .ks-model code { font-size: 13px; font-weight: 700; color: #17383f; }
+      .ks-model p { margin: 4px 0 0; font-size: 12px; color: var(--ink-muted); }
+      .ks-dims { display: flex; gap: 5px; }
+      .ks-dims span { padding: 5px 8px; border-radius: 7px; background: var(--slate); color: #fff; font-family: var(--font-code); font-size: 11px; }
+      .ks-side-stack { display: grid; gap: 14px; }
+      .ks-step { display: flex; gap: 11px; padding: 11px 0; border-bottom: 1px dashed #dfe8e9; }
+      .ks-step:last-child { border-bottom: 0; }
+      .ks-step span { width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--teal-soft); color: var(--potato); font-size: 11px; font-weight: 800; }
+      .ks-step b { display: block; font-size: 12.5px; color: #24424a; }
+      .ks-step p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink-muted); }
+
+      .ks-progress { height: 9px; overflow: hidden; border-radius: 999px; background: var(--paper-deep); }
+      .ks-progress span { display: block; height: 100%; width: 64%; border-radius: inherit; background: linear-gradient(90deg,var(--potato),var(--leaf)); }
+      .ks-reindex-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-top: 14px; }
+      .ks-reindex-steps div { padding: 10px; border-radius: 11px; background: var(--paper-deep); font-size: 12px; color: var(--ink-muted); }
+      .ks-reindex-steps .done { color: var(--leaf); background: var(--success-soft); }
+      .ks-reindex-steps .now { color: #fff; background: var(--potato); }
+
+      @media (max-width: 980px) {
+        .ks-hero, .ks-grid, .ks-config-layout, .ks-rules, .ks-reindex-steps { grid-template-columns: 1fr; }
+        .ks-provider-grid { grid-template-columns: 1fr; }
+        .ks-form-row { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#b8e0d9" /><path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，3 条未读"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg></button>
+        </div>
+        <div class="workspace-card"><p class="workspace-name">土豆实验室</p><p class="workspace-slug">/w/spud-lab · 6 位成员</p></div>
+        <nav class="nav">
+          <div class="nav-group"><p class="nav-group-title">工作台</p><a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a><a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a><a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a><a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">团队</p><a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a><a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a><a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a><a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">能力</p><a class="nav-link" href="knowledge-v3.html" aria-current="page"><span class="nav-label">团队记忆</span><span class="nav-count">22</span></a><a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a><a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">资源</p><a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span></a><a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span></a><a class="nav-link" href="mcp.html"><span class="nav-label">MCP</span></a></div>
+        </nav>
+        <div class="sidebar-foot"><div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div><div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div></div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><a href="knowledge-v3.html">团队记忆</a><span class="sep">/</span><span class="current">检索与向量模型</span></div></div>
+          <div class="topbar-right"><button class="search-trigger" type="button" aria-label="搜索任务、成员和记忆"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span class="search-label">搜索任务、成员和记忆</span><span class="kbd">⌘K</span></button><span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span></div>
+        </header>
+
+        <main class="content" id="main">
+          <section data-view="configured">
+            <div class="page-head">
+              <div><h1 class="page-title"><span class="title-reveal">检索与向量模型。</span></h1><p class="page-subtitle">团队记忆的语义索引配置。模型、维度和向量库是一个语料的整体，不能混用。</p></div>
+              <span class="ks-pill"><i></i>已启用 · BGE-M3 · 1024 维</span>
+            </div>
+
+            <section class="ks-hero" data-ui>
+              <div class="ks-hero-main">
+                <span class="ks-mark">B</span>
+                <div>
+                  <h2>BGE-M3 正在作为当前语料</h2>
+                  <p>provider：阿里百炼 · API Key 已保存（尾号 9f2c）· 最近一次连接测试 2 秒前成功。新发布的记忆会写入这个模型对应的 1024 维语料。</p>
+                  <div class="ks-hero-meta"><span>20 / 20 条已索引</span><span>3 条草稿待发布</span><span>平均索引 1.8 秒</span></div>
+                </div>
+              </div>
+              <div class="ks-hero-actions"><button class="btn btn-secondary" type="button">测试连接</button><a class="btn btn-primary" href="?state=unconfigured">新增模型配置</a></div>
+            </section>
+
+            <div class="ks-grid">
+              <section class="ks-card" data-ui>
+                <div class="ks-card-head"><h2 class="ks-card-title">向量库</h2><span class="ks-state">运行中</span></div>
+                <div class="ks-kv">
+                  <div><span>引擎</span><strong>PostgreSQL pgvector</strong></div>
+                  <div><span>索引</span><strong>HNSW · cosine</strong></div>
+                  <div><span>存储表</span><strong class="mono">knowledge_chunks</strong></div>
+                  <div><span>当前语料</span><strong>profile_bge_m3_1024</strong></div>
+                </div>
+                <p class="ks-note">向量库是平台内置能力；你配置的是“生成向量的模型”。两者都就绪，团队记忆才进入语义检索。</p>
+              </section>
+
+              <section class="ks-card" data-ui>
+                <div class="ks-card-head"><h2 class="ks-card-title">检索策略</h2><span class="ks-state">推荐</span></div>
+                <div class="ks-mode"><span class="on">混合检索</span><span>仅 BM25</span><span>仅向量</span></div>
+                <div class="ks-kv" style="margin-top:13px">
+                  <div><span>关键词通道</span><strong>ParadeDB BM25 · 可用</strong></div>
+                  <div><span>语义通道</span><strong>BGE-M3 · 1024 维</strong></div>
+                  <div><span>合并</span><strong>RRF · 分数可见</strong></div>
+                </div>
+                <p class="ks-note">预检和执行默认使用混合检索；向量模型不可用时可以降级，但界面必须明说。</p>
+              </section>
+
+              <section class="ks-card wide" data-ui>
+                <div class="ks-card-head"><h2 class="ks-card-title">模型配置</h2><a class="section-link" href="?state=unconfigured">新增配置</a></div>
+                <div class="ks-profiles">
+                  <div class="ks-profile active"><span class="mini">B</span><div><h3>BGE-M3</h3><p>阿里百炼 · 1024 维 · key ••••9f2c · 20 条记忆</p></div><div class="ks-profile-actions"><span class="badge leaf">当前启用</span></div></div>
+                  <div class="ks-profile"><span class="mini">O</span><div><h3>text-embedding-3-large</h3><p>OpenAI · 3072 维 · key ••••71ab · 旧语料 42 条</p></div><div class="ks-profile-actions"><a class="btn btn-sm btn-secondary" href="?state=reindex">启用并重建</a><button class="btn btn-sm btn-secondary" type="button">删除</button></div></div>
+                </div>
+              </section>
+
+              <section class="ks-card wide" data-ui>
+                <div class="ks-card-head"><h2 class="ks-card-title">切换模型的规则</h2></div>
+                <div class="ks-rules">
+                  <div class="ks-rule"><b>不混向量</b><p>同一个维度也不代表同一语料；模型不同，向量不可比较。</p></div>
+                  <div class="ks-rule"><b>先建后切</b><p>新语料重建完成前，旧语料继续可读，任务不会突然丢记忆。</p></div>
+                  <div class="ks-rule"><b>明示降级</b><p>BM25 或 trigram 兜底时必须显示“语义检索未启用”，不能伪装成完整能力。</p></div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section data-view="unconfigured" hidden>
+            <div class="page-head">
+              <div><h1 class="page-title">配置向量模型。</h1><p class="page-subtitle">这是团队记忆发布前的前置条件。API Key 只保存到服务端并加密回显尾号。</p></div>
+              <span class="ks-pill warn"><i></i>未配置 · 语义检索不可用</span>
+            </div>
+
+            <div class="banner warning" data-ui style="margin-top:18px"><span class="banner-icon" aria-hidden="true">!</span><p><strong>现在只能保存草稿。</strong>没有 embedding profile 时，预检和执行不会注入语义记忆；界面会把检索降级明确标出来。</p></div>
+
+            <div class="ks-config-layout">
+              <section class="card card-pad" data-ui>
+                <div class="card-head"><h2 class="card-title">新增 embedding profile</h2><span class="card-meta">工作区级</span></div>
+                <div class="ks-form">
+                  <div>
+                    <label class="field-label">Provider</label>
+                    <div class="ks-provider-grid">
+                      <div class="ks-provider on"><span class="mini">百</span><div><b>阿里百炼</b><span>dashscope.aliyuncs.com</span></div></div>
+                      <div class="ks-provider"><span class="mini">O</span><div><b>OpenAI</b><span>api.openai.com</span></div></div>
+                      <div class="ks-provider"><span class="mini">⌁</span><div><b>自定义兼容</b><span>OpenAI-compatible</span></div></div>
+                    </div>
+                  </div>
+                  <div class="field"><label class="field-label">API Key</label><input class="input mono" type="password" value="sk-••••••••••••••••9f2c" /><p class="field-hint">服务端加密保存；之后只显示尾号，不再回显完整 Key。</p></div>
+                  <div class="ks-form-row"><div class="field"><label class="field-label">Base URL（自定义时必填）</label><input class="input mono" value="https://dashscope.aliyuncs.com/compatible-mode/v1" /></div><div class="field"><label class="field-label">超时</label><input class="input mono" value="30s" /></div></div>
+                  <div><button class="btn btn-secondary" type="button">测试并匹配模型</button><span class="field-hint" style="margin-left:10px">已返回 2 个可用模型</span></div>
+                </div>
+
+                <div class="ks-match">
+                  <p class="field-label">选择一个模型和维度</p>
+                  <div class="ks-model"><div><code>BGE-M3</code><p>推荐 · 中文/英文混合语料表现稳定，适合团队记忆。</p></div><div class="ks-dims"><span>1024</span></div></div>
+                  <div class="ks-model" style="margin-top:8px;border-color:var(--line);background:#fff"><div><code>text-embedding-v4</code><p>可选 · 维度更高，成本和索引体积也更高。</p></div><div class="ks-dims"><span style="background:#8ba0a7">1536</span><span style="background:#8ba0a7">3072</span></div></div>
+                </div>
+
+                <div class="form-actions"><a class="btn btn-primary" href="knowledge-settings.html">保存并启用</a><a class="btn btn-secondary" href="knowledge-v3.html">取消</a></div>
+              </section>
+
+              <div class="ks-side-stack">
+                <section class="ks-card" data-ui>
+                  <div class="ks-card-head"><h2 class="ks-card-title">保存后会发生什么</h2></div>
+                  <div class="ks-step"><span>1</span><div><b>验证 Key 与模型</b><p>只调用模型列表和一次短文本 embedding，不消耗任务额度。</p></div></div>
+                  <div class="ks-step"><span>2</span><div><b>创建独立语料</b><p>每条记忆带上 provider、model、dims，不和旧模型混查。</p></div></div>
+                  <div class="ks-step"><span>3</span><div><b>重建索引</b><p>已发布记忆重新生成向量；草稿保留，配置后可直接发布。</p></div></div>
+                </section>
+                <section class="ks-card" data-ui>
+                  <div class="ks-card-head"><h2 class="ks-card-title">权限</h2><span class="ks-state warn">仅管理员</span></div>
+                  <p class="ks-note">普通成员可以看到“语义检索是否可用”，不能查看或修改 API Key。智能体没有配置权限。</p>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section data-view="reindex" hidden>
+            <div class="page-head"><div><h1 class="page-title">启用新模型，重建索引。</h1><p class="page-subtitle">从 text-embedding-3-large 3072 维切换到 BGE-M3 1024 维。</p></div><span class="ks-pill warn"><i></i>重建中 · 64%</span></div>
+            <div class="banner warning" data-ui style="margin-top:18px"><span class="banner-icon" aria-hidden="true">!</span><p><strong>新旧向量不会混用。</strong>重建完成前，检索继续读旧语料；完成并校验后一次性切换。</p></div>
+            <section class="card card-pad" data-ui style="margin-top:16px">
+              <div class="card-head"><h2 class="card-title">profile_bge_m3_1024</h2><span class="card-meta">42 / 66 条已处理</span></div>
+              <div class="ks-progress"><span></span></div>
+              <div class="ks-reindex-steps"><div class="done">✓ 冻结旧语料</div><div class="done">✓ 读取 66 条记忆</div><div class="now">生成向量 64%</div><div>校验并切换</div></div>
+              <p class="ks-note">失败条目会单独列出，不会静默跳过；切换前必须保证发布记忆 100% 可索引或有明确失败清单。</p>
+              <div class="form-actions"><button class="btn btn-secondary" type="button">查看失败条目</button><button class="btn btn-danger" type="button">取消重建</button></div>
+            </section>
+          </section>
+
+          <section data-view="error" hidden>
+            <div class="page-head"><div><h1 class="page-title">配置向量模型。</h1><p class="page-subtitle">连接测试失败，已填写的配置没有丢。</p></div><span class="ks-pill danger"><i></i>测试失败</span></div>
+            <div class="banner danger" data-ui style="margin-top:18px"><span class="banner-icon" aria-hidden="true">!</span><p><strong>Provider 返回 401。</strong>API Key 无效或没有 embedding 权限。请检查 Key 后重试；平台不会保存未验证的配置。</p></div>
+            <section class="card card-pad" data-ui style="margin-top:16px;max-width:760px">
+              <div class="card-head"><h2 class="card-title">阿里百炼 · BGE-M3</h2><span class="card-meta">request_id req_emb_82ca</span></div>
+              <div class="form-grid"><div class="field"><label class="field-label">API Key</label><input class="input mono" type="password" value="sk-••••••••••••••••9f2c" /></div><div class="field"><label class="field-label">Base URL</label><input class="input mono" value="https://dashscope.aliyuncs.com/compatible-mode/v1" /></div></div>
+              <div class="form-actions"><button class="btn btn-primary" type="button">重新测试</button><a class="btn btn-secondary" href="knowledge-v3.html">返回团队记忆</a></div>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="configured" aria-pressed="true">已配置</button>
+      <button class="demo-chip" type="button" data-demo-state="unconfigured" aria-pressed="false">未配置</button>
+      <button class="demo-chip" type="button" data-demo-state="reindex" aria-pressed="false">重建索引</button>
+      <button class="demo-chip" type="button" data-demo-state="error" aria-pressed="false">测试失败</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+  </body>
+</html>

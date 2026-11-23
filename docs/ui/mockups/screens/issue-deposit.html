@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 任务内沉淀</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css?v=20261117-heartbeat" />
+    <style>
+      /* ============ v3 交接区风格 ============ */
+      .v3-hero {
+        margin: 0;
+        border-radius: 16px 16px 0 0;
+        background:
+          radial-gradient(120% 160% at 8% -20%, rgba(184, 224, 217, 0.16), transparent 55%),
+          radial-gradient(90% 140% at 96% 0%, rgba(232, 170, 69, 0.14), transparent 50%),
+          linear-gradient(180deg, #1c343d 0%, var(--slate) 100%);
+        color: #e8f1f2;
+        padding: 20px 22px 18px;
+      }
+      .v3-hero-top { display: flex; align-items: flex-start; gap: 14px; }
+      .v3-hero-avatar {
+        width: 44px; height: 44px; border-radius: 13px; flex: none;
+        display: grid; place-items: center;
+        font-weight: 700; font-size: 17px; color: #10262b;
+        background: linear-gradient(135deg, #b8e0d9, #7fc4ba);
+        box-shadow: 0 0 0 2px rgba(184, 224, 217, 0.35);
+      }
+      .v3-hero h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.01em; }
+      .v3-hero .sub { margin-top: 3px; font-size: 12.5px; color: #9fb8bd; }
+      .v3-hero-chips { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .v3-chip {
+        font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        border: 1px solid rgba(184, 224, 217, 0.35); color: #cfe6e2; background: rgba(184, 224, 217, 0.08);
+        white-space: nowrap;
+      }
+      .v3-chip.butter { border-color: rgba(232, 170, 69, 0.55); color: #f2cf96; background: rgba(232, 170, 69, 0.12); }
+      .v3-chip.leaf { border-color: rgba(126, 200, 169, 0.5); color: #a8dcc4; background: rgba(40, 118, 93, 0.25); }
+      .v3-hero-metrics { display: flex; gap: 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(184, 224, 217, 0.14); flex-wrap: wrap; }
+      .v3-hero-metrics .m { font-size: 12px; color: #9fb8bd; }
+      .v3-hero-metrics .m strong { display: block; font-size: 14px; color: #eef6f5; font-weight: 700; font-family: var(--font-display); }
+
+      .v3-body { padding: 18px 22px 20px; display: grid; gap: 16px; }
+
+      .v3-tldr {
+        margin: 0; padding: 13px 16px; border-radius: 12px;
+        background: var(--teal-soft); border-left: 3px solid var(--potato);
+        font-size: 13.5px; line-height: 1.65; color: #17383f; font-weight: 500;
+      }
+      .v3-tldr .k { font-weight: 700; }
+
+      .v3-label {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6f838a;
+      }
+      .v3-label::after { content: ""; flex: 1; height: 1px; background: #e2e9ea; }
+      .v3-label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--potato); }
+
+      /* 事实分块 */
+      .v3-facts { display: grid; gap: 10px; }
+      .v3-fact {
+        display: grid; grid-template-columns: 4px 1fr; border-radius: 12px; overflow: hidden;
+        background: #fff; border: 1px solid #e4ebec;
+      }
+      .v3-fact .rail { background: var(--potato); }
+      .v3-fact.r-leaf .rail { background: var(--leaf); }
+      .v3-fact.r-butter .rail { background: var(--butter); }
+      .v3-fact.r-ink .rail { background: var(--slate); }
+      .v3-fact .in { padding: 11px 14px; }
+      .v3-fact h4 { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; color: #24424a; display: flex; align-items: center; gap: 7px; }
+      .v3-fact p { margin: 0; font-size: 13px; line-height: 1.6; color: #45565c; }
+      .v3-fact .tag-ico {
+        width: 18px; height: 18px; border-radius: 6px; display: inline-grid; place-items: center; flex: none;
+        font-size: 10.5px; font-weight: 700; color: #fff; background: var(--potato);
+      }
+      .v3-fact.r-leaf .tag-ico { background: var(--leaf); }
+      .v3-fact.r-butter .tag-ico { background: var(--butter); }
+      .v3-fact.r-ink .tag-ico { background: var(--slate); }
+
+      /* 风险 */
+      .v3-risk {
+        display: flex; gap: 10px; padding: 11px 14px; border-radius: 12px;
+        background: var(--warning-soft); border: 1px solid #eed9ae;
+      }
+      .v3-risk .rk {
+        flex: none; font-size: 11px; font-weight: 800; color: #8a5b13;
+        background: #f4e2bd; border-radius: 7px; padding: 2px 7px; height: fit-content; margin-top: 1px;
+      }
+      .v3-risk p { margin: 0; font-size: 13px; line-height: 1.55; color: #6b4d17; }
+
+      /* 下一棒分支 */
+      .v3-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .v3-branch {
+        border-radius: 12px; padding: 13px 15px;
+        background: linear-gradient(160deg, #eef7f5, #f7fbfb);
+        border: 1px solid #cfe4e0;
+      }
+      .v3-branch .opt {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800;
+        color: var(--potato); letter-spacing: 0.04em;
+      }
+      .v3-branch .opt::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--potato); }
+      .v3-branch h4 { margin: 6px 0 5px; font-size: 13.5px; font-weight: 700; color: #17383f; }
+      .v3-branch p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #45565c; }
+      .v3-branch code { font-family: var(--font-code); font-size: 11.5px; background: #e2efec; padding: 1px 5px; border-radius: 5px; color: #144b52; }
+
+      /* 未决问题 */
+      .v3-qs { display: grid; gap: 8px; }
+      .v3-q {
+        display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px;
+        border-radius: 12px; background: #fff; border: 1px solid #e4ebec;
+      }
+      .v3-q.blocking { border-color: #eec873; background: #fffaf0; }
+      .v3-q .qn {
+        flex: none; font-family: var(--font-display); font-weight: 700; font-size: 12px;
+        color: var(--potato); background: var(--teal-soft); border-radius: 8px; padding: 3px 8px; margin-top: 1px;
+      }
+      .v3-q.blocking .qn { color: #8a5b13; background: #f4e2bd; }
+      .v3-q p { margin: 0; flex: 1; font-size: 13px; line-height: 1.55; color: #33454c; }
+      .v3-q .ans { flex: none; }
+      .v3-q .blocking-mark { font-size: 11px; font-weight: 700; color: #a97a1f; }
+
+      /* 验收向导条 */
+      .v3-accept {
+        border-radius: 14px; border: 1px solid #dfe8e9; background: #fff; overflow: hidden;
+      }
+      .v3-accept-head {
+        display: flex; align-items: center; gap: 12px; padding: 13px 16px;
+        background: linear-gradient(90deg, #f0f6f5, #fafcf9); border-bottom: 1px solid #e4ebec;
+      }
+      .v3-steps { display: flex; align-items: center; gap: 6px; }
+      .v3-step {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #7d8f96;
+        padding: 4px 11px; border-radius: 999px; background: #eef3f4;
+      }
+      .v3-step.cur { background: var(--slate); color: #eef6f5; }
+      .v3-step .n {
+        width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+        font-size: 10.5px; font-weight: 800; background: rgba(255, 255, 255, 0.25);
+      }
+      .v3-step:not(.cur) .n { background: #d8e2e4; color: #5d7077; }
+      .v3-step-arrow { color: #b7c5c8; font-size: 12px; }
+      .v3-accept-note { padding: 10px 16px; font-size: 12px; color: #6f838a; background: #fbfdfd; border-bottom: 1px solid #edf2f3; }
+
+      /* 交付物 */
+      .v3-arti-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 4px; }
+      .v3-verify {
+        font-size: 11.5px; font-weight: 800; color: var(--leaf);
+        background: var(--success-soft); border: 1px solid #bfe0cf; padding: 3px 10px; border-radius: 999px;
+      }
+      .v3-group-title { padding: 10px 16px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8296a0; }
+      .v3-file {
+        display: flex; align-items: center; gap: 12px; padding: 9px 16px;
+        border-top: 1px solid #f0f4f5;
+      }
+      .v3-file:first-of-type { border-top: 0; }
+      .v3-ficon {
+        width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center;
+        font-size: 10px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
+      }
+      .v3-ficon.pdf { background: linear-gradient(135deg, #c25e52, #a4442c); }
+      .v3-ficon.json { background: linear-gradient(135deg, #0f8a97, #0d7480); }
+      .v3-ficon.png { background: linear-gradient(135deg, #7a6ab8, #5d4e9e); }
+      .v3-ficon.md { background: linear-gradient(135deg, #5d7077, #43565d); }
+      .v3-file .fname { font-size: 13px; font-weight: 600; color: #24424a; word-break: break-all; }
+      .v3-file .fmeta { font-family: var(--font-code); font-size: 11.5px; color: #8296a0; margin-top: 2px; }
+      .v3-file .fmeta .ok { color: var(--leaf); font-weight: 700; }
+      .v3-file .facts { margin-left: auto; display: flex; gap: 6px; flex: none; }
+
+      /* 检查 */
+      .v3-checks { display: grid; gap: 8px; }
+      .v3-check {
+        display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+        border: 1px solid #e4ebec; border-radius: 12px; background: #fff;
+      }
+      .v3-check .st { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+      .v3-check .st.pass { background: var(--success-soft); color: var(--leaf); }
+      .v3-check .st.warn { background: var(--warning-soft); color: #a97a1f; }
+      .v3-check .who { flex: none; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef3f4; color: #5d7077; }
+      .v3-check .who.self { background: var(--teal-soft); color: var(--potato); }
+      .v3-check p { margin: 0; flex: 1; font-size: 12.5px; color: #45565c; line-height: 1.5; }
+
+      .v3-accept-foot { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-top: 1px solid #e4ebec; background: #fafcfc; }
+      .v3-accept-foot .hint { font-size: 12px; color: #8296a0; }
+
+      /* 侧栏产物 */
+      .v3-side-file { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+      .v3-side-file + .v3-side-file { border-top: 1px solid #eef3f4; }
+      .v3-ficon.sm { width: 26px; height: 26px; border-radius: 8px; font-size: 8.5px; }
+      .v3-side-file .fname { font-size: 12.5px; font-weight: 600; color: #24424a; word-break: break-all; }
+      .v3-side-file .fmeta { font-size: 11px; color: #8296a0; font-family: var(--font-code); }
+
+      /* 任务内沉淀 */
+      .dep-entry {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        margin-top: 14px;
+        padding: 18px 20px;
+        overflow: hidden;
+        border: 1px solid #c9dfdc;
+        border-radius: 16px;
+        background:
+          radial-gradient(110% 170% at 0% 0%, rgba(184, 224, 217, 0.38), transparent 48%),
+          linear-gradient(135deg, #f6fbfa, #eef7f4);
+      }
+      .dep-entry::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: linear-gradient(180deg, var(--potato), var(--leaf));
+      }
+      .dep-kicker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--potato);
+      }
+      .dep-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--potato); }
+      .dep-title { margin: 7px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #17383f; }
+      .dep-desc { max-width: 640px; margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: #4e636a; }
+      .dep-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 12px; color: #6f838a; }
+      .dep-meta .pill { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.72); border: 1px solid #d5e6e3; }
+      .dep-actions { flex: none; display: grid; gap: 8px; min-width: 156px; }
+      .dep-note { font-size: 11.5px; line-height: 1.45; color: #71858c; text-align: center; }
+      .dep-done {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-top: 14px;
+        padding: 15px 18px;
+        border: 1px solid #bfe0cf;
+        border-radius: 16px;
+        background: var(--success-soft);
+      }
+      .dep-done .ok {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: var(--leaf);
+        font-weight: 800;
+      }
+      .dep-done p { margin: 0; font-size: 13px; line-height: 1.65; color: #24424a; }
+      .dep-done a { color: var(--potato); font-weight: 700; }
+
+      .dep-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+        background: rgba(15, 39, 45, 0.42);
+        backdrop-filter: blur(4px);
+      }
+      .dep-dialog {
+        width: min(980px, 100%);
+        max-height: calc(100vh - 56px);
+        overflow: auto;
+        border-radius: 22px;
+        background: #fbfdfd;
+        box-shadow: 0 28px 90px rgba(11, 34, 40, 0.32);
+      }
+      .dep-dialog-head { padding: 24px 28px 0; }
+      .dep-dialog-title { margin: 7px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: #17383f; }
+      .dep-dialog-sub { margin: 7px 0 0; font-size: 13px; line-height: 1.65; color: #6f838a; }
+      .dep-dialog-body { display: grid; grid-template-columns: minmax(0, 1.45fr) 280px; gap: 18px; padding: 20px 28px; }
+      .dep-section-label { display: flex; justify-content: space-between; margin: 0 0 9px; font-size: 12px; font-weight: 800; color: #5d7077; }
+      .dep-pick {
+        display: flex;
+        gap: 12px;
+        padding: 13px 14px;
+        border: 1px solid #dfe8e9;
+        border-radius: 14px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .dep-pick + .dep-pick { margin-top: 10px; }
+      .dep-pick[data-on] { border-color: #8ecbc3; background: #f3faf8; }
+      .dep-box {
+        width: 17px;
+        height: 17px;
+        margin-top: 2px;
+        border: 1.5px solid #aebfc4;
+        border-radius: 5px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 11px;
+      }
+      .dep-pick[data-on] .dep-box { border-color: var(--potato); background: var(--potato); }
+      .dep-pick h3 { margin: 0; font-size: 13.5px; color: #24424a; }
+      .dep-pick p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.65; color: #5d7077; }
+      .dep-source { margin-top: 7px !important; font-size: 11.5px !important; color: #8296a0 !important; }
+      .dep-inject {
+        margin-top: 12px;
+        padding: 11px 13px;
+        border-left: 3px solid var(--leaf);
+        border-radius: 10px;
+        background: var(--success-soft);
+        font-size: 12.5px;
+        line-height: 1.65;
+        color: #375f51;
+      }
+      .dep-side { display: grid; gap: 12px; align-content: start; }
+      .dep-side-card { padding: 15px; border: 1px solid #dfe8e9; border-radius: 14px; background: #f5f8f8; }
+      .dep-stat { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12.5px; color: #6f838a; }
+      .dep-stat strong { color: #24424a; }
+      .dep-embed { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #24424a; }
+      .dep-embed .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: var(--slate); font-weight: 800; }
+      .dep-side-card .small { margin: 9px 0 0; font-size: 12px; line-height: 1.6; color: #6f838a; }
+      .dep-publish { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; color: #24424a; }
+      .dep-dialog-foot { display: flex; align-items: center; gap: 10px; padding: 16px 28px 22px; border-top: 1px solid #e4ebec; }
+      .dep-foot-note { margin-right: auto; font-size: 12px; color: #8296a0; }
+      .dep-config-warning {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin-top: 14px;
+        padding: 11px 13px;
+        border: 1px solid #eed9ae;
+        border-radius: 12px;
+        background: var(--warning-soft);
+        color: #6b4d17;
+        font-size: 12.5px;
+        line-height: 1.6;
+      }
+      .dep-config-warning strong { color: #5f410f; }
+      .dep-config-warning .mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--butter);
+        color: #fff;
+        font-weight: 800;
+      }
+      .dep-embed-missing { border-color: #e8c987 !important; background: #fffaf0 !important; }
+      .dep-embed-missing .mark { background: var(--butter) !important; }
+      .dep-disabled {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 10px;
+        background: #d8e2e4;
+        color: #71858c;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: not-allowed;
+      }
+
+      [hidden] { display: none !important; }
+
+      @media (max-width: 900px) {
+        .v3-branches { grid-template-columns: 1fr; }
+        .dep-entry { display: grid; }
+        .dep-actions { grid-template-columns: 1fr; }
+        .dep-dialog-body { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+              <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，1 条未读">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="workspace-card">
+          <p class="workspace-name">土豆实验室</p>
+          <p class="workspace-slug">/w/spud-lab · 6 位成员</p>
+        </div>
+
+        <nav class="nav">
+          <div class="nav-group">
+            <p class="nav-group-title">工作台</p>
+            <a class="nav-link" href="issues.html" aria-current="page"><span class="nav-label">任务</span><span class="nav-count">12</span></a>
+            <a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a>
+            <a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a>
+            <a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">团队</p>
+            <a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a>
+            <a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a>
+            <a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">能力</p>
+            <a class="nav-link" href="knowledge-v3.html"><span class="nav-label">团队记忆</span><span class="nav-count">18</span></a>
+            <a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a>
+            <a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">资源</p>
+            <a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span><span class="nav-status"><span class="status-dot warning"></span>1 占用</span></a>
+            <a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span><span class="nav-status"><span class="status-dot danger"></span>1 离线</span></a>
+            <a class="nav-link" href="mcp.html"><span class="nav-label">MCP</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">账户</p>
+            <a class="nav-link" href="pats.html"><span class="nav-label">PAT</span></a>
+            <a class="nav-link" href="orgs.html"><span class="nav-label">组织</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-group-title">设置</p>
+            <a class="nav-link" href="settings.html"><span class="nav-label">工作区设置</span></a>
+          </div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sidebar-user">
+            <span class="avatar">陈</span>
+            <div>
+              <p class="sidebar-user-name">陈默</p>
+              <p class="sidebar-user-email">chenmo@example.com</p>
+            </div>
+          </div>
+          <div class="sidebar-links">
+            <a href="#">账号设置</a>
+            <a href="#">退出登录</a>
+            <a href="../index.html">验收台</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="breadcrumbs">
+              <a href="shell.html">土豆实验室</a>
+              <span class="sep">/</span>
+              <a href="#">任务</a>
+              <span class="sep">/</span>
+              <span class="current">HP-156</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <button class="search-trigger" type="button" aria-label="搜索">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="search-label">搜索任务、成员和记忆</span>
+              <span class="kbd">⌘K</span>
+            </button>
+            <span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span>
+          </div>
+        </header>
+
+        <main class="content" id="main">
+          <section>
+            <header class="issue-header">
+              <div class="issue-title-row">
+                <div style="min-width: 0">
+                  <h1 class="issue-title">基于我的真实简历生成 Agent 工程师定向简历，并拉取 BOSS 关键词岗位</h1>
+                  <div class="issue-meta">
+                    <span class="badge leaf">已验收</span>
+                    <span>陈默 创建</span>
+                    <span class="sep">/</span>
+                    <span>今天 09:12</span>
+                    <span class="sep">/</span>
+                    <span>1 棒</span>
+                    <span class="sep">/</span>
+                    <span>最近更新 12 分钟前</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button class="btn btn-secondary" type="button">复制链接</button>
+                  <button class="btn btn-ghost" type="button" aria-label="更多操作">···</button>
+                </div>
+              </div>
+              <p class="issue-description">
+                以桌面上的源简历 PDF 为唯一事实底座，生成一份面向「Agent 工程师 / 大模型应用工程师」岗位的定向简历 PDF；同时拉取 BOSS直聘相关关键词岗位 JD 作为定制依据。
+              </p>
+
+              <div class="repo-strip" aria-label="执行上下文">
+                <span><strong>无仓库任务</strong> · 宿主直接执行</span>
+                <span>工作目录 <span class="mono">D:\hotpotato-data\runs\59a16e69</span></span>
+                <span>桌面源文件 <span class="mono">刘冠甫的简历.pdf</span></span>
+              </div>
+            </header>
+
+            <div class="issue-layout">
+              <!-- 路线 -->
+              <div class="route-col">
+                <section class="card route-card" aria-labelledby="route-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="route-title">路线</h2>
+                    <span class="card-meta">1 棒</span>
+                  </div>
+                  <div class="route-list">
+                    <a class="route-item active" href="#">
+                      <span class="route-step"><span class="route-number">1</span></span>
+                      <div class="route-content">
+                        <p class="route-title">生成定向简历并尝试拉取岗位</p>
+                        <p class="route-holder"><span class="avatar sm agent">d</span>dhs <small>智能体</small></p>
+                        <p class="route-state"><span class="badge leaf">已验收</span><span>陈默已批准</span></p>
+                      </div>
+                    </a>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 主列 -->
+              <div class="main-col">
+                <section class="card turn-card" aria-labelledby="turn-title" style="padding: 0; overflow: hidden">
+                  <!-- hero -->
+                  <div class="v3-hero">
+                    <div class="v3-hero-top">
+                      <span class="v3-hero-avatar">d</span>
+                      <div style="min-width: 0">
+                        <h3 id="turn-title">dhs 完成了这一棒</h3>
+                        <p class="sub">第 1 棒 / 共 1 棒 · DeepSeek · 宿主直接执行 · run_59a16e69</p>
+                      </div>
+                      <div class="v3-hero-chips">
+                        <span class="v3-chip leaf">已验收</span>
+                        <span class="v3-chip">模型自报 done</span>
+                        <span class="v3-chip leaf">交付物 6/6 已核验</span>
+                      </div>
+                    </div>
+                    <div class="v3-hero-metrics">
+                      <span class="m"><strong>12 分 34 秒</strong>用时</span>
+                      <span class="m"><strong>31.2k</strong>tokens</span>
+                      <span class="m"><strong>6 个</strong>交付物</span>
+                      <span class="m"><strong>2 项</strong>风险</span>
+                      <span class="m"><strong>4 个</strong>未决问题</span>
+                    </div>
+                  </div>
+
+                  <div class="v3-body">
+                    <!-- TL;DR -->
+                    <p class="v3-tldr">
+                      简历 PDF 已基于真实源简历生成（<span class="k">3 页、版式 QA 通过</span>）；BOSS直聘关键词岗位拉取被平台<span class="k">登录墙 + IP 验证码</span>阻断，证据与可执行绕开路径已留档。
+                    </p>
+
+                    <!-- 摘要分块 -->
+                    <p class="v3-label"><span class="dot"></span>交付摘要</p>
+                    <div class="v3-facts">
+                      <div class="v3-fact">
+                        <span class="rail"></span>
+                        <div class="in">
+                          <h4><span class="tag-ico">源</span>事实底座</h4>
+                          <p>100% 来自源简历 PDF（extract_resume.py 提取 6319 字），仅重排 / 强调 / 修字，<strong>未新增公司、时间、数字或职责</strong>，水印未复制。</p>
+                        </div>
+                      </div>
+                      <div class="v3-fact r-leaf">
+                        <span class="rail"></span>
+                        <div class="in">
+                          <h4><span class="tag-ico">产</span>产出</h4>
+                          <p>定向简历 PDF（615×870pt × 3 页）+ 可编辑 resume.json + preview/page1-3.png 预览图；BOSS 拦截全过程证据记录在 BOSS拉取记录.md。求职意向改为「Agent 工程师 / 大模型应用工程师」，源简历原词保留在 resume_source.txt 可回退。</p>
+                        </div>
+                      </div>
+                      <div class="v3-fact r-ink">
+                        <span class="rail"></span>
+                        <div class="in">
+                          <h4><span class="tag-ico">验</span>质量验证</h4>
+                          <p>沙箱禁止 Chrome 子进程，渲染走等效路径：build_html + CSS（修复续页顶部留白）+ 沙箱外 headless Edge 的 CDP printToPDF。本模型无图像输入，版式用 _qa_pdf.py 做坐标级校验——章节顺序、无越界、17 项关键数字与联系方式齐全，<strong>全部 PASS</strong>。</p>
+                        </div>
+                      </div>
+                      <div class="v3-fact r-butter">
+                        <span class="rail"></span>
+                        <div class="in">
+                          <h4><span class="tag-ico">阻</span>BOSS 拉取受阻</h4>
+                          <p>桌面搜索触发 geetest 图片验证码 + code:35「IP异常」；joblist API 返回 code:37 环境异常；移动端关键词搜索强制登录。未尝试破解验证码或逆向 stoken。</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 风险 -->
+                    <p class="v3-label"><span class="dot" style="background: var(--butter)"></span>主要风险</p>
+                    <div class="v3-facts">
+                      <div class="v3-risk">
+                        <span class="rk">R1</span>
+                        <p>未拿到真实 JD，本份简历只做到<strong>岗位族粒度</strong>定制；逐条对齐需你贴目标 JD，或在已登录 BOSS 的浏览器 + 住宅 IP 上重跑采集。</p>
+                      </div>
+                      <div class="v3-risk">
+                        <span class="rk">R2</span>
+                        <p>本机 IP 已被 BOSS 风控标记，任何形态浏览器都触发验证码，<strong>短期内自动化重拉不可行</strong>。</p>
+                      </div>
+                    </div>
+
+                    <!-- 下一棒 -->
+                    <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒怎么走 · 两条分支</p>
+                    <div class="v3-branches">
+                      <div class="v3-branch">
+                        <span class="opt">分支 A · 你贴 JD</span>
+                        <h4>贴出目标 JD 文本</h4>
+                        <p>按 resume-jd-tailor 规则仅对 <code>resume.json</code> 做重排 / 强调 / 措辞（禁新增事实），重跑 <code>render_via_cdp.py</code>（需无沙箱 headless Edge，设 CDP_PORT）并用 <code>_qa_pdf.py</code> 复核。</p>
+                      </div>
+                      <div class="v3-branch">
+                        <span class="opt">分支 B · 你给登录态</span>
+                        <h4>提供已登录的浏览器</h4>
+                        <p>常用 Chrome 加 <code>--remote-debugging-port=9222</code> 后跑 <code>bosshunter scrape</code>（Agent工程师 / AI工程师、广州 / 深圳、5 页），jobs 落库后再做单岗位逐条定制。</p>
+                      </div>
+                    </div>
+
+                    <!-- 未决问题 -->
+                    <p class="v3-label"><span class="dot" style="background: var(--danger)"></span>未决问题</p>
+                    <div class="v3-qs">
+                      <div class="v3-q blocking">
+                        <span class="qn">Q1</span>
+                        <p><span class="blocking-mark">阻塞下一棒 · </span>能否贴出拟投递的 BOSS直聘 Agent/AI 开发工程师 JD 原文（或在住宅 IP + 已登录浏览器上让我重跑采集）？否则只能维持岗位族粒度定制。</p>
+                        <span class="ans"><button class="btn btn-sm btn-secondary" type="button">回答</button></span>
+                      </div>
+                      <div class="v3-q">
+                        <span class="qn">Q2</span>
+                        <p>求职意向措辞确认：现为「Agent 工程师 / 大模型应用工程师」，源简历原文为「算法工程师 / 大模型算法工程师」，是否接受该改动？</p>
+                        <span class="ans"><button class="btn btn-sm btn-secondary" type="button">回答</button></span>
+                      </div>
+                      <div class="v3-q">
+                        <span class="qn">Q3</span>
+                        <p>是否需要补充期望城市（广州/深圳）与薪资期望？源材料无薪资信息，按规则留空未填。</p>
+                        <span class="ans"><button class="btn btn-sm btn-secondary" type="button">回答</button></span>
+                      </div>
+                      <div class="v3-q">
+                        <span class="qn">Q4</span>
+                        <p>请肉眼复核最终 PDF：本模型无图像输入，版式仅做了坐标级程序化 QA。</p>
+                        <span class="ans"><button class="btn btn-sm btn-secondary" type="button">回答</button></span>
+                      </div>
+                    </div>
+
+                    <!-- 验收向导 -->
+                    <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>验收 · 已完成</p>
+                    <div class="v3-accept">
+                      <div class="v3-accept-head">
+                        <div class="v3-steps">
+                          <span class="v3-step"><span class="n">✓</span>交付物</span>
+                          <span class="v3-step-arrow">→</span>
+                          <span class="v3-step"><span class="n">✓</span>检查</span>
+                          <span class="v3-step-arrow">→</span>
+                          <span class="v3-step cur"><span class="n">✓</span>验收决定</span>
+                        </div>
+                        <span style="margin-left: auto" class="v3-verify">机器核验 6 / 6</span>
+                      </div>
+                      <p class="v3-accept-note">模型负责声明交付物，daemon 在运行目录实测文件是否存在并计算哈希；声明不等于机器核验通过。点「预览」直接查看文件内容。</p>
+
+                      <p class="v3-group-title">交付文件 · 4</p>
+                      <div class="v3-file">
+                        <span class="v3-ficon pdf">PDF</span>
+                        <div style="min-width: 0">
+                          <p class="fname">刘冠甫_Agent工程师_简历.pdf</p>
+                          <p class="fmeta">615 KB · 3 页 · sha256 9f2c…a41d · <span class="ok">已核验</span></p>
+                        </div>
+                        <span class="facts">
+                          <button class="btn btn-sm btn-primary" type="button">预览</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </span>
+                      </div>
+                      <div class="v3-file">
+                        <span class="v3-ficon json">JSON</span>
+                        <div style="min-width: 0">
+                          <p class="fname">resume.json</p>
+                          <p class="fmeta">18.2 KB · 可编辑源 · sha256 c77e…02b8 · <span class="ok">已核验</span></p>
+                        </div>
+                        <span class="facts">
+                          <button class="btn btn-sm btn-primary" type="button">预览</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </span>
+                      </div>
+                      <div class="v3-file">
+                        <span class="v3-ficon png">PNG</span>
+                        <div style="min-width: 0">
+                          <p class="fname">preview/page-1.png · page-2.png · page-3.png</p>
+                          <p class="fmeta">3 × ~210 KB · 逐页预览图 · <span class="ok">已核验</span></p>
+                        </div>
+                        <span class="facts">
+                          <button class="btn btn-sm btn-primary" type="button">预览</button>
+                        </span>
+                      </div>
+
+                      <p class="v3-group-title">证据与过程记录 · 2</p>
+                      <div class="v3-file">
+                        <span class="v3-ficon md">MD</span>
+                        <div style="min-width: 0">
+                          <p class="fname">BOSS拉取记录.md</p>
+                          <p class="fmeta">6.4 KB · 拦截证据与绕开路径 · <span class="ok">已核验</span></p>
+                        </div>
+                        <span class="facts">
+                          <button class="btn btn-sm btn-primary" type="button">预览</button>
+                          <button class="btn btn-sm btn-secondary" type="button">下载</button>
+                        </span>
+                      </div>
+                      <div class="v3-file">
+                        <span class="v3-ficon md">TXT</span>
+                        <div style="min-width: 0">
+                          <p class="fname">resume_source.txt</p>
+                          <p class="fmeta">6.3 KB · 源简历原文（可回退） · <span class="ok">已核验</span></p>
+                        </div>
+                        <span class="facts">
+                          <button class="btn btn-sm btn-primary" type="button">预览</button>
+                        </span>
+                      </div>
+
+                      <div class="v3-accept-foot">
+                        <span class="v3-verify">验收通过</span>
+                        <span class="hint">陈默 · 今天 09:31 · 「交付完整，BOSS 阻断证据充分；JD 后续补充」</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="action-bar">
+                    <span class="badge leaf">交接已批准</span>
+                    <span class="hint">陈默 · 今天 09:31 · 这一棒已完成，可以把可复用经验沉淀给团队</span>
+                    <span class="action-spacer"></span>
+                    <button class="btn btn-secondary" type="button">查看验收记录</button>
+                  </div>
+                </section>
+
+                <section class="dep-entry" id="deposit-entry" aria-labelledby="deposit-title">
+                  <div>
+                    <p class="dep-kicker">团队记忆</p>
+                    <h2 class="dep-title" id="deposit-title">这一棒的经验，值得留下吗？</h2>
+                    <p class="dep-desc">已从这份交接单预填 3 条候选记忆：任务总结、1 条决策和 1 条风险。你过目、勾选、发布，之后的预检和执行会自动检索到它们。</p>
+                    <div class="dep-meta">
+                      <span class="pill">来源 HP-156 · 第 1 棒</span>
+                      <span class="pill">dhs · DeepSeek</span>
+                      <span>发布后进入 BGE-M3 语义索引</span>
+                    </div>
+                  </div>
+                  <div class="dep-actions">
+                    <a class="btn btn-primary" href="?state=dialog">沉淀为团队记忆</a>
+                    <button class="btn btn-secondary" type="button" data-draft-deposit>存为草稿</button>
+                    <button class="btn btn-secondary" type="button" style="border: none; color: #6f838a" data-dismiss-deposit>不用了</button>
+                    <span class="dep-note">发布由人决定，智能体不能自己发布</span>
+                  </div>
+                </section>
+
+                <section class="dep-done" id="deposit-done" hidden aria-live="polite">
+                  <span class="ok" aria-hidden="true">✓</span>
+                  <div>
+                    <p><strong>已沉淀 3 条团队记忆</strong>：任务总结 + 2 条决策与风险，已进入语义索引。之后的预检和执行会自动检索，引用记录可回看。</p>
+                    <p style="margin-top: 4px"><a href="knowledge-v3.html">在团队记忆中查看</a><span style="color: #5d7077"> · 本任务不会重复提示沉淀</span></p>
+                  </div>
+                </section>
+
+                <!-- 讨论 -->
+                <section class="card comments-card" aria-labelledby="comments-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="comments-title">讨论</h2>
+                    <span class="card-meta">1 条评论</span>
+                  </div>
+                  <div class="comments">
+                    <article class="comment">
+                      <span class="avatar sm potato">陈</span>
+                      <div class="comment-body">
+                        <p class="comment-head"><strong>陈默</strong><span>09:12</span><span>· 所有者</span></p>
+                        <p class="comment-text">源简历在桌面，别编造任何经历；BOSS 拉不到就先留证据，不要硬绕验证码。</p>
+                        <div class="comment-actions"><button type="button">回复</button><button type="button">复制链接</button></div>
+                      </div>
+                    </article>
+                  </div>
+                  <div class="composer">
+                    <label class="sr-only" for="comment-input">写评论</label>
+                    <textarea id="comment-input" placeholder="写评论…支持 @成员 和 @智能体"></textarea>
+                    <div class="composer-row">
+                      <span>Ctrl + Enter 发送</span>
+                      <span class="action-spacer"></span>
+                      <button class="btn btn-sm btn-secondary" type="button">上传附件</button>
+                      <button class="btn btn-sm btn-primary" type="button">发送评论</button>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 页签 -->
+                <section class="card tabs-card" aria-label="详情页签">
+                  <div class="tabs" role="tablist">
+                    <button class="tab" type="button" role="tab" aria-selected="true">运行日志</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false">接管与干预</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false">历史交接</button>
+                  </div>
+                  <div class="tab-panel">
+                    <div class="log" style="max-height: 300px; overflow-y: auto">
+                      <div class="log-line"><span class="log-time">09:12:03</span><span class="log-level">info</span><span class="log-text">run_59a16e69 启动 · dsh --profile headless · 宿主直接执行</span></div>
+                      <div class="log-line"><span class="log-time">09:12:41</span><span class="log-level ok">tool</span><span class="log-text">运行 Bash · python extract_resume.py（提取 6319 字）· 2.1s</span></div>
+                      <div class="log-line"><span class="log-time">09:14:20</span><span class="log-level ok">tool</span><span class="log-text">写入文件 · resume.json · 18.2 KB</span></div>
+                      <div class="log-line"><span class="log-time">09:16:02</span><span class="log-level warn">tool</span><span class="log-text">BOSS 桌面搜索 · geetest 验证码 + code:35「IP异常」· 留证后放弃</span></div>
+                      <div class="log-line"><span class="log-time">09:21:47</span><span class="log-level ok">tool</span><span class="log-text">CDP printToPDF · 3 页 · 615 KB</span></div>
+                      <div class="log-line"><span class="log-time">09:23:55</span><span class="log-level ok">ok</span><span class="log-text">_qa_pdf.py 坐标级 QA · 17 项全部 PASS</span></div>
+                      <div class="log-line"><span class="log-time">09:24:37</span><span class="log-level ok">ok</span><span class="log-text">交接包已提交 · 09:31 陈默批准</span></div>
+                    </div>
+                    <div class="log-sum">
+                      <span>合计 <strong>31.2k</strong> tokens</span>
+                      <span>耗时 <strong>12 分 34 秒</strong></span>
+                      <span>工具调用 <strong>28 次</strong></span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 右栏 -->
+              <aside class="side-col">
+                <section class="card side-card" aria-labelledby="run-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="run-title">运行</h2>
+                    <span class="badge leaf">运行成功</span>
+                  </div>
+                  <div class="side-body">
+                    <div class="run-status-line">
+                      <span>已结束</span>
+                      <span class="mono" style="font-size: 13px">12m 34s</span>
+                    </div>
+                    <p class="run-sub">run_59a16e69 · 12 分 34 秒</p>
+                    <dl class="kv">
+                      <dt>适配器</dt><dd>dsh · DeepSeek</dd>
+                      <dt>执行</dt><dd>宿主直接执行（无沙箱镜像）</dd>
+                      <dt>租约</dt><dd>已释放</dd>
+                      <dt>尝试</dt><dd>第 1 次</dd>
+                    </dl>
+                    <p class="run-sub" style="margin-top: 10px">BOSS 拉取被风控阻断，已留档证据；简历生成链路完整。</p>
+                    <button class="btn btn-sm btn-secondary" type="button" style="width: 100%; margin-top: 12px">查看完整日志</button>
+                  </div>
+                </section>
+
+                <section class="card side-card" aria-labelledby="artifacts-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="artifacts-title">产物</h2>
+                    <span class="card-meta">6 个 · 全部已核验</span>
+                  </div>
+                  <div class="side-body" style="padding-top: 8px; padding-bottom: 8px">
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm pdf">PDF</span>
+                      <div style="min-width: 0"><p class="fname">刘冠甫_Agent工程师_简历.pdf</p><p class="fmeta">615 KB</p></div>
+                    </div>
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm json">JSON</span>
+                      <div style="min-width: 0"><p class="fname">resume.json</p><p class="fmeta">18.2 KB</p></div>
+                    </div>
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm png">PNG</span>
+                      <div style="min-width: 0"><p class="fname">preview/page-1.png</p><p class="fmeta">212 KB</p></div>
+                    </div>
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm png">PNG</span>
+                      <div style="min-width: 0"><p class="fname">preview/page-2.png</p><p class="fmeta">208 KB</p></div>
+                    </div>
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm png">PNG</span>
+                      <div style="min-width: 0"><p class="fname">preview/page-3.png</p><p class="fmeta">196 KB</p></div>
+                    </div>
+                    <div class="v3-side-file">
+                      <span class="v3-ficon sm md">MD</span>
+                      <div style="min-width: 0"><p class="fname">BOSS拉取记录.md</p><p class="fmeta">6.4 KB</p></div>
+                    </div>
+                  </div>
+                  <a class="side-link" href="#"><span>产物与附件</span><span>打开 →</span></a>
+                </section>
+
+                <section class="card side-card" aria-labelledby="memory-title">
+                  <div class="card-head">
+                    <h2 class="card-title" id="memory-title">引用记忆</h2>
+                    <span class="card-meta">2 条</span>
+                  </div>
+                  <div class="side-body" style="padding-top: 6px; padding-bottom: 6px">
+                    <div class="citation-row"><span class="tag">M1</span><div><p class="title">resume-jd-tailor 规则</p><p class="meta">技能 · 禁新增事实</p></div></div>
+                    <div class="citation-row"><span class="tag">M2</span><div><p class="title">BossHunter 采集配置</p><p class="meta">广州 / 深圳关键词</p></div></div>
+                  </div>
+                  <a class="side-link" href="knowledge-v3.html"><span>在团队记忆中查看</span><span>→</span></a>
+                </section>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="dep-overlay" id="deposit-dialog" hidden>
+      <div class="dep-dialog" role="dialog" aria-modal="true" aria-labelledby="dep-dialog-title">
+        <header class="dep-dialog-head">
+          <span class="dep-kicker">HP-156 · 第 1 棒 · dhs（DeepSeek）</span>
+          <h2 class="dep-dialog-title" id="dep-dialog-title">沉淀这次任务的结论</h2>
+          <p class="dep-dialog-sub">内容已从交接单预填，勾选要保留的部分。发布后进入语义索引，之后的预检和执行会自动带上。</p>
+          <div class="dep-config-warning" id="embedding-warning" hidden>
+            <span class="mark" aria-hidden="true">!</span>
+            <div><strong>还没有配置向量模型。</strong>这 3 条记忆可以先存草稿；要进入语义检索并让下一棒自动命中，需要先在设置里配置 embedding 模型。</div>
+          </div>
+        </header>
+        <div class="dep-dialog-body">
+          <div>
+            <p class="dep-section-label"><span>沉淀内容</span><span>已选 3 / 3</span></p>
+            <div class="dep-pick" data-on role="checkbox" aria-checked="true" tabindex="0">
+              <span class="dep-box" aria-hidden="true">✓</span>
+              <div>
+                <h3>任务总结</h3>
+                <p>基于真实源简历生成 3 页 Agent 工程师定向简历；BOSS 关键词岗位采集被登录墙和 IP 风控阻断，证据与可执行路径已留档。拿到 JD 原文后，可从 resume.json 继续逐条定制。</p>
+                <p class="dep-source">任务级总结 · 整块索引为 1 条记忆</p>
+              </div>
+            </div>
+            <div class="dep-pick" data-on role="checkbox" aria-checked="true" tabindex="0">
+              <span class="dep-box" aria-hidden="true">✓</span>
+              <div>
+                <h3>决策：简历定制只重排，不增删事实</h3>
+                <p>事实底座 100% 来自源文件，只允许重排、强调和修字；源原文留档可回退。版式 QA 用坐标级程序化校验替代肉眼。</p>
+                <p class="dep-source">来自交接单 · 决策 · 单独成条</p>
+              </div>
+            </div>
+            <div class="dep-pick" data-on role="checkbox" aria-checked="true" tabindex="0">
+              <span class="dep-box" aria-hidden="true">✓</span>
+              <div>
+                <h3>风险：BOSS 直聘匿名采集已失效</h3>
+                <p>joblist API 返回 code 37，job_detail 只回登录壳页，移动端强制登录。可行路径：已登录浏览器 + 住宅 IP 跑 bosshunter scrape；本机 IP 被风控后短期不可重试。</p>
+                <p class="dep-source">来自交接单 · 风险 · 单独成条</p>
+              </div>
+            </div>
+            <div class="dep-inject">发布后，下一棒预检「贴 JD 逐条定制简历」预计命中「简历定制只重排，不增删事实」，模型开口提问前就知道这条约束。</div>
+          </div>
+          <div class="dep-side">
+            <div class="dep-side-card">
+              <p class="dep-section-label"><span>本次沉淀</span></p>
+              <div class="dep-stat"><span>记忆条目</span><strong id="dep-memory-count">3 条</strong></div>
+              <div class="dep-stat"><span>向量数</span><strong id="dep-vector-count">3 个</strong></div>
+              <div class="dep-stat"><span>索引进制</span><strong id="dep-model-name">BGE-M3 · 1024 维</strong></div>
+              <div class="dep-stat"><span>预计索引耗时</span><strong id="dep-index-time">约 2 秒</strong></div>
+            </div>
+            <div class="dep-side-card" id="embedding-ready">
+              <div class="dep-embed"><span class="mark">B</span><div><strong>BGE-M3</strong><br /><span style="font-size: 12px; color: #6f838a">1024 维语义索引</span></div></div>
+              <p class="small">发布的记忆按这个模型进入语义索引；模型更换时会整体重建，新旧向量不混用。检索设置在工作区设置里。</p>
+              <label class="dep-publish"><input type="checkbox" checked />立即发布（进入检索）</label>
+              <p class="small">不勾选则存为草稿：只你可见，之后可在团队记忆页发布。智能体没有发布权限。</p>
+            </div>
+            <div class="dep-side-card dep-embed-missing" id="embedding-missing" hidden>
+              <div class="dep-embed"><span class="mark">!</span><div><strong>向量模型未配置</strong><br /><span style="font-size: 12px; color: #8a5b13">不能生成向量，也不能进入检索</span></div></div>
+              <p class="small">Hot Potato 不会替你默认选择一个模型。配置后已有草稿可以重新索引，不需要重新填写沉淀内容。</p>
+              <a class="btn btn-primary" href="knowledge-settings.html?state=unconfigured" style="width: 100%; margin-top: 12px">去配置向量模型</a>
+              <p class="small">建议：BGE-M3 · 1024 维；也可以接入工作区自己的 embedding 服务。</p>
+            </div>
+          </div>
+        </div>
+        <footer class="dep-dialog-foot">
+          <span class="dep-foot-note" id="dep-foot-note">来源 HP-156 第 1 棒交接单 · 3 条记忆 · 3 个向量</span>
+          <a class="btn btn-secondary" href="issue-deposit.html">取消</a>
+          <a class="btn btn-secondary" href="issue-deposit.html">存为草稿</a>
+          <a class="btn btn-primary" id="dep-publish-link" href="?state=deposited">沉淀并发布</a>
+          <span class="dep-disabled" id="dep-publish-disabled" hidden>配置后发布</span>
+        </footer>
+      </div>
+    </div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换">
+      <span class="demo-bar-label">验收状态</span>
+      <button class="demo-chip" type="button" data-demo-state="entry" aria-pressed="true">任务内入口</button>
+      <button class="demo-chip" type="button" data-demo-state="dialog" aria-pressed="false">沉淀弹窗</button>
+      <button class="demo-chip" type="button" data-demo-state="unconfigured" aria-pressed="false">未配置模型</button>
+      <button class="demo-chip" type="button" data-demo-state="deposited" aria-pressed="false">已沉淀</button>
+      <button class="demo-hide" type="button" data-demo-hide>隐藏</button>
+    </div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/page.js"></script>
+    <script>
+      (function () {
+        var entry = document.getElementById("deposit-entry");
+        var done = document.getElementById("deposit-done");
+        var dialog = document.getElementById("deposit-dialog");
+        var warning = document.getElementById("embedding-warning");
+        var ready = document.getElementById("embedding-ready");
+        var missing = document.getElementById("embedding-missing");
+        var vectorCount = document.getElementById("dep-vector-count");
+        var modelName = document.getElementById("dep-model-name");
+        var indexTime = document.getElementById("dep-index-time");
+        var footNote = document.getElementById("dep-foot-note");
+        var publishLink = document.getElementById("dep-publish-link");
+        var publishDisabled = document.getElementById("dep-publish-disabled");
+        function applyDepositState(state) {
+          if (["entry", "dialog", "unconfigured", "deposited"].indexOf(state) === -1) state = "entry";
+          var dialogOpen = state === "dialog" || state === "unconfigured";
+          var unconfigured = state === "unconfigured";
+          entry.hidden = state === "deposited";
+          done.hidden = state !== "deposited";
+          dialog.hidden = !dialogOpen;
+          warning.hidden = !unconfigured;
+          ready.hidden = unconfigured;
+          missing.hidden = !unconfigured;
+          vectorCount.textContent = unconfigured ? "0 个" : "3 个";
+          modelName.textContent = unconfigured ? "未配置" : "BGE-M3 · 1024 维";
+          indexTime.textContent = unconfigured ? "配置后生成" : "约 2 秒";
+          footNote.textContent = unconfigured ? "来源 HP-156 第 1 棒交接单 · 可存草稿 · 配置后发布" : "来源 HP-156 第 1 棒交接单 · 3 条记忆 · 3 个向量";
+          publishLink.hidden = unconfigured;
+          publishDisabled.hidden = !unconfigured;
+          document.body.style.overflow = dialogOpen ? "hidden" : "";
+        }
+        applyDepositState(new URLSearchParams(location.search).get("state") || "entry");
+        document.querySelectorAll("[data-demo-state]").forEach(function (chip) {
+          chip.addEventListener("click", function () { applyDepositState(chip.getAttribute("data-demo-state")); });
+        });
+        document.querySelectorAll("[data-open-deposit]").forEach(function (button) {
+          button.addEventListener("click", function () { window.HP_applyState("dialog"); applyDepositState("dialog"); });
+        });
+        document.querySelectorAll("[data-close-deposit]").forEach(function (button) {
+          button.addEventListener("click", function () { window.HP_applyState("entry"); applyDepositState("entry"); });
+        });
+        document.querySelectorAll("[data-publish-deposit]").forEach(function (button) {
+          button.addEventListener("click", function () { window.HP_applyState("deposited"); applyDepositState("deposited"); });
+        });
+        document.querySelectorAll("[data-draft-deposit]").forEach(function (button) {
+          button.addEventListener("click", function () { window.HP_applyState("entry"); applyDepositState("entry"); });
+        });
+        document.querySelectorAll("[data-dismiss-deposit]").forEach(function (button) {
+          button.addEventListener("click", function () { entry.hidden = true; });
+        });
+        document.querySelectorAll(".dep-pick").forEach(function (pick) {
+          function toggle() {
+            var on = !pick.hasAttribute("data-on");
+            if (on) pick.setAttribute("data-on", ""); else pick.removeAttribute("data-on");
+            pick.setAttribute("aria-checked", String(on));
+          }
+          pick.addEventListener("click", toggle);
+          pick.addEventListener("keydown", function (event) {
+            if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggle(); }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
