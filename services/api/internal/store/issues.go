@@ -402,6 +402,17 @@ func (s *Store) AcceptCode(ctx context.Context, db DB, handoffID, acceptedBy str
 	return err
 }
 
+// UpdateHandoffContract 整体替换契约 JSON 列，供「提为交付物」等人工修正使用；
+// 审核列（accepted_at/returned_at）不动，血缘不受影响。
+func (s *Store) UpdateHandoffContract(ctx context.Context, db DB, handoffID string, contract []byte) error {
+	_, err := db.Exec(ctx, `
+		UPDATE handoffs
+		SET contract = $2::jsonb
+		WHERE id = $1::uuid
+	`, handoffID, string(contract))
+	return err
+}
+
 func (s *Store) LatestHandoffsForIssue(ctx context.Context, db DB, issueID string) (map[string]domain.Handoff, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT ON (h.turn_id)

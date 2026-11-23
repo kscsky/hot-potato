@@ -151,6 +151,10 @@ type assignRequest struct {
 	HolderID   string `json:"holder_id"`
 }
 
+type promoteArtifactRequest struct {
+	Path string `json:"path"`
+}
+
 type startTurnRequest struct {
 	RuntimeID string `json:"runtime_id"`
 }
@@ -629,6 +633,23 @@ func (s *Server) handleAcceptCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.issues.AcceptCode(r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor)
+	s.respondWithIssueDetail(w, r, workspace.ID, err)
+}
+
+// handlePromoteArtifact 把过程文件人工提升为交付物（归类有误时的人工覆盖）。
+func (s *Server) handlePromoteArtifact(w http.ResponseWriter, r *http.Request) {
+	workspace, actor, ok := s.issueCommandContext(w, r)
+	if !ok {
+		return
+	}
+	var req promoteArtifactRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
+		return
+	}
+	err := s.issues.PromoteProcessFile(
+		r.Context(), workspace.ID, r.PathValue("id"), r.PathValue("turn"), actor, req.Path,
+	)
 	s.respondWithIssueDetail(w, r, workspace.ID, err)
 }
 

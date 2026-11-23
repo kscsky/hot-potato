@@ -329,6 +329,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/pass", issueRoute(s.handlePassTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/approve", issueRoute(s.handleApproveTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/accept-code", issueRoute(s.handleAcceptCode))
+		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/promote-artifact", issueRoute(s.handlePromoteArtifact))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/assign", issueRoute(s.handleAssignTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/start", issueRoute(s.handleStartTurn))
 		mux.Handle("POST /api/workspaces/{ws}/issues/{id}/turns/{turn}/skip", issueRoute(s.handleSkipTurn))

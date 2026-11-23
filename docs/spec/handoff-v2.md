@@ -96,10 +96,23 @@
 | `confidence` | 模型自报 | `high` / `medium` / `low` |
 | `delivered` | 模型自报 | 一句话交付结论，给审核人看 |
 | `artifacts` | 模型声明，**daemon 实测** | 交付物清单，见下 |
+| `process_files` | 模型声明，**daemon 实测** | 过程文件清单，见下 |
 | `checks` | 模型声明 | 检查记录，`authority` 区分自检/机检/人检，见下 |
 | `review` | 平台写入 | 人工验收记录，见下 |
 
 ### artifacts[]
+
+交付物是**面向人的最终结果**：结论、报告、文档、最终数据、构建产物。脚本、中间 JSON、
+日志、缓存不是交付物——它们是得出结论的过程，必须放进 `process_files`；误报进
+`artifacts` 的过程文件会被 daemon 按规则自动归入 `process_files` 并打
+`reclassified=true`，UI 必须把自动归类明示出来，不静默。
+
+归类规则（kind 命中过程类词表、扩展名是脚本/日志、路径在过程目录下，满足其一即归入）：
+
+- 过程类 kind：`script` / `log` / `intermediate` / `temp` / `cache` / `tool` / `asset` / `raw`
+  （`code` 不在其中：编码任务的交付物常以 `kind=code` 声明源码文件）
+- 过程扩展名：`.py` `.sh` `.ps1` `.bat` `.cmd` `.mjs` `.log` `.tmp` `.lock`
+- 过程路径前缀：`logs/` `tmp/` `.cache/` `node_modules/`
 
 | 字段 | 说明 |
 | --- | --- |
@@ -112,6 +125,19 @@
 | `hash_status` | `hashed`=已算哈希；`skipped`=>256MB 跳过哈希（≠完整性已验证） |
 
 数量上限 50；路径去重，空路径丢弃。
+
+### process_files[]
+
+结构与 `artifacts[]` 相同，多一个字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `reclassified` | `true` = 模型把它申报成交付物，daemon 按规则自动归入过程文件 |
+
+过程文件同样由 daemon 实测存在性与哈希（供预览溯源），但**不参与验收**：不计入机器
+核验统计，不影响 `effective_status`，不阻断批准。归类有误时由审核人通过
+`POST …/turns/{turn}/promote-artifact` 人工提为交付物（仅限待审核状态，提升后沿用
+机器校验结果并重新推导 `effective_status`）。数量上限 100。
 
 ### checks[]
 

@@ -5,7 +5,12 @@ import type { Artifact, Handoff } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/issues";
 import { useIssueArtifacts } from "@/lib/hooks/platform";
 import { buttonPrimaryClass, buttonSecondaryClass } from "@/components/ui/form";
-import { ArtifactRow, CheckRow } from "./handoff-contract";
+import {
+  ArtifactRow,
+  CheckRow,
+  FileTypeIcon,
+  formatFileSize,
+} from "./handoff-contract";
 import { SectionLabel } from "./handoff-summary";
 import {
   downloadURL,
@@ -24,11 +29,13 @@ type AcceptanceWizardProps = {
   confirming: boolean;
   approving: boolean;
   acceptingCode: boolean;
+  promoting?: boolean;
   onStartApproval: () => void;
   onCancelApproval: () => void;
   onApprove: () => void;
   onAcceptCode: () => void;
   onViewDiff: () => void;
+  onPromoteArtifact?: (path: string) => void;
 };
 
 const steps = ["交付物", "检查", "验收决定"];
@@ -67,11 +74,13 @@ export function AcceptanceWizard({
   confirming,
   approving,
   acceptingCode,
+  promoting = false,
   onStartApproval,
   onCancelApproval,
   onApprove,
   onAcceptCode,
   onViewDiff,
+  onPromoteArtifact,
 }: AcceptanceWizardProps) {
   const [step, setStep] = useState(1);
   const [preview, setPreview] = useState<FilePreviewTarget | null>(null);
@@ -88,6 +97,10 @@ export function AcceptanceWizard({
     return archivedByPath.get(path) ?? null;
   };
   const artifacts = handoff.contract?.artifacts ?? [];
+  const processFiles = handoff.contract?.process_files ?? [];
+  const reclassifiedCount = processFiles.filter(
+    (file) => file.reclassified,
+  ).length;
   const checks = handoff.contract?.checks ?? [];
   const machineChecks = checks.filter(
     (check) => (check.authority ?? "self") !== "self",
@@ -144,6 +157,62 @@ export function AcceptanceWizard({
             file ? downloadURL(slug, "artifacts", file.id) : undefined
           }
         />
+      </div>
+    );
+  }
+
+  function renderProcessFile(file: (typeof processFiles)[number]) {
+    const archived = artifactFile(file.path);
+    return (
+      <div
+        key={file.path}
+        className="flex items-center gap-3 border-t border-[#f0f4f5] px-4 py-2 first:border-t-0"
+      >
+        <FileTypeIcon name={file.path} small />
+        <div className="min-w-0 flex-1">
+          <p className="break-all font-mono text-[12.5px] font-semibold text-[#24424a]">
+            {file.path}
+          </p>
+          <p className="mt-0.5 text-[11.5px] text-ink-muted">
+            {file.size ? `${formatFileSize(file.size)} · ` : ""}
+            留档不验收
+            {file.reclassified ? " · 自动归入" : ""}
+            {file.description ? ` · ${file.description}` : ""}
+          </p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {canApprove && !handoffAccepted && onPromoteArtifact ? (
+            <button
+              type="button"
+              className="inline-flex items-center rounded-[8px] border border-[#e6d193] bg-paper-raised px-2.5 py-1 text-[11.5px] font-semibold text-[#6b5518] hover:bg-[#fdf6e5] disabled:opacity-50"
+              disabled={promoting}
+              title="归类有误时人工覆盖：提升后计入交付物清单与机器核验"
+              onClick={() => onPromoteArtifact(file.path)}
+            >
+              提为交付物
+            </button>
+          ) : null}
+          {archived ? (
+            <>
+              <button
+                type="button"
+                className="inline-flex items-center rounded-[8px] bg-ember px-2.5 py-1 text-[11.5px] font-semibold text-white hover:opacity-90"
+                onClick={() =>
+                  setPreview({ source: "artifacts", file: archived })
+                }
+              >
+                预览
+              </button>
+              <a
+                href={downloadURL(slug, "artifacts", archived.id)}
+                download={archived.name}
+                className="inline-flex items-center rounded-[8px] border border-line bg-paper-raised px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:bg-paper-deep"
+              >
+                下载
+              </a>
+            </>
+          ) : null}
+        </span>
       </div>
     );
   }
@@ -221,6 +290,24 @@ export function AcceptanceWizard({
         <div className="min-h-[200px]">
           {step === 1 ? (
             <div>
+              {reclassifiedCount > 0 ? (
+                <div className="mx-4 mt-3 flex items-start gap-2.5 rounded-[10px] border border-[#eedfae] bg-[#fdf6e5] px-3.5 py-2.5 text-[12.5px] leading-[1.65] text-[#6b5518]">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full bg-[#e8b93c] text-[11px] font-bold text-white"
+                  >
+                    !
+                  </span>
+                  <p>
+                    <strong>
+                      模型申报了 {artifacts.length + reclassifiedCount}{" "}
+                      个交付物，其中 {reclassifiedCount}{" "}
+                      个按规则自动归入过程文件。
+                    </strong>
+                    交付物是给人看的最终结果；脚本、中间数据和日志是得出结论的过程，平台留档但不参与验收。
+                  </p>
+                </div>
+              ) : null}
               {groups.length > 0 ? (
                 groups.map((group) => (
                   <div key={group.title}>
@@ -235,10 +322,27 @@ export function AcceptanceWizard({
                   这一棒没有声明结构化交付物。请结合交付摘要、运行日志和页面底部的实际附件验收。
                 </p>
               )}
+              {processFiles.length > 0 ? (
+                <details className="mx-4 mt-2 rounded-[10px] border border-dashed border-[#cddadd] bg-[#fafcfc]">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-[12.5px] font-semibold text-[#173b42] [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden="true" className="text-[#8296a0]">
+                      ▸
+                    </span>
+                    过程文件 · {processFiles.length} 个
+                    <span className="font-normal text-ink-muted">
+                      脚本与中间数据，全部留档可查，不影响验收
+                    </span>
+                  </summary>
+                  <div className="pb-1">
+                    {processFiles.map(renderProcessFile)}
+                  </div>
+                </details>
+              ) : null}
               <div className="mx-4 mt-2 mb-3 rounded-[9px] bg-[#e9eeef] px-3 py-2.5 text-[12px] leading-[1.65] text-[#586b72]">
                 {missingArtifacts > 0
                   ? `有 ${missingArtifacts} 项声明文件缺失，不能批准交接；可以退回并保留当前产物继续修正。`
                   : "文件存在性与哈希由 daemon 核验；超过 256MB 的文件会明确标记为跳过哈希，不代表完整性已验证。"}
+                过程文件归类有误时点「提为交付物」人工覆盖。
               </div>
             </div>
           ) : null}

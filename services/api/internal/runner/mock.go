@@ -89,6 +89,20 @@ func mockContract(req Request) service.HandoffContract {
 				"示例代码改动（mock fixture）",
 				"c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6", 4210),
 		},
+		ProcessFiles: []service.HandoffArtifact{
+			{
+				Path: "tools/mock-collect.py", Kind: "script",
+				Description: "采集脚本（mock fixture），模型误报为交付物后被自动归入",
+				SHA256:      "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+				Size:        876, Verified: true, HashStatus: "hashed", Reclassified: true,
+			},
+			{
+				Path: "out/mock-intermediate.json", Kind: "asset",
+				Description: "中间数据（mock fixture），留档不参与验收",
+				SHA256:      "f0e1d2c3b4a5968778695a4b3c2d1e0ff0e1d2c3b4a5968778695a4b3c2d1e0ff0",
+				Size:        1204, Verified: true, HashStatus: "hashed",
+			},
+		},
 		Checks: []service.HandoffCheck{
 			{
 				Name: "交付物声明完整性", Status: "pass", Authority: "self",

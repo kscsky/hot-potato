@@ -820,9 +820,12 @@ func (l *Loop) execute(parent context.Context, claim *client.Claim) {
 		))
 	}
 
-	if runErr == nil && !cancelled.Load() && len(result.Artifacts) > 0 {
+	if runErr == nil && !cancelled.Load() && len(result.Artifacts)+len(result.ProcessFiles) > 0 {
 		uploadCtx, cancelUpload := context.WithTimeout(context.Background(), 60*time.Second)
-		l.uploadDeliverables(uploadCtx, claim, dir, result.Artifacts, addEvent)
+		// 交付物与过程文件都归档：过程文件不参与验收，但留档供人预览溯源。
+		l.uploadDeliverables(uploadCtx, claim, dir,
+			append(append([]adapter.ArtifactDraft{}, result.Artifacts...), result.ProcessFiles...),
+			addEvent)
 		cancelUpload()
 	}
 
@@ -1045,6 +1048,7 @@ func (l *Loop) completeWithRetry(ctx context.Context, claim *client.Claim, resul
 			BlockedBy:          result.BlockedBy,
 			Confidence:         result.Confidence,
 			Artifacts:          clientArtifacts(result.Artifacts),
+			ProcessFiles:       clientArtifacts(result.ProcessFiles),
 			Checks:             clientChecks(result.Checks),
 			InputTokens:        result.Usage.InputTokens,
 			OutputTokens:       result.Usage.OutputTokens,
@@ -1120,12 +1124,14 @@ func clientArtifacts(artifacts []adapter.ArtifactDraft) []client.ArtifactResult 
 	out := make([]client.ArtifactResult, 0, len(artifacts))
 	for _, artifact := range artifacts {
 		out = append(out, client.ArtifactResult{
-			Path:        artifact.Path,
-			Kind:        artifact.Kind,
-			Description: artifact.Description,
-			SHA256:      artifact.SHA256,
-			Size:        artifact.Size,
-			Verified:    artifact.Verified,
+			Path:         artifact.Path,
+			Kind:         artifact.Kind,
+			Description:  artifact.Description,
+			SHA256:       artifact.SHA256,
+			Size:         artifact.Size,
+			Verified:     artifact.Verified,
+			HashStatus:   artifact.HashStatus,
+			Reclassified: artifact.Reclassified,
 		})
 	}
 	return out

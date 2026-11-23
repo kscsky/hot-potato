@@ -123,6 +123,7 @@ type Result struct {
 	BlockedBy          string          `json:"blocked_by,omitempty"`
 	Confidence         string          `json:"confidence,omitempty"`
 	Artifacts          []ArtifactDraft `json:"artifacts,omitempty"`
+	ProcessFiles       []ArtifactDraft `json:"process_files,omitempty"`
 	Checks             []CheckDraft    `json:"checks,omitempty"`
 	RepositoryBranch   string          `json:"-"`
 	RepositoryBaseline string          `json:"-"`
@@ -142,6 +143,8 @@ type ArtifactDraft struct {
 	Verified    bool   `json:"verified"`
 	// HashStatus：hashed（已算 sha256）| skipped（>256MB 跳哈希，≠完整性已验证）。
 	HashStatus string `json:"hash_status,omitempty"`
+	// Reclassified：模型把它申报成交付物，daemon 按规则自动归入过程文件。
+	Reclassified bool `json:"reclassified,omitempty"`
 }
 
 // CheckDraft 是模型自报的验证结果；authority 标记谁对结果负责——self（模型自报，

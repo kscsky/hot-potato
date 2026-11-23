@@ -4,7 +4,16 @@
   "title": "Hot Potato Handoff",
   "description": "hotpotato.handoff/2 责任交接契约。规范全文见 docs/spec/handoff-v2.md。",
   "type": "object",
-  "required": ["schema", "handoff_id", "turn_id", "from", "created_at", "status", "artifacts", "checks"],
+  "required": [
+    "schema",
+    "handoff_id",
+    "turn_id",
+    "from",
+    "created_at",
+    "status",
+    "artifacts",
+    "checks"
+  ],
   "properties": {
     "schema": {
       "const": "hotpotato.handoff/2"
@@ -47,6 +56,29 @@
           "size": { "type": "integer", "minimum": 0 },
           "verified": { "type": "boolean" },
           "hash_status": { "enum": ["hashed", "skipped"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "process_files": {
+      "description": "过程文件：脚本、中间数据、日志等得出结论的过程产物。留档可查，不参与验收，不计入机器核验统计。",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["path", "verified"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "kind": { "type": "string", "maxLength": 30 },
+          "description": { "type": "string", "maxLength": 220 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 },
+          "verified": { "type": "boolean" },
+          "hash_status": { "enum": ["hashed", "skipped"] },
+          "reclassified": {
+            "type": "boolean",
+            "description": "true = 模型把它申报成交付物，daemon 按规则自动归入过程文件"
+          }
         },
         "additionalProperties": true
       }

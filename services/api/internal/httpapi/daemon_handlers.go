@@ -213,6 +213,7 @@ type daemonCompleteRequest struct {
 		BlockedBy          string                    `json:"blocked_by"`
 		Confidence         string                    `json:"confidence"`
 		Artifacts          []service.HandoffArtifact `json:"artifacts"`
+		ProcessFiles       []service.HandoffArtifact `json:"process_files"`
 		Checks             []service.HandoffCheck    `json:"checks"`
 		InputTokens        int64                     `json:"input_tokens"`
 		OutputTokens       int64                     `json:"output_tokens"`
@@ -630,11 +631,12 @@ func (s *Server) handleDaemonComplete(w http.ResponseWriter, r *http.Request) {
 			NextBrief: req.Result.NextBrief, OpenQuestions: req.Result.OpenQuestions,
 			Citations: req.Result.Citations,
 			Contract: service.HandoffContract{
-				Status:     req.Result.Status,
-				BlockedBy:  req.Result.BlockedBy,
-				Confidence: req.Result.Confidence,
-				Artifacts:  req.Result.Artifacts,
-				Checks:     req.Result.Checks,
+				Status:       req.Result.Status,
+				BlockedBy:    req.Result.BlockedBy,
+				Confidence:   req.Result.Confidence,
+				Artifacts:    req.Result.Artifacts,
+				ProcessFiles: req.Result.ProcessFiles,
+				Checks:       req.Result.Checks,
 			},
 			InputTokens:        req.Result.InputTokens,
 			OutputTokens:       req.Result.OutputTokens,

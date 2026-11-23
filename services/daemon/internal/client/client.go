@@ -453,6 +453,10 @@ type ArtifactResult struct {
 	SHA256      string `json:"sha256,omitempty"`
 	Size        int64  `json:"size,omitempty"`
 	Verified    bool   `json:"verified"`
+	// HashStatus：hashed（已算 sha256）| skipped（>256MB 跳哈希）。
+	HashStatus string `json:"hash_status,omitempty"`
+	// Reclassified：模型申报成交付物、daemon 按规则自动归入过程文件。
+	Reclassified bool `json:"reclassified,omitempty"`
 }
 
 type CheckResult struct {
@@ -472,6 +476,7 @@ type Result struct {
 	BlockedBy          string           `json:"blocked_by,omitempty"`
 	Confidence         string           `json:"confidence,omitempty"`
 	Artifacts          []ArtifactResult `json:"artifacts,omitempty"`
+	ProcessFiles       []ArtifactResult `json:"process_files,omitempty"`
 	Checks             []CheckResult    `json:"checks,omitempty"`
 	InputTokens        int64            `json:"input_tokens"`
 	OutputTokens       int64            `json:"output_tokens"`

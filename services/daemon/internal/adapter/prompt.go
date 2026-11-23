@@ -83,7 +83,8 @@ func buildPrompt(inv Invocation) string {
 	builder.WriteString("- next_brief：写给下一棒执行者，同样分点、每点一行。\n")
 	builder.WriteString("交付契约（handoff/2，可选但强烈建议）：\n")
 	builder.WriteString("- status：done（全部完成）、partial（部分完成）或 blocked（卡住）；卡住时必须用 blocked_by 说明卡在哪、需要谁拍板。\n")
-	builder.WriteString("- artifacts：交付物清单，数组，每项形如 {\"path\":\"相对运行目录的路径\",\"kind\":\"code|doc|test|asset\",\"description\":\"一句话说明\"}。只登记真实存在的文件——daemon 会逐个校验存在性并计算 sha256，声称了却不存在的文件会被标红并阻断人工通过。\n")
+	builder.WriteString("- artifacts：交付物清单，数组，每项形如 {\"path\":\"相对运行目录的路径\",\"kind\":\"doc|report|data|build|config\",\"description\":\"一句话说明\"}。交付物是面向人的最终结果：结论、报告、文档、最终数据、构建产物。脚本、中间 JSON、日志、缓存不是交付物——它们属于过程文件，请放进 process_files（同样会被 daemon 校验和留档，但不参与验收）；误报进 artifacts 的脚本/日志会被 daemon 自动归入过程文件。只登记真实存在的文件——daemon 会逐个校验存在性并计算 sha256，声称了却不存在的交付物会被标红并阻断人工通过。\n")
+	builder.WriteString("- process_files：过程文件清单（可选），结构与 artifacts 相同，用于登记得出结论过程中用到的脚本、中间数据和日志，留档供人查阅。\n")
 	builder.WriteString("- checks：你自报的验证，数组，每项形如 {\"name\":\"go test ./...\",\"status\":\"pass|fail|skip\",\"evidence\":\"42 通过 · 退出码 0\"}。daemon 可能重跑取证，不要虚报。\n")
 	builder.WriteString("如果使用了团队记忆，请在 citations 中列出引用的编号（例如 [\"M1\",\"M2\"]）；没有使用则留空数组。\n")
 	builder.WriteString("运行目录中的 PREVIOUS_HANDOFF.json 是上一棒的输入，不要把它当作本棒输出文件。你只能修改当前运行目录中的文件；文件产物可以保留，但交接信息不要只写进 HANDOFF.json 或其他文件。\n")
@@ -93,7 +94,7 @@ func buildPrompt(inv Invocation) string {
 		builder.WriteString("这是最后一棒，next_brief 可以为空字符串。\n")
 	}
 	builder.WriteString("你的最终回复必须只包含下面这一个 JSON 对象：从 { 开始、到 } 结束，不要输出 JSON 以外的任何文字、标题或代码块围栏。\n")
-	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[],"citations":[],"status":"done","artifacts":[{"path":"docs/ORDER.md","kind":"doc","description":"设计文档"}],"checks":[{"name":"go test ./...","status":"pass","evidence":"42 通过"}]}`)
+	builder.WriteString(`{"delivered":"这一棒交付了什么","summary":"这一棒发生了什么","next_brief":"下一棒应该做什么","open_questions":[],"citations":[],"status":"done","artifacts":[{"path":"docs/ORDER.md","kind":"doc","description":"设计文档"}],"process_files":[{"path":"collect.py","kind":"script","description":"采集脚本"}],"checks":[{"name":"go test ./...","status":"pass","evidence":"42 通过"}]}`)
 	builder.WriteString("\n最后提醒：整条回复只能包含上面这个 JSON 对象。")
 	return builder.String()
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"path"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -14,15 +15,67 @@ import (
 const HandoffSchemaV2 = "hotpotato.handoff/2"
 
 const (
-	maxContractArtifacts  = 50
-	maxContractChecks     = 20
-	maxArtifactPathRunes  = 300
-	maxArtifactDescRunes  = 220
-	maxArtifactKindRunes  = 30
-	maxCheckNameRunes     = 100
-	maxCheckEvidenceRunes = 500
-	maxBlockedByRunes     = 500
+	maxContractArtifacts    = 50
+	maxContractProcessFiles = 100
+	maxContractChecks       = 20
+	maxArtifactPathRunes    = 300
+	maxArtifactDescRunes    = 220
+	maxArtifactKindRunes    = 30
+	maxCheckNameRunes       = 100
+	maxCheckEvidenceRunes   = 500
+	maxBlockedByRunes       = 500
 )
+
+// 交付物口径与 daemon 侧 adapter/handoff_contract.go 保持一致：交付物是面向人的
+// 最终结果（结论/报告/文档/最终数据/构建产物）；脚本、中间数据、日志归入
+// process_files 留档，不参与验收。服务端重新归一化时按同样规则兜底，防止老
+// daemon 或异常客户端把脚本直接写进交付物清单。
+var processFileExts = map[string]bool{
+	".py": true, ".sh": true, ".ps1": true, ".bat": true, ".cmd": true,
+	".mjs": true, ".log": true, ".tmp": true, ".lock": true,
+}
+
+var processFileKinds = map[string]bool{
+	"script": true, "log": true, "intermediate": true,
+	"temp": true, "cache": true, "tool": true, "asset": true, "raw": true,
+	// 不收 "code"：编码任务的交付物常以 kind=code 声明源码文件。
+}
+
+var processFilePrefixes = []string{"logs/", "tmp/", ".cache/", "node_modules/"}
+
+func isProcessFile(filePath, kind string) bool {
+	if processFileKinds[strings.ToLower(strings.TrimSpace(kind))] {
+		return true
+	}
+	if processFileExts[strings.ToLower(path.Ext(filePath))] {
+		return true
+	}
+	lowered := strings.ToLower(filePath)
+	for _, prefix := range processFilePrefixes {
+		if strings.HasPrefix(lowered, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeArtifactPath 与 daemon 侧一致的防御：只接受运行目录内的相对路径，
+// 绝对路径、盘符与越界路径一律拒绝。
+func normalizeArtifactPath(raw string) (string, bool) {
+	trimmed := strings.ReplaceAll(strings.TrimSpace(raw), `\`, "/")
+	if trimmed == "" || path.IsAbs(trimmed) || strings.HasPrefix(trimmed, "/") {
+		return "", false
+	}
+	if len(trimmed) >= 2 && trimmed[1] == ':' &&
+		(trimmed[0] >= 'a' && trimmed[0] <= 'z' || trimmed[0] >= 'A' && trimmed[0] <= 'Z') {
+		return "", false
+	}
+	cleaned := path.Clean(trimmed)
+	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return "", false
+	}
+	return cleaned, true
+}
 
 // HandoffParty 标识交接的发出方（from）。to 由路由决定，不进契约。
 type HandoffParty struct {
@@ -40,6 +93,8 @@ type HandoffArtifact struct {
 	Verified    bool   `json:"verified"`
 	// HashStatus：hashed（已算 sha256）| skipped（>256MB 跳哈希，≠完整性已验证）。
 	HashStatus string `json:"hash_status,omitempty"`
+	// Reclassified：模型申报成交付物、daemon 按规则自动归入过程文件。
+	Reclassified bool `json:"reclassified,omitempty"`
 }
 
 type HandoffCheck struct {
@@ -76,8 +131,11 @@ type HandoffContract struct {
 	Confidence      string            `json:"confidence,omitempty"`
 	Delivered       string            `json:"delivered,omitempty"`
 	Artifacts       []HandoffArtifact `json:"artifacts"`
-	Checks          []HandoffCheck    `json:"checks"`
-	Review          *HandoffReview    `json:"review,omitempty"`
+	// ProcessFiles：过程文件（脚本/中间数据/日志），留档可查但不参与验收、
+	// 不计入机器核验统计，也不影响 effective_status。
+	ProcessFiles []HandoffArtifact `json:"process_files,omitempty"`
+	Checks       []HandoffCheck    `json:"checks"`
+	Review       *HandoffReview    `json:"review,omitempty"`
 }
 
 // DeriveEffectiveStatus 机器结论：自报状态 ∧ 机器校验。模型报 done 但有缺失
@@ -127,7 +185,7 @@ func (c *HandoffContract) HydrateEnvelope(
 // IsZero 判断是否为 v1 交接（没有任何 v2 字段），DTO 层据此省略 contract。
 func (c HandoffContract) IsZero() bool {
 	return c.Status == "" && c.BlockedBy == "" && c.Confidence == "" &&
-		len(c.Artifacts) == 0 && len(c.Checks) == 0
+		len(c.Artifacts) == 0 && len(c.ProcessFiles) == 0 && len(c.Checks) == 0
 }
 
 // VerifiedCount 返回机器校验通过的交付物数，供 UI 展示「校验 3/4」。
@@ -167,32 +225,70 @@ func normalizeHandoffContract(c *HandoffContract) {
 		c.Confidence = ""
 	}
 
-	artifacts := make([]HandoffArtifact, 0, len(c.Artifacts))
-	seen := map[string]bool{}
-	for _, artifact := range c.Artifacts {
-		path := strings.TrimSpace(artifact.Path)
-		if path == "" || seen[path] {
-			continue
-		}
-		seen[path] = true
+	normalizeEntry := func(artifact HandoffArtifact) HandoffArtifact {
 		hashStatus := artifact.HashStatus
 		if hashStatus != "hashed" && hashStatus != "skipped" {
 			hashStatus = ""
 		}
-		artifacts = append(artifacts, HandoffArtifact{
-			Path:        truncateHandoffRunes(path, maxArtifactPathRunes),
-			Kind:        truncateHandoffRunes(strings.TrimSpace(artifact.Kind), maxArtifactKindRunes),
-			Description: truncateHandoffRunes(strings.TrimSpace(artifact.Description), maxArtifactDescRunes),
-			SHA256:      strings.TrimSpace(artifact.SHA256),
-			Size:        artifact.Size,
-			Verified:    artifact.Verified,
-			HashStatus:  hashStatus,
-		})
+		return HandoffArtifact{
+			Path:         truncateHandoffRunes(artifact.Path, maxArtifactPathRunes),
+			Kind:         truncateHandoffRunes(strings.TrimSpace(artifact.Kind), maxArtifactKindRunes),
+			Description:  truncateHandoffRunes(strings.TrimSpace(artifact.Description), maxArtifactDescRunes),
+			SHA256:       strings.TrimSpace(artifact.SHA256),
+			Size:         artifact.Size,
+			Verified:     artifact.Verified,
+			HashStatus:   hashStatus,
+			Reclassified: artifact.Reclassified,
+		}
+	}
+
+	artifacts := make([]HandoffArtifact, 0, len(c.Artifacts))
+	processFiles := make([]HandoffArtifact, 0, len(c.ProcessFiles))
+	seen := map[string]bool{}
+	// 交付物口径优先：先收交付物清单，混进来的脚本/中间数据按规则归入过程
+	// 文件；再收模型直接申报的过程文件。daemon 已分类过，这里是服务端兜底。
+	for _, artifact := range c.Artifacts {
+		path, ok := normalizeArtifactPath(artifact.Path)
+		if !ok || seen[path] {
+			continue
+		}
+		seen[path] = true
+		entry := normalizeEntry(artifact)
+		entry.Path = path
+		if isProcessFile(path, artifact.Kind) {
+			if len(processFiles) >= maxContractProcessFiles {
+				continue
+			}
+			entry.Reclassified = true
+			processFiles = append(processFiles, entry)
+			continue
+		}
+		entry.Reclassified = false
+		artifacts = append(artifacts, entry)
 		if len(artifacts) >= maxContractArtifacts {
 			break
 		}
 	}
+	for _, file := range c.ProcessFiles {
+		path, ok := normalizeArtifactPath(file.Path)
+		if !ok || seen[path] {
+			continue
+		}
+		seen[path] = true
+		entry := normalizeEntry(file)
+		entry.Path = path
+		// 保留 daemon 打的 reclassified 标记：true 表示这条是模型误报为交付物、
+		// 被 daemon 按规则归入过程文件的，UI 据此显示「自动归入」横幅。
+		processFiles = append(processFiles, entry)
+		if len(processFiles) >= maxContractProcessFiles {
+			break
+		}
+	}
+	if len(processFiles) == 0 {
+		processFiles = nil
+	}
 	c.Artifacts = artifacts
+	c.ProcessFiles = processFiles
 
 	checks := make([]HandoffCheck, 0, len(c.Checks))
 	for _, check := range c.Checks {

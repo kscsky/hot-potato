@@ -456,6 +456,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/issues/{id}/turns/{turn}/promote-artifact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Promote a process file to a deliverable (human override of auto-classification)
+     * @description 过程文件在运行时已由 daemon 实测，提升后沿用机器校验结果并重新推导 effective_status；仅允许在待审核状态操作
+     */
+    post: operations["promoteProcessFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/issues/{id}/turns/{turn}/assign": {
     parameters: {
       query?: never;
@@ -3554,7 +3574,10 @@ export interface components {
       /** @enum {string} */
       confidence?: "high" | "medium" | "low" | "";
       delivered?: string;
+      /** @description 交付物清单：面向人的最终结果（结论/报告/文档/最终数据/构建产物）。只登记真实存在的文件，daemon 实测存在性与 sha256 */
       artifacts: components["schemas"]["HandoffArtifact"][];
+      /** @description 过程文件：脚本、中间数据、日志等过程产物。留档可查，不参与验收、不计入机器核验统计 */
+      process_files?: components["schemas"]["HandoffArtifact"][];
       checks: components["schemas"]["HandoffCheck"][];
       review?: components["schemas"]["HandoffReview"];
     };
@@ -3588,6 +3611,8 @@ export interface components {
        * @enum {string}
        */
       hash_status?: "hashed" | "skipped" | "";
+      /** @description true=模型把它申报成交付物，daemon 按规则自动归入过程文件（仅出现在 process_files 里） */
+      reclassified?: boolean;
     };
     HandoffCheck: {
       name: string;
@@ -6190,6 +6215,48 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Code accepted; full aggregate returned */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDetailEnvelope"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  promoteProcessFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+        /** @description Replaying the same key and body within 24 hours returns the original response */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+        turn: components["parameters"]["Turn"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description 要提升的过程文件在运行目录内的相对路径 */
+          path: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Process file promoted; full aggregate returned */
       200: {
         headers: {
           [name: string]: unknown;

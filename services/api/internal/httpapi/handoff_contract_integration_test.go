@@ -97,3 +97,94 @@ func TestHandoffContractRelayInjection(t *testing.T) {
 			"error_message": "测试收尾", "outcome": "cancelled",
 		}, http.StatusOK, nil)
 }
+
+// TestHandoffContractPromoteProcessFile 回归守护「过程文件 → 交付物」的人工提升：
+//  1. 模型把脚本误报进交付物时，服务端归一化自动降级到 process_files 并打 reclassified；
+//  2. promote-artifact 把它移回 artifacts 并清除 reclassified 标记；
+//  3. 已不存在的过程文件返回 404，已验收的交接返回 409。
+func TestHandoffContractPromoteProcessFile(t *testing.T) {
+	env := newTestEnv(t)
+	client := env.client()
+	client.register("promote@example.com")
+	workspace := client.createWorkspace("Promote Lab", "promote-lab")
+	runtime := client.createRuntime(workspace.ID, "本机")
+	agent := client.createBoundAgent(workspace.ID, "采集助手", runtime.Runtime.ID)
+
+	issue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "交付物分级",
+		Turns: []createTurnRequest{
+			{HolderKind: "agent", HolderID: agent.ID, Title: "采集"},
+		},
+	}, nil)
+	client.heartbeatRuntime(runtime.Token, "contract-test")
+	claim := client.claimRun(runtime.Token)
+
+	client.daemonJSON("POST", "/api/daemon/runs/"+claim.RunID+"/complete", runtime.Token,
+		map[string]any{
+			"lease_id": claim.LeaseID,
+			"result": map[string]any{
+				"delivered": "采集完成",
+				"summary":   "结论见报告",
+				"artifacts": []map[string]any{
+					{"path": "out/report.md", "kind": "doc", "description": "最终报告", "verified": true},
+					{"path": "scripts/collect.py", "kind": "script", "description": "采集脚本", "verified": true},
+				},
+			},
+		}, http.StatusOK, nil)
+
+	detail := client.getIssue(workspace.ID, issue.Issue.ID)
+	if detail.Turns[0].State != "review" {
+		t.Fatalf("turn state = %s, want review", detail.Turns[0].State)
+	}
+	if detail.Turns[0].Handoff == nil || detail.Turns[0].Handoff.Contract == nil {
+		t.Fatalf("handoff contract missing: %+v", detail.Turns[0].Handoff)
+	}
+	contract := detail.Turns[0].Handoff.Contract
+	if len(contract.Artifacts) != 1 || contract.Artifacts[0].Path != "out/report.md" {
+		t.Fatalf("artifacts = %+v, want only out/report.md", contract.Artifacts)
+	}
+	if len(contract.ProcessFiles) != 1 ||
+		contract.ProcessFiles[0].Path != "scripts/collect.py" ||
+		!contract.ProcessFiles[0].Reclassified {
+		t.Fatalf("process_files = %+v, want reclassified scripts/collect.py", contract.ProcessFiles)
+	}
+
+	turnID := detail.Turns[0].ID
+	promotePath := "/api/workspaces/" + workspace.ID + "/issues/" + issue.Issue.ID +
+		"/turns/" + turnID + "/promote-artifact"
+
+	var promoted issueDetailDTO
+	client.do("POST", promotePath, map[string]any{"path": "scripts/collect.py"},
+		client.csrf, nil, http.StatusOK, &promoted)
+	promotedContract := promoted.Turns[0].Handoff.Contract
+	if len(promotedContract.ProcessFiles) != 0 {
+		t.Fatalf("process_files after promote = %+v, want empty", promotedContract.ProcessFiles)
+	}
+	if len(promotedContract.Artifacts) != 2 {
+		t.Fatalf("artifacts after promote = %+v, want 2 entries", promotedContract.Artifacts)
+	}
+	found := false
+	for _, artifact := range promotedContract.Artifacts {
+		if artifact.Path == "scripts/collect.py" {
+			found = true
+			if artifact.Reclassified {
+				t.Fatal("promoted artifact still marked reclassified")
+			}
+			if !artifact.Verified {
+				t.Fatal("promoted artifact lost daemon verification result")
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("promoted artifact missing from artifacts: %+v", promotedContract.Artifacts)
+	}
+
+	// 已提升过的路径不在过程文件里 → 404。
+	client.do("POST", promotePath, map[string]any{"path": "scripts/collect.py"},
+		client.csrf, nil, http.StatusNotFound, nil)
+
+	// 验收后交接定稿 → 409。
+	client.approve(workspace.ID, issue.Issue.ID, turnID)
+	client.do("POST", promotePath, map[string]any{"path": "out/report.md"},
+		client.csrf, nil, http.StatusConflict, nil)
+}

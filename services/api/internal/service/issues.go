@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -617,6 +618,94 @@ func (s *Issues) Approve(ctx context.Context, workspaceID, issueID, turnID strin
 		return err
 	}
 
+	if err := tx.Commit(ctx); err != nil {
+		return apperr.Cause(err)
+	}
+	return nil
+}
+
+// PromoteProcessFile 把过程文件人工提升为交付物：模型/规则归类有误时的人工覆盖。
+// 过程文件在运行时已由 daemon 实测（存在性/sha256），提升后沿用机器校验结果并
+// 重新推导 effective_status；只允许在待审核状态操作，验收过的交接不再改动。
+func (s *Issues) PromoteProcessFile(
+	ctx context.Context, workspaceID, issueID, turnID string, actor Actor, filePath string,
+) error {
+	filePath = strings.TrimSpace(filePath)
+	if filePath == "" {
+		return apperr.Validation(map[string]string{"path": "请给出要提升的过程文件路径。"})
+	}
+
+	tx, err := s.Store.Pool.Begin(ctx)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	issue, turn, err := s.lockIssueAndTurn(ctx, tx, workspaceID, issueID, turnID)
+	if err != nil {
+		return err
+	}
+	actor.IsIssueCreator = issue.CreatedBy == actor.UserID
+	if err := relay.GuardApprove(relay.TurnState(turn.State), relay.Actor{
+		UserID: actor.UserID, CanManage: actor.CanManage, IsIssueCreator: actor.IsIssueCreator,
+	}); err != nil {
+		return mapGuardError(err)
+	}
+
+	handoff, err := s.Store.LatestHandoffForTurn(ctx, tx, turn.ID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return apperr.Conflict("turn_state_changed", "这一棒没有可审核的交接，请刷新后重试。")
+		}
+		return apperr.Cause(err)
+	}
+	var contract HandoffContract
+	if len(handoff.Contract) > 0 {
+		if err := json.Unmarshal(handoff.Contract, &contract); err != nil {
+			return apperr.Cause(err)
+		}
+	}
+	found := -1
+	for index := range contract.ProcessFiles {
+		if contract.ProcessFiles[index].Path == filePath {
+			found = index
+			break
+		}
+	}
+	if found < 0 {
+		return apperr.NotFound("process_file_not_found", "这个过程文件不在交接里，可能已被提升或刷新后重试。")
+	}
+	entry := contract.ProcessFiles[found]
+	entry.Reclassified = false
+	contract.ProcessFiles = append(
+		contract.ProcessFiles[:found], contract.ProcessFiles[found+1:]...)
+	if len(contract.ProcessFiles) == 0 {
+		contract.ProcessFiles = nil
+	}
+	contract.Artifacts = append(contract.Artifacts, entry)
+	contract.DeriveEffectiveStatus()
+
+	contractJSON, err := json.Marshal(contract)
+	if err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.UpdateHandoffContract(ctx, tx, handoff.ID, contractJSON); err != nil {
+		return apperr.Cause(err)
+	}
+	payload := map[string]any{
+		"turn_id": turn.ID, "handoff_id": handoff.ID, "position": turn.Position,
+		"path": filePath, "actor_label": actor.DisplayName,
+	}
+	if err := s.Store.InsertActivity(
+		ctx, tx, workspaceID, issueID, "member", &actor.UserID, "handoff.artifact_promoted", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
+	if err := s.Store.InsertOutboxEvent(
+		ctx, tx, workspaceID, issueID, "handoff.artifact_promoted", payload,
+	); err != nil {
+		return apperr.Cause(err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return apperr.Cause(err)
 	}

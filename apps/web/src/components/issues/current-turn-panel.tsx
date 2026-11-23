@@ -609,6 +609,7 @@ function ReviewSection({
   const [returnReason, setReturnReason] = useState("");
   const [returnMode, setReturnMode] = useState<"resume" | "fresh">("resume");
   const [returning, setReturning] = useState(false);
+  const [promoting, setPromoting] = useState(false);
   const handoff = turn.handoff;
 
   async function approve() {
@@ -641,6 +642,22 @@ function ReviewSection({
       handle(err);
     } finally {
       setAcceptingCode(false);
+    }
+  }
+
+  async function promoteArtifact(path: string) {
+    setPromoting(true);
+    setError(null);
+    try {
+      const updated = await apiFetch<IssueDetail>(
+        `/api/workspaces/${encodeURIComponent(slug)}/issues/${encodeURIComponent(detail.issue.id)}/turns/${encodeURIComponent(turn.id)}/promote-artifact`,
+        { method: "POST", body: { path } },
+      );
+      commit(updated);
+    } catch (err) {
+      handle(err);
+    } finally {
+      setPromoting(false);
     }
   }
 
@@ -758,11 +775,13 @@ function ReviewSection({
             confirming={confirming}
             approving={pending}
             acceptingCode={acceptingCode}
+            promoting={promoting}
             onStartApproval={() => setConfirming(true)}
             onCancelApproval={() => setConfirming(false)}
             onApprove={() => void approve()}
             onAcceptCode={() => void acceptCode()}
             onViewDiff={onViewDiff}
+            onPromoteArtifact={(path) => void promoteArtifact(path)}
           />
         ) : null}
 

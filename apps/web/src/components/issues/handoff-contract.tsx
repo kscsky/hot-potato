@@ -31,12 +31,14 @@ const AUTHORITY_META: Record<string, { label: string; className: string }> = {
   },
 };
 
-function formatSize(size?: number): string {
+export function formatFileSize(size?: number): string {
   if (!size || size <= 0) return "";
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
+
+const formatSize = formatFileSize;
 
 const FILE_ICON_COLORS: Record<string, string> = {
   pdf: "linear-gradient(135deg, #c25e52, #a4442c)",
@@ -212,6 +214,10 @@ export function HandoffContractPanel({
   const effective = contract.effective_status || status;
   const effectiveOverrode = effective !== status;
   const artifacts = contract.artifacts ?? [];
+  const processFiles = contract.process_files ?? [];
+  const reclassifiedCount = processFiles.filter(
+    (file) => file.reclassified,
+  ).length;
   const checks = contract.checks ?? [];
   const verifiedCount = artifacts.filter(
     (artifact) => artifact.verified,
@@ -282,6 +288,46 @@ export function HandoffContractPanel({
               <ArtifactRow key={artifact.path} artifact={artifact} />
             ))}
           </div>
+        </div>
+      ) : null}
+
+      {processFiles.length > 0 ? (
+        <div>
+          {reclassifiedCount > 0 ? (
+            <p className="mb-1.5 rounded-[10px] border border-[#eedfae] bg-[#fdf6e5] px-3 py-2 text-[12px] leading-[1.6] text-[#6b5518]">
+              模型申报了 {artifacts.length + reclassifiedCount} 个交付物，其中{" "}
+              {reclassifiedCount}{" "}
+              个按规则自动归入过程文件：脚本、中间数据和日志是得出结论的过程，留档但不参与验收。
+            </p>
+          ) : null}
+          <details className="rounded-[10px] border border-dashed border-[#cdd4d6] bg-[#fafcfc]">
+            <summary className="cursor-pointer list-none px-3 py-2 text-[12.5px] font-semibold text-[#24424a] [&::-webkit-details-marker]:hidden">
+              过程文件 · {processFiles.length} 个
+              <span className="ml-2 font-normal text-ink-muted">
+                留档可查，不影响验收
+              </span>
+            </summary>
+            <div className="space-y-1 px-2 pb-2">
+              {processFiles.map((file) => (
+                <div
+                  key={file.path}
+                  className="flex items-center gap-2.5 rounded-[8px] px-2 py-1.5"
+                >
+                  <FileTypeIcon name={file.path} small />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all font-mono text-[12px] font-semibold text-[#24424a]">
+                      {file.path}
+                    </p>
+                    <p className="text-[11px] text-ink-muted">
+                      {file.size ? `${formatFileSize(file.size)} · ` : ""}
+                      留档不验收
+                      {file.reclassified ? " · 自动归入" : ""}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
         </div>
       ) : null}
 

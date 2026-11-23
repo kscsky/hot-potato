@@ -116,3 +116,62 @@ func TestVerifyArtifactsEmptyWorkDir(t *testing.T) {
 		t.Fatal("无运行目录时不应标记 verified")
 	}
 }
+
+func TestNormalizeContractReclassifiesProcessFiles(t *testing.T) {
+	result := &Result{Artifacts: []ArtifactDraft{
+		{Path: "RECON_NOTES.md", Kind: "doc"},          // 结果文档，保留
+		{Path: "collect_github.py", Kind: "code"},      // 脚本，按扩展名归入过程
+		{Path: "github_repos.json", Kind: "asset"},     // 中间数据，按 kind 归入过程
+		{Path: "logs/probe.log", Kind: "doc"},          // 日志目录，按前缀归入过程
+		{Path: "dist/report.pdf", Kind: "build"},       // 构建产物，保留
+		{Path: "src/order/aggregate.go", Kind: "code"}, // 编码任务源码交付，保留
+	}}
+	normalizeContract(result)
+
+	if len(result.Artifacts) != 3 {
+		t.Fatalf("应保留 3 个交付物，实际 %d: %+v", len(result.Artifacts), result.Artifacts)
+	}
+	if len(result.ProcessFiles) != 3 {
+		t.Fatalf("应归入 3 个过程文件，实际 %d: %+v", len(result.ProcessFiles), result.ProcessFiles)
+	}
+	for _, file := range result.ProcessFiles {
+		if !file.Reclassified {
+			t.Fatalf("从交付物清单归入的过程文件应标 reclassified=true：%s", file.Path)
+		}
+	}
+}
+
+func TestNormalizeContractModelDeclaredProcessFiles(t *testing.T) {
+	result := &Result{
+		Artifacts: []ArtifactDraft{{Path: "docs/ORDER.md", Kind: "doc"}},
+		ProcessFiles: []ArtifactDraft{
+			{Path: "collect.py", Kind: "script"},
+			{Path: "docs/ORDER.md"}, // 与交付物重复，应丢弃
+		},
+	}
+	normalizeContract(result)
+	if len(result.Artifacts) != 1 || len(result.ProcessFiles) != 1 {
+		t.Fatalf("交付物/过程文件应各 1 个，实际 %d/%d", len(result.Artifacts), len(result.ProcessFiles))
+	}
+	if result.ProcessFiles[0].Reclassified {
+		t.Fatal("模型直接申报的过程文件不应标 reclassified")
+	}
+}
+
+func TestVerifyArtifactsCoversProcessFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "collect.py"), []byte("# collect\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result := &Result{ProcessFiles: []ArtifactDraft{
+		{Path: "collect.py"},
+		{Path: "missing.py"},
+	}}
+	verifyArtifacts(result, dir)
+	if !result.ProcessFiles[0].Verified {
+		t.Fatal("存在的过程文件应 verified=true")
+	}
+	if result.ProcessFiles[1].Verified {
+		t.Fatal("缺失的过程文件应 verified=false")
+	}
+}

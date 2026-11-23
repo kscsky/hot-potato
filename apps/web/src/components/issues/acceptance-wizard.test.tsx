@@ -170,4 +170,52 @@ describe("AcceptanceWizard", () => {
     expect(screen.getByRole("link", { name: "下载" })).toBeTruthy();
     expect(screen.getByText("未归档")).toBeTruthy();
   });
+
+  it("过程文件单独折叠展示，自动归入有横幅提示", () => {
+    const props = makeProps();
+    props.handoff.contract!.process_files = [
+      {
+        path: "tools/collect.py",
+        kind: "script",
+        verified: true,
+        reclassified: true,
+      },
+      { path: "out/intermediate.json", kind: "asset", verified: true },
+    ];
+    render(<AcceptanceWizard {...props} />);
+
+    expect(screen.getByText(/模型申报了 2 个交付物/)).toBeTruthy();
+    expect(screen.getByText(/1\s*个按规则自动归入过程文件/)).toBeTruthy();
+    expect(screen.getByText(/过程文件 · 2 个/)).toBeTruthy();
+    // 过程文件不参与机器核验计数：核验徽章只算交付物
+    expect(screen.getByText("机器核验 1 / 1")).toBeTruthy();
+    // 折叠区域里的过程文件在 DOM 中，但不混入交付物分组
+    expect(screen.getByText("tools/collect.py")).toBeTruthy();
+    expect(screen.getByText("out/intermediate.json")).toBeTruthy();
+  });
+
+  it("过程文件可人工提为交付物，验收后不再显示提升入口", () => {
+    const props = makeProps();
+    props.onPromoteArtifact = vi.fn();
+    props.handoff.contract!.process_files = [
+      { path: "tools/collect.py", kind: "script", verified: true },
+    ];
+    const { rerender } = render(<AcceptanceWizard {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "提为交付物" }));
+    expect(props.onPromoteArtifact).toHaveBeenCalledWith("tools/collect.py");
+
+    props.handoff = { ...props.handoff, accepted_at: "2026-11-18T11:00:00Z" };
+    rerender(<AcceptanceWizard {...props} />);
+    expect(screen.queryByRole("button", { name: "提为交付物" })).toBeNull();
+  });
+
+  it("没有提升回调时不显示提升按钮", () => {
+    const props = makeProps();
+    props.handoff.contract!.process_files = [
+      { path: "tools/collect.py", kind: "script", verified: true },
+    ];
+    render(<AcceptanceWizard {...props} />);
+    expect(screen.queryByRole("button", { name: "提为交付物" })).toBeNull();
+  });
 });

@@ -15,6 +15,7 @@ import (
 
 const (
 	maxContractArtifacts     = 50
+	maxContractProcessFiles  = 100
 	maxContractChecks        = 20
 	maxArtifactDescRunes     = 200
 	maxArtifactKindRunes     = 30
@@ -23,6 +24,42 @@ const (
 	maxBlockedByRunes        = 500
 	maxArtifactFileForHashMB = 256
 )
+
+// 交付物口径：交付物是面向人的最终结果（结论/报告/文档/最终数据/构建产物）；
+// 脚本、中间数据、日志是得出结论的过程，归入 process_files 留档，不参与验收。
+// 模型声明错口径时 daemon 按下面的规则兜底归类，结果写进契约（reclassified=true），
+// UI 会把自动归类明示出来，不静默。
+var processFileExts = map[string]bool{
+	".py": true, ".sh": true, ".ps1": true, ".bat": true, ".cmd": true,
+	".mjs": true, ".log": true, ".tmp": true, ".lock": true,
+}
+
+var processFileKinds = map[string]bool{
+	"script": true, "log": true, "intermediate": true,
+	"temp": true, "cache": true, "tool": true, "asset": true, "raw": true,
+	// 注意不收 "code"：编码任务的交付物常以 kind=code 声明源码文件，
+	// 过程脚本靠扩展名（.py/.sh/…）和路径前缀兜底即可。
+}
+
+var processFilePrefixes = []string{"logs/", "tmp/", ".cache/", "node_modules/"}
+
+// isProcessFile 判定一个路径是否属于过程文件。kind 命中过程类词表、扩展名是
+// 脚本/日志、或路径在已知过程目录下，三者满足其一即归类为过程文件。
+func isProcessFile(filePath, kind string) bool {
+	if processFileKinds[strings.ToLower(strings.TrimSpace(kind))] {
+		return true
+	}
+	if processFileExts[strings.ToLower(path.Ext(filePath))] {
+		return true
+	}
+	lowered := strings.ToLower(filePath)
+	for _, prefix := range processFilePrefixes {
+		if strings.HasPrefix(lowered, prefix) {
+			return true
+		}
+	}
+	return false
+}
 
 // normalizeContract 在 validateHandoff 之后调用：把契约字段收敛到合法范围。
 // status 为空时保持为空，由服务端按运行结果推导；blocked 必须带 blocked_by，
@@ -44,23 +81,51 @@ func normalizeContract(result *Result) {
 	}
 
 	artifacts := make([]ArtifactDraft, 0, len(result.Artifacts))
+	processFiles := make([]ArtifactDraft, 0, len(result.ProcessFiles))
 	seen := map[string]bool{}
+	// 先收交付物清单：交付物口径优先，同一路径不再被过程文件抢占。
+	// 交付物里混进来的脚本/中间数据按规则归入过程文件并打 reclassified 标记。
 	for _, artifact := range result.Artifacts {
 		path, ok := normalizeArtifactPath(artifact.Path)
 		if !ok || seen[path] {
 			continue
 		}
 		seen[path] = true
-		artifacts = append(artifacts, ArtifactDraft{
+		entry := ArtifactDraft{
 			Path:        path,
 			Kind:        truncateRunes(strings.TrimSpace(artifact.Kind), maxArtifactKindRunes),
 			Description: truncateRunes(strings.TrimSpace(artifact.Description), maxArtifactDescRunes),
-		})
+		}
+		if isProcessFile(path, artifact.Kind) {
+			if len(processFiles) >= maxContractProcessFiles {
+				continue
+			}
+			entry.Reclassified = true
+			processFiles = append(processFiles, entry)
+			continue
+		}
+		artifacts = append(artifacts, entry)
 		if len(artifacts) >= maxContractArtifacts {
 			break
 		}
 	}
+	for _, file := range result.ProcessFiles {
+		path, ok := normalizeArtifactPath(file.Path)
+		if !ok || seen[path] {
+			continue
+		}
+		seen[path] = true
+		processFiles = append(processFiles, ArtifactDraft{
+			Path:        path,
+			Kind:        truncateRunes(strings.TrimSpace(file.Kind), maxArtifactKindRunes),
+			Description: truncateRunes(strings.TrimSpace(file.Description), maxArtifactDescRunes),
+		})
+		if len(processFiles) >= maxContractProcessFiles {
+			break
+		}
+	}
 	result.Artifacts = artifacts
+	result.ProcessFiles = processFiles
 
 	checks := make([]CheckDraft, 0, len(result.Checks))
 	for _, check := range result.Checks {
@@ -108,14 +173,19 @@ func isASCIILetter(b byte) bool {
 	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
-// verifyArtifacts 在运行目录里实测每个交付物：存在性、大小、sha256。
+// verifyArtifacts 在运行目录里实测每个交付物/过程文件：存在性、大小、sha256。
 // 永不返回错误——缺失文件标记 verified=false，正是契约要暴露的「说了但没产出」。
 func verifyArtifacts(result *Result, workDir string) {
 	if strings.TrimSpace(workDir) == "" {
 		return
 	}
-	for index := range result.Artifacts {
-		artifact := &result.Artifacts[index]
+	verifyArtifactList(result.Artifacts, workDir)
+	verifyArtifactList(result.ProcessFiles, workDir)
+}
+
+func verifyArtifactList(artifacts []ArtifactDraft, workDir string) {
+	for index := range artifacts {
+		artifact := &artifacts[index]
 		rel, ok := normalizeArtifactPath(artifact.Path)
 		if !ok {
 			artifact.Verified = false

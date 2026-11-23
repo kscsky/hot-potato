@@ -5,6 +5,47 @@ import (
 	"time"
 )
 
+func TestNormalizeHandoffContractReclassifiesProcessFiles(t *testing.T) {
+	contract := HandoffContract{
+		Status: "done",
+		Artifacts: []HandoffArtifact{
+			{Path: "RECON_NOTES.md", Kind: "doc", Verified: true},
+			{Path: "collect.py", Kind: "script", Verified: true},           // 脚本归入过程
+			{Path: "data/github_repos.json", Kind: "asset"},                // 中间数据归入过程
+			{Path: "../escape.sh"},                                         // 越界路径丢弃
+			{Path: "C:/abs/path.md"},                                       // 绝对路径丢弃
+			{Path: "src/order/aggregate.go", Kind: "code", Verified: true}, // 编码交付保留
+		},
+		ProcessFiles: []HandoffArtifact{
+			{Path: "logs/probe.log", Kind: "log", Reclassified: true}, // 保留 daemon 标记
+			{Path: "collect.py"}, // 与上面重复，丢弃
+		},
+	}
+	normalizeHandoffContract(&contract)
+
+	if len(contract.Artifacts) != 2 {
+		t.Fatalf("应保留 2 个交付物，实际 %+v", contract.Artifacts)
+	}
+	for _, artifact := range contract.Artifacts {
+		if artifact.Reclassified {
+			t.Fatalf("交付物不应带 reclassified 标记：%s", artifact.Path)
+		}
+	}
+	if len(contract.ProcessFiles) != 3 {
+		t.Fatalf("应有 3 个过程文件，实际 %+v", contract.ProcessFiles)
+	}
+	byPath := map[string]HandoffArtifact{}
+	for _, file := range contract.ProcessFiles {
+		byPath[file.Path] = file
+	}
+	if !byPath["collect.py"].Reclassified || !byPath["data/github_repos.json"].Reclassified {
+		t.Fatal("从交付物清单归入的过程文件应标 reclassified=true")
+	}
+	if !byPath["logs/probe.log"].Reclassified {
+		t.Fatal("daemon 已打的 reclassified 标记应保留")
+	}
+}
+
 func TestNormalizeHandoffContract(t *testing.T) {
 	contract := HandoffContract{
 		Status:    "blocked",

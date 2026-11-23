@@ -85,6 +85,15 @@ func (f *FakeAdapter) Run(
 				_ = emit(Event{Kind: "status", Content: "已写出模拟交付物 out/fake-deliverable.md"})
 			}
 		}
+		// 同时产出一份过程文件，验证「脚本/中间数据自动归入过程文件」的展示链路。
+		processPath := "out/fake-collect.py"
+		processFull := filepath.Join(inv.WorkDir, filepath.FromSlash(processPath))
+		if err := os.WriteFile(processFull, []byte("# fake 适配器生成的模拟过程脚本\n"), 0o644); err == nil {
+			result.ProcessFiles = append(result.ProcessFiles, ArtifactDraft{
+				Path: processPath, Kind: "script",
+				Description: "fake 适配器生成的模拟过程脚本",
+			})
+		}
 	}
 	normalizeContract(&result)
 	verifyArtifacts(&result, inv.WorkDir)
