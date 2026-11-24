@@ -243,7 +243,13 @@ export default function IssuesPage() {
                     <div className="flex items-start justify-between gap-2 sm:flex-col sm:items-end sm:text-right">
                       {issue.current_turn ? (
                         <>
-                          <TurnStateBadge state={issue.current_turn.state} />
+                          <TurnStateBadge
+                            state={issue.current_turn.state}
+                            isCurrentHolder={
+                              issue.current_turn.holder_kind === "member" &&
+                              issue.current_turn.holder_id === me.data?.user.id
+                            }
+                          />
                           <p className="max-w-[220px] truncate text-[11px] text-ink-muted">
                             {issue.current_turn.state === "waiting"
                               ? waitingLabel(issue.current_turn.waiting_reason)

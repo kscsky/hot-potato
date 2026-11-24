@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 交接展示修复对照</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <style>
+      body { background: var(--paper); }
+      code, pre { font-family: var(--font-code); }
+      .hrc-top { border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, 0.92); }
+      .hrc-top-inner {
+        width: min(1440px, calc(100% - 48px)); min-height: 68px; margin: 0 auto;
+        display: flex; align-items: center; gap: 14px;
+      }
+      .hrc-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+      .hrc-brand svg { width: 32px; height: 32px; }
+      .hrc-top-divider { width: 1px; height: 22px; background: var(--line); }
+      .hrc-top-context { color: var(--ink-muted); font-size: 12.5px; }
+      .hrc-top-links { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 12.5px; font-weight: 600; }
+      .hrc-top-links a { color: var(--ink-muted); }
+      .hrc-top-links a:hover { color: var(--potato); }
+      .hrc-top-links .hrc-index-link { color: var(--potato); }
+      .hrc-wrap { width: min(1440px, calc(100% - 48px)); margin: 0 auto; }
+      .hrc-hero { padding: 50px 0 30px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 64px; align-items: end; }
+      .hrc-eyebrow { color: var(--potato); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+      .hrc-hero h1 { margin-top: 12px; max-width: 760px; font-size: clamp(32px, 4vw, 48px); line-height: 1.16; letter-spacing: -0.045em; font-weight: 600; }
+      .hrc-hero-copy { max-width: 740px; margin-top: 16px; color: var(--ink-muted); font-size: 15px; line-height: 1.8; }
+      .hrc-counts { display: grid; grid-template-columns: repeat(3, 1fr); padding: 20px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+      .hrc-count { min-width: 0; }
+      .hrc-count strong { display: block; color: var(--slate); font-family: var(--font-display); font-size: 30px; font-weight: 500; line-height: 1.2; }
+      .hrc-count span { display: block; margin-top: 6px; color: var(--ink-muted); font-size: 11.5px; }
+      .hrc-scope {
+        grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 11px; margin-top: -34px;
+        padding: 13px 16px; border: 1px solid #cfe4e0; border-radius: var(--radius-md); background: var(--teal-soft);
+        color: #24484c; font-size: 13px; line-height: 1.65;
+      }
+      .hrc-scope svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--potato); }
+      .hrc-scope strong { color: #173b42; }
+      .hrc-jump {
+        position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-bottom: 30px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.96);
+        overflow: hidden; box-shadow: 0 5px 16px rgba(31, 48, 56, 0.04); backdrop-filter: blur(12px);
+      }
+      .hrc-jump a { display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 10px 14px; border-left: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+      .hrc-jump a:first-child { border-left: 0; }
+      .hrc-jump a:hover { background: #f0f7f6; color: var(--potato); }
+      .hrc-jump .n { color: var(--potato); font-family: var(--font-display); font-size: 11px; letter-spacing: 0.04em; }
+      .hrc-cases { display: grid; gap: 36px; padding-bottom: 40px; }
+      .hrc-case { scroll-margin-top: 74px; }
+      .hrc-case-head { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 15px; margin-bottom: 16px; }
+      .hrc-case-number {
+        width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line-strong);
+        border-radius: 13px; background: #fff; color: var(--potato); font-family: var(--font-display); font-size: 15px; font-weight: 600;
+      }
+      .hrc-case-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+      .hrc-case h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.025em; }
+      .hrc-tag { display: inline-flex; align-items: center; min-height: 23px; padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+      .hrc-tag.real { color: var(--leaf); background: var(--success-soft); border: 1px solid #c5dfd2; }
+      .hrc-tag.edge { color: #6c5a3c; background: #f4f1e9; border: 1px solid #e2dac6; }
+      .hrc-case-description { margin-top: 5px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.65; }
+      .hrc-source { margin: 0 0 12px 61px; border: 1px solid var(--line); border-radius: 10px; background: #f1f5f6; overflow: hidden; }
+      .hrc-source summary { display: flex; align-items: center; gap: 8px; padding: 9px 13px; cursor: pointer; color: #52666e; font-size: 11.5px; font-weight: 600; list-style: none; }
+      .hrc-source summary::-webkit-details-marker { display: none; }
+      .hrc-source summary::before { content: "+"; width: 16px; color: var(--potato); font-family: var(--font-display); font-size: 16px; font-weight: 500; }
+      .hrc-source[open] summary::before { content: "−"; }
+      .hrc-source summary span { margin-left: auto; color: #7a8d94; font-size: 10.5px; font-weight: 500; }
+      .hrc-source pre {
+        margin: 0; padding: 13px 15px; border-top: 1px solid var(--line); background: #fff;
+        color: #42565e; font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .hrc-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .hrc-pane { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; }
+      .hrc-pane.before { border-color: #e7cecb; }
+      .hrc-pane.after { border-color: #bcd9cd; }
+      .hrc-pane-head { display: flex; align-items: center; gap: 9px; min-height: 47px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+      .before .hrc-pane-head { background: #fdf7f6; border-bottom-color: #efdfdc; }
+      .after .hrc-pane-head { background: #f3f9f6; border-bottom-color: #d9e9e0; }
+      .hrc-pane-status { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; }
+      .hrc-pane-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+      .after .hrc-pane-status::before { background: var(--leaf); }
+      .hrc-pane-caption { margin-left: auto; color: var(--ink-muted); font-size: 10.5px; text-align: right; }
+      .hrc-render { min-width: 0; padding: 20px; display: grid; gap: 14px; }
+      .hrc-render-meta { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #edf2f3; color: #7a8d94; font-size: 11px; }
+      .hrc-render-meta .agent { color: #29454e; font-weight: 700; }
+      .hrc-render-meta .state { margin-left: auto; color: var(--leaf); font-weight: 600; }
+      .hrc-diagnosis { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 9px; background: var(--danger-soft); color: #8d423e; font-size: 11px; line-height: 1.6; }
+      .hrc-diagnosis svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+      .hrc-delta { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 0 61px; color: #4b6269; font-size: 12px; line-height: 1.65; }
+      .hrc-delta .delta-label { flex: none; color: var(--potato); font-weight: 700; }
+      .hrc-delta code { padding: 1px 4px; border-radius: 4px; background: #eaf0f1; color: #35545b; font-size: 11px; overflow-wrap: anywhere; }
+
+      /* 与 Issue 详情 v3 保持一致的内容组件 */
+      .v3-label { display: flex; align-items: center; gap: 9px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.11em; color: #6f838a; }
+      .v3-label::after { content: ""; flex: 1; height: 1px; background: #e2e9ea; }
+      .v3-label .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--potato); }
+      .v3-tldr { padding: 12px 14px; border: 1px solid #cfe4e0; border-radius: 11px; background: var(--teal-soft); font-size: 12.5px; line-height: 1.65; color: #17383f; font-weight: 500; }
+      .v3-plain { color: #45565c; font-size: 12.5px; line-height: 1.8; overflow-wrap: anywhere; }
+      .v3-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .v3-branch { min-width: 0; border-radius: 12px; padding: 13px 15px; background: linear-gradient(160deg, #eef7f5, #f7fbfb); border: 1px solid #cfe4e0; }
+      .v3-branch .opt { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--potato); letter-spacing: 0.04em; }
+      .v3-branch .opt::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 3px; background: var(--potato); }
+      .v3-branch h3 { margin: 6px 0 5px; font-size: 13px; font-weight: 700; color: #17383f; overflow-wrap: anywhere; }
+      .v3-branch p { font-size: 12px; line-height: 1.7; color: #45565c; overflow-wrap: anywhere; }
+      .v3-branch code { font-size: 11px; background: #e2efec; padding: 1px 4px; border-radius: 4px; color: #144b52; overflow-wrap: anywhere; }
+      .before .v3-branch { background: #fbf8f7; border-color: #e8d6d2; }
+      .before .v3-branch .opt { color: var(--danger); }
+      .before .v3-branch .opt::before { background: var(--danger); }
+      .v3-fact { display: grid; grid-template-columns: 4px minmax(0, 1fr); border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid #e4ebec; }
+      .v3-fact .rail { background: var(--potato); }
+      .v3-fact .in { min-width: 0; padding: 11px 14px; }
+      .v3-fact h3 { margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: #24424a; }
+      .v3-fact p { font-size: 12.5px; line-height: 1.65; color: #45565c; overflow-wrap: anywhere; }
+      .v3-risk { display: flex; gap: 10px; min-width: 0; padding: 11px 14px; border-radius: 12px; background: var(--warning-soft); border: 1px solid #eed9ae; }
+      .v3-risk .rk { flex: none; font-size: 10.5px; font-weight: 700; color: #8a5b13; background: #f4e2bd; border-radius: 7px; padding: 2px 7px; height: fit-content; margin-top: 1px; }
+      .v3-risk p { min-width: 0; font-size: 12.5px; line-height: 1.65; color: #6b4d17; overflow-wrap: anywhere; }
+      .v3-risk .mitigation { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(138, 91, 19, 0.16); }
+      .v3-risk-stack { display: grid; gap: 8px; }
+      .hrc-wrong-stack { display: grid; gap: 8px; }
+      .hrc-wrong-stack .v3-branch { padding: 10px 13px; }
+      .hrc-wrong-stack .v3-branch h3 { display: inline; margin-right: 7px; color: var(--danger); }
+      .hrc-wrong-stack .v3-branch p { display: inline; }
+      .hrc-lines { display: grid; gap: 9px; }
+      .hrc-line { display: flex; align-items: flex-start; gap: 9px; color: #45565c; font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+      .hrc-line::before { content: ""; width: 5px; height: 5px; flex: none; margin-top: 8px; border-radius: 50%; background: var(--potato); }
+      .hrc-line code { color: #144b52; font-size: 11.5px; overflow-wrap: anywhere; }
+      .hrc-next-list { display: grid; gap: 0; overflow: hidden; border: 1px solid #cfe4e0; border-radius: 12px; background: linear-gradient(160deg, #eef7f5, #f7fbfb); }
+      .hrc-next-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 11px 14px; border-top: 1px solid #dceae6; color: #45565c; font-size: 12.5px; line-height: 1.65; }
+      .hrc-next-item:first-child { border-top: 0; }
+      .hrc-next-item .bullet { color: var(--potato); font-weight: 700; text-align: center; }
+      .hrc-next-item code { color: #144b52; font-size: 11.5px; overflow-wrap: anywhere; }
+      .hrc-finish { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid #c5dfd2; border-radius: 999px; color: var(--leaf); background: var(--success-soft); font-size: 10.5px; font-weight: 700; }
+      .hrc-plain-list { display: grid; gap: 8px; color: #45565c; font-size: 12.5px; line-height: 1.7; }
+      .hrc-plain-list p { display: flex; gap: 9px; }
+      .hrc-plain-list p::before { content: "—"; color: #8296a0; }
+      .hrc-tail-risk { padding: 10px 12px; border-left: 3px solid var(--butter); border-radius: 0 9px 9px 0; background: #fff8e9; color: #6b4d17; font-size: 12px; line-height: 1.65; }
+      .hrc-tail-risk strong { margin-right: 5px; }
+      .hrc-footer { padding: 24px 0 42px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; color: var(--ink-muted); font-size: 11.5px; }
+      .hrc-footer strong { color: var(--ink); font-weight: 600; }
+      .hrc-footer a { margin-left: auto; color: var(--potato); font-weight: 600; }
+      .hrc-eyebrow, .hrc-jump .n, .hrc-render-meta, .hrc-diagnosis, .v3-branch .opt { font-size: 12px; }
+      .hrc-tag, .hrc-pane-caption, .hrc-source summary span, .v3-label, .v3-risk .rk, .hrc-finish { font-size: 11px; }
+      .hrc-source summary span, .hrc-render-meta, .v3-label { color: #5d6b72; }
+      .hrc-count { padding: 0; border-left: 0; }
+      .hrc-tail-risk { border: 1px solid #eed9ae; border-radius: 10px; }
+
+      @media (max-width: 1120px) {
+        .hrc-hero { grid-template-columns: minmax(0, 1fr) 280px; gap: 36px; }
+        .hrc-comparison { grid-template-columns: 1fr; }
+        .hrc-pane-caption { font-size: 11px; }
+        .hrc-render { padding: 22px; }
+        .hrc-jump a { padding: 10px; font-size: 11px; }
+      }
+      @media (max-width: 720px) {
+        .hrc-top-inner, .hrc-wrap { width: min(100% - 28px, 1440px); }
+        .hrc-top-inner { min-height: 60px; gap: 9px; }
+        .hrc-top-context, .hrc-top-divider, .hrc-top-links a:first-child { display: none; }
+        .hrc-top-links { gap: 0; }
+        .hrc-hero { padding: 32px 0 24px; grid-template-columns: 1fr; gap: 26px; }
+        .hrc-hero h1 { font-size: 34px; }
+        .hrc-hero-copy { font-size: 14px; }
+        .hrc-counts { max-width: 360px; }
+        .hrc-scope { grid-column: auto; margin-top: -6px; }
+        .hrc-jump { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+        .hrc-jump a { min-height: 44px; border-bottom: 1px solid var(--line); font-size: 11.5px; }
+        .hrc-jump a:nth-child(odd) { border-left: 0; }
+        .hrc-jump a:last-child { grid-column: 1 / -1; border-bottom: 0; }
+        .hrc-cases { gap: 34px; }
+        .hrc-case-head { grid-template-columns: 38px minmax(0, 1fr); gap: 11px; }
+        .hrc-case-number { width: 38px; height: 38px; border-radius: 11px; font-size: 13px; }
+        .hrc-case h2 { font-size: 18px; }
+        .hrc-case-title-row { gap: 7px; }
+        .hrc-source, .hrc-delta { margin-left: 0; }
+        .hrc-source summary span { display: none; }
+        .hrc-pane-head { padding: 10px 13px; }
+        .hrc-pane-caption { max-width: 55%; }
+        .hrc-render { padding: 15px; gap: 12px; }
+        .v3-branches { grid-template-columns: 1fr; }
+        .hrc-delta { display: grid; gap: 3px; }
+        .hrc-footer { align-items: flex-start; flex-wrap: wrap; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hrc-top">
+      <div class="hrc-top-inner">
+        <a class="hrc-brand" href="../index.html" aria-label="返回 Hot Potato 界面验收台">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#b8e0d9" />
+            <path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Hot Potato</span>
+        </a>
+        <span class="hrc-top-divider" aria-hidden="true"></span>
+        <span class="hrc-top-context">Issue 详情 · 交接展示</span>
+        <nav class="hrc-top-links" aria-label="页面链接">
+          <a href="issue-detail-v3.html">当前 v3 页面</a>
+          <a class="hrc-index-link" href="../index.html">验收台</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="hrc-wrap">
+      <section class="hrc-hero" aria-labelledby="page-title">
+        <div>
+          <p class="hrc-eyebrow">Handoff rendering · Before / After</p>
+          <h1 id="page-title">不改原文，<br />只把结构读对。</h1>
+          <p class="hrc-hero-copy">五组同输入对照，集中检查编号分支、冒号边界、完成态换行、风险分组和尾注顺序。左侧是当前错误结果，右侧是准备落地的展示结果。</p>
+        </div>
+        <div class="hrc-counts" aria-label="对照内容统计">
+          <div class="hrc-count"><strong>5</strong><span>类展示问题</span></div>
+          <div class="hrc-count"><strong>2</strong><span>真实任务复现</span></div>
+          <div class="hrc-count"><strong>3</strong><span>边界输入复现</span></div>
+        </div>
+        <div class="hrc-scope">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.7 3.2 8.2 7.5 9.8 4.3-1.6 7.5-5.1 7.5-9.8V6L12 3Z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></svg>
+          <p><strong>范围保持不变：</strong>只修正展示解析与组件复用，不改模型原文、交接数据或验收流程。标为「边界复现」的内容是最小输入测试，不冒充线上真实事故。</p>
+        </div>
+      </section>
+
+      <nav class="hrc-jump" aria-label="跳转到对照组">
+        <a href="#inline-numbers"><span class="n">01</span>同行编号列表</a>
+        <a href="#colon-boundary"><span class="n">02</span>冒号边界</a>
+        <a href="#completed-brief"><span class="n">03</span>完成页换行</a>
+        <a href="#risk-groups"><span class="n">04</span>风险与分号</a>
+        <a href="#trailing-risk"><span class="n">05</span>列表尾注</a>
+      </nav>
+
+      <div class="hrc-cases">
+        <section class="hrc-case" id="inline-numbers" aria-labelledby="case-1-title">
+          <header class="hrc-case-head">
+            <span class="hrc-case-number" aria-hidden="true">01</span>
+            <div>
+              <div class="hrc-case-title-row">
+                <h2 id="case-1-title">同一行的编号，也应该成为两条分支</h2>
+                <span class="hrc-tag real">真实任务</span>
+              </div>
+              <p class="hrc-case-description">简历定向任务 · <span class="mono">59a16e69-feaa-46a7-a365-2ec0854b332a</span> · 交接 <span class="mono">9230f297</span></p>
+            </div>
+          </header>
+          <details class="hrc-source">
+            <summary>查看同一份模型原文<span>1) 与 2) 原本就在同一行</span></summary>
+            <pre>1) 若用户贴出目标 JD 文本：按 resume-jd-tailor 规则仅对 resume.json 做重排/强调/措辞（禁新增事实），重跑 python render_via_cdp.py（需先经 explorer 拉起 start_edge4.bat 的无沙箱 headless Edge，设 CDP_PORT）并用 _qa_pdf.py 复核。2) 若用户提供登录态：其常用 Chrome 加 --remote-debugging-port=9222 后在 D:\IdeaProjects\BossHunter 跑 bosshunter scrape（Agent工程师/AI工程师、广州/深圳、5页），jobs 表落库后再做单岗位逐条定制。</pre>
+          </details>
+          <div class="hrc-comparison">
+            <article class="hrc-pane before">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改前</span><span class="hrc-pane-caption">只识别换行后的编号</span></header>
+              <div class="hrc-render">
+                <div class="hrc-render-meta"><span class="agent">dhs</span><span>第 1 棒 · 交接包</span><span class="state">等待验收</span></div>
+                <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒说明</p>
+                <p class="v3-plain">1) 若用户贴出目标 JD 文本：按 resume-jd-tailor 规则仅对 resume.json 做重排/强调/措辞（禁新增事实），重跑 python render_via_cdp.py（需先经 explorer 拉起 start_edge4.bat 的无沙箱 headless Edge，设 CDP_PORT）并用 _qa_pdf.py 复核。2) 若用户提供登录态：其常用 Chrome 加 --remote-debugging-port=9222 后在 D:\IdeaProjects\BossHunter 跑 bosshunter scrape（Agent工程师/AI工程师、广州/深圳、5页），jobs 表落库后再做单岗位逐条定制。</p>
+                <div class="hrc-diagnosis">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></svg>
+                  <p>两个不同入口被压成一整段，用户无法快速判断该提供 JD，还是提供登录态。</p>
+                </div>
+              </div>
+            </article>
+            <article class="hrc-pane after">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改后</span><span class="hrc-pane-caption">识别段内编号，按实际数量生成</span></header>
+              <div class="hrc-render">
+                <div class="hrc-render-meta"><span class="agent">dhs</span><span>第 1 棒 · 交接包</span><span class="state">等待验收</span></div>
+                <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒怎么走 · 两条分支</p>
+                <div class="v3-branches">
+                  <div class="v3-branch">
+                    <span class="opt">分支 A</span>
+                    <h3>若用户贴出目标 JD 文本</h3>
+                    <p>按 resume-jd-tailor 规则仅对 <code>resume.json</code> 做重排/强调/措辞（禁新增事实），重跑 <code>python render_via_cdp.py</code>（需先经 explorer 拉起 start_edge4.bat 的无沙箱 headless Edge，设 CDP_PORT）并用 <code>_qa_pdf.py</code> 复核。</p>
+                  </div>
+                  <div class="v3-branch">
+                    <span class="opt">分支 B</span>
+                    <h3>若用户提供登录态</h3>
+                    <p>其常用 Chrome 加 <code>--remote-debugging-port=9222</code> 后在 <code>D:\IdeaProjects\BossHunter</code> 跑 <code>bosshunter scrape</code>（Agent工程师/AI工程师、广州/深圳、5页），jobs 表落库后再做单岗位逐条定制。</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="hrc-delta"><span class="delta-label">改动点</span><span>识别段内的 <code>1)</code>、<code>2)</code> 编号；根据实际数量显示「两条分支」，标题和正文完整保留，不再要求编号前必须有换行。</span></p>
+        </section>
+
+        <section class="hrc-case" id="colon-boundary" aria-labelledby="case-2-title">
+          <header class="hrc-case-head">
+            <span class="hrc-case-number" aria-hidden="true">02</span>
+            <div>
+              <div class="hrc-case-title-row">
+                <h2 id="case-2-title">冒号不总是标题分隔符</h2>
+                <span class="hrc-tag edge">边界复现</span>
+              </div>
+              <p class="hrc-case-description">URL、Windows 盘符和时间格式不能进入「标题：正文」的推断规则。</p>
+            </div>
+          </header>
+          <details class="hrc-source">
+            <summary>查看边界输入<span>三行普通后续说明，没有编号分支</span></summary>
+            <pre>https://example.com/docs
+D:\IdeaProjects\demo
+12:30 前完成验证</pre>
+          </details>
+          <div class="hrc-comparison">
+            <article class="hrc-pane before">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改前</span><span class="hrc-pane-caption">把首个冒号前内容误当标题</span></header>
+              <div class="hrc-render">
+                <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒怎么走 · 三条分支</p>
+                <div class="hrc-wrong-stack">
+                  <div class="v3-branch"><span class="opt">分支 A</span><h3>https</h3><p>example.com/docs</p></div>
+                  <div class="v3-branch"><span class="opt">分支 B</span><h3>D</h3><p>\IdeaProjects\demo</p></div>
+                  <div class="v3-branch"><span class="opt">分支 C</span><h3>12</h3><p>30 前完成验证</p></div>
+                </div>
+                <div class="hrc-diagnosis">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></svg>
+                  <p>协议、盘符和小时被吃掉，还凭空生成了三个并不存在的「分支」。</p>
+                </div>
+              </div>
+            </article>
+            <article class="hrc-pane after">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改后</span><span class="hrc-pane-caption">普通文本按原样逐行显示</span></header>
+              <div class="hrc-render">
+                <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒说明</p>
+                <div class="hrc-lines">
+                  <p class="hrc-line"><code>https://example.com/docs</code></p>
+                  <p class="hrc-line"><code>D:\IdeaProjects\demo</code></p>
+                  <p class="hrc-line"><span>12:30 前完成验证</span></p>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="hrc-delta"><span class="delta-label">改动点</span><span>排除 <code>https://</code>、Windows 盘符和时间冒号；没有可靠标题时不伪造标题，也不生成 A/B/C 分支。</span></p>
+        </section>
+
+        <section class="hrc-case" id="completed-brief" aria-labelledby="case-3-title">
+          <header class="hrc-case-head">
+            <span class="hrc-case-number" aria-hidden="true">03</span>
+            <div>
+              <div class="hrc-case-title-row">
+                <h2 id="case-3-title">已完成，也不能把后续说明挤成一行</h2>
+                <span class="hrc-tag real">真实任务</span>
+              </div>
+              <p class="hrc-case-description">《写一页〈智能体接力平台〉竞品速览》 · <span class="mono">8a7f4111-4b13-4eae-888d-6c10f9388e89</span> · 交接 <span class="mono">872ba5eb</span></p>
+            </div>
+          </header>
+          <details class="hrc-source">
+            <summary>查看同一份模型原文<span>完成页收到的是多行短横线列表</span></summary>
+            <pre>- 无仓库写入权限；本次未落盘，仅完成竞品速览内容与证据整理。
+- 获得权限后，重建 docs/competitive-landscape.md，并按同一口径复核全部事实。
+- 为关键结论补齐可访问来源，区分官方资料与第三方信息。
+- 收敛下一棒方向，只保留一个主问题，避免并行扩展。
+- 风险声明：未验证的竞品能力不得写成确定事实。</pre>
+          </details>
+          <div class="hrc-comparison">
+            <article class="hrc-pane before">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改前</span><span class="hrc-pane-caption">完成态降级为普通段落</span></header>
+              <div class="hrc-render">
+                <div class="hrc-render-meta"><span class="hrc-finish">已完成</span><span>后续说明</span></div>
+                <p class="v3-plain">- 无仓库写入权限；本次未落盘，仅完成竞品速览内容与证据整理。 - 获得权限后，重建 docs/competitive-landscape.md，并按同一口径复核全部事实。 - 为关键结论补齐可访问来源，区分官方资料与第三方信息。 - 收敛下一棒方向，只保留一个主问题，避免并行扩展。 - 风险声明：未验证的竞品能力不得写成确定事实。</p>
+                <div class="hrc-diagnosis">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></svg>
+                  <p>这里不是编号识别问题：完成页没有保留换行，也没有复用统一的下一棒组件。</p>
+                </div>
+              </div>
+            </article>
+            <article class="hrc-pane after">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改后</span><span class="hrc-pane-caption">复用统一组件，保留列表层级</span></header>
+              <div class="hrc-render">
+                <div class="hrc-render-meta"><span class="hrc-finish">已完成</span><span>后续仍可追溯</span></div>
+                <p class="v3-label"><span class="dot" style="background: var(--leaf)"></span>下一棒说明</p>
+                <div class="hrc-next-list">
+                  <p class="hrc-next-item"><span class="bullet">–</span><span>无仓库写入权限；本次未落盘，仅完成竞品速览内容与证据整理。</span></p>
+                  <p class="hrc-next-item"><span class="bullet">–</span><span>获得权限后，重建 <code>docs/competitive-landscape.md</code>，并按同一口径复核全部事实。</span></p>
+                  <p class="hrc-next-item"><span class="bullet">–</span><span>为关键结论补齐可访问来源，区分官方资料与第三方信息。</span></p>
+                  <p class="hrc-next-item"><span class="bullet">–</span><span>收敛下一棒方向，只保留一个主问题，避免并行扩展。</span></p>
+                  <p class="hrc-next-item"><span class="bullet">–</span><span>风险声明：未验证的竞品能力不得写成确定事实。</span></p>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="hrc-delta"><span class="delta-label">改动点</span><span>完成页与待验收页复用同一个下一棒展示组件；短横线列表逐条保留，不误转成编号分支。</span></p>
+        </section>
+
+        <section class="hrc-case" id="risk-groups" aria-labelledby="case-4-title">
+          <header class="hrc-case-head">
+            <span class="hrc-case-number" aria-hidden="true">04</span>
+            <div>
+              <div class="hrc-case-title-row">
+                <h2 id="case-4-title">风险要成组，分号不代表新风险</h2>
+                <span class="hrc-tag edge">边界复现</span>
+              </div>
+              <p class="hrc-case-description">普通【说明】不应因为正文出现「R1」就变成风险；缓解措施必须留在原风险里。</p>
+            </div>
+          </header>
+          <details class="hrc-source">
+            <summary>查看边界输入<span>一条普通说明 + 一条完整风险</span></summary>
+            <pre>【说明】参考 R1 的写法；已完成实现。
+R1 本机 IP 被风控；短期内不要重试，需人工扫码。</pre>
+          </details>
+          <div class="hrc-comparison">
+            <article class="hrc-pane before">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改前</span><span class="hrc-pane-caption">按关键词与分号机械拆分</span></header>
+              <div class="hrc-render">
+                <p class="v3-label"><span class="dot" style="background: var(--butter)"></span>主要风险 · 4 项</p>
+                <div class="v3-risk-stack">
+                  <div class="v3-risk"><span class="rk">说明</span><p>参考 R1 的写法</p></div>
+                  <div class="v3-risk"><p>已完成实现。</p></div>
+                  <div class="v3-risk"><span class="rk">R1</span><p>本机 IP 被风控</p></div>
+                  <div class="v3-risk"><p>短期内不要重试，需人工扫码。</p></div>
+                </div>
+                <div class="hrc-diagnosis">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></svg>
+                  <p>普通说明被误报成风险，一项真实风险又失去自己的缓解措施。</p>
+                </div>
+              </div>
+            </article>
+            <article class="hrc-pane after">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改后</span><span class="hrc-pane-caption">按真实标签和条目边界归组</span></header>
+              <div class="hrc-render">
+                <p class="v3-label"><span class="dot"></span>交付摘要</p>
+                <div class="v3-fact">
+                  <span class="rail"></span>
+                  <div class="in"><h3>说明</h3><p>参考 R1 的写法；已完成实现。</p></div>
+                </div>
+                <p class="v3-label"><span class="dot" style="background: var(--butter)"></span>主要风险 · 1 项</p>
+                <div class="v3-risk">
+                  <span class="rk">R1</span>
+                  <p>本机 IP 被风控<span class="mitigation"><strong>处理方式：</strong>短期内不要重试，需人工扫码。</span></p>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="hrc-delta"><span class="delta-label">改动点</span><span>只在条目标签位置识别 <code>R1</code>；分号保留在所属条目内，同一条风险正文与处理方式不再分家。</span></p>
+        </section>
+
+        <section class="hrc-case" id="trailing-risk" aria-labelledby="case-5-title">
+          <header class="hrc-case-head">
+            <span class="hrc-case-number" aria-hidden="true">05</span>
+            <div>
+              <div class="hrc-case-title-row">
+                <h2 id="case-5-title">列表最后的风险，不应该被提升为顶部摘要</h2>
+                <span class="hrc-tag edge">边界复现</span>
+              </div>
+              <p class="hrc-case-description">摘要提炼不能改变作者的表达顺序，更不能让风险尾注看起来像整份交付的 TL;DR。</p>
+            </div>
+          </header>
+          <details class="hrc-source">
+            <summary>查看边界输入<span>风险只是列表最后一条尾注</span></summary>
+            <pre>- 新增 API
+- 补充测试
+风险：尚未覆盖并发。</pre>
+          </details>
+          <div class="hrc-comparison">
+            <article class="hrc-pane before">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改前</span><span class="hrc-pane-caption">尾注被移动到顶部 TL;DR</span></header>
+              <div class="hrc-render">
+                <p class="v3-tldr"><strong>风险：</strong>尚未覆盖并发。</p>
+                <p class="v3-label"><span class="dot"></span>交付摘要</p>
+                <div class="hrc-plain-list"><p>新增 API</p><p>补充测试</p></div>
+                <div class="hrc-diagnosis">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></svg>
+                  <p>最先看到的是最后一条风险，两项实际交付反而退居其后，信息优先级被改变。</p>
+                </div>
+              </div>
+            </article>
+            <article class="hrc-pane after">
+              <header class="hrc-pane-head"><span class="hrc-pane-status">修改后</span><span class="hrc-pane-caption">保持原始顺序与语义位置</span></header>
+              <div class="hrc-render">
+                <p class="v3-label"><span class="dot"></span>交付摘要</p>
+                <div class="v3-fact">
+                  <span class="rail"></span>
+                  <div class="in">
+                    <h3>本棒交付</h3>
+                    <div class="hrc-plain-list"><p>新增 API</p><p>补充测试</p></div>
+                  </div>
+                </div>
+                <p class="hrc-tail-risk"><strong>风险</strong>尚未覆盖并发。</p>
+              </div>
+            </article>
+          </div>
+          <p class="hrc-delta"><span class="delta-label">改动点</span><span>不为了生成 TL;DR 而重排原文；交付列表在前，风险尾注仍留在最后，只补充适合阅读的层级。</span></p>
+        </section>
+      </div>
+
+      <footer class="hrc-footer">
+        <strong>展示修复对照 Mock</strong>
+        <span>同一输入 · 同一数据 · 只调整解析与呈现</span>
+        <a href="#page-title">回到顶部 ↑</a>
+      </footer>
+    </main>
+  </body>
+</html>

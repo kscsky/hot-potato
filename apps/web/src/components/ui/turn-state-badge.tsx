@@ -31,13 +31,21 @@ const styles: Record<TurnState, { label: string; className: string }> = {
   },
 };
 
-export function TurnStateBadge({ state }: { state: TurnState }) {
+export function TurnStateBadge({
+  state,
+  isCurrentHolder,
+}: {
+  state: TurnState;
+  isCurrentHolder: boolean;
+}) {
   const style = styles[state] ?? styles.pending;
+  const label =
+    state === "ready" && !isCurrentHolder ? "等待承接人" : style.label;
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-[13px] font-medium leading-[1.35] ${style.className}`}
     >
-      {style.label}
+      {label}
     </span>
   );
 }

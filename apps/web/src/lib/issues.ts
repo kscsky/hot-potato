@@ -87,3 +87,26 @@ export function findCurrentTurn(
 export function progressLabel(done: number, total: number): string {
   return `已完成 ${done} / ${total} 棒`;
 }
+
+export function shouldShowRuntimeSetupGuide({
+  issueStatus,
+  interventionActive,
+  showRuntimePicker,
+  agentWaiting,
+  runtimes,
+}: {
+  issueStatus: string;
+  interventionActive: boolean;
+  showRuntimePicker: boolean;
+  agentWaiting: boolean;
+  runtimes: Array<{ online: boolean }>;
+}): boolean {
+  const hasOnlineRuntime = runtimes.some((runtime) => runtime.online);
+  return (
+    !interventionActive &&
+    issueStatus === "active" &&
+    !showRuntimePicker &&
+    agentWaiting &&
+    !hasOnlineRuntime
+  );
+}

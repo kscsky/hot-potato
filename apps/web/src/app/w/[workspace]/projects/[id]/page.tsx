@@ -261,7 +261,13 @@ export default function ProjectDetailPage() {
                       </span>
                     </span>
                     {issue.current_turn ? (
-                      <TurnStateBadge state={issue.current_turn.state} />
+                      <TurnStateBadge
+                        state={issue.current_turn.state}
+                        isCurrentHolder={
+                          issue.current_turn.holder_kind === "member" &&
+                          issue.current_turn.holder_id === me.data?.user.id
+                        }
+                      />
                     ) : (
                       <Pill tone={issue.status === "done" ? "ok" : "muted"}>
                         {issue.status === "done" ? "已完成" : issue.status}

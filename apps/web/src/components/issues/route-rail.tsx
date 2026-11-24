@@ -7,9 +7,10 @@ import { TurnStateBadge, waitingLabel } from "@/components/ui/turn-state-badge";
 type RouteRailProps = {
   turns: Turn[];
   currentTurnId: string | null | undefined;
+  userId: string;
 };
 
-export function RouteRail({ turns, currentTurnId }: RouteRailProps) {
+export function RouteRail({ turns, currentTurnId, userId }: RouteRailProps) {
   return (
     <section
       aria-label="路线"
@@ -81,7 +82,13 @@ export function RouteRail({ turns, currentTurnId }: RouteRailProps) {
                     </span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-muted">
-                    <TurnStateBadge state={turn.state} />
+                    <TurnStateBadge
+                      state={turn.state}
+                      isCurrentHolder={
+                        turn.holder_kind === "member" &&
+                        turn.holder_id === userId
+                      }
+                    />
                     <span>
                       {turn.state === "waiting"
                         ? waitingLabel(turn.waiting_reason)

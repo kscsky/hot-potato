@@ -13,7 +13,7 @@ import {
   holderKindLabel,
   waitedFor,
 } from "@/lib/issues";
-import { parseHandoffSummary } from "@/lib/handoff";
+import { parseHandoffSummary, splitBriefBranches } from "@/lib/handoff";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -48,33 +48,26 @@ function formatTokenCount(value: number): string {
   return String(value);
 }
 
-function splitBriefBranches(
-  text: string,
-): { title: string; body: string }[] | null {
-  const matches = [...text.matchAll(/(?:^|\s)(\d+)[)）.、]\s*/g)];
-  if (matches.length < 2) return null;
-  return matches.map((match, index) => {
-    const start = (match.index ?? 0) + match[0].length;
-    const end =
-      index + 1 < matches.length ? matches[index + 1].index : text.length;
-    const body = text.slice(start, end).trim();
-    const titleCut = body.search(/[：:。]/);
-    const title =
-      titleCut > 0 && titleCut <= 24
-        ? body.slice(0, titleCut).trim()
-        : body.slice(0, 18);
-    const rest =
-      titleCut > 0 && titleCut <= 24 ? body.slice(titleCut + 1).trim() : body;
-    return { title, body: rest };
-  });
-}
-
 function NextBriefCard({ text }: { text: string }) {
   const branches = splitBriefBranches(text);
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const bullets =
+    !branches &&
+    lines.length >= 2 &&
+    lines.every((line) => line.startsWith("- "))
+      ? lines.map((line) => line.slice(2))
+      : null;
   return (
     <div className="grid gap-2.5">
       <SectionLabel
-        title={branches ? "下一棒怎么走 · 两条分支" : "下一棒说明"}
+        title={
+          branches
+            ? `下一棒怎么走 · ${branches.length === 2 ? "两" : branches.length} 条分支`
+            : "下一棒说明"
+        }
         color="#28765d"
       />
       {branches ? (
@@ -91,14 +84,27 @@ function NextBriefCard({ text }: { text: string }) {
                 />
                 分支 {String.fromCharCode(65 + index)}
               </span>
-              <h4 className="mt-1.5 mb-1 text-[13.5px] font-bold text-[#17383f]">
-                {branch.title}
-              </h4>
+              {branch.title ? (
+                <h4 className="mt-1.5 mb-1 text-[13.5px] font-bold text-[#17383f]">
+                  {branch.title}
+                </h4>
+              ) : null}
               <p className="text-[12.5px] leading-[1.6] whitespace-pre-wrap text-[#45565c]">
                 {branch.body}
               </p>
             </div>
           ))}
+        </div>
+      ) : bullets ? (
+        <div className="rounded-[12px] border border-[#cfe4e0] bg-[linear-gradient(160deg,#eef7f5,#f7fbfb)] px-4 py-3">
+          <ul className="grid gap-2 text-[13px] leading-[1.65] text-[#45565c]">
+            {bullets.map((bullet, index) => (
+              <li key={index} className="flex gap-2.5">
+                <span aria-hidden="true">–</span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : (
         <div className="rounded-[12px] border border-[#cfe4e0] bg-[linear-gradient(160deg,#eef7f5,#f7fbfb)] px-4 py-3">
@@ -526,12 +532,7 @@ function CompletedTurn({
             <HandoffSummary summary={handoff.summary} />
           </div>
           {handoff.next_brief ? (
-            <div>
-              <p className="text-[13px] font-semibold text-[#61747b]">
-                后续说明
-              </p>
-              <p className="mt-1 text-ink-muted">{handoff.next_brief}</p>
-            </div>
+            <NextBriefCard text={handoff.next_brief} />
           ) : null}
         </div>
       ) : null}

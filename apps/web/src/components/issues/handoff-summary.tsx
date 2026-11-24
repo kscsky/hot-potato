@@ -119,6 +119,17 @@ export function HandoffSummary({ summary }: { summary: string }) {
             ))}
           </ul>
         </div>
+        {parsed.trailing ? (
+          <p
+            className={`rounded-[10px] px-3.5 py-2.5 text-[12.5px] leading-[1.65] whitespace-pre-wrap ${
+              parsed.trailing.startsWith("风险")
+                ? "border border-[#eed9ae] bg-[#fff8e9] text-[#6b4d17]"
+                : "text-[#45565c]"
+            }`}
+          >
+            {parsed.trailing}
+          </p>
+        ) : null}
       </div>
     );
   }

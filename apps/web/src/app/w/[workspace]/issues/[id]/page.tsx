@@ -13,6 +13,7 @@ import {
   formatDateTime,
   issueStatusLabel,
   relativeTime,
+  shouldShowRuntimeSetupGuide,
 } from "@/lib/issues";
 import { useIssueEvents } from "@/lib/hooks/use-issue-events";
 import { ArtifactsPanel } from "@/components/issues/artifacts-panel";
@@ -35,7 +36,6 @@ import { RouteRail } from "@/components/issues/route-rail";
 import {
   RuntimePicker,
   RuntimeSetupGuide,
-  RuntimeWaitingBanner,
 } from "@/components/issues/runtime-setup";
 import { buttonSecondaryClass } from "@/components/ui/form";
 
@@ -171,11 +171,13 @@ export default function IssueDetailPage() {
     !clarificationActive &&
     onlineRuntimes.length > 0,
   );
-  const showSetupGuide =
-    !interventionActive &&
-    detail.issue.status === "active" &&
-    !showRuntimePicker &&
-    (agentWaiting ? onlineRuntimes.length === 0 : runtimeList.length === 0);
+  const showSetupGuide = shouldShowRuntimeSetupGuide({
+    issueStatus: detail.issue.status,
+    interventionActive,
+    showRuntimePicker,
+    agentWaiting,
+    runtimes: runtimeList,
+  });
   const defaultOnlineRuntime =
     onlineRuntimes.find((runtime) => runtime.is_default) ?? onlineRuntimes[0];
   const runRuntimeHint =
@@ -364,6 +366,7 @@ export default function IssueDetailPage() {
           <RouteRail
             turns={detail.turns}
             currentTurnId={detail.current_turn_id}
+            userId={me.data?.user.id ?? ""}
           />
         </div>
 
@@ -414,18 +417,10 @@ export default function IssueDetailPage() {
           ) : null}
 
           {showSetupGuide ? (
-            <>
-              {!agentWaiting ? (
-                <RuntimeWaitingBanner
-                  slug={slug}
-                  hasRuntimes={runtimeList.length > 0}
-                />
-              ) : null}
-              <RuntimeSetupGuide
-                slug={slug}
-                hasRuntimes={runtimeList.length > 0}
-              />
-            </>
+            <RuntimeSetupGuide
+              slug={slug}
+              hasRuntimes={runtimeList.length > 0}
+            />
           ) : null}
 
           <PullRequestPanel

@@ -141,7 +141,7 @@ export function LiveRouteDemo() {
                   </p>
                 ) : null}
               </div>
-              <TurnStateBadge state={state} />
+              <TurnStateBadge state={state} isCurrentHolder />
             </li>
           );
         })}

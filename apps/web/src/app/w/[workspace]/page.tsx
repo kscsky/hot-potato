@@ -269,6 +269,7 @@ export default function WorkspaceOverviewPage() {
                   issue={issue}
                   slug={slug}
                   first={index === 0}
+                  userId={userId}
                 />
               ))}
             </div>
@@ -387,10 +388,12 @@ function QueueRow({
   issue,
   slug,
   first,
+  userId,
 }: {
   issue: IssueSummary;
   slug: string;
   first: boolean;
+  userId: string;
 }) {
   const turn = issue.current_turn;
   if (!turn) return null;
@@ -421,7 +424,12 @@ function QueueRow({
           <span>· 负责人 {turn.holder_label}</span>
         </p>
       </div>
-      <TurnStateBadge state={turn.state} />
+      <TurnStateBadge
+        state={turn.state}
+        isCurrentHolder={
+          turn.holder_kind === "member" && turn.holder_id === userId
+        }
+      />
     </Link>
   );
 }
