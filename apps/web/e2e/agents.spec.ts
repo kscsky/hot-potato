@@ -21,6 +21,11 @@ test("agent roster creates, disables, and deletes an agent", async ({
   await expect(card.getByRole("button", { name: "启用" })).toBeVisible();
 
   await card.getByRole("button", { name: "删除" }).click();
-  await card.getByRole("button", { name: "确认删除" }).click();
+  const dialog = page.getByRole("dialog", { name: `删除智能体 ${name}？` });
+  const confirm = dialog.getByRole("button", { name: "删除智能体" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("checkbox").check();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
   await expect(page.getByText(name)).toHaveCount(0);
 });

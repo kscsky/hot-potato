@@ -8,6 +8,7 @@ import type { MCPAgentBinding, MCPServer } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useMCPServers } from "@/lib/hooks/platform";
 import { useAgents } from "@/lib/hooks/workspace-data";
+import { DangerConfirmDialog } from "@/components/ui/danger-confirm-dialog";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -98,6 +99,7 @@ export default function MCPPage() {
   const [toolsFor, setToolsFor] = useState<MCPServer | null>(null);
   const [toolsSelected, setToolsSelected] = useState<string[]>([]);
   const [toolsFilter, setToolsFilter] = useState("");
+  const [deleteFor, setDeleteFor] = useState<MCPServer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -179,8 +181,10 @@ export default function MCPPage() {
     try {
       await action();
       await refresh();
+      return true;
     } catch (err) {
       setError(err instanceof ApiError ? err.message : fallback);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -219,6 +223,11 @@ export default function MCPPage() {
         ),
       "删除失败，请重试。",
     );
+  }
+
+  async function confirmArchive() {
+    if (!deleteFor) return;
+    if (await archive(deleteFor)) setDeleteFor(null);
   }
 
   function openBinding(server: MCPServer) {
@@ -297,7 +306,9 @@ export default function MCPPage() {
         / 澄清只注入你在「工具权限」里显式放行的工具，一个都没放行就整个不注入。
       </div>
 
-      {error && !editorOpen ? <FormError>{error}</FormError> : null}
+      {error && !editorOpen && !deleteFor ? (
+        <FormError>{error}</FormError>
+      ) : null}
 
       {editorOpen ? (
         <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
@@ -815,7 +826,10 @@ export default function MCPPage() {
                         type="button"
                         className="font-semibold text-danger hover:underline"
                         disabled={busy}
-                        onClick={() => archive(server)}
+                        onClick={() => {
+                          setError(null);
+                          setDeleteFor(server);
+                        }}
                       >
                         删除
                       </button>
@@ -827,6 +841,43 @@ export default function MCPPage() {
           </ul>
         )}
       </section>
+
+      {deleteFor ? (
+        <DangerConfirmDialog
+          open
+          icon="delete"
+          title="删除服务器配置？"
+          description="此操作会改变后续智能体运行，不能通过「停用」恢复。"
+          targetTitle={deleteFor.name}
+          targetMeta={`${deleteFor.transport === "stdio" ? "本地 stdio" : "SSE 远程连接"} · ${(deleteFor.tools ?? []).length} 个工具 · 已绑定 ${(deleteFor.agents ?? []).length} 个智能体`}
+          impacts={[
+            "从工作区的 MCP 服务器列表移除。",
+            `${(deleteFor.agents ?? []).length} 个已绑定智能体的后续运行不再注入此配置。`,
+            "再次使用时，需要重新添加并配置连接信息。",
+          ]}
+          retained={[
+            "历史运行日志与工具调用记录。",
+            "智能体本身及其其他 MCP 配置。",
+          ]}
+          alternative={
+            <>
+              <strong className="font-semibold text-ink">
+                只是想暂停使用？
+              </strong>
+              取消后选择「停用」，保留配置和绑定关系。
+            </>
+          }
+          footnote="单击取消不会发送请求"
+          confirmLabel="删除服务器配置"
+          pending={busy}
+          error={error}
+          onCancel={() => {
+            setDeleteFor(null);
+            setError(null);
+          }}
+          onConfirm={() => void confirmArchive()}
+        />
+      ) : null}
     </div>
   );
 }

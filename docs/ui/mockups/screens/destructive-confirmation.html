@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 危险操作确认</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <style>
+      body { background: #f4f7f8; }
+      button { border: 0; }
+      .dc-top { background: var(--slate); color: #eef5f5; }
+      .dc-top-inner { width: min(1400px, calc(100% - 48px)); min-height: 66px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+      .dc-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+      .dc-brand svg { width: 32px; height: 32px; }
+      .dc-divider { width: 1px; height: 22px; background: #40565e; }
+      .dc-top-title { color: #c2d1d5; font-size: 13px; }
+      .dc-prototype { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 9px; border: 1px solid #48646b; border-radius: 999px; color: #d9e6e7; font-size: 11px; font-weight: 600; }
+      .dc-back { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; color: #d9e6e7; font-size: 12.5px; font-weight: 600; }
+      .dc-back:hover { color: #fff; }
+      .dc-wrap { width: min(1400px, calc(100% - 48px)); margin: 0 auto; }
+      .dc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 38px 0 28px; }
+      .dc-head h1 { max-width: 780px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 600; line-height: 1.16; letter-spacing: -0.035em; text-wrap: balance; }
+      .dc-head p { max-width: 690px; margin-top: 12px; color: var(--ink-muted); font-size: 14px; line-height: 1.75; }
+      .dc-head-note { flex: none; display: flex; align-items: center; gap: 8px; padding-bottom: 4px; color: #496168; font-size: 12px; }
+      .dc-head-note svg { width: 17px; height: 17px; color: var(--potato); }
+      .dc-workbench { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 22px; align-items: start; }
+      .dc-scenarios { padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+      .dc-scenarios-title { padding: 8px 10px 12px; color: #62757c; font-size: 12px; font-weight: 600; }
+      .dc-scenario { width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 11px; align-items: center; min-height: 70px; padding: 11px 10px; border-radius: 11px; background: transparent; text-align: left; transition: background-color 160ms ease; }
+      .dc-scenario + .dc-scenario { margin-top: 3px; }
+      .dc-scenario:hover { background: #f1f6f6; }
+      .dc-scenario[aria-selected="true"] { background: var(--teal-soft); }
+      .dc-scenario-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--paper-deep); color: #526a71; }
+      .dc-scenario[aria-selected="true"] .dc-scenario-icon { background: #fff; color: var(--potato); }
+      .dc-scenario-icon svg { width: 18px; height: 18px; }
+      .dc-scenario-copy { min-width: 0; }
+      .dc-scenario-copy strong { display: block; color: #253b43; font-size: 13px; font-weight: 650; }
+      .dc-scenario-copy span { display: block; margin-top: 3px; color: #6a7d84; font-size: 11px; line-height: 1.45; }
+      .dc-risk { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 23px; padding: 2px 7px; border-radius: 999px; background: #f1f4f5; color: #65777e; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .dc-risk.high { background: var(--danger-soft); color: #9d3f3a; }
+      .dc-rail-note { margin: 10px 4px 2px; padding: 14px 10px 6px; border-top: 1px solid var(--line); color: #62757c; font-size: 11.5px; line-height: 1.7; }
+      .dc-rail-note strong { color: #2d464e; }
+      .dc-stage { min-width: 0; }
+      .dc-stage-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px 10px; }
+      .dc-stage-bar strong { font-size: 13px; font-weight: 650; }
+      .dc-stage-bar span { color: #6b7e85; font-size: 11.5px; }
+      .dc-reopen { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; color: #29444c; font-size: 12px; font-weight: 600; }
+      .dc-reopen:hover { background: #edf4f4; }
+      .dc-viewport { position: relative; min-height: 650px; overflow: hidden; border: 1px solid #d5dfe2; border-radius: 16px; background: #fff; box-shadow: 0 18px 48px rgba(26, 48, 56, 0.07); }
+      .dc-context { min-height: 650px; padding: 30px; background: #f8fafb; }
+      .dc-context-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+      .dc-context h2 { font-size: 27px; font-weight: 600; letter-spacing: -0.025em; }
+      .dc-context-head p { margin-top: 7px; max-width: 570px; color: #667a81; font-size: 12px; line-height: 1.65; }
+      .dc-context-action { min-height: 36px; padding: 7px 12px; border-radius: 9px; background: var(--potato); color: #fff; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+      .dc-context-card { margin-top: 26px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+      .dc-context-row { display: flex; align-items: flex-start; gap: 12px; }
+      .dc-context-row h3 { font-size: 15px; font-weight: 650; }
+      .dc-context-row p { margin-top: 5px; color: #65777e; font-size: 12px; line-height: 1.6; }
+      .dc-context-badge { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: var(--success-soft); color: var(--leaf); font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .dc-context-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e8edef; color: #65777e; font-size: 11px; }
+      .dc-context-meta .danger { margin-left: auto; color: var(--danger); font-weight: 600; }
+      .dc-context-secondary { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #708289; font-size: 12px; }
+      .dc-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; background: rgba(23, 43, 51, 0.42); backdrop-filter: blur(1.5px); }
+      .dc-overlay[hidden] { display: none; }
+      .dc-dialog { width: min(570px, 100%); max-height: 100%; overflow: auto; border-radius: 16px; background: #fff; box-shadow: 0 26px 80px rgba(10, 30, 36, 0.3); animation: dc-dialog-in 180ms ease-out both; }
+      @keyframes dc-dialog-in { from { opacity: 0.7; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      .dc-dialog-body { padding: 25px 26px 22px; }
+      .dc-dialog-top { display: flex; align-items: flex-start; gap: 13px; }
+      .dc-dialog-icon { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--danger-soft); color: var(--danger); }
+      .dc-dialog-icon.archive { background: var(--warning-soft); color: #8a5b13; }
+      .dc-dialog-icon svg { width: 21px; height: 21px; }
+      .dc-dialog-heading { min-width: 0; flex: 1; }
+      .dc-dialog-heading h2 { color: #1b3038; font-size: 20px; font-weight: 650; line-height: 1.4; letter-spacing: -0.015em; text-wrap: balance; }
+      .dc-dialog-heading p { margin-top: 5px; color: #60747b; font-size: 12.5px; line-height: 1.6; }
+      .dc-close { flex: none; width: 36px; height: 36px; display: grid; place-items: center; margin: -5px -7px 0 0; border-radius: 9px; background: transparent; color: #63777e; }
+      .dc-close:hover { background: #eef3f4; color: #233e46; }
+      .dc-close svg { width: 18px; height: 18px; }
+      .dc-target { margin-top: 20px; padding: 13px 15px; border-radius: 11px; background: #f1f5f6; }
+      .dc-target strong { display: block; color: #28434b; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+      .dc-target span { display: block; margin-top: 4px; color: #61747b; font-size: 11.5px; line-height: 1.55; overflow-wrap: anywhere; }
+      .dc-effects { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 21px; }
+      .dc-effect h3 { display: flex; align-items: center; gap: 7px; color: #354f57; font-size: 12px; font-weight: 700; }
+      .dc-effect h3 svg { width: 15px; height: 15px; color: var(--danger); }
+      .dc-effect.keep h3 svg { color: var(--leaf); }
+      .dc-effect ul { display: grid; gap: 8px; margin-top: 10px; }
+      .dc-effect li { position: relative; padding-left: 13px; color: #4f646c; font-size: 12px; line-height: 1.65; }
+      .dc-effect li::before { content: ""; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: #93a4a9; }
+      .dc-alternative { display: flex; align-items: flex-start; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5ebed; color: #526a72; font-size: 11.5px; line-height: 1.65; }
+      .dc-alternative svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--potato); }
+      .dc-alternative strong { color: #26454d; }
+      .dc-acknowledge { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 12px 13px; border: 1px solid #e6c5c1; border-radius: 10px; background: #fdf7f6; color: #753f3b; font-size: 12px; line-height: 1.6; cursor: pointer; }
+      .dc-acknowledge input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--danger); }
+      .dc-dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 26px; border-top: 1px solid #e4ebed; background: #fafcfc; border-radius: 0 0 16px 16px; }
+      .dc-btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 650; transition: background-color 150ms ease; }
+      .dc-btn.cancel { background: #fff; color: #314c54; border: 1px solid var(--line-strong); }
+      .dc-btn.cancel:hover { background: #edf3f4; }
+      .dc-btn.danger { background: var(--danger); color: #fff; }
+      .dc-btn.danger:hover { background: #9f3d38; }
+      .dc-btn.danger:disabled { background: #d8b3b0; color: #fff; cursor: not-allowed; }
+      .dc-foot-hint { margin-right: auto; color: #6b7e85; font-size: 10.5px; }
+      .dc-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 26px 0 44px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+      .dc-rule { padding: 20px 24px 20px 0; }
+      .dc-rule + .dc-rule { padding-left: 24px; }
+      .dc-rule strong { display: flex; align-items: center; gap: 8px; color: #2d4850; font-size: 12.5px; font-weight: 700; }
+      .dc-rule strong svg { width: 16px; height: 16px; color: var(--potato); }
+      .dc-rule p { margin-top: 7px; color: #5c7078; font-size: 11.5px; line-height: 1.7; }
+      .dc-toast { position: fixed; left: 50%; bottom: 26px; z-index: 10; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 10px; background: var(--slate); color: #eef6f6; box-shadow: 0 12px 36px rgba(20, 41, 48, 0.24); font-size: 12.5px; transform: translateX(-50%); }
+      .dc-toast[hidden] { display: none; }
+      ::selection { background: #b9deda; color: var(--slate); }
+      .dc-top .dc-prototype, .dc-risk, .dc-context-badge { font-size: 11px; }
+      .dc-scenario-copy span, .dc-risk, .dc-stage-bar span, .dc-context-head p, .dc-context-secondary, .dc-target span, .dc-foot-hint { color: #536970; }
+      .dc-rail-note, .dc-target span, .dc-alternative, .dc-rule p, .dc-foot-hint { font-size: 12px; }
+      .dc-rule { padding: 20px 24px; }
+      @media (max-width: 1000px) {
+        .dc-workbench { grid-template-columns: 1fr; }
+        .dc-scenarios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+        .dc-scenarios-title, .dc-rail-note { grid-column: 1 / -1; }
+        .dc-scenario { grid-template-columns: 32px minmax(0, 1fr); min-height: 76px; }
+        .dc-scenario + .dc-scenario { margin-top: 0; }
+        .dc-scenario-icon { width: 32px; height: 32px; }
+        .dc-scenario .dc-risk { grid-column: 2; justify-self: start; }
+        .dc-rail-note { display: none; }
+      }
+      @media (max-width: 680px) {
+        .dc-top-inner, .dc-wrap { width: min(100% - 28px, 1400px); }
+        .dc-top-inner { min-height: 60px; gap: 9px; }
+        .dc-top-title, .dc-divider { display: none; }
+        .dc-brand { font-size: 13px; }
+        .dc-prototype { font-size: 10px; }
+        .dc-back { font-size: 11px; }
+        .dc-head { display: block; padding: 26px 0 20px; }
+        .dc-head h1 { font-size: 30px; }
+        .dc-head-note { margin-top: 14px; }
+        .dc-scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dc-scenario { min-height: 82px; padding: 9px 7px; }
+        .dc-stage-bar span { display: none; }
+        .dc-viewport, .dc-context { min-height: 730px; }
+        .dc-context { padding: 20px; }
+        .dc-context-head { display: block; }
+        .dc-context-action { margin-top: 14px; }
+        .dc-overlay { padding: 12px; align-items: center; }
+        .dc-dialog-body { padding: 20px; }
+        .dc-dialog-heading h2 { font-size: 18px; }
+        .dc-effects { grid-template-columns: 1fr; gap: 16px; }
+        .dc-dialog-foot { flex-wrap: wrap; padding: 14px 20px; }
+        .dc-foot-hint { width: 100%; margin: 0 0 2px; }
+        .dc-btn { flex: 1; padding-inline: 12px; }
+        .dc-rules { grid-template-columns: 1fr; }
+        .dc-rule { padding: 16px 0; }
+        .dc-rule + .dc-rule { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dc-dialog { animation: none; }
+        .dc-scenario, .dc-btn { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 7v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7M3 3h18v4H3zM9 11h6"/></symbol>
+      <symbol id="i-agent" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M12 2v4M8 11h.01M16 11h.01M8 15c2.7 2 5.3 2 8 0"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></symbol>
+      <symbol id="i-change" viewBox="0 0 24 24"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16h.01"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
+    </svg>
+
+    <header class="dc-top">
+      <div class="dc-top-inner">
+        <a class="dc-brand" href="../index.html" aria-label="Hot Potato 验收台">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#b8e0d9"/><path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Hot Potato
+        </a>
+        <span class="dc-divider"></span>
+        <span class="dc-top-title">危险操作确认</span>
+        <span class="dc-prototype">交互原型 · 不发送真实请求</span>
+        <a class="dc-back" href="../index.html"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-back"/></svg>返回验收台</a>
+      </div>
+    </header>
+
+    <main class="dc-wrap">
+      <section class="dc-head">
+        <div>
+          <h1>危险操作，先看清后果。</h1>
+          <p>四种操作共用一套确认语言：说清对象、变化与保留内容。高风险操作再多一道明确确认，不让一次误单击中断任务或丢掉文件。</p>
+        </div>
+        <div class="dc-head-note"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>默认焦点在「取消」· Esc 可关闭</div>
+      </section>
+
+      <div class="dc-workbench">
+        <aside class="dc-scenarios" aria-label="选择预览场景">
+          <p class="dc-scenarios-title">切换场景，检查文案与确认强度</p>
+          <button class="dc-scenario" type="button" role="tab" aria-selected="true" data-scenario="mcp">
+            <span class="dc-scenario-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-server"/></svg></span>
+            <span class="dc-scenario-copy"><strong>MCP 删除</strong><span>移除配置与后续注入</span></span>
+            <span class="dc-risk">标准</span>
+          </button>
+          <button class="dc-scenario" type="button" role="tab" aria-selected="false" data-scenario="knowledge">
+            <span class="dc-scenario-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-archive"/></svg></span>
+            <span class="dc-scenario-copy"><strong>记忆归档</strong><span>停止检索，保留历史引用</span></span>
+            <span class="dc-risk">标准</span>
+          </button>
+          <button class="dc-scenario" type="button" role="tab" aria-selected="false" data-scenario="agent">
+            <span class="dc-scenario-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-agent"/></svg></span>
+            <span class="dc-scenario-copy"><strong>智能体删除</strong><span>影响路线与进行中回合</span></span>
+            <span class="dc-risk high">高风险</span>
+          </button>
+          <button class="dc-scenario" type="button" role="tab" aria-selected="false" data-scenario="fresh">
+            <span class="dc-scenario-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg></span>
+            <span class="dc-scenario-copy"><strong>全新重试</strong><span>清空目录，从零开始</span></span>
+            <span class="dc-risk high">高风险</span>
+          </button>
+          <p class="dc-rail-note"><strong>两档规则</strong><br/>标准：弹窗确认具体后果。<br/>高风险：弹窗 + 勾选影响确认，未勾选时提交按钮不可用。</p>
+        </aside>
+
+        <section class="dc-stage" aria-label="确认弹窗预览">
+          <div class="dc-stage-bar">
+            <strong id="stage-title">MCP 服务器 · 删除配置</strong>
+            <span>背景仅用于确认页面语境</span>
+            <button class="dc-reopen" type="button" id="reopen">重新打开弹窗</button>
+          </div>
+          <div class="dc-viewport">
+            <div class="dc-context" data-context="mcp">
+              <div class="dc-context-head"><div><h2>MCP 服务器。</h2><p>登记工作区可用的工具服务器，配置由 daemon 在运行时注入。</p></div><button class="dc-context-action" type="button" tabindex="-1">添加服务器</button></div>
+              <div class="dc-context-card"><div class="dc-context-row"><div><h3>jira-stdio</h3><p>本地 stdio · 60+ 个 Jira 工具 · 已绑定 3 个智能体</p></div><span class="dc-context-badge">探测正常</span></div><div class="dc-context-meta"><span>编辑</span><span>工具权限</span><span>绑定智能体</span><span class="danger">删除</span></div></div>
+              <div class="dc-context-secondary">web-search · HTTP · 已绑定 2 个智能体</div>
+            </div>
+            <div class="dc-context" data-context="knowledge" hidden>
+              <div class="dc-context-head"><div><h2>团队记忆。</h2><p>预检和执行都会自动带上已发布的条目，引用会记录到运行上。</p></div><button class="dc-context-action" type="button" tabindex="-1">新建记忆</button></div>
+              <div class="dc-context-card"><div class="dc-context-row"><div><h3>订单状态机约定</h3><p>主单四态流转，售后单派生不回写；库存扣减时机在支付回调。</p></div><span class="dc-context-badge">已发布</span></div><div class="dc-context-meta"><span>被引用 12 次</span><span>陈默 · 3 天前</span><span>编辑</span><span class="danger">归档</span></div></div>
+              <div class="dc-context-secondary">混合检索 · BGE-M3 1024 维 · 20/20 已索引</div>
+            </div>
+            <div class="dc-context" data-context="agent" hidden>
+              <div class="dc-context-head"><div><h2>智能体。</h2><p>配置执行角色、适配器与能力绑定，让任务有明确的承接人。</p></div><button class="dc-context-action" type="button" tabindex="-1">新建智能体</button></div>
+              <div class="dc-context-card"><div class="dc-context-row"><div><h3>dhs</h3><p>deepseek · 宿主直接执行 · 被 3 条路线使用</p></div><span class="dc-context-badge">运行中</span></div><div class="dc-context-meta"><span>编辑</span><span>停用</span><span>技能与 MCP</span><span class="danger">删除</span></div></div>
+              <div class="dc-context-secondary">当前 1 个回合正在执行 · 历史运行 28 次</div>
+            </div>
+            <div class="dc-context" data-context="fresh" hidden>
+              <div class="dc-context-head"><div><h2>人工接管</h2><p>补充信息，从上次结果继续；或者放弃未归档文件，从零重试。</p></div><span class="dc-context-badge">第 1 棒</span></div>
+              <div class="dc-context-card"><div class="dc-context-row"><div><h3>执行失败 · 网关 502</h3><p>基础设施故障已自动重试 2 次，原始输出与执行时间线已留档。</p></div></div><div class="dc-context-meta"><span>处理后继续</span><span class="danger">全新重试</span></div></div>
+              <div class="dc-context-secondary">运行目录：D:\hotpotato-data\runs\b4521380</div>
+            </div>
+
+            <div class="dc-overlay" id="overlay">
+              <section class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-mcp-title" data-dialog="mcp">
+                <div class="dc-dialog-body">
+                  <div class="dc-dialog-top">
+                    <span class="dc-dialog-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"/></svg></span>
+                    <div class="dc-dialog-heading"><h2 id="dialog-mcp-title">删除服务器配置？</h2><p>此操作会改变后续智能体运行，不能通过「停用」恢复。</p></div>
+                    <button class="dc-close" type="button" aria-label="取消并关闭" data-close><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="dc-target"><strong>jira-stdio</strong><span>本地 stdio · 60+ 个 Jira 工具 · 已绑定 dhs、Claude、Codex</span></div>
+                  <div class="dc-effects">
+                    <div class="dc-effect"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-change"/></svg>会发生什么</h3><ul><li>从工作区的 MCP 服务器列表移除。</li><li>3 个已绑定智能体的后续运行不再注入此配置。</li><li>再次使用时，需要重新添加并配置连接信息。</li></ul></div>
+                    <div class="dc-effect keep"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>什么会保留</h3><ul><li>历史运行日志与工具调用记录。</li><li>智能体本身及其其他 MCP 配置。</li></ul></div>
+                  </div>
+                  <p class="dc-alternative"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"/></svg><span><strong>只是想暂停使用？</strong>取消后选择「停用」，保留配置和绑定关系。</span></p>
+                </div>
+                <footer class="dc-dialog-foot"><span class="dc-foot-hint">单击取消不会发送请求</span><button class="dc-btn cancel" type="button" data-close>取消</button><button class="dc-btn danger" type="button" data-confirm>删除服务器配置</button></footer>
+              </section>
+
+              <section class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-knowledge-title" data-dialog="knowledge" hidden>
+                <div class="dc-dialog-body">
+                  <div class="dc-dialog-top">
+                    <span class="dc-dialog-icon archive"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-archive"/></svg></span>
+                    <div class="dc-dialog-heading"><h2 id="dialog-knowledge-title">归档这条记忆？</h2><p>归档不是删除原文，而是让这条记忆退出后续检索。</p></div>
+                    <button class="dc-close" type="button" aria-label="取消并关闭" data-close><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="dc-target"><strong>订单状态机约定</strong><span>已发布 · 被引用 12 次 · 陈默创建于 3 天前</span></div>
+                  <div class="dc-effects">
+                    <div class="dc-effect"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-change"/></svg>会发生什么</h3><ul><li>从默认记忆列表移至「已归档」。</li><li>后续预检和运行不再自动检索或注入。</li></ul></div>
+                    <div class="dc-effect keep"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>什么会保留</h3><ul><li>记忆原文与归档记录。</li><li>历史运行中的引用、来源和交接证据。</li></ul></div>
+                  </div>
+                  <p class="dc-alternative"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"/></svg><span><strong>只是内容过时？</strong>取消后选择「编辑」，更新内容并保留原有引用关系。</span></p>
+                </div>
+                <footer class="dc-dialog-foot"><span class="dc-foot-hint">历史引用不会受影响</span><button class="dc-btn cancel" type="button" data-close>取消</button><button class="dc-btn danger" type="button" data-confirm>归档记忆</button></footer>
+              </section>
+
+              <section class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-agent-title" data-dialog="agent" hidden>
+                <div class="dc-dialog-body">
+                  <div class="dc-dialog-top">
+                    <span class="dc-dialog-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-agent"/></svg></span>
+                    <div class="dc-dialog-heading"><h2 id="dialog-agent-title">删除智能体 dhs？</h2><p>这不只是移除一张卡片：进行中的工作和路线承接都会受影响。</p></div>
+                    <button class="dc-close" type="button" aria-label="取消并关闭" data-close><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="dc-target"><strong>dhs · deepseek</strong><span>被 3 条路线使用 · 当前 1 个回合正在执行 · 历史运行 28 次</span></div>
+                  <div class="dc-effects">
+                    <div class="dc-effect"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-change"/></svg>会发生什么</h3><ul><li>智能体停用并从可用列表移除，不再接收新任务。</li><li>当前进行中的回合会停止，并标记为智能体已删除。</li><li>引用它的 3 条路线需要重新指派承接智能体。</li></ul></div>
+                    <div class="dc-effect keep"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>什么会保留</h3><ul><li>历史运行、交接、日志和交付物。</li><li>已创建的任务与路线本身。</li></ul></div>
+                  </div>
+                  <p class="dc-alternative"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"/></svg><span><strong>只是暂时不用？</strong>取消后选择「停用」，避免删除配置；进行中的回合同样会停止。</span></p>
+                  <label class="dc-acknowledge"><input type="checkbox" data-acknowledge/><span>我了解：删除会影响 3 条路线，并停止当前进行中的回合。</span></label>
+                </div>
+                <footer class="dc-dialog-foot"><span class="dc-foot-hint">勾选后才能删除</span><button class="dc-btn cancel" type="button" data-close>取消</button><button class="dc-btn danger" type="button" data-confirm disabled>删除智能体</button></footer>
+              </section>
+
+              <section class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-fresh-title" data-dialog="fresh" hidden>
+                <div class="dc-dialog-body">
+                  <div class="dc-dialog-top">
+                    <span class="dc-dialog-icon"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg></span>
+                    <div class="dc-dialog-heading"><h2 id="dialog-fresh-title">清空本次运行目录并重试？</h2><p>智能体将从零开始，不会沿用上次生成的文件和上下文。</p></div>
+                    <button class="dc-close" type="button" aria-label="取消并关闭" data-close><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="dc-target"><strong>第 1 棒 · run_b4521380</strong><span>D:\hotpotato-data\runs\b4521380</span></div>
+                  <div class="dc-effects">
+                    <div class="dc-effect"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-change"/></svg>会发生什么</h3><ul><li>本次运行目录会被清空，未归档文件无法恢复。</li><li>智能体从空目录重新执行这一棒。</li><li>补充说明会作为新的要求带入本次重试。</li></ul></div>
+                    <div class="dc-effect keep"><h3><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>什么会保留</h3><ul><li>历史运行日志、人工附件与已归档交付物。</li><li>任务、评论和此前的交接记录。</li></ul></div>
+                  </div>
+                  <p class="dc-alternative"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"/></svg><span><strong>只想修正上次结果？</strong>取消后选择「处理后继续」，保留现有文件并补充修改要求。</span></p>
+                  <label class="dc-acknowledge"><input type="checkbox" data-acknowledge/><span>我了解：本次运行目录将被清空，未归档文件无法恢复。</span></label>
+                </div>
+                <footer class="dc-dialog-foot"><span class="dc-foot-hint">勾选后才能重试</span><button class="dc-btn cancel" type="button" data-close>取消</button><button class="dc-btn danger" type="button" data-confirm disabled>清空运行目录并重试</button></footer>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="dc-rules" aria-label="统一交互规则">
+        <div class="dc-rule"><strong><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>第一次单击只打开说明</strong><p>不直接提交请求。弹窗标题和主按钮都写具体结果，不再只写「确定」或「全新重试」。</p></div>
+        <div class="dc-rule"><strong><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"/></svg>影响与保留内容同时出现</strong><p>避免只说风险、不说范围。能提供更低风险替代路径时，一并给出「停用」「编辑」或「继续」。</p></div>
+        <div class="dc-rule"><strong><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>高风险必须主动确认</strong><p>涉及进行中回合或未归档文件时，勾选后按钮才可用；提交中禁用重复操作，取消始终可用。</p></div>
+      </section>
+    </main>
+    <div class="dc-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      const scenarios = {
+        mcp: "MCP 服务器 · 删除配置",
+        knowledge: "团队记忆 · 归档记忆",
+        agent: "智能体 · 删除智能体",
+        fresh: "执行失败 · 清空目录并重试"
+      };
+      const overlay = document.getElementById("overlay");
+      const stageTitle = document.getElementById("stage-title");
+      const toast = document.getElementById("toast");
+      const tabs = [...document.querySelectorAll("[data-scenario]")];
+      let active = "mcp";
+      let lastTrigger = null;
+      let toastTimer;
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.hidden = false;
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+      }
+
+      function openDialog(trigger) {
+        lastTrigger = trigger || document.querySelector(`[data-scenario="${active}"]`);
+        overlay.hidden = false;
+        document.querySelectorAll("[data-dialog]").forEach((dialog) => {
+          dialog.hidden = dialog.dataset.dialog !== active;
+        });
+        const dialog = document.querySelector(`[data-dialog="${active}"]`);
+        const acknowledge = dialog.querySelector("[data-acknowledge]");
+        const confirm = dialog.querySelector("[data-confirm]");
+        if (acknowledge) acknowledge.checked = false;
+        if (confirm) {
+          confirm.disabled = Boolean(acknowledge);
+          confirm.textContent = confirm.dataset.label || confirm.textContent;
+          if (!confirm.dataset.label) confirm.dataset.label = confirm.textContent;
+        }
+        requestAnimationFrame(() => dialog.querySelector(".dc-btn.cancel").focus());
+      }
+
+      function closeDialog(message = "已取消，未执行任何操作") {
+        overlay.hidden = true;
+        showToast(message);
+        if (lastTrigger) lastTrigger.focus();
+      }
+
+      function selectScenario(name, updateUrl = true) {
+        if (!scenarios[name]) name = "mcp";
+        active = name;
+        tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.scenario === name)));
+        document.querySelectorAll("[data-context]").forEach((context) => {
+          context.hidden = context.dataset.context !== name;
+        });
+        stageTitle.textContent = scenarios[name];
+        openDialog(tabs.find((tab) => tab.dataset.scenario === name));
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("scenario", name);
+          history.replaceState(null, "", url);
+        }
+      }
+
+      tabs.forEach((tab) => tab.addEventListener("click", () => selectScenario(tab.dataset.scenario)));
+      document.getElementById("reopen").addEventListener("click", (event) => openDialog(event.currentTarget));
+      document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => closeDialog()));
+      overlay.addEventListener("click", (event) => { if (event.target === overlay) closeDialog(); });
+      document.querySelectorAll("[data-acknowledge]").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          const dialog = checkbox.closest("[data-dialog]");
+          dialog.querySelector("[data-confirm]").disabled = !checkbox.checked;
+        });
+      });
+      document.querySelectorAll("[data-confirm]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.disabled) return;
+          const label = button.dataset.label || button.textContent;
+          button.dataset.label = label;
+          button.disabled = true;
+          button.textContent = "正在提交…";
+          setTimeout(() => {
+            button.disabled = Boolean(button.closest("[data-dialog]").querySelector("[data-acknowledge]"));
+            button.textContent = label;
+            closeDialog("原型预览：未发送真实请求");
+          }, 650);
+        });
+      });
+      document.addEventListener("keydown", (event) => {
+        if (overlay.hidden) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeDialog();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const dialog = document.querySelector(`[data-dialog="${active}"]`);
+        const focusable = [...dialog.querySelectorAll("button:not(:disabled), input:not(:disabled)")].filter((element) => !element.hidden);
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+      selectScenario(new URLSearchParams(window.location.search).get("scenario") || "mcp", false);
+    </script>
+  </body>
+</html>

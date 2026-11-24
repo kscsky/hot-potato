@@ -269,6 +269,19 @@ test("人工介入支持真实续跑、产物与附件预览及手机布局", as
       note: "已完成官方登录，从现有产物继续，不要重复抓取列表。",
     });
 
+  await page.getByRole("button", { name: "全新重试" }).click();
+  dialog = page.getByRole("dialog", { name: "清空本次运行目录并重试？" });
+  const freshConfirm = dialog.getByRole("button", {
+    name: "清空运行目录并重试",
+  });
+  await expect(dialog).toBeVisible();
+  await expect(freshConfirm).toBeDisabled();
+  await dialog.getByRole("checkbox").check();
+  await expect(freshConfirm).toBeEnabled();
+  await freshConfirm.click();
+  await expect.poll(() => retryBody()).toEqual({ resume: false, note: "" });
+  await expect(dialog).toHaveCount(0);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page.getByRole("heading", { name: "登录或访问受限，需要你处理" }),
@@ -287,6 +300,16 @@ test("人工介入支持真实续跑、产物与附件预览及手机布局", as
   const drawerBounds = await dialog.boundingBox();
   expect(drawerBounds?.x).toBe(0);
   expect(drawerBounds?.width).toBe(390);
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "全新重试" }).click();
+  dialog = page.getByRole("dialog", { name: "清空本次运行目录并重试？" });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "清空运行目录并重试" }),
+  ).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

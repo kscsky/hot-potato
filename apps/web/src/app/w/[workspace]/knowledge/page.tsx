@@ -8,6 +8,7 @@ import type { KnowledgeEntry } from "@/lib/api/types";
 import { useMe } from "@/lib/auth/use-me";
 import { useKnowledge } from "@/lib/hooks/platform";
 import { useKnowledgeIndexStatus } from "@/lib/hooks/platform-v2";
+import { DangerConfirmDialog } from "@/components/ui/danger-confirm-dialog";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -43,6 +44,7 @@ export default function KnowledgePage() {
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [archiveFor, setArchiveFor] = useState<KnowledgeEntry | null>(null);
 
   function openCreate() {
     setEditing(null);
@@ -89,6 +91,7 @@ export default function KnowledgePage() {
         { method: "POST" },
       );
       await queryClient.invalidateQueries({ queryKey: ["knowledge", slug] });
+      setArchiveFor(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "归档失败，请重试。");
     } finally {
@@ -236,7 +239,9 @@ export default function KnowledgePage() {
           {knowledge.data.embedding_status ?? "unknown"}
         </p>
       ) : null}
-      {error && !editorOpen ? <FormError>{error}</FormError> : null}
+      {error && !editorOpen && !archiveFor ? (
+        <FormError>{error}</FormError>
+      ) : null}
 
       {editorOpen ? (
         <section className="mt-6 rounded-[24px] bg-paper-raised p-6">
@@ -377,7 +382,10 @@ export default function KnowledgePage() {
                         type="button"
                         className="font-semibold text-danger hover:underline"
                         disabled={busy}
-                        onClick={() => archive(entry)}
+                        onClick={() => {
+                          setError(null);
+                          setArchiveFor(entry);
+                        }}
                       >
                         归档
                       </button>
@@ -389,6 +397,40 @@ export default function KnowledgePage() {
           </ul>
         )}
       </section>
+
+      {archiveFor ? (
+        <DangerConfirmDialog
+          open
+          icon="archive"
+          title="归档这条记忆？"
+          description="归档不是删除原文，而是让这条记忆退出后续检索。"
+          targetTitle={archiveFor.title}
+          targetMeta={`被引用 ${archiveFor.citation_count ?? 0} 次 · 更新于 ${formatDateTime(archiveFor.updated_at)}`}
+          impacts={[
+            "这条记忆会被标记为已归档。",
+            "后续预检和运行不再自动检索或注入。",
+          ]}
+          retained={[
+            "记忆原文与归档记录。",
+            "历史运行中的引用、来源和交接证据。",
+          ]}
+          alternative={
+            <>
+              <strong className="font-semibold text-ink">只是内容过时？</strong>
+              取消后选择「编辑」，更新内容并保留原有引用关系。
+            </>
+          }
+          footnote="历史引用不会受影响"
+          confirmLabel="归档记忆"
+          pending={busy}
+          error={error}
+          onCancel={() => {
+            setArchiveFor(null);
+            setError(null);
+          }}
+          onConfirm={() => void archive(archiveFor)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import type {
 } from "@/lib/api/types";
 import { useIssueArtifacts } from "@/lib/hooks/platform";
 import { useRunEvents } from "@/lib/hooks/workspace-data";
+import { DangerConfirmDialog } from "@/components/ui/danger-confirm-dialog";
 import { buttonPrimaryClass, buttonSecondaryClass } from "@/components/ui/form";
 import {
   FilePreviewDialog,
@@ -143,6 +144,7 @@ export function InterventionPanel({
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState<"resume" | "fresh" | null>(null);
+  const [freshConfirmOpen, setFreshConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<FilePreviewTarget | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -187,6 +189,7 @@ export function InterventionPanel({
       await queryClient.invalidateQueries({ queryKey: ["issues", slug] });
       setFile(null);
       setNote("");
+      if (!resume) setFreshConfirmOpen(false);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "turn_state_changed") {
         setError("有人先处理了这一棒，页面已重新加载最新状态。");
@@ -383,12 +386,15 @@ export function InterventionPanel({
                   type="button"
                   className={buttonSecondaryClass}
                   disabled={pending !== null}
-                  onClick={() => void retry(false)}
+                  onClick={() => {
+                    setError(null);
+                    setFreshConfirmOpen(true);
+                  }}
                 >
-                  {pending === "fresh" ? "正在重试…" : "全新重试"}
+                  全新重试
                 </button>
               </div>
-              {error ? (
+              {error && !freshConfirmOpen ? (
                 <p className="ip-form-error" role="alert">
                   {error}
                 </p>
@@ -554,6 +560,42 @@ export function InterventionPanel({
           />
         </div>
       </details>
+
+      <DangerConfirmDialog
+        open={freshConfirmOpen}
+        icon="retry"
+        title="清空本次运行目录并重试？"
+        description="智能体将从零开始，不会沿用上次生成的文件和上下文。"
+        targetTitle={`第 ${turn.position} 棒 · ${run.id}`}
+        targetMeta={`${run.runtime_name || "运行时已分配"} · 第 ${run.attempt} 次尝试`}
+        impacts={[
+          "本次运行目录会被清空，未归档文件无法恢复。",
+          "智能体从空目录重新执行这一棒。",
+          "补充说明会作为新的要求带入本次重试。",
+        ]}
+        retained={[
+          "历史运行日志、人工附件与已归档交付物。",
+          "任务、评论和此前的交接记录。",
+        ]}
+        alternative={
+          <>
+            <strong className="font-semibold text-ink">
+              只想修正上次结果？
+            </strong>
+            取消后选择「处理后继续」，保留现有文件并补充修改要求。
+          </>
+        }
+        acknowledgeLabel="我了解：本次运行目录将被清空，未归档文件无法恢复。"
+        footnote="勾选后才能重试"
+        confirmLabel="清空运行目录并重试"
+        pending={pending === "fresh"}
+        error={error}
+        onCancel={() => {
+          setFreshConfirmOpen(false);
+          setError(null);
+        }}
+        onConfirm={() => void retry(false)}
+      />
 
       <FilePreviewDialog slug={slug} target={preview} onClose={closePreview} />
     </div>

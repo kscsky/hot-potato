@@ -11,6 +11,7 @@ import { useAgents, useMembers, useRuntimes } from "@/lib/hooks/workspace-data";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { AgentSkills } from "@/components/agents/agent-skills";
 import { HolderAvatar } from "@/components/ui/holder-avatar";
+import { DangerConfirmDialog } from "@/components/ui/danger-confirm-dialog";
 import {
   buttonPrimaryClass,
   FormError,
@@ -61,6 +62,9 @@ export default function AgentsPage() {
       member.display_name,
     ]),
   );
+  const deleteFor =
+    (agents.data?.agents ?? []).find((agent) => agent.id === confirmDelete) ??
+    null;
 
   async function toggle(agent: Agent) {
     setBusyId(agent.id);
@@ -136,7 +140,7 @@ export default function AgentsPage() {
         ) : null}
       </div>
 
-      {error ? <FormError>{error}</FormError> : null}
+      {error && !confirmDelete ? <FormError>{error}</FormError> : null}
 
       <section
         aria-label="默认运行时配置"
@@ -361,33 +365,16 @@ export default function AgentsPage() {
                         >
                           {agent.enabled ? "停用" : "启用"}
                         </button>
-                        {confirmDelete === agent.id ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => remove(agent)}
-                              disabled={busyId === agent.id}
-                              className="font-semibold text-danger disabled:opacity-60"
-                            >
-                              确认删除
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDelete(null)}
-                              className="text-ink-muted hover:text-ink"
-                            >
-                              取消
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(agent.id)}
-                            className="text-danger hover:underline"
-                          >
-                            删除
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setConfirmDelete(agent.id);
+                          }}
+                          className="text-danger hover:underline"
+                        >
+                          删除
+                        </button>
                       </>
                     ) : null}
                   </div>
@@ -397,6 +384,42 @@ export default function AgentsPage() {
           </ul>
         )}
       </section>
+
+      {deleteFor ? (
+        <DangerConfirmDialog
+          open
+          icon="agent"
+          title={`删除智能体 ${deleteFor.name}？`}
+          description="这不只是移除一张卡片：进行中的工作和路线承接都会受影响。"
+          targetTitle={`${deleteFor.name} · ${deleteFor.adapter_id}`}
+          targetMeta={`被 ${deleteFor.usage_count} 条路线使用 · ${deleteFor.runtime_name || "未指定运行时"}`}
+          impacts={[
+            "智能体停用并从可用列表移除，不再接收新任务。",
+            "当前进行中的回合会停止，并标记为智能体已删除。",
+            `引用它的 ${deleteFor.usage_count} 条路线需要重新指派承接智能体。`,
+          ]}
+          retained={[
+            "历史运行、交接、日志和交付物。",
+            "已创建的任务与路线本身。",
+          ]}
+          alternative={
+            <>
+              <strong className="font-semibold text-ink">只是暂时不用？</strong>
+              取消后选择「停用」，避免删除配置；进行中的回合同样会停止。
+            </>
+          }
+          acknowledgeLabel={`我了解：删除会影响 ${deleteFor.usage_count} 条路线，并停止当前进行中的回合。`}
+          footnote="勾选后才能删除"
+          confirmLabel="删除智能体"
+          pending={busyId === deleteFor.id}
+          error={error}
+          onCancel={() => {
+            setConfirmDelete(null);
+            setError(null);
+          }}
+          onConfirm={() => void remove(deleteFor)}
+        />
+      ) : null}
 
       {canManage ? (
         <CreateAgentDialog

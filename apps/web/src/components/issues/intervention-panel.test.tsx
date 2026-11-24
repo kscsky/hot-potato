@@ -193,7 +193,7 @@ describe("InterventionPanel", () => {
     expect(apiUploadMock).not.toHaveBeenCalled();
   });
 
-  it("可折叠诊断，也能选择真正全新重试", async () => {
+  it("全新重试需要勾选确认目录后果", async () => {
     apiFetchMock.mockResolvedValue(detail);
     render(
       <Wrapper>
@@ -210,6 +210,22 @@ describe("InterventionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /为什么停了？/ }));
     expect(screen.queryByText(/job_detail code 38/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "全新重试" }));
+
+    expect(apiFetchMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("dialog", { name: "清空本次运行目录并重试？" }),
+    ).toBeInTheDocument();
+    const confirm = screen.getByRole("button", {
+      name: "清空运行目录并重试",
+    });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /本次运行目录将被清空/,
+      }),
+    );
+    fireEvent.click(confirm);
     await waitFor(() =>
       expect(apiFetchMock).toHaveBeenCalledWith(expect.any(String), {
         method: "POST",

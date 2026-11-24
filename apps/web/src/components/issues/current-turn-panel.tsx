@@ -14,6 +14,7 @@ import {
   waitedFor,
 } from "@/lib/issues";
 import { parseHandoffSummary, splitBriefBranches } from "@/lib/handoff";
+import { DangerConfirmDialog } from "@/components/ui/danger-confirm-dialog";
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -971,6 +972,7 @@ function RetryActions({
   const { error, setError, handle } = useCommandError(onRefresh);
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<"resume" | "fresh" | null>(null);
+  const [freshConfirmOpen, setFreshConfirmOpen] = useState(false);
   const failedRun =
     detail.latest_run &&
     detail.latest_run.turn_id === turn.id &&
@@ -988,11 +990,17 @@ function RetryActions({
       );
       commit(updated);
       setNote("");
+      if (!resume) setFreshConfirmOpen(false);
     } catch (err) {
       handle(err);
     } finally {
       setPending(null);
     }
+  }
+
+  function openFreshConfirm() {
+    setError(null);
+    setFreshConfirmOpen(true);
   }
 
   return (
@@ -1003,7 +1011,10 @@ function RetryActions({
           issueId={detail.issue.id}
           turn={turn}
           run={failedRun}
-          onRetry={(resume) => void retry(resume)}
+          onRetry={(resume) => {
+            if (resume) void retry(true);
+            else openFreshConfirm();
+          }}
           pending={pending}
           onReassign={() =>
             document
@@ -1050,18 +1061,58 @@ function RetryActions({
             <button
               type="button"
               className={buttonSecondaryClass}
-              onClick={() => retry(false)}
+              onClick={openFreshConfirm}
               disabled={pending !== null}
             >
-              {pending === "fresh" ? "正在重试…" : "全新重试"}
+              全新重试
             </button>
             <span className="text-[12px] text-ink-muted">
               续跑会沿用上次的运行文件与失败原因，让智能体接着修。
             </span>
           </div>
         )}
-        {error ? <FormError>{error}</FormError> : null}
+        {error && !freshConfirmOpen ? <FormError>{error}</FormError> : null}
       </div>
+
+      <DangerConfirmDialog
+        open={freshConfirmOpen}
+        icon="retry"
+        title="清空本次运行目录并重试？"
+        description="智能体将从零开始，不会沿用上次生成的文件和上下文。"
+        targetTitle={`第 ${turn.position} 棒 · ${failedRun?.id ?? "未找到失败运行记录"}`}
+        targetMeta={
+          failedRun
+            ? `${failedRun.runtime_name || "运行时已分配"} · 第 ${failedRun.attempt} 次尝试`
+            : "平台会按全新重试处理，不沿用旧文件"
+        }
+        impacts={[
+          "本次运行目录会被清空，未归档文件无法恢复。",
+          "智能体从空目录重新执行这一棒。",
+          "补充说明会作为新的要求带入本次重试。",
+        ]}
+        retained={[
+          "历史运行日志、人工附件与已归档交付物。",
+          "任务、评论和此前的交接记录。",
+        ]}
+        alternative={
+          <>
+            <strong className="font-semibold text-ink">
+              只想修正上次结果？
+            </strong>
+            取消后选择「带上下文续跑」，保留现有文件并补充修改要求。
+          </>
+        }
+        acknowledgeLabel="我了解：本次运行目录将被清空，未归档文件无法恢复。"
+        footnote="勾选后才能重试"
+        confirmLabel="清空运行目录并重试"
+        pending={pending === "fresh"}
+        error={error}
+        onCancel={() => {
+          setFreshConfirmOpen(false);
+          setError(null);
+        }}
+        onConfirm={() => void retry(false)}
+      />
     </div>
   );
 }
