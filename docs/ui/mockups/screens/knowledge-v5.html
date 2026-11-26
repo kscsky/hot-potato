@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 知识可信链路</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <link rel="stylesheet" href="../styles/knowledge-v4.css" />
+    <link rel="stylesheet" href="../styles/knowledge-v5.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="kb5-symbols" aria-hidden="true">
+      <symbol id="kb5-i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="kb5-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="kb5-i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></symbol>
+      <symbol id="kb5-i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+      <symbol id="kb5-i-back" viewBox="0 0 24 24"><path d="M19 12H5m5 5-5-5 5-5"/></symbol>
+      <symbol id="kb5-i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h8M8 11h8M8 15h5"/></symbol>
+      <symbol id="kb5-i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="kb5-i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></symbol>
+      <symbol id="kb5-i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="kb5-i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="kb5-i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="kb5-i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+      <symbol id="kb5-i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
+      <symbol id="kb5-i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></symbol>
+      <symbol id="kb5-i-code" viewBox="0 0 24 24"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></symbol>
+      <symbol id="kb5-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    </svg>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row">
+          <a class="brand" href="../index.html" aria-label="Hot Potato 验收台">
+            <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#b8e0d9"/><path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="brand-name">Hot Potato</span>
+          </a>
+          <button class="icon-button has-badge" type="button" aria-label="通知，1 条未读"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+        </div>
+        <div class="workspace-card"><p class="workspace-name">土豆实验室</p><p class="workspace-slug">/w/spud-lab · 6 位成员</p></div>
+        <nav class="nav">
+          <div class="nav-group"><p class="nav-group-title">工作台</p><a class="nav-link" href="issues.html"><span class="nav-label">任务</span><span class="nav-count">12</span></a><a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a><a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a><a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">团队</p><a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a><a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a><a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a><a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">能力</p><a class="nav-link" href="knowledge-v5.html" aria-current="page"><span class="nav-label">知识库</span><span class="nav-count ember">1</span></a><a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a><a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">资源</p><a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span></a><a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span></a><a class="nav-link" href="mcp.html"><span class="nav-label">MCP</span></a></div>
+        </nav>
+        <div class="sidebar-foot"><div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div><div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div></div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><span class="current">知识库</span></div></div>
+          <div class="topbar-right"><button class="search-trigger" type="button" aria-label="搜索任务、成员和知识"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="search-label">搜索任务、成员和知识</span><span class="kbd">⌘K</span></button><span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span></div>
+        </header>
+        <main class="content" id="main">
+          <div class="kb4-page kb5-page">
+            <section data-kb5-view="library">
+              <div class="kb4-header">
+                <div><h1>知识库</h1><p>从任务里留下可复用的结论，并让每一次发布、召回和引用都能解释。</p></div>
+                <div class="kb4-actions"><button class="btn btn-secondary" type="button" data-go="settings"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-settings"/></svg>检索与模型</button><button class="btn btn-primary" type="button" data-go="publish"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-plus"/></svg>新建知识</button></div>
+              </div>
+              <div class="kb5-chain-note">
+                <span class="kb5-chain-icon"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-shield"/></svg></span>
+                <div><strong>知识不是一段被默默注入的文本。</strong><p>正文保存、向量索引、任务召回、模型引用分别留证；任何一步未完成，都不会伪装成“已使用”。</p></div>
+                <a href="issue-knowledge-v5.html?state=mismatch">查看引用核验<svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-arrow"/></svg></a>
+              </div>
+              <div class="kb4-search-shell">
+                <form class="kb4-search" role="search" data-kb5-search><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-search"/></svg><input type="search" name="query" aria-label="搜索知识库" value="云杉服务发布出错，如何恢复稳定版？"/><button class="btn btn-primary" type="submit">搜索并解释</button></form>
+                <div class="kb4-search-meta"><div class="kb4-segmented" role="group" aria-label="检索方式"><button type="button" aria-pressed="true">混合检索</button><button type="button" data-go="settings">检索策略</button></div><span>只检索当前工作区中已发布、未归档且索引可用的知识。</span></div>
+              </div>
+              <div class="kb4-workspace kb5-library-grid">
+                <div class="kb4-library">
+                  <div class="kb4-filters" role="tablist" aria-label="知识状态"><button type="button" role="tab" aria-selected="true" data-filter="all">最近更新<span class="count">4</span></button><button type="button" role="tab" aria-selected="false" data-filter="draft">待发布<span class="count attention">1</span></button><button type="button" role="tab" aria-selected="false" data-filter="published">已发布<span class="count">20</span></button><button type="button" role="tab" aria-selected="false" data-filter="archived">已归档<span class="count">1</span></button></div>
+                  <div class="kb4-list-heading"><strong>团队知识</strong><span data-kb5-list-count>4 条示例 · 正文与索引状态分开显示</span></div>
+                  <div class="kb4-entries">
+                    <article class="kb4-entry kb5-cloud-entry" data-entry data-status="draft" id="cloud-entry">
+                      <div class="kb4-entry-top"><span class="kb4-tag kind">发布规范</span><span class="kb4-tag draft" data-cloud-status>待发布</span><span class="kb5-soft-status" data-cloud-index>未进入索引</span><div class="kb4-entry-ops"><button class="kb4-mini-button publish" type="button" data-go="publish">预览并发布</button><button class="kb4-mini-button" type="button" data-go="publish">编辑</button></div></div>
+                      <button class="kb4-entry-title" type="button" data-go="publish">云杉发布轨道：灰度与恢复约定</button>
+                      <p class="kb4-entry-excerpt">先放入 5% 流量并连续观察 15 分钟；错误率或 P95 越界时执行 revert-to-green，恢复稳定版并暂停扩量。</p>
+                      <div class="kb5-draft-boundary" data-cloud-draft><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-file"/></svg><span><strong>草稿已安全保存。</strong>发布前不进入向量索引，也不会出现在任何任务上下文里。</span></div>
+                      <div class="kb5-publish-proof" data-cloud-proof hidden><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span><strong>发布与索引均完成。</strong>1 个正文分块，实测返回 1024 维，可被后续任务检索。</span><button type="button" data-go="published">查看凭证</button></div>
+                      <div class="kb4-entry-meta"><span>来源 <a href="issue-knowledge-v5.html?state=aligned">HP-171 · 第 2 棒</a></span><span>dhs 提炼 · 陈默复核</span><button class="kb4-text-link open" type="button" data-go="publish">查看正文与来源 →</button></div>
+                    </article>
+                    <article class="kb4-entry" data-entry data-status="published">
+                      <div class="kb4-entry-top"><span class="kb4-tag kind">领域约定</span><span class="kb4-tag published">已发布</span><span class="kb5-soft-status indexed">索引可用</span></div>
+                      <button class="kb4-entry-title" type="button" data-go="settings">支付回调必须按事件 ID 幂等</button>
+                      <p class="kb4-entry-excerpt">同一 event_id 只处理一次；订单状态推进与回调记录必须在同一事务中提交。</p>
+                      <div class="kb4-entry-meta"><span>来源 HP-163 · 第 1 棒</span><span>被引用 6 次</span><span>昨天 18:20</span></div>
+                    </article>
+                    <article class="kb4-entry" data-entry data-status="published">
+                      <div class="kb4-entry-top"><span class="kb4-tag kind">故障处理</span><span class="kb4-tag published">已发布</span><span class="kb5-soft-status indexed">索引可用</span></div>
+                      <button class="kb4-entry-title" type="button" data-go="search">线上故障先恢复稳定版，再定位原因</button>
+                      <p class="kb4-entry-excerpt">故障窗口内优先止损，不叠加未经审查的新变更；恢复后补齐时间线和预防动作。</p>
+                      <div class="kb4-entry-meta"><span>手动创建 · 陈默</span><span>被引用 5 次</span><span>1 周前</span></div>
+                    </article>
+                    <article class="kb4-entry" data-entry data-status="published">
+                      <div class="kb4-entry-top"><span class="kb4-tag kind">环境记录</span><span class="kb4-tag published">已发布</span><span class="kb5-soft-status indexed">索引可用</span></div>
+                      <button class="kb4-entry-title" type="button" data-go="search">TESE 环境配置排查</button>
+                      <p class="kb4-entry-excerpt">历史测试环境的配置检查记录。仅在明确询问 TESE 环境时相关，不应因单字碰撞进入发布任务。</p>
+                      <div class="kb4-entry-meta"><span>来源 HP-096</span><span>未被引用</span><span>3 周前</span></div>
+                    </article>
+                    <article class="kb4-entry" data-entry data-status="archived" hidden>
+                      <div class="kb4-entry-top"><span class="kb4-tag kind">发布规范</span><span class="kb4-tag archived">已归档</span><span class="kb5-soft-status">索引已移除</span></div>
+                      <h2 class="kb4-entry-title">旧版直接全量发布流程</h2><p class="kb4-entry-excerpt">已被灰度发布约定替代，仅保留历史追溯。</p>
+                    </article>
+                  </div>
+                </div>
+                <aside class="kb4-rail" aria-label="知识库运行状态">
+                  <section class="kb4-model-card kb5-model-card"><div class="kb4-model-head"><span>当前向量模型</span><span class="kb4-live">连接正常</span></div><div class="kb4-model-name">text-embedding-v4</div><p class="kb4-model-provider">custom · OpenAI 兼容接口</p><div class="kb4-model-stats"><div><span>声明 / 实测维度</span><strong>1024 / 1024</strong></div><div><span>已发布知识</span><strong data-model-published>20 条</strong></div><div><span>可用索引</span><strong data-model-indexed>20 / 20</strong></div><div><span>待发布草稿</span><strong data-model-drafts>1 条 · 隔离</strong></div></div><button class="kb4-model-button" type="button" data-go="settings">查看模型与索引口径<svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-arrow"/></svg></button></section>
+                  <section class="kb4-rail-section"><h2 class="kb4-rail-title">同一条知识的四个事实</h2><ol class="kb4-flow kb5-fact-flow"><li><strong>正文已保存</strong>编辑失败或索引失败都不会丢稿。</li><li><strong>向量可检索</strong>按实际返回维度校验，不只看配置值。</li><li><strong>平台已带入</strong>记录为什么召回、带入了哪一段。</li><li><strong>模型已引用</strong>摘要提及与 citations 必须能对上。</li></ol><a class="kb4-text-link kb4-rail-link" href="issue-knowledge-v5.html?state=mismatch">打开消费端完整示例 →</a></section>
+                </aside>
+              </div>
+            </section>
+
+            <section data-kb5-view="search" hidden>
+              <button class="kb4-back" type="button" data-go="library"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-back"/></svg>返回知识库</button>
+              <div class="kb4-header kb5-search-head"><div><h1>这次检索，为什么是它？</h1><p>把任务输入、召回过程和过滤决定摊开看。相关度不足的内容不会被静默塞给智能体。</p></div><span class="kb5-demo-label">交互演示值 · 非线上实测</span></div>
+              <form class="kb4-search kb5-search-again" role="search" data-kb5-search><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-search"/></svg><input type="search" name="query" aria-label="搜索知识库" value="云杉服务发布出错，如何恢复稳定版？"/><button class="btn btn-primary" type="submit">重新检索</button></form>
+
+              <section class="kb5-query-panel" aria-labelledby="query-title">
+                <div class="kb5-section-head"><div><h2 id="query-title">检索输入不再只剩任务标题</h2><p>标题、描述、当前棒目标和上一棒结论共同构成查询；文档向量则只来自知识标题与分块正文。</p></div><div class="kb4-segmented" role="tablist" aria-label="向量输入"><button type="button" role="tab" aria-selected="true" data-trace-tab="query">任务查询向量</button><button type="button" role="tab" aria-selected="false" data-trace-tab="document">知识文档向量</button></div></div>
+                <div data-trace-panel="query">
+                  <div class="kb5-query-sources"><div><span>任务标题</span><strong>云杉服务灰度发布与故障恢复</strong></div><div><span>任务描述 <b>已补入</b></span><strong>核对灰度阈值、观察窗口和回退路径</strong></div><div><span>当前棒 brief <b>已补入</b></span><strong>给出可执行的稳定版恢复方案</strong></div><div><span>上一棒摘要</span><strong>发布脚本完成，尚未核对异常恢复</strong></div></div>
+                  <div class="kb5-vector-input"><span><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-code"/></svg>发送给 text-embedding-v4 的查询文本</span><code>云杉服务灰度发布与故障恢复<br />核对灰度阈值、观察窗口和回退路径<br />给出可执行的稳定版恢复方案<br />发布脚本完成，尚未核对异常恢复</code></div>
+                </div>
+                <div data-trace-panel="document" hidden>
+                  <div class="kb5-document-input"><span class="kb5-doc-mark"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-book"/></svg></span><div><strong>云杉发布轨道：灰度与恢复约定</strong><p>分块 1 / 1 · 标题 + 正文，不携带任务标题、模型回答或引用编号。</p><code>先放入 5% 流量并连续观察 15 分钟；错误率或 P95 越界时执行 revert-to-green，恢复稳定版并暂停扩量。</code></div></div>
+                </div>
+              </section>
+
+              <ol class="kb5-retrieval-pipeline" aria-label="检索处理流程">
+                <li><span>语义初筛</span><strong>2 条候选</strong><small>先排除明显弱相关</small></li>
+                <li><span>关键词质量检查</span><strong>保留 1 条</strong><small>单字碰撞不算有效命中</small></li>
+                <li><span>RRF 融合</span><strong>确定顺序</strong><small>排序分不等于相似度</small></li>
+                <li><span>按预算注入</span><strong>1 条 · 1,240 tokens</strong><small>记录分块与来源</small></li>
+              </ol>
+
+              <div class="kb5-results-layout">
+                <div>
+                  <div class="kb4-list-heading"><strong>最终带入本棒 · 1 条</strong><span>相关度门槛 0.55 · 演示配置</span></div>
+                  <article class="kb5-result-card">
+                    <div class="kb5-result-top"><div><span class="kb4-tag kind">发布规范</span><span class="kb5-decision"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg>通过质量检查</span></div><span class="kb5-rank">RRF 第 1 名</span></div>
+                    <h2>云杉发布轨道：灰度与恢复约定</h2>
+                    <p class="kb5-result-copy">先放入 <mark>5% 流量</mark>并连续观察 <mark>15 分钟</mark>；错误率或 P95 越界时执行 <code>revert-to-green</code>，<mark>恢复稳定版</mark>并暂停扩量。</p>
+                    <div class="kb5-score-grid"><div><span>语义相似度</span><strong>0.86</strong><small>高于门槛 0.55</small></div><div><span>关键词质量</span><strong>4 个有效词</strong><small>云杉 / 发布 / 恢复 / 稳定版</small></div><div><span>RRF 排序分</span><strong>0.0328</strong><small>只用于排序，不是语义相似度</small></div></div>
+                    <div class="kb5-result-foot"><span>分块 1 / 1 · 来源 <a href="issue-knowledge-v5.html?state=aligned">HP-171 · 第 2 棒</a></span><a href="issue-knowledge-v5.html?state=mismatch">到任务里看引用核验 →</a></div>
+                  </article>
+                  <details class="kb5-filtered">
+                    <summary><span><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-filter"/></svg>已过滤 1 条 · 不进入任务上下文</span><span>查看过滤原因</span></summary>
+                    <div class="kb5-filtered-body"><div><span class="kb4-tag">环境记录</span><h3>TESE 环境配置排查</h3><p>仅与历史测试环境配置有关，和云杉发布恢复没有可靠语义关系。</p></div><dl><div><dt>语义相似度</dt><dd>0.21 · 低于 0.55</dd></div><div><dt>关键词碰撞</dt><dd>“试” · 单字，不计有效命中</dd></div><div><dt>平台决定</dt><dd><strong>过滤，不注入</strong></dd></div></dl></div>
+                    <p class="kb5-filtered-note">过滤记录保留在本次检索轨迹中，可复查、可调整阈值；不是让候选知识悄悄消失。</p>
+                  </details>
+                </div>
+                <aside class="kb5-search-aside"><section><h2>分数各自回答什么</h2><dl class="kb5-definition-list"><div><dt>语义相似度</dt><dd>查询与知识内容是否谈同一件事。</dd></div><div><dt>关键词质量</dt><dd>是否有足够有意义的字面证据。</dd></div><div><dt>RRF 排序分</dt><dd>多路候选如何排先后，不能当相似度展示。</dd></div></dl></section><section><h2>这次实际交给模型</h2><div class="kb5-payload"><span>M1</span><div><strong>云杉发布轨道</strong><p>标题 + 分块正文 + 来源链接</p></div></div><p class="kb5-aside-note">平台只能证明“已带入”。模型是否真的使用，还要在任务交接中核对摘要提及与 citations。</p><a class="btn btn-secondary" href="issue-knowledge-v5.html?state=mismatch">继续看消费端<svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-arrow"/></svg></a></section></aside>
+              </div>
+            </section>
+
+            <section data-kb5-view="settings" hidden>
+              <button class="kb4-back" type="button" data-go="library"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-back"/></svg>返回知识库</button>
+              <div class="kb4-settings-head kb5-settings-title"><div><h1>检索与模型</h1><p>声明的维度只是配置，接口实际返回的维度才是索引事实。</p></div><span class="kb4-tag published">当前配置可用</span></div>
+              <div class="kb4-settings-grid kb5-settings-layout">
+                <div class="kb4-settings-stack">
+                  <section class="kb4-panel"><div class="kb4-panel-head"><div><h2>当前向量模型</h2><p>知识库搜索、任务预检和正式执行共用这一套配置。</p></div><span class="kb4-verified"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg>最近实测通过</span></div><div class="kb4-active-profile"><span class="kb4-provider-mark">C</span><div><h3>custom / text-embedding-v4</h3><p>OpenAI 兼容接口 · 密钥只保存在服务端</p></div><span class="kb4-tag published">使用中</span></div><div class="kb5-dimension-proof"><div><span>配置声明</span><strong>1024 维</strong></div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-arrow"/></svg><div><span>接口实测</span><strong>1024 维</strong></div><span class="kb5-proof-pass"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg>一致</span></div><div class="kb5-config-explain"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-alert"/></svg><p><strong>custom 不主动传 <code>dimensions</code>。</strong>每次生成后校验响应向量长度；与当前索引维度不一致就阻止切换，不将不同维度混存。</p></div><div class="kb4-inline-actions"><button class="btn btn-secondary" type="button" data-test-model>重新测试连接</button><button class="btn btn-secondary" type="button" data-reindex>重建已发布知识索引</button></div></section>
+                  <section class="kb4-panel"><div class="kb4-panel-head"><div><h2>只有满足这些条件，才进入同一个向量比较集合</h2><p>不是工作区里的所有文本都能互相比较。</p></div></div><div class="kb5-eligibility-grid"><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>同一工作区<strong>spud-lab</strong></span></div><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>同一模型<strong>text-embedding-v4</strong></span></div><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>同一实测维度<strong>1024 维</strong></span></div><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>知识已发布<strong>草稿不参与</strong></span></div><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>未归档<strong>归档后移除索引</strong></span></div><div><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><span>索引已完成<strong>失败条目不参与</strong></span></div></div></section>
+                  <section class="kb4-panel"><div class="kb4-panel-head"><div><h2>检索与注入策略</h2><p>先保证相关性，再考虑排序和上下文预算。</p></div><span class="kb5-demo-label light">以下为演示配置</span></div><div class="kb5-policy-list"><div><span>语义初筛</span><strong>相关度 ≥ 0.55</strong><p>低于阈值的候选保留过滤原因。</p></div><div><span>关键词质量</span><strong>排除单字碰撞</strong><p>有意义的词元才算字面证据。</p></div><div><span>结果融合</span><strong>RRF · 仅负责排序</strong><p>界面分开显示语义分与排序分。</p></div><div><span>任务输入</span><strong>标题 + 描述 + brief + 上一棒摘要</strong><p>缺少任一部分时在检索轨迹中标明。</p></div><div><span>上下文预算</span><strong>按分块截断，保留来源</strong><p>预算不足时减少条目，不塞入弱相关内容。</p></div></div></section>
+                </div>
+                <div class="kb4-settings-stack side">
+                  <section class="kb4-panel"><h2>索引与查询，各自向量化什么</h2><div class="kb5-io-block"><span>沉淀时 · 文档向量</span><strong>知识标题 + 分块正文</strong><p>正文修改后重新索引该条目，保留原始任务血缘。</p></div><div class="kb5-io-block"><span>消费时 · 查询向量</span><strong>标题 + 描述 + 当前棒 brief + 上一棒摘要</strong><p>使用同一模型生成，再与符合左侧条件的文档向量比较。</p></div></section>
+                  <section class="kb4-panel"><h2>当前索引健康</h2><div class="kb4-kv kb5-health"><div><span>已发布知识</span><strong>20 条</strong></div><div><span>正文分块</span><strong>26 个</strong></div><div><span>可用向量</span><strong>26 / 26</strong></div><div><span>待发布草稿</span><strong>1 条 · 未索引</strong></div><div><span>失败</span><strong>0</strong></div></div><p class="kb4-panel-sub">更换模型或维度会建立独立语料；完成校验前继续使用旧索引。</p></section>
+                  <section class="kb4-panel"><h2>可信度边界</h2><ul class="kb4-security-list"><li><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-shield"/></svg><span><strong>向量可比较 ≠ 内容可信</strong>知识正文仍需人工发布。</span></li><li><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-link"/></svg><span><strong>已召回 ≠ 已引用</strong>最终由任务交接的 citations 和人工核验闭环。</span></li></ul><a class="kb4-text-link kb4-rail-link" href="issue-knowledge-v5.html?state=mismatch">查看引用不一致怎么处理 →</a></section>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="kb4-panel-root kb5-publish-root" id="kb5-publish-root" hidden>
+      <button class="kb4-panel-backdrop" type="button" aria-label="关闭发布抽屉" data-close-publish></button>
+      <aside class="kb4-drawer kb5-publish-drawer" role="dialog" aria-modal="true" aria-labelledby="kb5-publish-title">
+        <div class="kb4-drawer-head"><div><span class="kb4-tag kind">发布知识</span><h2 id="kb5-publish-title">云杉发布轨道：灰度与恢复约定</h2><p id="kb5-publish-subtitle">先确认正文与来源，再发布并生成向量。</p></div><button class="kb4-close" type="button" aria-label="关闭" data-close-publish><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-close"/></svg></button></div>
+        <form id="kb5-publish-form">
+          <div class="kb4-drawer-body kb5-publish-body">
+            <div class="kb5-editor-column">
+              <div class="kb5-save-state" id="kb5-save-state"><span class="kb5-save-dot"></span><span>所有更改已保存到本地草稿 · 关闭或重试都不会清空正文</span></div>
+              <div class="kb4-field"><label for="kb5-entry-title">标题</label><input id="kb5-entry-title" required value="云杉发布轨道：灰度与恢复约定" /></div>
+              <div class="kb4-field"><label for="kb5-entry-kind">类型</label><select id="kb5-entry-kind"><option selected>发布规范</option><option>领域约定</option><option>踩坑记录</option><option>故障处理</option></select></div>
+              <div class="kb4-field"><label for="kb5-entry-body">正文</label><textarea id="kb5-entry-body" required>适用范围：云杉服务的生产发布与异常恢复。
+
+1. 首批只放入 5% 流量，连续观察 15 分钟，不用瞬时指标替代完整窗口。
+2. 错误率超过 1%，或 P95 连续 3 分钟高于 800ms，立即停止扩量。
+3. 任一阈值越界时执行 revert-to-green，恢复上一稳定版本，并保留异常时间段日志。
+4. 恢复后先验证核心读写链路，再决定修复或重新发布；未通过验证不得再次扩量。</textarea><small>检索时以“标题 + 分块正文”生成文档向量；来源任务与模型配置不会混入知识正文。</small></div>
+              <div class="kb4-source-box kb5-source-box"><span>来源与责任</span><a href="issue-knowledge-v5.html?state=aligned">HP-171 · 云杉发布方案复核 · 第 2 棒</a><p>dhs 从已验收交接提炼 · 陈默发布 · 原始 Run 7b6a51d4… 可回溯</p></div>
+            </div>
+            <aside class="kb5-publish-status">
+              <section class="kb5-index-preview">
+                <div class="kb5-index-title"><h3 id="kb5-index-heading">发布后的索引路径</h3><span class="kb4-tag" id="kb5-index-tag">等待发布</span></div>
+                <p id="kb5-index-copy">发布会保存正文、建立分块，并调用当前工作区配置的向量模型。</p>
+                <ol class="kb5-publish-steps" id="kb5-publish-steps">
+                  <li data-step="save"><span class="kb5-step-mark"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg></span><div><strong>保存发布版本</strong><p>标题、正文和来源作为同一版本保存</p></div><span class="kb5-step-state">待执行</span></li>
+                  <li data-step="chunk"><span class="kb5-step-mark"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-layers"/></svg></span><div><strong>生成正文分块</strong><p>预计 1 块 · 标题随正文一起向量化</p></div><span class="kb5-step-state">待执行</span></li>
+                  <li data-step="embed"><span class="kb5-step-mark"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-code"/></svg></span><div><strong>调用向量模型</strong><p>custom / text-embedding-v4</p></div><span class="kb5-step-state">待执行</span></li>
+                  <li data-step="verify"><span class="kb5-step-mark"><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-shield"/></svg></span><div><strong>校验并开放检索</strong><p>声明 1024 维，实际维度以响应为准</p></div><span class="kb5-step-state">待执行</span></li>
+                </ol>
+                <div class="kb5-index-success" id="kb5-index-success" hidden><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-check"/></svg><div><strong>这条知识现在可以被检索了</strong><p>发布版本 v1 · 分块 1/1 · 实测 1024 维 · 索引时间 0.8 秒（演示）</p></div></div>
+                <div class="kb5-index-error" id="kb5-index-error" hidden><svg class="kb4-icon" aria-hidden="true"><use href="#kb5-i-alert"/></svg><div><strong>向量服务暂时超时，正文没有丢。</strong><p>发布版本已保存，但检索尚未开放。可直接重试索引，不需要重新粘贴标题和正文。</p><code>request_id: idx_demo_504</code></div></div>
+              </section>
+              <section class="kb5-before-after"><h3>对任务上下文的影响</h3><div id="kb5-before-publish"><span>发布前</span><strong>不参与索引，不注入任务</strong></div><div id="kb5-after-publish" hidden><span>发布后</span><strong>可被检索，但按相关度决定是否带入</strong></div><p>发布不等于每次必用；智能体也不能自行发布草稿。</p></section>
+            </aside>
+          </div>
+          <div class="kb4-drawer-foot kb5-publish-foot"><span id="kb5-publish-footnote">正文和来源会在发布失败时保留。</span><button class="btn btn-secondary" type="button" id="kb5-save-draft">保存草稿</button><button class="btn btn-primary" type="submit" id="kb5-confirm-publish">发布并生成索引</button><button class="btn btn-primary" type="button" id="kb5-retry-publish" hidden>重试生成向量</button><button class="btn btn-primary" type="button" id="kb5-finish-publish" hidden>返回知识列表</button><a class="btn btn-secondary" id="kb5-search-published" href="?view=search" hidden>模拟检索这条知识</a></div>
+        </form>
+      </aside>
+    </div>
+    <div class="kb4-toast" id="kb5-toast" role="status" hidden></div>
+
+    <div class="demo-bar" role="group" aria-label="验收状态切换"><span class="demo-bar-label">知识可信链路 v5</span><button class="demo-chip" type="button" data-kb5-state="library">知识列表</button><button class="demo-chip" type="button" data-kb5-state="publish">发布确认</button><button class="demo-chip" type="button" data-kb5-state="indexing">索引中</button><button class="demo-chip" type="button" data-kb5-state="published">索引完成</button><button class="demo-chip" type="button" data-kb5-state="publish-error">失败保留正文</button><button class="demo-chip" type="button" data-kb5-state="search">检索解释</button><button class="demo-chip" type="button" data-kb5-state="settings">模型与策略</button><button class="demo-hide" type="button" data-demo-hide>隐藏</button></div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script src="../fixtures/knowledge-v5.js"></script>
+  </body>
+</html>

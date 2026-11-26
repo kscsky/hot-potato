@@ -60,7 +60,7 @@ func (i *Injections) EnqueueRunWithRetry(
 		return apperr.Cause(err)
 	}
 	skillsNote, skillsSize := SkillsNote(skills, knowledgeBudget)
-	note, citations := i.Knowledge.NoteForRun(
+	note, citations, retrieval := i.Knowledge.RetrieveForRun(
 		ctx, issue, turn, previous, knowledgeBudget-skillsSize,
 	)
 	runID, err := i.Store.CreateInjectedRun(
@@ -68,6 +68,9 @@ func (i *Injections) EnqueueRunWithRetry(
 		attempt, maxAttempts, note, skillsNote, retry,
 	)
 	if err != nil {
+		return apperr.Cause(err)
+	}
+	if err := i.Store.SetRunKnowledgeRetrieval(ctx, db, runID, retrieval); err != nil {
 		return apperr.Cause(err)
 	}
 	if len(citations) > 0 {

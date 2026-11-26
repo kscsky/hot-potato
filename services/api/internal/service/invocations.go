@@ -33,6 +33,7 @@ type InvocationRequest struct {
 	IssueID             string
 	AgentID             string
 	Prompt              string
+	KnowledgeNote       string
 	Source              string
 	SourceRef           string
 	TriggerEndpointID   *string
@@ -144,7 +145,7 @@ func (i *Invocations) Enqueue(
 		Source: req.Source, SourceRef: req.SourceRef,
 		TriggerEndpointID:   req.TriggerEndpointID,
 		ChannelConnectionID: req.ChannelConnectionID,
-		ReplyRef:            req.ReplyRef, Prompt: prompt,
+		ReplyRef:            req.ReplyRef, Prompt: prompt, KnowledgeNote: req.KnowledgeNote,
 		Intent: intent, PromotedTurnID: req.PromotedTurnID,
 		PromotionStatus: promotionStatusFor(intent), RuntimeID: req.RuntimeID,
 		CreatedBy: req.CreatedBy,

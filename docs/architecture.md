@@ -120,13 +120,14 @@ Hub 本身仍是进程内的；`HP_REALTIME_BACKEND=postgres` 时每个 API 实�
 - 成员没有借出 Agent 时，该步骤解析成没有 holder 的 agent 回合，按现有 relay 规则停在 `waiting(no_agent)`；改派后继续。
 - 所有派发仍走现有 Issue/turn/run 通道，不新增执行路径。
 
-## 团队记忆
+## 知识库
 
 - `knowledge_entries` 保存完整条目，`knowledge_chunks` 保存 500–1200 字的检索块；入库前统一脱敏。
-- 检索使用 PostgreSQL 全文索引。中文按单字切分写入 tsvector，查询词转成 OR 表达式，避免 `simple` 分词把整段中文当成一个词。
-- 创建 run 的所有入口统一经过 `Injections.EnqueueRun`：检索最多 5 条记忆、4000 字符预算，把注入文本存到 `runs.knowledge_note`，并把标签 M1…Mn 写入 `run_citations`。Issue 的 `knowledge_injected_at` 记录首次注入。
+- 知识库页面与任务注入共享同一个 `MemoryIndex`，支持 PostgreSQL 关键词检索和可选的 embedding 语义检索；混合模式按倒数排名融合两路结果。中文关键词按单字切分写入 tsvector，查询词转成 OR 表达式，避免 `simple` 分词把整段中文当成一个词。
+- 创建、编辑和交接沉淀记忆后自动重建该条目的向量；已有条目可通过全量重建补齐索引。embedding 未配置、索引未就绪或 provider 调用失败时回退关键词检索，不阻塞任务。
+- 创建 run 的所有入口统一经过 `Injections.EnqueueRun`：使用任务标题、描述、当前回合 brief 和上一棒摘要做混合检索，最多注入 5 条记忆、4000 字符预算，把注入文本存到 `runs.knowledge_note`，并把标签 M1…Mn 及对应知识块写入 `run_citations`。Issue 的 `knowledge_injected_at` 记录首次注入。`runs.knowledge_retrieval` 保存实际查询来源、候选分数和过滤原因，供页面解释召回结果。
 - 任务可关闭 `knowledge_disabled`；关闭后任何 enqueue 路径都不注入。
-- Adapter 在交接 JSON 里返回 `citations`；complete 时把对应标签标记为已引用，未知标签忽略并记 `run.citation_unknown` 活动。
+- Adapter 在交接 JSON 里返回 `citations`；complete 时把对应标签标记为已引用，未知标签忽略并记 `run.citation_unknown` 活动。摘要中的引用标签与结构化 citations 不一致时由人工确认，不改写模型原始声明。
 - 沉淀接口把最终交接写回记忆；同一 workspace 下正文 hash 相同会被拒绝。归档条目不再参与检索，但历史引用仍可查看。
 
 ## 自动化层

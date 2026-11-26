@@ -11,29 +11,42 @@ import (
 )
 
 type knowledgeEntryDTO struct {
-	ID            string     `json:"id"`
-	Title         string     `json:"title"`
-	Body          string     `json:"body"`
-	SourceKind    string     `json:"source_kind"`
-	SourceIssueID *string    `json:"source_issue_id"`
-	SourceRunID   *string    `json:"source_run_id"`
-	CreatedBy     *string    `json:"created_by"`
-	CreatedByName string     `json:"created_by_name"`
-	CitationCount int        `json:"citation_count"`
-	ArchivedAt    *time.Time `json:"archived_at"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID             string     `json:"id"`
+	Title          string     `json:"title"`
+	Body           string     `json:"body"`
+	Kind           string     `json:"kind"`
+	SourceKind     string     `json:"source_kind"`
+	SourceIssueID  *string    `json:"source_issue_id"`
+	SourceRunID    *string    `json:"source_run_id"`
+	CreatedBy      *string    `json:"created_by"`
+	CreatedByName  string     `json:"created_by_name"`
+	CitationCount  int        `json:"citation_count"`
+	PublishedAt    *time.Time `json:"published_at"`
+	ArchivedAt     *time.Time `json:"archived_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	IndexStatus    string     `json:"index_status"`
+	IndexError     string     `json:"index_error"`
+	IndexModel     string     `json:"index_model"`
+	IndexDims      int        `json:"index_dims"`
+	IndexChunks    int        `json:"index_chunks"`
+	EmbeddedChunks int        `json:"embedded_chunks"`
+	IndexedAt      *time.Time `json:"indexed_at"`
 }
 
 type knowledgeResponse struct {
-	Entries         []knowledgeEntryDTO `json:"entries"`
-	RetrievalMode   string              `json:"retrieval_mode"`
-	EmbeddingStatus string              `json:"embedding_status"`
+	Entries         []knowledgeEntryDTO        `json:"entries"`
+	Counts          domain.KnowledgeCounts     `json:"counts"`
+	RetrievalMode   string                     `json:"retrieval_mode"`
+	EmbeddingStatus string                     `json:"embedding_status"`
+	Retrieval       *domain.KnowledgeRetrieval `json:"retrieval,omitempty"`
 }
 
 type knowledgeRequest struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
+	Title     string `json:"title"`
+	Body      string `json:"body"`
+	Kind      string `json:"kind"`
+	Published *bool  `json:"published"`
 }
 
 type knowledgeDepositRequest struct {
@@ -41,20 +54,34 @@ type knowledgeDepositRequest struct {
 	RunID   *string `json:"run_id"`
 	Title   string  `json:"title"`
 	Body    string  `json:"body"`
+	Kind    string  `json:"kind"`
 }
 
 type citationDTO struct {
-	EntryID   string    `json:"entry_id"`
-	ChunkID   string    `json:"chunk_id"`
-	Label     string    `json:"label"`
-	Title     string    `json:"title"`
-	Score     float64   `json:"score"`
-	Cited     bool      `json:"cited"`
-	CreatedAt time.Time `json:"created_at"`
+	EntryID         string     `json:"entry_id"`
+	ChunkID         string     `json:"chunk_id"`
+	Label           string     `json:"label"`
+	Title           string     `json:"title"`
+	Score           float64    `json:"score"`
+	SemanticScore   *float64   `json:"semantic_score"`
+	KeywordScore    *float64   `json:"keyword_score"`
+	RRFScore        float64    `json:"rrf_score"`
+	Cited           bool       `json:"cited"`
+	EffectiveCited  bool       `json:"effective_cited"`
+	ReviewState     string     `json:"review_state"`
+	ReviewedBy      *string    `json:"reviewed_by"`
+	ReviewedByName  string     `json:"reviewed_by_name"`
+	ReviewedAt      *time.Time `json:"reviewed_at"`
+	MentionCount    int        `json:"mention_count"`
+	MentionExcerpts []string   `json:"mention_excerpts"`
+	NeedsReview     bool       `json:"needs_review"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 type citationsResponse struct {
-	Citations []citationDTO `json:"citations"`
+	Citations           []citationDTO             `json:"citations"`
+	Retrieval           domain.KnowledgeRetrieval `json:"retrieval"`
+	StructuredCitations []string                  `json:"structured_citations"`
 }
 
 type issuePatchRequest struct {
@@ -65,12 +92,39 @@ type issuePatchRequest struct {
 
 func toKnowledgeEntryDTO(entry domain.KnowledgeEntry) knowledgeEntryDTO {
 	return knowledgeEntryDTO{
-		ID: entry.ID, Title: entry.Title, Body: entry.Body,
+		ID: entry.ID, Title: entry.Title, Body: entry.Body, Kind: entry.Kind,
 		SourceKind: entry.SourceKind, SourceIssueID: entry.SourceIssueID,
 		SourceRunID: entry.SourceRunID, CreatedBy: entry.CreatedBy,
 		CreatedByName: entry.CreatedByName, CitationCount: entry.CitationCount,
-		ArchivedAt: entry.ArchivedAt, CreatedAt: entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
+		PublishedAt: entry.PublishedAt, ArchivedAt: entry.ArchivedAt,
+		CreatedAt: entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
+		IndexStatus: entry.IndexStatus, IndexError: entry.IndexError,
+		IndexModel: entry.IndexModel, IndexDims: entry.IndexDims,
+		IndexChunks: entry.IndexChunks, EmbeddedChunks: entry.EmbeddedChunks,
+		IndexedAt: entry.IndexedAt,
 	}
+}
+
+func (s *Server) handleRetryKnowledgeIndex(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	entry, err := s.knowledge.Get(r.Context(), workspace.ID, r.PathValue("id"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	if !canEditKnowledge(membership, entry) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以重建这条知识的索引。"))
+		return
+	}
+	indexed, err := s.knowledge.RetryIndex(r.Context(), workspace.ID, entry.ID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, toKnowledgeEntryDTO(indexed))
 }
 
 func (s *Server) handleListKnowledge(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +135,7 @@ func (s *Server) handleListKnowledge(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	result, err := s.knowledge.List(
 		r.Context(), workspace.ID, r.URL.Query().Get("query"), limit,
-		r.URL.Query().Get("mode"),
+		r.URL.Query().Get("mode"), r.URL.Query().Get("status"),
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -92,37 +146,41 @@ func (s *Server) handleListKnowledge(w http.ResponseWriter, r *http.Request) {
 		items = append(items, toKnowledgeEntryDTO(entry))
 	}
 	writeData(w, http.StatusOK, knowledgeResponse{
-		Entries: items, RetrievalMode: result.RetrievalMode,
-		EmbeddingStatus: result.EmbeddingStatus,
+		Entries: items, Counts: result.Counts, RetrievalMode: result.RetrievalMode,
+		EmbeddingStatus: result.EmbeddingStatus, Retrieval: result.Retrieval,
 	})
 }
 
 type embeddingStatusDTO struct {
-	Indexed int    `json:"indexed"`
-	Pending int    `json:"pending"`
-	Failed  int    `json:"failed"`
-	Model   string `json:"model"`
-	Dims    int    `json:"dims"`
+	Indexed   int            `json:"indexed"`
+	Pending   int            `json:"pending"`
+	Failed    int            `json:"failed"`
+	Model     string         `json:"model"`
+	Dims      int            `json:"dims"`
+	Source    string         `json:"source"`
+	LatestJob *reindexJobDTO `json:"latest_job,omitempty"`
 }
 
 type reindexJobDTO struct {
-	ID          string     `json:"id"`
-	WorkspaceID string     `json:"workspace_id"`
-	Status      string     `json:"status"`
-	Total       int        `json:"total"`
-	Processed   int        `json:"processed"`
-	Failed      int        `json:"failed"`
-	Model       string     `json:"model"`
-	Error       string     `json:"error"`
-	CreatedAt   time.Time  `json:"created_at"`
-	FinishedAt  *time.Time `json:"finished_at"`
+	ID                 string     `json:"id"`
+	WorkspaceID        string     `json:"workspace_id"`
+	ProfileID          *string    `json:"profile_id,omitempty"`
+	Status             string     `json:"status"`
+	Total              int        `json:"total"`
+	Processed          int        `json:"processed"`
+	Failed             int        `json:"failed"`
+	Model              string     `json:"model"`
+	ActivateOnComplete bool       `json:"activate_on_complete"`
+	Error              string     `json:"error"`
+	CreatedAt          time.Time  `json:"created_at"`
+	FinishedAt         *time.Time `json:"finished_at"`
 }
 
 func toReindexJobDTO(job domain.ReindexJob) reindexJobDTO {
 	return reindexJobDTO{
-		ID: job.ID, WorkspaceID: job.WorkspaceID, Status: job.Status,
+		ID: job.ID, WorkspaceID: job.WorkspaceID, ProfileID: job.ProfileID, Status: job.Status,
 		Total: job.Total, Processed: job.Processed, Failed: job.Failed,
-		Model: job.Model, Error: job.Error,
+		Model: job.Model, ActivateOnComplete: job.ActivateOnComplete, Error: job.Error,
 		CreatedAt: job.CreatedAt, FinishedAt: job.FinishedAt,
 	}
 }
@@ -141,10 +199,20 @@ func (s *Server) handleKnowledgeIndexStatus(w http.ResponseWriter, r *http.Reque
 		s.writeServiceError(w, r, err)
 		return
 	}
-	writeData(w, http.StatusOK, embeddingStatusDTO{
+	response := embeddingStatusDTO{
 		Indexed: status.Indexed, Pending: status.Pending,
-		Failed: status.Failed, Model: status.Model, Dims: status.Dims,
-	})
+		Failed: status.Failed, Model: status.Model, Dims: status.Dims, Source: status.Source,
+	}
+	latest, err := s.knowledge.Memory.LatestJob(r.Context(), workspace.ID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	if latest != nil {
+		job := toReindexJobDTO(*latest)
+		response.LatestJob = &job
+	}
+	writeData(w, http.StatusOK, response)
 }
 
 func (s *Server) handleKnowledgeReindex(w http.ResponseWriter, r *http.Request) {
@@ -215,9 +283,13 @@ func (s *Server) handleCreateKnowledge(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, apperr.BadRequest("invalid_json", "请发送合法的 JSON 对象。"))
 		return
 	}
+	published := true
+	if req.Published != nil {
+		published = *req.Published
+	}
 	entry, err := s.knowledge.Create(
 		r.Context(), workspace.ID, membership.UserID,
-		service.KnowledgeInput{Title: req.Title, Body: req.Body},
+		service.KnowledgeInput{Title: req.Title, Body: req.Body, Kind: req.Kind, Published: published},
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -239,6 +311,10 @@ func (s *Server) handleGetKnowledge(w http.ResponseWriter, r *http.Request) {
 	writeData(w, http.StatusOK, toKnowledgeEntryDTO(entry))
 }
 
+func canEditKnowledge(membership domain.Membership, entry domain.KnowledgeEntry) bool {
+	return membership.CanManage() || entry.CreatedBy != nil && *entry.CreatedBy == membership.UserID
+}
+
 func (s *Server) handleUpdateKnowledge(w http.ResponseWriter, r *http.Request) {
 	workspace, membership, ok := s.agentContext(w, r)
 	if !ok {
@@ -249,9 +325,8 @@ func (s *Server) handleUpdateKnowledge(w http.ResponseWriter, r *http.Request) {
 		s.writeServiceError(w, r, err)
 		return
 	}
-	if !membership.CanManage() &&
-		(entry.CreatedBy == nil || *entry.CreatedBy != membership.UserID) {
-		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以修改这条记忆。"))
+	if !canEditKnowledge(membership, entry) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以修改这条知识。"))
 		return
 	}
 	var req knowledgeRequest
@@ -261,13 +336,35 @@ func (s *Server) handleUpdateKnowledge(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := s.knowledge.Update(
 		r.Context(), workspace.ID, entry.ID,
-		service.KnowledgeInput{Title: req.Title, Body: req.Body},
+		service.KnowledgeInput{Title: req.Title, Body: req.Body, Kind: req.Kind},
 	)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return
 	}
 	writeData(w, http.StatusOK, toKnowledgeEntryDTO(updated))
+}
+
+func (s *Server) handlePublishKnowledge(w http.ResponseWriter, r *http.Request) {
+	workspace, membership, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	entry, err := s.knowledge.Get(r.Context(), workspace.ID, r.PathValue("id"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	if !canEditKnowledge(membership, entry) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以发布这条知识。"))
+		return
+	}
+	published, err := s.knowledge.Publish(r.Context(), workspace.ID, entry.ID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	writeData(w, http.StatusOK, toKnowledgeEntryDTO(published))
 }
 
 func (s *Server) handleArchiveKnowledge(w http.ResponseWriter, r *http.Request) {
@@ -280,9 +377,8 @@ func (s *Server) handleArchiveKnowledge(w http.ResponseWriter, r *http.Request) 
 		s.writeServiceError(w, r, err)
 		return
 	}
-	if !membership.CanManage() &&
-		(entry.CreatedBy == nil || *entry.CreatedBy != membership.UserID) {
-		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以归档这条记忆。"))
+	if !canEditKnowledge(membership, entry) {
+		s.writeServiceError(w, r, apperr.Forbidden("forbidden", "只有创建者或工作区管理者可以归档这条知识。"))
 		return
 	}
 	if err := s.knowledge.Archive(r.Context(), workspace.ID, entry.ID); err != nil {
@@ -304,7 +400,7 @@ func (s *Server) handleDepositKnowledge(w http.ResponseWriter, r *http.Request) 
 	}
 	entry, err := s.knowledge.Deposit(r.Context(), workspace.ID, membership.UserID,
 		service.DepositInput{
-			IssueID: req.IssueID, RunID: req.RunID, Title: req.Title, Body: req.Body,
+			IssueID: req.IssueID, RunID: req.RunID, Title: req.Title, Body: req.Body, Kind: req.Kind,
 		})
 	if err != nil {
 		s.writeServiceError(w, r, err)
@@ -313,25 +409,48 @@ func (s *Server) handleDepositKnowledge(w http.ResponseWriter, r *http.Request) 
 	writeData(w, http.StatusCreated, toKnowledgeEntryDTO(entry))
 }
 
+type knowledgeCitationDTO struct {
+	RunID      string    `json:"run_id"`
+	IssueID    string    `json:"issue_id"`
+	IssueTitle string    `json:"issue_title"`
+	Label      string    `json:"label"`
+	Score      float64   `json:"score"`
+	Cited      bool      `json:"cited"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (s *Server) handleKnowledgeCitations(w http.ResponseWriter, r *http.Request) {
+	workspace, _, ok := s.agentContext(w, r)
+	if !ok {
+		return
+	}
+	citations, err := s.knowledge.EntryCitations(r.Context(), workspace.ID, r.PathValue("id"))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+	items := make([]knowledgeCitationDTO, 0, len(citations))
+	for _, citation := range citations {
+		items = append(items, knowledgeCitationDTO{
+			RunID: citation.RunID, IssueID: citation.IssueID, IssueTitle: citation.IssueTitle,
+			Label: citation.Label, Score: citation.Score, Cited: citation.Cited,
+			CreatedAt: citation.CreatedAt,
+		})
+	}
+	writeData(w, http.StatusOK, map[string]any{"citations": items})
+}
+
 func (s *Server) handleRunCitations(w http.ResponseWriter, r *http.Request) {
 	workspace, _, ok := s.agentContext(w, r)
 	if !ok {
 		return
 	}
-	citations, err := s.knowledge.Citations(r.Context(), workspace.ID, r.PathValue("runID"))
+	details, err := s.knowledge.CitationDetails(r.Context(), workspace.ID, r.PathValue("runID"))
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return
 	}
-	items := make([]citationDTO, 0, len(citations))
-	for _, citation := range citations {
-		items = append(items, citationDTO{
-			EntryID: citation.EntryID, ChunkID: citation.ChunkID,
-			Label: citation.Label, Title: citation.Title, Score: citation.Score,
-			Cited: citation.Cited, CreatedAt: citation.CreatedAt,
-		})
-	}
-	writeData(w, http.StatusOK, citationsResponse{Citations: items})
+	writeData(w, http.StatusOK, toRunCitationsResponse(details))
 }
 
 func (s *Server) handlePatchIssue(w http.ResponseWriter, r *http.Request) {

@@ -39,14 +39,19 @@ export function usePlaybooks(slug: string) {
   });
 }
 
-export function useKnowledge(slug: string, query: string, mode = "hybrid") {
+export function useKnowledge(
+  slug: string,
+  query: string,
+  mode = "hybrid",
+  status = "all",
+) {
   return useQuery({
-    queryKey: ["knowledge", slug, query, mode],
+    queryKey: ["knowledge", slug, query, mode, status],
     queryFn: () =>
       apiFetch<KnowledgeResponse>(
         workspacePath(
           slug,
-          `/knowledge?limit=50&mode=${encodeURIComponent(mode)}${query ? `&query=${encodeURIComponent(query)}` : ""}`,
+          `/knowledge?limit=100&mode=${encodeURIComponent(mode)}&status=${encodeURIComponent(status)}${query ? `&query=${encodeURIComponent(query)}` : ""}`,
         ),
       ),
     staleTime: 10_000,

@@ -101,6 +101,7 @@ type InvocationInput struct {
 	ChannelConnectionID *string
 	ReplyRef            string
 	Prompt              string
+	KnowledgeNote       string
 	Intent              string
 	PromotedTurnID      *string
 	PromotionStatus     string
@@ -118,16 +119,16 @@ func (s *Store) CreateInvocation(
 	err := db.QueryRow(ctx, `
 		INSERT INTO agent_invocations (
 			workspace_id, issue_id, agent_id, source, source_ref,
-			trigger_endpoint_id, channel_connection_id, reply_ref, prompt, created_by,
+			trigger_endpoint_id, channel_connection_id, reply_ref, prompt, knowledge_note, created_by,
 			intent, promoted_turn_id, promotion_status, runtime_id
 		)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::uuid, $8, $9, $10::uuid,
-		        $11, $12::uuid, $13, $14::uuid)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::uuid, $7::uuid, $8, $9, $10, $11::uuid,
+		        $12, $13::uuid, $14, $15::uuid)
 		RETURNING id::text
 	`, input.WorkspaceID, input.IssueID, input.AgentID, input.Source, input.SourceRef,
 		input.TriggerEndpointID, input.ChannelConnectionID, input.ReplyRef,
-		input.Prompt, input.CreatedBy, input.Intent, input.PromotedTurnID, input.PromotionStatus,
-		input.RuntimeID,
+		input.Prompt, input.KnowledgeNote, input.CreatedBy, input.Intent, input.PromotedTurnID,
+		input.PromotionStatus, input.RuntimeID,
 	).Scan(&invocationID)
 	if err != nil {
 		return domain.Invocation{}, err
@@ -352,6 +353,7 @@ type DaemonInvocationContext struct {
 	AgentModel        string
 	AgentTimeout      int
 	Prompt            string
+	KnowledgeNote     string
 	Source            string
 	SourceRef         string
 	Intent            string
@@ -394,14 +396,14 @@ func (s *Store) ClaimDaemonInvocation(
 		RETURNING inv.id::text, inv.workspace_id::text, inv.issue_id::text,
 		          i.title, i.description, inv.agent_id::text, a.name,
 		          a.instructions, a.adapter_id, a.model, a.turn_timeout_minutes,
-		          inv.prompt, inv.source,
+		          inv.prompt, inv.knowledge_note, inv.source,
 		          inv.source_ref, inv.intent, inv.reply_ref, inv.lease_id::text,
 		          inv.lease_expires_at
 	`, runtimeID, lease.String()).Scan(
 		&rc.InvocationID, &rc.WorkspaceID, &rc.IssueID,
 		&rc.IssueTitle, &rc.IssueDescription, &rc.AgentID, &rc.AgentName,
 		&rc.AgentInstructions, &rc.AdapterID, &rc.AgentModel, &rc.AgentTimeout,
-		&rc.Prompt, &rc.Source,
+		&rc.Prompt, &rc.KnowledgeNote, &rc.Source,
 		&rc.SourceRef, &rc.Intent, &rc.ReplyRef, &rc.LeaseID, &rc.LeaseExpiresAt,
 	)
 	if err != nil {

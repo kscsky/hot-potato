@@ -226,28 +226,31 @@ func (s *Store) RequeueRun(ctx context.Context, runID string) error {
 
 func (s *Store) CreateRetryRun(ctx context.Context, db DB, rc *RunContext, availableAt time.Time) error {
 	var knowledgeNote, skillsNote string
+	var knowledgeRetrieval []byte
 	if err := db.QueryRow(ctx, `
-		SELECT knowledge_note, skills_note FROM runs WHERE id = $1::uuid
-	`, rc.RunID).Scan(&knowledgeNote, &skillsNote); err != nil {
+		SELECT knowledge_note, skills_note, knowledge_retrieval FROM runs WHERE id = $1::uuid
+	`, rc.RunID).Scan(&knowledgeNote, &skillsNote, &knowledgeRetrieval); err != nil {
 		return err
 	}
 	var runID string
 	err := db.QueryRow(ctx, `
 		INSERT INTO runs (
 			workspace_id, issue_id, turn_id, agent_id, runtime_id,
-			status, attempt, max_attempts, available_at, knowledge_note, skills_note
+			status, attempt, max_attempts, available_at, knowledge_note, skills_note, knowledge_retrieval
 		)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9, $10)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'queued', $6, $7, $8, $9, $10, $11::jsonb)
 		RETURNING id::text
 	`, rc.WorkspaceID, rc.IssueID, rc.TurnID, rc.AgentID, rc.RuntimeID,
-		rc.Attempt+1, rc.MaxAttempts, availableAt, knowledgeNote, skillsNote,
+		rc.Attempt+1, rc.MaxAttempts, availableAt, knowledgeNote, skillsNote, knowledgeRetrieval,
 	).Scan(&runID)
 	if err != nil {
 		return err
 	}
 	_, err = db.Exec(ctx, `
-		INSERT INTO run_citations (run_id, entry_id, chunk_id, label, score, cited)
-		SELECT $1::uuid, entry_id, chunk_id, label, score, false
+		INSERT INTO run_citations (
+			run_id, entry_id, chunk_id, label, score, semantic_score, keyword_score, rrf_score, cited
+		)
+		SELECT $1::uuid, entry_id, chunk_id, label, score, semantic_score, keyword_score, rrf_score, false
 		FROM run_citations
 		WHERE run_id = $2::uuid
 		ON CONFLICT DO NOTHING

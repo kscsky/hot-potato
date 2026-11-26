@@ -137,6 +137,35 @@ func TestSemanticMemoryReindexAndStorage(t *testing.T) {
 		t.Fatalf("hybrid search = %+v", hybrid)
 	}
 
+	semanticAgent := client.createAgent(workspace.ID, "Semantic Memory Bot")
+	semanticIssue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "上线要准备什么",
+		Turns: []createTurnRequest{{
+			HolderKind: "agent", HolderID: semanticAgent.ID, Title: "执行",
+		}},
+	}, nil)
+	note := latestRunNote(t, env, semanticIssue.Issue.ID)
+	if !strings.Contains(note, "[M1] 部署手册") ||
+		!strings.Contains(note, "数据库迁移") {
+		t.Fatalf("semantic run note = %q", note)
+	}
+	var runID string
+	if err := env.store.Pool.QueryRow(t.Context(), `
+		SELECT id::text FROM runs WHERE issue_id = $1::uuid
+		ORDER BY created_at DESC, id DESC LIMIT 1
+	`, semanticIssue.Issue.ID).Scan(&runID); err != nil {
+		t.Fatalf("semantic run id: %v", err)
+	}
+	var runCitations citationsResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/runs/"+runID+"/citations",
+		nil, "", nil, http.StatusOK, &runCitations)
+	if len(runCitations.Citations) != 1 ||
+		runCitations.Citations[0].EntryID != entry.ID ||
+		runCitations.Citations[0].ChunkID == "" ||
+		runCitations.Citations[0].Title != "部署手册" {
+		t.Fatalf("semantic run citations = %+v", runCitations.Citations)
+	}
+
 	failing.Store(true)
 	var degraded knowledgeResponse
 	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
@@ -144,7 +173,47 @@ func TestSemanticMemoryReindexAndStorage(t *testing.T) {
 	if degraded.RetrievalMode != "keyword" || degraded.EmbeddingStatus != "degraded" {
 		t.Fatalf("degraded search = %+v", degraded)
 	}
+	fallbackAgent := client.createAgent(workspace.ID, "Fallback Memory Bot")
+	fallbackIssue := client.createIssue(workspace.ID, createIssueRequest{
+		Title: "部署迁移",
+		Turns: []createTurnRequest{{
+			HolderKind: "agent", HolderID: fallbackAgent.ID, Title: "执行",
+		}},
+	}, nil)
+	if note := latestRunNote(t, env, fallbackIssue.Issue.ID); !strings.Contains(note, "部署手册") {
+		t.Fatalf("keyword fallback note = %q", note)
+	}
 	failing.Store(false)
+
+	var updated knowledgeEntryDTO
+	client.do("PATCH", "/api/workspaces/"+workspace.ID+"/knowledge/"+entry.ID,
+		map[string]any{
+			"title": "报销规范",
+			"body":  "报销发票必须填写成本中心，并附上审批记录。",
+		}, client.csrf, nil, http.StatusOK, &updated)
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge/index-status",
+		nil, "", nil, http.StatusOK, &status)
+	if status.Indexed < 1 || status.Pending != 0 || status.Failed != 0 {
+		t.Fatalf("index status after update = %+v", status)
+	}
+	var updatedSemantic knowledgeResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
+		urlQuery("报销要注意什么")+"&mode=semantic",
+		nil, "", nil, http.StatusOK, &updatedSemantic)
+	if updatedSemantic.RetrievalMode != "semantic" ||
+		len(updatedSemantic.Entries) != 1 ||
+		updatedSemantic.Entries[0].Title != "报销规范" {
+		t.Fatalf("updated semantic search = %+v", updatedSemantic)
+	}
+	var previousSemantic knowledgeResponse
+	client.do("GET", "/api/workspaces/"+workspace.ID+"/knowledge?query="+
+		urlQuery("上线要准备什么")+"&mode=semantic",
+		nil, "", nil, http.StatusOK, &previousSemantic)
+	for _, result := range previousSemantic.Entries {
+		if result.ID == entry.ID {
+			t.Fatalf("updated entry retained its old vector: %+v", previousSemantic)
+		}
+	}
 
 	var reindex reindexJobDTO
 	client.do("POST", "/api/workspaces/"+workspace.ID+"/knowledge/reindex",

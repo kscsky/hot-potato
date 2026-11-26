@@ -202,6 +202,8 @@ func (l *Loop) executeInvocation(parent context.Context, claim *client.Claim) {
 		AgentName:         claim.Agent.Name,
 		AgentInstructions: claim.Agent.Instructions,
 		AgentModel:        claim.Agent.Model,
+		KnowledgeNote:     claim.KnowledgeNote,
+		SkillsNote:        claim.SkillsNote,
 	}
 	if claim.Intent == "clarify" {
 		invocation.Mode = "clarify"

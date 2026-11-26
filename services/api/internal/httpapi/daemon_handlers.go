@@ -442,7 +442,8 @@ func (s *Server) handleDaemonClaim(w http.ResponseWriter, r *http.Request) {
 					TurnTimeoutMinutes: invocation.AgentTimeout,
 				},
 				Runtime: daemonRuntime{ID: runtime.ID, Name: runtime.Name},
-				Prompt:  invocation.Prompt, Intent: invocation.Intent,
+				Prompt:  invocation.Prompt, KnowledgeNote: invocation.KnowledgeNote,
+				Intent: invocation.Intent,
 			}
 			if invocation.Intent == "clarify" {
 				turnID, raw, err := s.store.TurnClarificationByInvocation(

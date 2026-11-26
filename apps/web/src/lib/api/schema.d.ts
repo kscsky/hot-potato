@@ -1788,6 +1788,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/knowledge/model-profiles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List workspace embedding model profiles */
+    get: operations["listKnowledgeModelProfiles"];
+    put?: never;
+    /** Verify, save and rebuild an embedding model profile */
+    post: operations["createKnowledgeModelProfile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/model-profiles/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Test an unsaved embedding model configuration */
+    post: operations["testKnowledgeModel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/model-profiles/{id}/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Test a saved embedding model profile */
+    post: operations["testSavedKnowledgeModel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/model-profiles/{id}/activate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rebuild and activate an embedding model profile */
+    post: operations["activateKnowledgeModel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/model-profiles/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete an inactive embedding model profile */
+    delete: operations["deleteKnowledgeModel"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/knowledge/index-status": {
     parameters: {
       query?: never;
@@ -2571,6 +2657,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/workspaces/{ws}/knowledge/{id}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a knowledge draft */
+    post: operations["publishKnowledge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/{id}/index": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Retry semantic indexing without replacing the saved knowledge body */
+    post: operations["retryKnowledgeIndex"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/knowledge/entries/{id}/citations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List runs that used this knowledge */
+    get: operations["listKnowledgeCitations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{ws}/knowledge/deposit": {
     parameters: {
       query?: never;
@@ -2598,6 +2735,23 @@ export interface paths {
     /** List memory references attached to a run */
     get: operations["listRunCitations"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{ws}/runs/{runID}/citations/{entryID}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Record a human citation-alignment decision without rewriting model output */
+    put: operations["reviewRunCitation"];
     post?: never;
     delete?: never;
     options?: never;
@@ -3844,16 +3998,21 @@ export interface components {
       failed: number;
       model: string;
       dims: number;
+      /** @enum {string} */
+      source: "" | "environment" | "workspace";
+      latest_job?: components["schemas"]["ReindexJob"];
     };
     ReindexJob: {
       id: string;
       workspace_id: string;
+      profile_id?: string;
       /** @enum {string} */
       status: "queued" | "running" | "done" | "failed";
       total: number;
       processed: number;
       failed: number;
       model: string;
+      activate_on_complete: boolean;
       error: string;
       /** Format: date-time */
       created_at: string;
@@ -4156,33 +4315,160 @@ export interface components {
       title: string;
       body: string;
       /** @enum {string} */
+      kind: "convention" | "domain" | "release" | "lesson" | "incident";
+      /** @enum {string} */
       source_kind: "manual" | "issue" | "run";
       source_issue_id: string | null;
       source_run_id: string | null;
       created_by: string | null;
-      created_by_name?: string;
-      citation_count?: number;
+      created_by_name: string;
+      citation_count: number;
+      /** Format: date-time */
+      published_at: string | null;
       /** Format: date-time */
       archived_at: string | null;
       /** Format: date-time */
       created_at: string;
       /** Format: date-time */
       updated_at: string;
+      /** @enum {string} */
+      index_status: "pending" | "indexing" | "indexed" | "failed" | "disabled";
+      index_error: string;
+      index_model: string;
+      index_dims: number;
+      index_chunks: number;
+      embedded_chunks: number;
+      /** Format: date-time */
+      indexed_at: string | null;
+    };
+    KnowledgeCounts: {
+      all: number;
+      draft: number;
+      published: number;
+      archived: number;
+    };
+    KnowledgeQuerySource: {
+      /** @enum {string} */
+      source:
+        | "search"
+        | "issue_title"
+        | "issue_description"
+        | "turn_brief"
+        | "previous_summary";
+      text: string;
+      included: boolean;
+      reason?: string;
+    };
+    KnowledgeCandidate: {
+      entry_id: string;
+      chunk_id: string;
+      title: string;
+      content: string;
+      semantic_score: number | null;
+      keyword_score: number;
+      keyword_quality: number;
+      matched_terms: string[];
+      collision_terms: string[];
+      exact_match: boolean;
+      rrf_score: number;
+      semantic_rank?: number;
+      keyword_rank?: number;
+      rank: number;
+      /** @enum {string} */
+      decision: "selected" | "injected" | "filtered";
+      reason: string;
+    };
+    KnowledgeRetrieval: {
+      version: number;
+      query: string;
+      sources: components["schemas"]["KnowledgeQuerySource"][];
+      mode: string;
+      effective_mode: string;
+      fallback_reason?: string;
+      model: string;
+      dims: number;
+      threshold: number;
+      candidate_limit: number;
+      result_limit: number;
+      character_budget: number;
+      selected_count: number;
+      filtered_count: number;
+      candidates: components["schemas"]["KnowledgeCandidate"][];
     };
     KnowledgeResponse: {
       entries: components["schemas"]["KnowledgeEntry"][];
+      counts: components["schemas"]["KnowledgeCounts"];
       retrieval_mode: string;
       embedding_status: string;
+      retrieval?: components["schemas"]["KnowledgeRetrieval"];
     };
     KnowledgeRequest: {
       title: string;
       body: string;
+      /** @enum {string} */
+      kind?: "convention" | "domain" | "release" | "lesson" | "incident";
+      published?: boolean;
     };
     KnowledgeDepositRequest: {
       issue_id: string;
       run_id?: string | null;
       title: string;
       body: string;
+      /** @enum {string} */
+      kind?: "convention" | "domain" | "release" | "lesson" | "incident";
+    };
+    KnowledgeModelInput: {
+      /** @enum {string} */
+      provider: "aliyun" | "openai" | "custom";
+      base_url: string;
+      model: string;
+      dims: number;
+      api_key: string;
+    };
+    KnowledgeModelProfile: {
+      id: string;
+      /** @enum {string} */
+      provider: "aliyun" | "openai" | "custom";
+      base_url: string;
+      model: string;
+      dims: number;
+      api_key_hint: string;
+      active: boolean;
+      last_tested_at: components["schemas"]["NullableTime"];
+      last_test_error: string;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    KnowledgeModelProfilesResponse: {
+      profiles: components["schemas"]["KnowledgeModelProfile"][];
+    };
+    KnowledgeModelTestResult: {
+      ok: boolean;
+      model: string;
+      dims: number;
+      error?: string;
+    };
+    CreateKnowledgeModelResponse: {
+      profile: components["schemas"]["KnowledgeModelProfile"];
+      job?: components["schemas"]["ReindexJob"];
+    };
+    ActivateKnowledgeModelResponse: {
+      job: components["schemas"]["ReindexJob"];
+    };
+    KnowledgeCitation: {
+      run_id: string;
+      issue_id: string;
+      issue_title: string;
+      label: string;
+      score: number;
+      cited: boolean;
+      /** Format: date-time */
+      created_at: string;
+    };
+    KnowledgeCitationsResponse: {
+      citations: components["schemas"]["KnowledgeCitation"][];
     };
     Citation: {
       entry_id: string;
@@ -4190,12 +4476,32 @@ export interface components {
       label: string;
       title: string;
       score: number;
+      semantic_score: number | null;
+      keyword_score: number | null;
+      rrf_score: number;
       cited: boolean;
+      effective_cited: boolean;
+      /** @enum {string} */
+      review_state: "unreviewed" | "aligned" | "context_only";
+      reviewed_by: string | null;
+      reviewed_by_name: string;
+      /** Format: date-time */
+      reviewed_at: string | null;
+      mention_count: number;
+      mention_excerpts: string[];
+      needs_review: boolean;
       /** Format: date-time */
       created_at: string;
     };
+    CitationReviewRequest: {
+      /** @enum {string} */
+      decision: "aligned" | "context_only";
+      confirmed: boolean;
+    };
     CitationsResponse: {
       citations: components["schemas"]["Citation"][];
+      retrieval: components["schemas"]["KnowledgeRetrieval"];
+      structured_citations: string[];
     };
     IssuePatchRequest: {
       knowledge_disabled?: boolean;
@@ -9344,6 +9650,203 @@ export interface operations {
       };
     };
   };
+  listKnowledgeModelProfiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Model profiles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeModelProfilesResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  createKnowledgeModelProfile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KnowledgeModelInput"];
+      };
+    };
+    responses: {
+      /** @description Profile saved and rebuild started */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CreateKnowledgeModelResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  testKnowledgeModel: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KnowledgeModelInput"];
+      };
+    };
+    responses: {
+      /** @description Connection verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeModelTestResult"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  testSavedKnowledgeModel: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Connection verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeModelTestResult"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  activateKnowledgeModel: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Rebuild started */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ActivateKnowledgeModelResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  deleteKnowledgeModel: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Profile deleted */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
   getKnowledgeIndexStatus: {
     parameters: {
       query?: never;
@@ -11267,6 +11770,8 @@ export interface operations {
       query?: {
         query?: string;
         limit?: number;
+        mode?: "keyword" | "semantic" | "hybrid";
+        status?: "all" | "draft" | "published" | "archived";
       };
       header?: never;
       path: {
@@ -11428,6 +11933,109 @@ export interface operations {
       404: components["responses"]["NotFound"];
     };
   };
+  publishKnowledge: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Knowledge published */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeEntry"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  retryKnowledgeIndex: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Index attempt finished; inspect index_status for the result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeEntry"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      /** @description Embedding model is not configured */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listKnowledgeCitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        id: components["parameters"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Knowledge citations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["KnowledgeCitationsResponse"];
+            error: null;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   depositKnowledge: {
     parameters: {
       query?: never;
@@ -11495,6 +12103,46 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  reviewRunCitation: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must match the hp_csrf cookie (double submit) */
+        "X-CSRF-Token": components["parameters"]["CSRFToken"];
+      };
+      path: {
+        /** @description Workspace slug or UUID */
+        ws: components["parameters"]["Workspace"];
+        runID: string;
+        entryID: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CitationReviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Human review recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["CitationsResponse"];
+            error: null;
+          };
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   listMCPServers: {

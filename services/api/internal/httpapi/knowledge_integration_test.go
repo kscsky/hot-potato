@@ -263,7 +263,7 @@ func TestKnowledgeInjectionAcrossEnqueuePaths(t *testing.T) {
 	if utf8.RuneCountInString(note) > 4000 {
 		t.Fatalf("note budget exceeded: %d", utf8.RuneCountInString(note))
 	}
-	if !strings.HasPrefix(note, "## 团队记忆") {
+	if !strings.HasPrefix(note, "## 团队知识") {
 		t.Fatalf("note header = %q", note)
 	}
 }

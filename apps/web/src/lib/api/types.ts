@@ -60,6 +60,20 @@ export type PlaybookStep = components["schemas"]["PlaybookStep"];
 export type PlaybooksResponse = components["schemas"]["PlaybooksResponse"];
 export type KnowledgeEntry = components["schemas"]["KnowledgeEntry"];
 export type KnowledgeResponse = components["schemas"]["KnowledgeResponse"];
+export type KnowledgeModelInput = components["schemas"]["KnowledgeModelInput"];
+export type KnowledgeModelProfile =
+  components["schemas"]["KnowledgeModelProfile"];
+export type KnowledgeModelProfilesResponse =
+  components["schemas"]["KnowledgeModelProfilesResponse"];
+export type KnowledgeModelTestResult =
+  components["schemas"]["KnowledgeModelTestResult"];
+export type CreateKnowledgeModelResponse =
+  components["schemas"]["CreateKnowledgeModelResponse"];
+export type ActivateKnowledgeModelResponse =
+  components["schemas"]["ActivateKnowledgeModelResponse"];
+export type KnowledgeCitation = components["schemas"]["KnowledgeCitation"];
+export type KnowledgeCitationsResponse =
+  components["schemas"]["KnowledgeCitationsResponse"];
 export type Citation = components["schemas"]["Citation"];
 export type CitationsResponse = components["schemas"]["CitationsResponse"];
 export type Skill = components["schemas"]["Skill"];

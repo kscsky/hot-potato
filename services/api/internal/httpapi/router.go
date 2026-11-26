@@ -535,18 +535,38 @@ func (s *Server) Handler() http.Handler {
 			s.notInDemo(knowledgeRoute(s.handleCreateKnowledge)))
 		mux.Handle("GET /api/workspaces/{ws}/knowledge/index-status",
 			knowledgeRoute(s.handleKnowledgeIndexStatus))
+		mux.Handle("GET /api/workspaces/{ws}/knowledge/model-profiles",
+			knowledgeRoute(s.handleListKnowledgeModels))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/model-profiles/test",
+			s.notInDemo(knowledgeRoute(s.handleTestKnowledgeModel)))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/model-profiles",
+			s.notInDemo(knowledgeRoute(s.handleCreateKnowledgeModel)))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/model-profiles/{id}/test",
+			s.notInDemo(knowledgeRoute(s.handleTestSavedKnowledgeModel)))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/model-profiles/{id}/activate",
+			s.notInDemo(knowledgeRoute(s.handleActivateKnowledgeModel)))
+		mux.Handle("DELETE /api/workspaces/{ws}/knowledge/model-profiles/{id}",
+			s.notInDemo(knowledgeRoute(s.handleDeleteKnowledgeModel)))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge/reindex",
 			knowledgeRoute(s.handleKnowledgeReindex))
 		mux.Handle("GET /api/workspaces/{ws}/knowledge/reindex/{jobID}",
 			knowledgeRoute(s.handleKnowledgeReindexStatus))
 		mux.Handle("GET /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleGetKnowledge))
 		mux.Handle("PATCH /api/workspaces/{ws}/knowledge/{id}", knowledgeRoute(s.handleUpdateKnowledge))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/{id}/publish",
+			s.notInDemo(knowledgeRoute(s.handlePublishKnowledge)))
+		mux.Handle("POST /api/workspaces/{ws}/knowledge/{id}/index",
+			s.notInDemo(knowledgeRoute(s.handleRetryKnowledgeIndex)))
+		mux.Handle("GET /api/workspaces/{ws}/knowledge/entries/{id}/citations",
+			knowledgeRoute(s.handleKnowledgeCitations))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge/{id}/archive",
 			knowledgeRoute(s.handleArchiveKnowledge))
 		mux.Handle("POST /api/workspaces/{ws}/knowledge/deposit",
 			knowledgeRoute(s.handleDepositKnowledge))
 		mux.Handle("GET /api/workspaces/{ws}/runs/{runID}/citations",
 			knowledgeRoute(s.handleRunCitations))
+		mux.Handle("PUT /api/workspaces/{ws}/runs/{runID}/citations/{entryID}/review",
+			s.notInDemo(knowledgeRoute(s.handleReviewRunCitation)))
 		mux.Handle("PATCH /api/workspaces/{ws}/issues/{id}", knowledgeRoute(s.handlePatchIssue))
 	}
 

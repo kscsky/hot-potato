@@ -258,6 +258,14 @@ func buildClarifyPrompt(inv Invocation) string {
 		builder.WriteString(truncateRunes(inv.ClarifyContext, 12000))
 		builder.WriteString("\n")
 	}
+	if strings.TrimSpace(inv.SkillsNote) != "" {
+		builder.WriteString(inv.SkillsNote)
+		builder.WriteString("\n")
+	}
+	if strings.TrimSpace(inv.KnowledgeNote) != "" {
+		builder.WriteString(inv.KnowledgeNote)
+		builder.WriteString("\n")
+	}
 	builder.WriteString("\n规则：\n")
 	builder.WriteString("1. 最多 5 轮；简单任务直接 ready，不要为了问而问。\n")
 	builder.WriteString("2. 问题必须能改变执行结果；每题必须给出 why，说明为什么问。\n")

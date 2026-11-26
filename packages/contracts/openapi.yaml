@@ -3879,6 +3879,174 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
 
+  /api/workspaces/{ws}/knowledge/model-profiles:
+    get:
+      operationId: listKnowledgeModelProfiles
+      summary: List workspace embedding model profiles
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Model profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeModelProfilesResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createKnowledgeModelProfile
+      summary: Verify, save and rebuild an embedding model profile
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeModelInput'
+      responses:
+        '201':
+          description: Profile saved and rebuild started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CreateKnowledgeModelResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/workspaces/{ws}/knowledge/model-profiles/test:
+    post:
+      operationId: testKnowledgeModel
+      summary: Test an unsaved embedding model configuration
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeModelInput'
+      responses:
+        '200':
+          description: Connection verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeModelTestResult'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/workspaces/{ws}/knowledge/model-profiles/{id}/test:
+    post:
+      operationId: testSavedKnowledgeModel
+      summary: Test a saved embedding model profile
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Connection verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeModelTestResult'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge/model-profiles/{id}/activate:
+    post:
+      operationId: activateKnowledgeModel
+      summary: Rebuild and activate an embedding model profile
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '202':
+          description: Rebuild started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ActivateKnowledgeModelResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge/model-profiles/{id}:
+    delete:
+      operationId: deleteKnowledgeModel
+      summary: Delete an inactive embedding model profile
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Profile deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/workspaces/{ws}/knowledge/index-status:
     get:
       operationId: getKnowledgeIndexStatus
@@ -5676,6 +5844,16 @@ paths:
           in: query
           schema:
             type: integer
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [keyword, semantic, hybrid]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, published, archived]
       responses:
         '200':
           description: Team memory entries
@@ -5807,6 +5985,91 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/workspaces/{ws}/knowledge/{id}/publish:
+    post:
+      operationId: publishKnowledge
+      summary: Publish a knowledge draft
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Knowledge published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/knowledge/{id}/index:
+    post:
+      operationId: retryKnowledgeIndex
+      summary: Retry semantic indexing without replacing the saved knowledge body
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/CSRFToken'
+      responses:
+        '200':
+          description: Index attempt finished; inspect index_status for the result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeEntry'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: Embedding model is not configured
+
+  /api/workspaces/{ws}/knowledge/entries/{id}/citations:
+    get:
+      operationId: listKnowledgeCitations
+      summary: List runs that used this knowledge
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Knowledge citations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeCitationsResponse'
+                  error:
+                    type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/workspaces/{ws}/knowledge/deposit:
     post:
       operationId: depositKnowledge
@@ -5873,6 +6136,53 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/workspaces/{ws}/runs/{runID}/citations/{entryID}/review:
+    put:
+      operationId: reviewRunCitation
+      summary: Record a human citation-alignment decision without rewriting model output
+      parameters:
+        - $ref: '#/components/parameters/Workspace'
+        - name: runID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: entryID
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CSRFToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CitationReviewRequest'
+      responses:
+        '200':
+          description: Human review recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, error]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CitationsResponse'
+                  error:
+                    type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/workspaces/{ws}/mcp-servers:
     get:
@@ -8615,7 +8925,7 @@ components:
 
     EmbeddingStatus:
       type: object
-      required: [indexed, pending, failed, model, dims]
+      required: [indexed, pending, failed, model, dims, source]
       properties:
         indexed:
           type: integer
@@ -8627,14 +8937,21 @@ components:
           type: string
         dims:
           type: integer
+        source:
+          type: string
+          enum: ['', environment, workspace]
+        latest_job:
+          $ref: '#/components/schemas/ReindexJob'
 
     ReindexJob:
       type: object
-      required: [id, workspace_id, status, total, processed, failed, model, error, created_at, finished_at]
+      required: [id, workspace_id, status, total, processed, failed, model, activate_on_complete, error, created_at, finished_at]
       properties:
         id:
           type: string
         workspace_id:
+          type: string
+        profile_id:
           type: string
         status:
           type: string
@@ -8647,6 +8964,8 @@ components:
           type: integer
         model:
           type: string
+        activate_on_complete:
+          type: boolean
         error:
           type: string
         created_at:
@@ -9257,7 +9576,7 @@ components:
 
     KnowledgeEntry:
       type: object
-      required: [id, title, body, source_kind, source_issue_id, source_run_id, created_by, archived_at, created_at, updated_at]
+      required: [id, title, body, kind, source_kind, source_issue_id, source_run_id, created_by, created_by_name, citation_count, published_at, archived_at, created_at, updated_at, index_status, index_error, index_model, index_dims, index_chunks, embedded_chunks, indexed_at]
       properties:
         id:
           type: string
@@ -9265,6 +9584,9 @@ components:
           type: string
         body:
           type: string
+        kind:
+          type: string
+          enum: [convention, domain, release, lesson, incident]
         source_kind:
           type: string
           enum: [manual, issue, run]
@@ -9278,6 +9600,9 @@ components:
           type: string
         citation_count:
           type: integer
+        published_at:
+          type: [string, 'null']
+          format: date-time
         archived_at:
           type: [string, 'null']
           format: date-time
@@ -9287,19 +9612,147 @@ components:
         updated_at:
           type: string
           format: date-time
+        index_status:
+          type: string
+          enum: [pending, indexing, indexed, failed, disabled]
+        index_error:
+          type: string
+        index_model:
+          type: string
+        index_dims:
+          type: integer
+        index_chunks:
+          type: integer
+        embedded_chunks:
+          type: integer
+        indexed_at:
+          type: [string, 'null']
+          format: date-time
+
+    KnowledgeCounts:
+      type: object
+      required: [all, draft, published, archived]
+      properties:
+        all:
+          type: integer
+        draft:
+          type: integer
+        published:
+          type: integer
+        archived:
+          type: integer
+
+    KnowledgeQuerySource:
+      type: object
+      required: [source, text, included]
+      properties:
+        source:
+          type: string
+          enum: [search, issue_title, issue_description, turn_brief, previous_summary]
+        text:
+          type: string
+        included:
+          type: boolean
+        reason:
+          type: string
+
+    KnowledgeCandidate:
+      type: object
+      required: [entry_id, chunk_id, title, content, semantic_score, keyword_score, keyword_quality, matched_terms, collision_terms, exact_match, rrf_score, rank, decision, reason]
+      properties:
+        entry_id:
+          type: string
+        chunk_id:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        semantic_score:
+          type: [number, 'null']
+        keyword_score:
+          type: number
+        keyword_quality:
+          type: integer
+        matched_terms:
+          type: array
+          items:
+            type: string
+        collision_terms:
+          type: array
+          items:
+            type: string
+        exact_match:
+          type: boolean
+        rrf_score:
+          type: number
+        semantic_rank:
+          type: integer
+        keyword_rank:
+          type: integer
+        rank:
+          type: integer
+        decision:
+          type: string
+          enum: [selected, injected, filtered]
+        reason:
+          type: string
+
+    KnowledgeRetrieval:
+      type: object
+      required: [version, query, sources, mode, effective_mode, model, dims, threshold, candidate_limit, result_limit, character_budget, selected_count, filtered_count, candidates]
+      properties:
+        version:
+          type: integer
+        query:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeQuerySource'
+        mode:
+          type: string
+        effective_mode:
+          type: string
+        fallback_reason:
+          type: string
+        model:
+          type: string
+        dims:
+          type: integer
+        threshold:
+          type: number
+        candidate_limit:
+          type: integer
+        result_limit:
+          type: integer
+        character_budget:
+          type: integer
+        selected_count:
+          type: integer
+        filtered_count:
+          type: integer
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeCandidate'
 
     KnowledgeResponse:
       type: object
-      required: [entries, retrieval_mode, embedding_status]
+      required: [entries, counts, retrieval_mode, embedding_status]
       properties:
         entries:
           type: array
           items:
             $ref: '#/components/schemas/KnowledgeEntry'
+        counts:
+          $ref: '#/components/schemas/KnowledgeCounts'
         retrieval_mode:
           type: string
         embedding_status:
           type: string
+        retrieval:
+          $ref: '#/components/schemas/KnowledgeRetrieval'
 
     KnowledgeRequest:
       type: object
@@ -9309,6 +9762,11 @@ components:
           type: string
         body:
           type: string
+        kind:
+          type: string
+          enum: [convention, domain, release, lesson, incident]
+        published:
+          type: boolean
 
     KnowledgeDepositRequest:
       type: object
@@ -9322,10 +9780,127 @@ components:
           type: string
         body:
           type: string
+        kind:
+          type: string
+          enum: [convention, domain, release, lesson, incident]
+
+    KnowledgeModelInput:
+      type: object
+      required: [provider, base_url, model, dims, api_key]
+      properties:
+        provider:
+          type: string
+          enum: [aliyun, openai, custom]
+        base_url:
+          type: string
+        model:
+          type: string
+        dims:
+          type: integer
+        api_key:
+          type: string
+          writeOnly: true
+
+    KnowledgeModelProfile:
+      type: object
+      required: [id, provider, base_url, model, dims, api_key_hint, active, last_tested_at, last_test_error, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [aliyun, openai, custom]
+        base_url:
+          type: string
+        model:
+          type: string
+        dims:
+          type: integer
+        api_key_hint:
+          type: string
+        active:
+          type: boolean
+        last_tested_at:
+          $ref: '#/components/schemas/NullableTime'
+        last_test_error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    KnowledgeModelProfilesResponse:
+      type: object
+      required: [profiles]
+      properties:
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeModelProfile'
+
+    KnowledgeModelTestResult:
+      type: object
+      required: [ok, model, dims]
+      properties:
+        ok:
+          type: boolean
+        model:
+          type: string
+        dims:
+          type: integer
+        error:
+          type: string
+
+    CreateKnowledgeModelResponse:
+      type: object
+      required: [profile]
+      properties:
+        profile:
+          $ref: '#/components/schemas/KnowledgeModelProfile'
+        job:
+          $ref: '#/components/schemas/ReindexJob'
+
+    ActivateKnowledgeModelResponse:
+      type: object
+      required: [job]
+      properties:
+        job:
+          $ref: '#/components/schemas/ReindexJob'
+
+    KnowledgeCitation:
+      type: object
+      required: [run_id, issue_id, issue_title, label, score, cited, created_at]
+      properties:
+        run_id:
+          type: string
+        issue_id:
+          type: string
+        issue_title:
+          type: string
+        label:
+          type: string
+        score:
+          type: number
+        cited:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    KnowledgeCitationsResponse:
+      type: object
+      required: [citations]
+      properties:
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeCitation'
 
     Citation:
       type: object
-      required: [entry_id, chunk_id, label, title, score, cited, created_at]
+      required: [entry_id, chunk_id, label, title, score, semantic_score, keyword_score, rrf_score, cited, effective_cited, review_state, reviewed_by, reviewed_by_name, reviewed_at, mention_count, mention_excerpts, needs_review, created_at]
       properties:
         entry_id:
           type: string
@@ -9337,20 +9912,62 @@ components:
           type: string
         score:
           type: number
+        semantic_score:
+          type: [number, 'null']
+        keyword_score:
+          type: [number, 'null']
+        rrf_score:
+          type: number
         cited:
+          type: boolean
+        effective_cited:
+          type: boolean
+        review_state:
+          type: string
+          enum: [unreviewed, aligned, context_only]
+        reviewed_by:
+          type: [string, 'null']
+        reviewed_by_name:
+          type: string
+        reviewed_at:
+          type: [string, 'null']
+          format: date-time
+        mention_count:
+          type: integer
+        mention_excerpts:
+          type: array
+          items:
+            type: string
+        needs_review:
           type: boolean
         created_at:
           type: string
           format: date-time
 
+    CitationReviewRequest:
+      type: object
+      required: [decision, confirmed]
+      properties:
+        decision:
+          type: string
+          enum: [aligned, context_only]
+        confirmed:
+          type: boolean
+
     CitationsResponse:
       type: object
-      required: [citations]
+      required: [citations, retrieval, structured_citations]
       properties:
         citations:
           type: array
           items:
             $ref: '#/components/schemas/Citation'
+        retrieval:
+          $ref: '#/components/schemas/KnowledgeRetrieval'
+        structured_citations:
+          type: array
+          items:
+            type: string
 
     IssuePatchRequest:
       type: object

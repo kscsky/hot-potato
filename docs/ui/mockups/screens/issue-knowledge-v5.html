@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Potato · 任务知识引用核验</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/app.css" />
+    <link rel="stylesheet" href="../styles/issue-knowledge-v5.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="ik5-symbols" aria-hidden="true">
+      <symbol id="ik5-i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="ik5-i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></symbol>
+      <symbol id="ik5-i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+      <symbol id="ik5-i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h8M8 11h8M8 15h5"/></symbol>
+      <symbol id="ik5-i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="ik5-i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="ik5-i-code" viewBox="0 0 24 24"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></symbol>
+      <symbol id="ik5-i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
+      <symbol id="ik5-i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="ik5-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    </svg>
+    <a class="sr-only" href="#main">跳到正文</a>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <div class="app">
+      <aside class="sidebar" aria-label="工作区导航">
+        <div class="brand-row"><a class="brand" href="../index.html" aria-label="Hot Potato 验收台"><svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#b8e0d9"/><path d="M11 14h14m-4-4 4 4-4 4M29 26H15m4-4-4 4 4 4" stroke="#173b42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">Hot Potato</span></a><button class="icon-button has-badge" type="button" aria-label="通知，1 条未读"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button></div>
+        <div class="workspace-card"><p class="workspace-name">土豆实验室</p><p class="workspace-slug">/w/spud-lab · 6 位成员</p></div>
+        <nav class="nav">
+          <div class="nav-group"><p class="nav-group-title">工作台</p><a class="nav-link" href="issues.html" aria-current="page"><span class="nav-label">任务</span><span class="nav-count">12</span></a><a class="nav-link" href="shell.html"><span class="nav-label">总览</span></a><a class="nav-link" href="inbox.html"><span class="nav-label">我的回合</span><span class="nav-count ember">5</span></a><a class="nav-link" href="chat.html"><span class="nav-label">Chat</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">团队</p><a class="nav-link" href="squads.html"><span class="nav-label">小队</span><span class="nav-count">3</span></a><a class="nav-link" href="playbooks.html"><span class="nav-label">路线模板</span><span class="nav-count">4</span></a><a class="nav-link" href="agents.html"><span class="nav-label">智能体</span><span class="nav-count">4</span></a><a class="nav-link" href="members.html"><span class="nav-label">成员</span><span class="nav-count">6</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">能力</p><a class="nav-link" href="knowledge-v5.html"><span class="nav-label">知识库</span><span class="nav-count ember">1</span></a><a class="nav-link" href="skills.html"><span class="nav-label">技能</span><span class="nav-count">7</span></a><a class="nav-link" href="autopilots.html"><span class="nav-label">自动派发</span><span class="nav-count">2</span></a></div>
+          <div class="nav-group"><p class="nav-group-title">资源</p><a class="nav-link" href="repositories.html"><span class="nav-label">仓库</span></a><a class="nav-link" href="runtimes.html"><span class="nav-label">运行时</span></a><a class="nav-link" href="mcp.html"><span class="nav-label">MCP</span></a></div>
+        </nav>
+        <div class="sidebar-foot"><div class="sidebar-user"><span class="avatar">陈</span><div><p class="sidebar-user-name">陈默</p><p class="sidebar-user-email">chenmo@example.com</p></div></div><div class="sidebar-links"><a href="#">账号设置</a><a href="#">退出登录</a><a href="../index.html">验收台</a></div></div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar"><div class="topbar-left"><button class="icon-button mobile-menu" type="button" aria-label="打开导航" aria-expanded="false" data-drawer-toggle><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="breadcrumbs"><a href="shell.html">土豆实验室</a><span class="sep">/</span><a href="issues.html">任务</a><span class="sep">/</span><span class="current">HP-173</span></div></div><div class="topbar-right"><button class="search-trigger" type="button" aria-label="搜索任务、成员和知识"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="search-label">搜索任务、成员和知识</span><span class="kbd">⌘K</span></button><span class="user-chip badge"><span class="avatar sm">陈</span>陈默 · 所有者</span></div></header>
+        <main class="content ik5-page" id="main">
+          <header class="issue-header ik5-issue-header">
+            <div class="issue-title-row"><div><h1 class="issue-title">核对云杉服务灰度发布与回退方案</h1><div class="issue-meta"><span class="badge butter">交接待审核</span><span>陈默 创建</span><span class="sep">/</span><span>今天 14:06</span><span class="sep">/</span><span>2 棒</span><span class="sep">/</span><span>刚刚更新</span></div></div><div class="ik5-header-actions"><button class="btn btn-secondary" type="button" data-copy-link>复制链接</button><button class="btn btn-secondary" type="button" data-toast="更多任务操作将在这里展开。">更多操作</button></div></div>
+            <p class="issue-description">基于上一棒的发布脚本，核对灰度阈值、观察窗口与异常恢复路径，产出可执行、可验收的发布方案。</p>
+            <div class="repo-strip"><span><strong>cloud-spruce</strong> · worktree 隔离执行</span><span>分支 <span class="branch">release/2026-11</span></span><span>运行时 <strong>本机 daemon</strong></span><span class="badge leaf">运行成功</span></div>
+          </header>
+
+          <div class="issue-layout ik5-layout">
+            <div class="route-col"><section class="card route-card"><div class="card-head"><h2 class="card-title">路线</h2><span class="card-meta">2 棒</span></div><div class="route-list"><a class="route-item" href="#history"><span class="route-step"><span class="route-number">1</span></span><div class="route-content"><p class="route-title">实现灰度发布脚本</p><p class="route-holder"><span class="avatar sm agent">d</span>dhs <small>智能体</small></p><p class="route-state"><span class="badge leaf">已验收</span><span>14:02</span></p></div></a><a class="route-item active" href="#current-turn"><span class="route-step"><span class="route-number">2</span></span><div class="route-content"><p class="route-title">核对发布与恢复方案</p><p class="route-holder"><span class="avatar sm agent">d</span>dhs <small>智能体</small></p><p class="route-state"><span class="badge butter">待审核</span><span>当前棒</span></p></div></a></div></section></div>
+
+            <div class="main-col">
+              <section class="card turn-card ik5-turn" id="current-turn" aria-labelledby="turn-title">
+                <div class="ik5-hero">
+                  <div class="ik5-hero-top"><span class="ik5-agent-avatar">d</span><div><h2 id="turn-title">dhs 完成了这一棒</h2><p>第 2 棒 / 共 2 棒 · DeepSeek · run 64f50e8d…</p></div><div class="ik5-hero-chips"><span class="ik5-chip success">运行成功</span><span class="ik5-chip">模型自报 done</span><span class="ik5-chip warning" data-citation-chip>引用登记待核验</span></div></div>
+                  <div class="ik5-hero-metrics"><span><strong>4 分 18 秒</strong>用时</span><span><strong>8.6k</strong>tokens</span><span><strong>2 个</strong>交付物</span><span><strong>1 条</strong>知识带入</span><span><strong>2 项</strong>模型自检</span></div>
+                </div>
+                <div class="ik5-turn-body">
+                  <p class="ik5-tldr">方案已明确 <strong>5% 灰度、15 分钟观察窗和 revert-to-green 回退动作</strong>；交付文档齐全，但知识引用还有一处登记不一致，需要人工核对。</p>
+
+                  <section class="ik5-summary" aria-labelledby="summary-title"><div class="ik5-section-title"><h3 id="summary-title">交付摘要</h3><span>模型原始内容 · 引用标记保持原样</span></div><div class="ik5-summary-block"><h4>灰度与观察</h4><p>按 <button class="ik5-mention" type="button" data-scroll-citation>[M1]</button> 的约定，首批只放入 5% 流量并连续观察 15 分钟；错误率超过 1%，或 P95 连续 3 分钟高于 800ms，立即停止扩量。</p></div><div class="ik5-summary-block"><h4>异常恢复</h4><p>阈值越界后执行 <code>revert-to-green</code> 恢复上一稳定版本。该动作与 <button class="ik5-mention" type="button" data-scroll-citation>[M1]</button> 中的恢复约束一致，恢复后先验证核心读写链路，再决定是否重新发布。</p></div></section>
+
+                  <section class="ik5-citation-audit" id="citation-audit" aria-labelledby="citation-title">
+                    <div class="ik5-audit-head"><span class="ik5-audit-icon" data-audit-icon><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-alert"/></svg></span><div><h3 id="citation-title" data-audit-title>引用登记待核验</h3><p data-audit-subtitle>摘要两次出现 [M1]，但结构化 citations 是空数组。平台带入过，不等于模型已经正确登记引用。</p></div><span class="ik5-audit-badge" data-audit-badge>1 处不一致</span></div>
+                    <div data-audit-view="mismatch">
+                      <div class="ik5-citation-facts"><div><span>平台已带入</span><strong><b>M1</b> 云杉发布轨道</strong><small class="positive"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg>有注入记录</small></div><div><span>摘要中出现</span><strong><b>[M1]</b> 共 2 处</strong><small class="warning"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-alert"/></svg>检测到文本提及</small></div><div><span>结构化声明</span><strong><code>citations = []</code></strong><small><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-code"/></svg>模型未登记</small></div></div>
+                      <div class="ik5-audit-actions"><p>请确认摘要里的 [M1] 是否确实指向这条知识。不要仅凭编号自动补写。</p><button class="btn btn-primary" type="button" data-review-citation>核验并登记引用</button><button class="btn btn-secondary" type="button" data-context-only>保留为仅带入</button></div>
+                    </div>
+                    <div data-audit-view="aligned" hidden>
+                      <div class="ik5-citation-facts aligned"><div><span>平台已带入</span><strong><b>M1</b> 云杉发布轨道</strong><small class="positive"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg>有注入记录</small></div><div><span>摘要中出现</span><strong><b>[M1]</b> 共 2 处</strong><small class="positive"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg>指向已确认</small></div><div><span>结构化声明</span><strong><code>citations = ["M1"]</code></strong><small class="positive"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg>登记一致</small></div></div>
+                      <div class="ik5-aligned-note"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-shield"/></svg><p><strong>M1 已登记为正式引用。</strong>陈默核对摘要与原文后确认 · 刚刚 · 知识使用次数与任务血缘已同步。</p><a href="knowledge-v5.html?view=search">查看知识</a></div>
+                    </div>
+                    <div data-audit-view="context-only" hidden>
+                      <div class="ik5-context-only"><span class="ik5-memory-tag">M1</span><div><strong>仅作为上下文带入，不计为正式引用</strong><p>保留平台注入记录，方便以后复查；不修改模型原始摘要，也不把 [M1] 自动补进 citations。</p><code>citations = [] · cited = false · injected = true</code></div></div><div class="ik5-audit-actions"><p>这是人工决定，不再显示“未引用”这种容易误解的单一状态。</p><button class="btn btn-secondary" type="button" data-review-citation>重新核验</button></div>
+                    </div>
+                    <div class="ik5-review-box" data-review-box hidden>
+                      <div class="ik5-review-heading"><div><h4>核对 [M1] 指向的知识</h4><p>左侧是模型摘要中的原话，右侧是平台实际带入的知识分块。</p></div><span class="kb5-demo-label">仅此不一致时出现</span></div>
+                      <div class="ik5-review-evidence"><blockquote>“按 <strong>[M1]</strong> 的约定，首批只放入 5% 流量并连续观察 15 分钟……”<cite>交付摘要 · 第 1 段</cite></blockquote><div class="ik5-evidence-arrow"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-arrow"/></svg></div><article><span class="ik5-memory-tag">M1</span><h4>云杉发布轨道：灰度与恢复约定</h4><p>首批只放入 5% 流量，连续观察 15 分钟；任一阈值越界时执行 revert-to-green。</p><small>分块 1 / 1 · 来源 HP-171 第 2 棒</small></article></div>
+                      <label class="ik5-review-confirm"><input type="checkbox" checked id="ik5-confirm-mapping" /><span><strong>确认这两处 [M1] 都指向上述知识</strong><small>登记后保留原始摘要，只补充结构化 citation 与核验人记录。</small></span></label>
+                      <div class="ik5-review-actions"><button class="btn btn-primary" type="button" data-align-citation>登记 M1 引用</button><button class="btn btn-secondary" type="button" data-issue-state="mismatch">取消核验</button><span id="ik5-mapping-error" role="status" hidden>请先确认引用指向，再登记。</span></div>
+                    </div>
+                    <details class="ik5-lineage"><summary><span><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-link"/></svg>查看 M1 来源血缘</span><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-chevron"/></svg></summary><div class="ik5-lineage-chain"><a href="issue-deposit.html"><span>来源任务</span><strong>HP-171 · 第 2 棒</strong></a><a href="#history"><span>原始 Run</span><strong>7b6a51d4…</strong></a><a href="knowledge-v5.html?state=published"><span>知识发布</span><strong>云杉发布轨道 · v1</strong></a><a href="#current-turn"><span>本次消费 Run</span><strong>64f50e8d…</strong></a></div></details>
+                    <p class="ik5-audit-footnote">正常交接若 citations 与摘要一致，不增加这一步；仅检测到“正文提及但声明缺失”时才请求人工核验。</p>
+                  </section>
+
+                  <section class="ik5-risks"><div class="ik5-section-title"><h3>需要注意</h3><span>2 项</span></div><div><span>R1</span><p>5% 灰度只验证基础流量路径，不能覆盖支付高峰期容量风险。</p></div><div><span>R2</span><p>回退脚本已由平台核验存在，但尚未由平台重新执行；不能把模型自检当成机检。</p></div></section>
+
+                  <section class="ik5-next"><div class="ik5-section-title"><h3>下一棒怎么走 · 两条分支</h3><span>按实际验证结果选择</span></div><div><article><span>分支 A · 验证通过</span><h4>进入受控扩量</h4><p>按 5% → 25% → 50% 逐步扩大，每一步都保留完整观察窗口。</p></article><article><span>分支 B · 指标越界</span><h4>先恢复稳定版</h4><p>停止扩量并执行回退；保留异常日志，恢复验证后再安排修复。</p></article></div></section>
+
+                  <section class="ik5-acceptance" aria-labelledby="acceptance-title"><div class="ik5-acceptance-head"><div class="ik5-acceptance-steps"><span><b>1</b>交付物</span><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-chevron"/></svg><span><b>2</b>检查来源</span><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-chevron"/></svg><span class="current"><b>3</b>验收决定</span></div><span class="ik5-machine-badge">机器核验 2 / 2</span></div><div class="ik5-acceptance-note"><h3 id="acceptance-title">确认结果，而不是清点脚本</h3><p>交付物是可供下一棒使用的方案与检查清单；过程脚本只留在运行目录，不自动算作交付物。</p></div><div class="ik5-artifact"><span class="ik5-file-icon">MD</span><div><strong>云杉灰度发布与回退方案.md</strong><p>18.4 KB · sha256 81b2…e09a · <span>已核验</span></p></div><button class="btn btn-sm btn-secondary" type="button" data-toast="这里会打开 Markdown 文件预览。">预览</button><button class="btn btn-sm btn-secondary" type="button" data-toast="这里会下载交付文件。">下载</button></div><div class="ik5-artifact"><span class="ik5-file-icon">MD</span><div><strong>云杉发布验收清单.md</strong><p>6.8 KB · sha256 c420…a771 · <span>已核验</span></p></div><button class="btn btn-sm btn-secondary" type="button" data-toast="这里会打开 Markdown 文件预览。">预览</button><button class="btn btn-sm btn-secondary" type="button" data-toast="这里会下载交付文件。">下载</button></div><div class="ik5-checks"><div><span class="ik5-check-mark"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg></span><p>交付文件存在且哈希已计算</p><span>daemon · 机器核验</span></div><div><span class="ik5-check-mark"><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg></span><p>灰度阈值与恢复条件在方案中一致</p><span>模型自检 · 未经平台复跑</span></div></div><div class="ik5-acceptance-foot"><span>接受交接只确认本棒责任完成，不等于批准代码合并。</span><button class="btn btn-secondary" type="button" data-toast="退回时会要求填写具体修正原因。">退回补充</button><button class="btn btn-primary" type="button" data-toast="这是 mock：正式实现中这里会提交验收决定。">批准交接</button></div></section>
+                </div>
+              </section>
+
+              <section class="card comments-card ik5-comments"><div class="card-head"><h2 class="card-title">讨论</h2><span class="card-meta">1 条评论</span></div><div class="comments"><article class="comment"><span class="avatar sm potato">陈</span><div class="comment-body"><p class="comment-head"><strong>陈默</strong><span>14:06</span><span>· 所有者</span></p><p class="comment-text">回退阈值不要只写在脚本里，方案里也要能让人直接检查。</p></div></article></div><div class="composer"><label class="sr-only" for="comment-input">写评论</label><textarea id="comment-input" placeholder="写评论…支持 @成员 和 @智能体"></textarea><div class="composer-row"><span>Ctrl + Enter 发送</span><span class="action-spacer"></span><button class="btn btn-sm btn-primary" type="button" data-toast="这是 mock：评论不会真正发送。">发送评论</button></div></div></section>
+
+              <section class="card tabs-card ik5-logs" id="history"><div class="tabs" role="tablist"><button class="tab" type="button" role="tab" aria-selected="true">运行日志</button><button class="tab" type="button" role="tab" aria-selected="false" data-toast="这里会展开接管与干预记录。">接管与干预</button><button class="tab" type="button" role="tab" aria-selected="false" data-toast="这里会切换历史交接。">历史交接</button></div><div class="tab-panel"><div class="log"><div class="log-line"><span class="log-time">14:06:03</span><span class="log-level">info</span><span class="log-text">run 64f50e8d 启动 · 注入任务标题、描述、brief 与上一棒摘要</span></div><div class="log-line"><span class="log-time">14:06:04</span><span class="log-level ok">memory</span><span class="log-text">混合检索 · 注入 M1 云杉发布轨道 · 过滤 TESE（弱相关 / 单字碰撞）</span></div><div class="log-line"><span class="log-time">14:07:41</span><span class="log-level ok">tool</span><span class="log-text">写入交付物 · 云杉灰度发布与回退方案.md · 18.4 KB</span></div><div class="log-line"><span class="log-time">14:10:18</span><span class="log-level warn">check</span><span class="log-text">检测到摘要 [M1] ×2 · 结构化 citations=[] · 等待人工核验</span></div><div class="log-line"><span class="log-time">14:10:21</span><span class="log-level ok">ok</span><span class="log-text">交接包已提交 · 交付物机器核验 2 / 2</span></div></div></div></section>
+            </div>
+
+            <aside class="side-col">
+              <section class="card side-card"><div class="card-head"><h2 class="card-title">运行</h2><span class="badge leaf">运行成功</span></div><div class="side-body"><div class="run-status-line"><span>已结束</span><span class="mono">4m 18s</span></div><p class="run-sub">run 64f50e8d… · 第 1 次尝试</p><dl class="kv"><dt>适配器</dt><dd>dsh · DeepSeek</dd><dt>执行</dt><dd>worktree 隔离</dd><dt>租约</dt><dd>已释放</dd><dt>基础设施</dt><dd>无错误</dd></dl><p class="run-sub ik5-side-note">运行成功只说明执行完成；引用一致性单独核验。</p></div></section>
+              <section class="card side-card"><div class="card-head"><h2 class="card-title">交付物</h2><span class="card-meta">2 个 · 全部已核验</span></div><div class="side-body ik5-side-artifacts"><div><span class="ik5-file-icon">MD</span><p><strong>云杉灰度发布与回退方案.md</strong><span>18.4 KB</span></p></div><div><span class="ik5-file-icon">MD</span><p><strong>云杉发布验收清单.md</strong><span>6.8 KB</span></p></div></div></section>
+              <section class="card side-card ik5-knowledge-side"><div class="card-head"><h2 class="card-title">知识上下文</h2><span class="card-meta">带入 1 条</span></div><div class="side-body"><div class="ik5-side-memory"><span class="ik5-memory-tag">M1</span><div><strong>云杉发布轨道：灰度与恢复约定</strong><p>text-embedding-v4 · 分块 1 / 1</p></div></div><div class="ik5-side-citation-state" data-side-citation><svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-alert"/></svg><p><strong>引用登记待核验</strong><span>已带入 · 摘要提及 2 次 · citations 为空</span></p></div><a class="btn btn-secondary" href="#citation-audit" data-scroll-citation>查看引用核验</a></div><a class="side-link" href="knowledge-v5.html?view=search"><span>查看检索解释</span><span>→</span></a></section>
+              <section class="card side-card"><div class="card-head"><h2 class="card-title">检索输入</h2><span class="card-meta">4 个来源</span></div><div class="side-body"><dl class="kv"><dt>任务标题</dt><dd>已纳入</dd><dt>任务描述</dt><dd>已纳入</dd><dt>当前棒 brief</dt><dd>已纳入</dd><dt>上一棒摘要</dt><dd>已纳入</dd></dl><p class="run-sub ik5-side-note">无关 TESE 已过滤，可查看原因。</p></div></section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="ik5-toast" id="ik5-toast" role="status" hidden></div>
+    <div class="demo-bar" role="group" aria-label="验收状态切换"><span class="demo-bar-label">任务知识引用 v5</span><button class="demo-chip" type="button" data-issue-demo="mismatch">引用不一致</button><button class="demo-chip" type="button" data-issue-demo="review">人工核验</button><button class="demo-chip" type="button" data-issue-demo="aligned">登记后一致</button><button class="demo-chip" type="button" data-issue-demo="context-only">仅带入</button><button class="demo-hide" type="button" data-demo-hide>隐藏</button></div>
+    <button class="demo-toggle" type="button" aria-label="打开验收状态" aria-expanded="false" data-demo-toggle>验收状态</button>
+    <script>
+      (function () {
+        "use strict";
+        var validStates = ["mismatch", "review", "aligned", "context-only"];
+        var toastTimer;
+        function one(selector, root) { return (root || document).querySelector(selector); }
+        function all(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+        function toast(message) {
+          var node = one("#ik5-toast");
+          clearTimeout(toastTimer);
+          node.textContent = message;
+          node.hidden = false;
+          toastTimer = setTimeout(function () { node.hidden = true; }, 3400);
+        }
+        function applyState(state, keepScroll) {
+          if (validStates.indexOf(state) === -1) state = "mismatch";
+          var base = state === "review" ? "mismatch" : state;
+          all("[data-audit-view]").forEach(function (view) { view.hidden = view.dataset.auditView !== base; });
+          one("[data-review-box]").hidden = state !== "review";
+          one("[data-audit-badge]").hidden = state === "review" ? false : state !== "mismatch";
+          var audit = one("#citation-audit");
+          audit.classList.toggle("is-aligned", state === "aligned");
+          audit.classList.toggle("is-context-only", state === "context-only");
+          var title = one("[data-audit-title]");
+          var subtitle = one("[data-audit-subtitle]");
+          var chip = one("[data-citation-chip]");
+          var side = one("[data-side-citation]");
+          if (state === "aligned") {
+            title.textContent = "引用已核验并登记";
+            subtitle.textContent = "平台带入、摘要提及与结构化 citations 已对齐，原始摘要未被改写。";
+            chip.textContent = "M1 引用已登记";
+            chip.className = "ik5-chip success";
+            side.innerHTML = '<svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-check"/></svg><p><strong>M1 引用已登记</strong><span>已带入 · 摘要提及 2 次 · citations 一致</span></p>';
+          } else if (state === "context-only") {
+            title.textContent = "仅带入，未登记为引用";
+            subtitle.textContent = "人工选择保留上下文记录，不把摘要中的编号自动算作正式引用。";
+            chip.textContent = "M1 仅带入";
+            chip.className = "ik5-chip";
+            side.innerHTML = '<svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-book"/></svg><p><strong>M1 仅带入</strong><span>保留注入记录 · 不计正式引用</span></p>';
+          } else {
+            title.textContent = state === "review" ? "核对引用指向" : "引用登记待核验";
+            subtitle.textContent = "摘要两次出现 [M1]，但结构化 citations 是空数组。平台带入过，不等于模型已经正确登记引用。";
+            chip.textContent = "引用登记待核验";
+            chip.className = "ik5-chip warning";
+            side.innerHTML = '<svg class="ik5-icon" aria-hidden="true"><use href="#ik5-i-alert"/></svg><p><strong>引用登记待核验</strong><span>已带入 · 摘要提及 2 次 · citations 为空</span></p>';
+          }
+          one("[data-audit-icon] use").setAttribute("href", state === "aligned" ? "#ik5-i-check" : state === "context-only" ? "#ik5-i-book" : "#ik5-i-alert");
+          all("[data-issue-demo]").forEach(function (button) { button.setAttribute("aria-pressed", String(button.dataset.issueDemo === state)); });
+          var url = new URL(location.href);
+          if (state === "mismatch") url.searchParams.delete("state");
+          else url.searchParams.set("state", state);
+          history.replaceState(null, "", url);
+          if (!keepScroll) window.scrollTo({ top: 0, behavior: "instant" });
+        }
+        function scrollToAudit() {
+          one("#citation-audit").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        document.addEventListener("click", function (event) {
+          if (event.target.closest("[data-close-drawer]")) {
+            document.body.classList.remove("drawer-open");
+            var drawerToggle = one("[data-drawer-toggle]");
+            if (drawerToggle) drawerToggle.setAttribute("aria-expanded", "false");
+            return;
+          }
+          var button = event.target.closest("button");
+          if (!button) return;
+          if (button.dataset.issueState) applyState(button.dataset.issueState);
+          if (button.dataset.issueDemo) {
+            applyState(button.dataset.issueDemo);
+            if (window.matchMedia("(max-width: 600px)").matches) {
+              one(".demo-bar").classList.remove("open");
+              one("[data-demo-toggle]").setAttribute("aria-expanded", "false");
+            }
+          }
+          if (button.hasAttribute("data-review-citation")) {
+            applyState("review", true);
+            scrollToAudit();
+          }
+          if (button.hasAttribute("data-align-citation")) {
+            if (!one("#ik5-confirm-mapping").checked) {
+              one("#ik5-mapping-error").hidden = false;
+              return;
+            }
+            one("#ik5-mapping-error").hidden = true;
+            applyState("aligned", true);
+            scrollToAudit();
+            toast("M1 已登记（仅模拟）：原始摘要未改，补充了 citation 与人工核验记录。");
+          }
+          if (button.hasAttribute("data-context-only")) {
+            applyState("context-only", true);
+            scrollToAudit();
+            toast("已保留为仅带入（仅模拟），没有自动补写 citations。");
+          }
+          if (button.hasAttribute("data-scroll-citation")) scrollToAudit();
+          if (button.hasAttribute("data-copy-link")) {
+            if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { toast("任务链接已复制。"); }).catch(function () { toast("可从地址栏复制当前任务链接。"); });
+            else toast("可从地址栏复制当前任务链接。");
+          }
+          if (button.dataset.toast) toast(button.dataset.toast);
+          if (button.hasAttribute("data-demo-hide")) document.body.classList.add("demo-hidden");
+          if (button.hasAttribute("data-demo-toggle")) {
+            var open = one(".demo-bar").classList.toggle("open");
+            button.setAttribute("aria-expanded", String(open));
+          }
+          if (button.hasAttribute("data-drawer-toggle")) {
+            var drawerOpen = document.body.classList.toggle("drawer-open");
+            button.setAttribute("aria-expanded", String(drawerOpen));
+          }
+          if (button.hasAttribute("data-close-drawer")) {
+            document.body.classList.remove("drawer-open");
+            var toggle = one("[data-drawer-toggle]");
+            if (toggle) toggle.setAttribute("aria-expanded", "false");
+          }
+        });
+        applyState(new URLSearchParams(location.search).get("state") || "mismatch", true);
+      })();
+    </script>
+  </body>
+</html>

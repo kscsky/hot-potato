@@ -156,6 +156,9 @@ func run() error {
 		)
 	}
 	knowledgeService.Memory = memoryIndex
+	knowledgeService.Box = service.NewSecretBox(cfg.SessionSecret)
+	memoryIndex.Resolver = knowledgeService
+	issues.Injections.Knowledge = knowledgeService
 	if cfg.PushEnabled {
 		pushDispatcher := service.NewPushDispatcher(db, cfg.ExpoPushURL)
 		go pushDispatcher.Run(ctx, logger)

@@ -66,10 +66,12 @@ const knowledgeEntry = {
   id: "knowledge-e2e",
   title: "发布确认约定",
   body: "发布前必须确认回滚路径。",
+  kind: "release",
   source_kind: "manual",
   created_by: "demo-user",
   created_by_name: "演示用户",
   citation_count: 3,
+  published_at: "2026-11-24T00:00:00Z",
   archived_at: null,
   created_at: "2026-11-24T00:00:00Z",
   updated_at: "2026-11-24T00:00:00Z",
@@ -126,7 +128,7 @@ test("MCP 删除先说明后果，取消不发送变更", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
-test("记忆归档可用 Esc 取消，历史引用说明保留", async ({ page }) => {
+test("知识归档可用 Esc 取消，历史引用说明保留", async ({ page }) => {
   const pageErrors = await prepare(page);
   const mutations: string[] = [];
   await mockResource(
@@ -134,6 +136,7 @@ test("记忆归档可用 Esc 取消，历史引用说明保留", async ({ page }
     "/api/workspaces/spud-lab/knowledge",
     {
       entries: [knowledgeEntry],
+      counts: { all: 1, draft: 0, published: 1, archived: 0 },
       retrieval_mode: "keyword",
       embedding_status: "disabled",
     },
@@ -141,11 +144,13 @@ test("记忆归档可用 Esc 取消，历史引用说明保留", async ({ page }
   );
   await page.goto("/w/spud-lab/knowledge");
 
-  const card = page.locator("li").filter({ hasText: knowledgeEntry.title });
-  await card.getByRole("button", { name: "归档", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "归档这条记忆？" });
+  await page
+    .getByRole("button", { name: knowledgeEntry.title, exact: true })
+    .click();
+  await page.getByRole("button", { name: "归档", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "归档这条知识？" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("历史运行中的引用、来源和交接证据");
+  await expect(dialog).toContainText("历史正式运行中的引用、来源和交接证据");
   await page.keyboard.press("Escape");
 
   await expect(dialog).toHaveCount(0);

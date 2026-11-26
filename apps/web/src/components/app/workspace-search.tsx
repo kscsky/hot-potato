@@ -81,7 +81,7 @@ export function WorkspaceSearch({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="搜索任务、成员和记忆"
+        aria-label="搜索任务、成员和知识"
         className="inline-flex min-h-10 items-center gap-2.5 rounded-[10px] bg-paper-deep px-3 text-[13px] text-ink-muted transition-colors hover:bg-line hover:text-ink sm:min-w-[242px]"
       >
         <svg
@@ -96,7 +96,7 @@ export function WorkspaceSearch({
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
-        <span className="hidden sm:inline">搜索任务、成员和记忆</span>
+        <span className="hidden sm:inline">搜索任务、成员和知识</span>
         <span className="ml-auto hidden rounded-[5px] bg-paper-raised px-1.5 py-0.5 text-[11px] text-ink sm:inline">
           ⌘K
         </span>
@@ -134,7 +134,7 @@ export function WorkspaceSearch({
                 onKeyDown={(event) => {
                   if (event.key === "Escape") close();
                 }}
-                placeholder="搜索任务标题、成员或团队记忆…"
+                placeholder="搜索任务标题、成员或知识库…"
                 aria-label="搜索关键词"
                 className="w-full border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted/70"
               />
@@ -150,7 +150,7 @@ export function WorkspaceSearch({
             <div className="max-h-[52vh] overflow-y-auto border-t border-line px-2 py-2">
               {!needle ? (
                 <p className="px-3 py-6 text-sm text-ink-muted">
-                  输入关键词，搜索任务、成员和团队记忆。
+                  输入关键词，搜索任务、成员和知识库。
                 </p>
               ) : !hasResults ? (
                 <p className="px-3 py-6 text-sm text-ink-muted">
@@ -178,7 +178,7 @@ export function WorkspaceSearch({
                       />
                     ))}
                   </SearchGroup>
-                  <SearchGroup label="团队记忆">
+                  <SearchGroup label="知识库">
                     {knowledgeResults.map((entry) => (
                       <SearchRow
                         key={entry.id}

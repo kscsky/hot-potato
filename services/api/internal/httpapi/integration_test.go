@@ -98,6 +98,9 @@ func newTestEnvWithConfig(t *testing.T, mutate func(*config.Config)) *testEnv {
 		)
 	}
 	knowledgeService.Memory = memoryIndex
+	knowledgeService.Box = service.NewSecretBox(cfg.SessionSecret)
+	memoryIndex.Resolver = knowledgeService
+	issues.Injections.Knowledge = knowledgeService
 	playbooks := service.NewPlaybooks(db, issues)
 	autopilots := service.NewAutopilots(db, playbooks)
 	integrations := service.NewIntegrations(db, cfg.SessionSecret, cfg.WebOrigin)

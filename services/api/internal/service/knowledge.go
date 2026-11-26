@@ -28,6 +28,7 @@ const (
 type Knowledge struct {
 	Store  *store.Store
 	Memory *MemoryIndex
+	Box    *SecretBox
 }
 
 func NewKnowledge(st *store.Store) *Knowledge {
@@ -36,13 +37,17 @@ func NewKnowledge(st *store.Store) *Knowledge {
 
 type KnowledgeListResult struct {
 	Entries         []domain.KnowledgeEntry
+	Counts          domain.KnowledgeCounts
 	RetrievalMode   string
 	EmbeddingStatus string
+	Retrieval       *domain.KnowledgeRetrieval
 }
 
 type KnowledgeInput struct {
-	Title string
-	Body  string
+	Title     string
+	Body      string
+	Kind      string
+	Published bool
 }
 
 type DepositInput struct {
@@ -50,16 +55,29 @@ type DepositInput struct {
 	RunID   *string
 	Title   string
 	Body    string
+	Kind    string
 }
 
 func (k *Knowledge) List(
-	ctx context.Context, workspaceID, query string, limit int, mode string,
+	ctx context.Context, workspaceID, query string, limit int, mode, status string,
 ) (KnowledgeListResult, error) {
 	if limit <= 0 {
 		limit = 50
 	}
 	if limit > 100 {
 		limit = 100
+	}
+	if status == "" {
+		status = "all"
+	}
+	if status != "all" && status != "draft" && status != "published" && status != "archived" {
+		return KnowledgeListResult{}, apperr.Validation(map[string]string{
+			"status": "status 只能是 all、draft、published 或 archived。",
+		})
+	}
+	counts, err := k.Store.KnowledgeCounts(ctx, k.Store.Pool, workspaceID)
+	if err != nil {
+		return KnowledgeListResult{}, apperr.Cause(err)
 	}
 	mode = strings.TrimSpace(mode)
 	if mode == "" {
@@ -72,49 +90,40 @@ func (k *Knowledge) List(
 	}
 	query = strings.TrimSpace(query)
 	if query == "" {
-		entries, err := k.Store.ListKnowledgeEntries(ctx, k.Store.Pool, workspaceID, limit)
+		entries, err := k.Store.ListKnowledgeEntries(ctx, k.Store.Pool, workspaceID, status, limit)
 		if err != nil {
 			return KnowledgeListResult{}, apperr.Cause(err)
 		}
 		return KnowledgeListResult{
-			Entries: entries, RetrievalMode: "browse", EmbeddingStatus: k.embeddingStatus(ctx, workspaceID),
+			Entries: entries, Counts: counts, RetrievalMode: "browse", EmbeddingStatus: k.embeddingStatus(ctx, workspaceID),
 		}, nil
+	}
+	if status == "draft" || status == "archived" {
+		return KnowledgeListResult{Entries: []domain.KnowledgeEntry{}, Counts: counts,
+			RetrievalMode: "browse", EmbeddingStatus: k.embeddingStatus(ctx, workspaceID)}, nil
+	}
+	retrieved, err := k.searchKnowledge(ctx, workspaceID, query, mode, limit)
+	if err != nil {
+		return KnowledgeListResult{}, apperr.Cause(err)
+	}
+	entries := make([]domain.KnowledgeEntry, 0, len(retrieved.Hits))
+	for _, hit := range retrieved.Hits {
+		entry, err := k.Store.KnowledgeEntryByID(ctx, k.Store.Pool, workspaceID, hit.EntryID)
+		if err != nil {
+			if store.IsNotFound(err) {
+				continue
+			}
+			return KnowledgeListResult{}, apperr.Cause(err)
+		}
+		entries = append(entries, entry)
 	}
 	embeddingStatus := k.embeddingStatus(ctx, workspaceID)
-	var semanticEntries []domain.KnowledgeEntry
-	semanticFailed := false
-	if mode != "keyword" && k.Memory != nil && k.Memory.Enabled() &&
-		embeddingStatus == "ready" {
-		entries, err := k.Memory.Search(ctx, workspaceID, query, limit)
-		if err != nil {
-			semanticFailed = true
-			embeddingStatus = "degraded"
-			semanticEntries = nil
-		} else {
-			semanticEntries = entries
-		}
-	}
-	keywordEntries, err := k.keywordSearch(ctx, workspaceID, query, limit)
-	if err != nil {
-		return KnowledgeListResult{}, err
-	}
-	if mode == "semantic" && !semanticFailed &&
-		k.Memory != nil && k.Memory.Enabled() {
-		return KnowledgeListResult{
-			Entries: semanticEntries, RetrievalMode: "semantic",
-			EmbeddingStatus: embeddingStatus,
-		}, nil
-	}
-	if mode == "hybrid" && len(semanticEntries) > 0 {
-		return KnowledgeListResult{
-			Entries:         mergeHybrid(semanticEntries, keywordEntries, limit),
-			RetrievalMode:   "hybrid",
-			EmbeddingStatus: embeddingStatus,
-		}, nil
+	if retrieved.Trace.FallbackReason == "embedding_query_failed" {
+		embeddingStatus = "degraded"
 	}
 	return KnowledgeListResult{
-		Entries: keywordEntries, RetrievalMode: "keyword",
-		EmbeddingStatus: embeddingStatus,
+		Entries: entries, Counts: counts, RetrievalMode: retrieved.Trace.EffectiveMode,
+		EmbeddingStatus: embeddingStatus, Retrieval: &retrieved.Trace,
 	}, nil
 }
 
@@ -191,12 +200,15 @@ func mergeHybrid(
 }
 
 func (k *Knowledge) embeddingStatus(ctx context.Context, workspaceID string) string {
-	if k.Memory == nil || !k.Memory.Enabled() {
+	if k.Memory == nil {
 		return "disabled"
 	}
 	status, err := k.Memory.Status(ctx, workspaceID)
 	if err != nil {
 		return "unknown"
+	}
+	if status.Model == "disabled" || status.Model == "" {
+		return "disabled"
 	}
 	switch {
 	case status.Indexed > 0:
@@ -212,7 +224,7 @@ func (k *Knowledge) Get(ctx context.Context, workspaceID, entryID string) (domai
 	entry, err := k.Store.KnowledgeEntryByID(ctx, k.Store.Pool, workspaceID, entryID)
 	if err != nil {
 		if store.IsNotFound(err) {
-			return domain.KnowledgeEntry{}, apperr.NotFound("knowledge_not_found", "找不到这条团队记忆")
+			return domain.KnowledgeEntry{}, apperr.NotFound("knowledge_not_found", "找不到这条知识")
 		}
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
@@ -227,7 +239,7 @@ func (k *Knowledge) Create(
 		return domain.KnowledgeEntry{}, apperr.Validation(fields)
 	}
 	if _, err := k.Store.KnowledgeEntryByBodyHash(ctx, k.Store.Pool, workspaceID, body); err == nil {
-		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_exists", "相同内容的团队记忆已经存在。")
+		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_exists", "相同内容的知识已经存在。")
 	} else if !store.IsNotFound(err) {
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
@@ -238,7 +250,7 @@ func (k *Knowledge) Create(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	entry, err := k.Store.CreateKnowledgeEntry(
-		ctx, tx, workspaceID, title, body, "manual", nil, nil, &actorID,
+		ctx, tx, workspaceID, title, body, knowledgeKind(input.Kind), "manual", nil, nil, &actorID, input.Published,
 	)
 	if err != nil {
 		return domain.KnowledgeEntry{}, apperr.Cause(err)
@@ -251,8 +263,10 @@ func (k *Knowledge) Create(
 	if err := tx.Commit(ctx); err != nil {
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
-	if k.Memory != nil {
+	if k.Memory != nil && input.Published {
 		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
+	} else {
+		_ = k.Store.DisableKnowledgeIndex(ctx, workspaceID, entry.ID)
 	}
 	return k.Get(ctx, workspaceID, entry.ID)
 }
@@ -265,7 +279,7 @@ func (k *Knowledge) Update(
 		return domain.KnowledgeEntry{}, err
 	}
 	if existing.ArchivedAt != nil {
-		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_archived", "已归档的团队记忆不能再编辑。")
+		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_archived", "已归档的知识不能再编辑。")
 	}
 	title, body, fields := normalizeKnowledge(input)
 	if len(fields) > 0 {
@@ -273,7 +287,7 @@ func (k *Knowledge) Update(
 	}
 	if other, err := k.Store.KnowledgeEntryByBodyHash(ctx, k.Store.Pool, workspaceID, body); err == nil &&
 		other.ID != entryID {
-		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_exists", "相同内容的团队记忆已经存在。")
+		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_exists", "相同内容的知识已经存在。")
 	}
 
 	tx, err := k.Store.Pool.Begin(ctx)
@@ -281,10 +295,10 @@ func (k *Knowledge) Update(
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	entry, err := k.Store.UpdateKnowledgeEntry(ctx, tx, workspaceID, entryID, title, body)
+	entry, err := k.Store.UpdateKnowledgeEntry(ctx, tx, workspaceID, entryID, title, body, knowledgeKind(input.Kind))
 	if err != nil {
 		if store.IsNotFound(err) {
-			return domain.KnowledgeEntry{}, apperr.NotFound("knowledge_not_found", "找不到这条团队记忆")
+			return domain.KnowledgeEntry{}, apperr.NotFound("knowledge_not_found", "找不到这条知识")
 		}
 		return domain.KnowledgeEntry{}, apperr.Cause(err)
 	}
@@ -296,7 +310,69 @@ func (k *Knowledge) Update(
 	if err := tx.Commit(ctx); err != nil {
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
+	if k.Memory != nil && existing.PublishedAt != nil {
+		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
+	} else {
+		_ = k.Store.DisableKnowledgeIndex(ctx, workspaceID, entry.ID)
+	}
 	return k.Get(ctx, workspaceID, entryID)
+}
+
+func (k *Knowledge) Publish(
+	ctx context.Context, workspaceID, entryID string,
+) (domain.KnowledgeEntry, error) {
+	entry, err := k.Store.PublishKnowledgeEntry(ctx, k.Store.Pool, workspaceID, entryID)
+	if err != nil {
+		if store.IsNotFound(err) {
+			return domain.KnowledgeEntry{}, apperr.NotFound("knowledge_not_found", "找不到这条知识")
+		}
+		return domain.KnowledgeEntry{}, apperr.Cause(err)
+	}
+	if k.Memory != nil {
+		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
+	} else {
+		_ = k.Store.DisableKnowledgeIndex(ctx, workspaceID, entry.ID)
+	}
+	return k.Get(ctx, workspaceID, entry.ID)
+}
+
+func (k *Knowledge) RetryIndex(
+	ctx context.Context, workspaceID, entryID string,
+) (domain.KnowledgeEntry, error) {
+	entry, err := k.Get(ctx, workspaceID, entryID)
+	if err != nil {
+		return domain.KnowledgeEntry{}, err
+	}
+	if entry.PublishedAt == nil || entry.ArchivedAt != nil {
+		return domain.KnowledgeEntry{}, apperr.Conflict(
+			"knowledge_not_published", "只有已发布且未归档的知识可以建立索引。",
+		)
+	}
+	if k.Memory == nil {
+		return domain.KnowledgeEntry{}, apperr.New(503, "semantic_memory_disabled", "请先配置向量模型。")
+	}
+	embedder, err := k.Memory.embedderForWorkspace(ctx, workspaceID)
+	if err != nil {
+		return domain.KnowledgeEntry{}, apperr.Cause(err)
+	}
+	if embedder == nil {
+		return domain.KnowledgeEntry{}, apperr.New(503, "semantic_memory_disabled", "请先配置向量模型。")
+	}
+	_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
+	return k.Get(ctx, workspaceID, entry.ID)
+}
+
+func (k *Knowledge) EntryCitations(
+	ctx context.Context, workspaceID, entryID string,
+) ([]domain.KnowledgeCitation, error) {
+	if _, err := k.Get(ctx, workspaceID, entryID); err != nil {
+		return nil, err
+	}
+	items, err := k.Store.KnowledgeEntryCitations(ctx, k.Store.Pool, workspaceID, entryID)
+	if err != nil {
+		return nil, apperr.Cause(err)
+	}
+	return items, nil
 }
 
 func (k *Knowledge) Archive(ctx context.Context, workspaceID, entryID string) error {
@@ -305,7 +381,7 @@ func (k *Knowledge) Archive(ctx context.Context, workspaceID, entryID string) er
 		return apperr.Internal()
 	}
 	if !archived {
-		return apperr.NotFound("knowledge_not_found", "找不到这条团队记忆")
+		return apperr.NotFound("knowledge_not_found", "找不到这条知识")
 	}
 	return nil
 }
@@ -343,7 +419,7 @@ func (k *Knowledge) Deposit(
 	}
 
 	title, body, fields := normalizeKnowledge(KnowledgeInput{
-		Title: input.Title, Body: input.Body,
+		Title: input.Title, Body: input.Body, Kind: input.Kind,
 	})
 	if len(fields) > 0 {
 		return domain.KnowledgeEntry{}, apperr.Validation(fields)
@@ -352,7 +428,7 @@ func (k *Knowledge) Deposit(
 		ctx, k.Store.Pool, workspaceID, body,
 	); err == nil {
 		return domain.KnowledgeEntry{}, apperr.Conflict("knowledge_exists",
-			fmt.Sprintf("相同内容的团队记忆已经存在：%s", existing.Title))
+			fmt.Sprintf("相同内容的知识已经存在：%s", existing.Title))
 	} else if !store.IsNotFound(err) {
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
@@ -363,7 +439,8 @@ func (k *Knowledge) Deposit(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	entry, err := k.Store.CreateKnowledgeEntry(
-		ctx, tx, workspaceID, title, body, sourceKind, &issue.ID, runID, &actorID,
+		ctx, tx, workspaceID, title, body, knowledgeKind(input.Kind), sourceKind,
+		&issue.ID, runID, &actorID, false,
 	)
 	if err != nil {
 		return domain.KnowledgeEntry{}, apperr.Cause(err)
@@ -376,9 +453,7 @@ func (k *Knowledge) Deposit(
 	if err := tx.Commit(ctx); err != nil {
 		return domain.KnowledgeEntry{}, apperr.Internal()
 	}
-	if k.Memory != nil {
-		_ = k.Memory.IndexEntry(context.WithoutCancel(ctx), workspaceID, entry.ID)
-	}
+	_ = k.Store.DisableKnowledgeIndex(ctx, workspaceID, entry.ID)
 	return k.Get(ctx, workspaceID, entry.ID)
 }
 
@@ -396,63 +471,45 @@ func (k *Knowledge) Citations(ctx context.Context, workspaceID, runID string) ([
 	return citations, nil
 }
 
-// NoteForRun builds the single memory block injected into a run. It returns an
-// empty note when the issue opts out or nothing matches.
-func (k *Knowledge) NoteForRun(
-	ctx context.Context,
-	issue domain.Issue,
-	turn domain.Turn,
-	previous *domain.Handoff,
-	budget int,
-) (string, []domain.RunCitation) {
-	if issue.KnowledgeDisabled || budget <= 0 {
-		return "", nil
+func mergeHybridHits(
+	semantic, keyword []domain.KnowledgeHit, limit int,
+) []domain.KnowledgeHit {
+	const rankConstant = 60.0
+	scores := map[string]float64{}
+	hits := map[string]domain.KnowledgeHit{}
+	for rank, hit := range semantic {
+		scores[hit.EntryID] += 1.0 / (rankConstant + float64(rank+1))
+		hits[hit.EntryID] = hit
 	}
-	parts := []string{issue.Title, turn.Title}
-	if previous != nil && strings.TrimSpace(previous.Summary) != "" {
-		parts = append(parts, previous.Summary)
+	for rank, hit := range keyword {
+		scores[hit.EntryID] += 1.0 / (rankConstant + float64(rank+1))
+		if _, ok := hits[hit.EntryID]; !ok {
+			hits[hit.EntryID] = hit
+		}
 	}
-	query := knowledgeSearchQuery(truncateRunes(strings.Join(parts, " "), maxKnowledgeQuery))
-	if query == "" {
-		return "", nil
+	items := make([]domain.KnowledgeHit, 0, len(hits))
+	for id, hit := range hits {
+		hit.Score = scores[id]
+		items = append(items, hit)
 	}
-	hits, err := k.Store.SearchKnowledgeChunks(
-		ctx, k.Store.Pool, issue.WorkspaceID, query, knowledgeHitLimit,
-	)
-	if err != nil || len(hits) == 0 {
-		return "", nil
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Score == items[j].Score {
+			return items[i].CreatedAt.After(items[j].CreatedAt)
+		}
+		return items[i].Score > items[j].Score
+	})
+	if len(items) > limit {
+		items = items[:limit]
 	}
+	return items
+}
 
-	seen := map[string]bool{}
-	header := "## 团队记忆（引用时请标注 [M1]、[M2]）\n"
-	builder := strings.Builder{}
-	builder.WriteString(header)
-	citations := []domain.RunCitation{}
-	used := utf8.RuneCountInString(header)
-	for _, hit := range hits {
-		if seen[hit.EntryID] {
-			continue
-		}
-		seen[hit.EntryID] = true
-		label := fmt.Sprintf("M%d", len(citations)+1)
-		prefix := fmt.Sprintf("[%s] %s\n", label, truncateRunes(hit.Title, 120))
-		remaining := budget - used - utf8.RuneCountInString(prefix) - 2
-		if remaining < 80 {
-			break
-		}
-		content := truncateRunes(hit.Content, remaining)
-		block := prefix + content + "\n\n"
-		builder.WriteString(block)
-		used += utf8.RuneCountInString(block)
-		citations = append(citations, domain.RunCitation{
-			EntryID: hit.EntryID, ChunkID: hit.ChunkID,
-			Label: label, Score: hit.Score,
-		})
+func knowledgeKind(raw string) string {
+	kind := strings.ToLower(strings.TrimSpace(raw))
+	if kind == "" {
+		return "lesson"
 	}
-	if len(citations) == 0 {
-		return "", nil
-	}
-	return strings.TrimRight(builder.String(), "\n") + "\n", citations
+	return kind
 }
 
 func normalizeKnowledge(input KnowledgeInput) (string, string, map[string]string) {
@@ -468,6 +525,11 @@ func normalizeKnowledge(input KnowledgeInput) (string, string, map[string]string
 		fields["body"] = "请填写内容。"
 	} else if utf8.RuneCountInString(body) > maxKnowledgeBody {
 		fields["body"] = "内容最多 20000 个字符。"
+	}
+	switch knowledgeKind(input.Kind) {
+	case "convention", "domain", "release", "lesson", "incident":
+	default:
+		fields["kind"] = "知识类型不合法。"
 	}
 	return strings.TrimSpace(redact.Text(title)), body, fields
 }

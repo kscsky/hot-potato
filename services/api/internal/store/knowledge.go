@@ -9,20 +9,25 @@ import (
 )
 
 const knowledgeColumns = `
-	e.id::text, e.workspace_id::text, e.title, e.body, e.source_kind,
+	e.id::text, e.workspace_id::text, e.title, e.body, e.kind, e.source_kind,
 	COALESCE(e.source_issue_id::text, ''), COALESCE(e.source_run_id::text, ''),
 	COALESCE(e.created_by::text, ''), COALESCE(u.display_name, ''),
-	e.archived_at, e.created_at, e.updated_at,
-	(SELECT count(*)::int FROM run_citations rc WHERE rc.entry_id = e.id)
+	e.published_at, e.archived_at, e.created_at, e.updated_at,
+	(SELECT count(*)::int FROM run_citations rc
+	 WHERE rc.entry_id = e.id AND (rc.cited OR rc.review_state = 'aligned')),
+	e.index_status, COALESCE(e.index_error, ''), e.index_model, e.index_dims,
+	e.index_chunks, e.embedded_chunks, e.indexed_at
 `
 
 func scanKnowledgeEntry(row interface{ Scan(...any) error }) (domain.KnowledgeEntry, error) {
 	var entry domain.KnowledgeEntry
 	var issueID, runID, createdBy string
 	err := row.Scan(
-		&entry.ID, &entry.WorkspaceID, &entry.Title, &entry.Body, &entry.SourceKind,
+		&entry.ID, &entry.WorkspaceID, &entry.Title, &entry.Body, &entry.Kind, &entry.SourceKind,
 		&issueID, &runID, &createdBy, &entry.CreatedByName,
-		&entry.ArchivedAt, &entry.CreatedAt, &entry.UpdatedAt, &entry.CitationCount,
+		&entry.PublishedAt, &entry.ArchivedAt, &entry.CreatedAt, &entry.UpdatedAt, &entry.CitationCount,
+		&entry.IndexStatus, &entry.IndexError, &entry.IndexModel, &entry.IndexDims,
+		&entry.IndexChunks, &entry.EmbeddedChunks, &entry.IndexedAt,
 	)
 	if err != nil {
 		return domain.KnowledgeEntry{}, err
@@ -41,17 +46,19 @@ func scanKnowledgeEntry(row interface{ Scan(...any) error }) (domain.KnowledgeEn
 
 func (s *Store) CreateKnowledgeEntry(
 	ctx context.Context, db DB,
-	workspaceID, title, body, sourceKind string,
-	sourceIssueID, sourceRunID, createdBy *string,
+	workspaceID, title, body, kind, sourceKind string,
+	sourceIssueID, sourceRunID, createdBy *string, published bool,
 ) (domain.KnowledgeEntry, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		INSERT INTO knowledge_entries (
-			workspace_id, title, body, source_kind, source_issue_id, source_run_id, created_by
+			workspace_id, title, body, kind, source_kind, source_issue_id, source_run_id,
+			created_by, published_at
 		)
-		VALUES ($1::uuid, $2, $3, $4, $5::uuid, $6::uuid, $7::uuid)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7::uuid, $8::uuid,
+		        CASE WHEN $9 THEN now() ELSE NULL END)
 		RETURNING id::text
-	`, workspaceID, title, body, sourceKind, sourceIssueID, sourceRunID, createdBy).Scan(&id)
+	`, workspaceID, title, body, kind, sourceKind, sourceIssueID, sourceRunID, createdBy, published).Scan(&id)
 	if err != nil {
 		return domain.KnowledgeEntry{}, err
 	}
@@ -71,15 +78,31 @@ func (s *Store) KnowledgeEntryByID(
 
 func (s *Store) UpdateKnowledgeEntry(
 	ctx context.Context, db DB,
-	workspaceID, entryID, title, body string,
+	workspaceID, entryID, title, body, kind string,
 ) (domain.KnowledgeEntry, error) {
 	var id string
 	err := db.QueryRow(ctx, `
 		UPDATE knowledge_entries
-		SET title = $3, body = $4, updated_at = now()
+		SET title = $3, body = $4, kind = $5, updated_at = now()
 		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
 		RETURNING id::text
-	`, entryID, workspaceID, title, body).Scan(&id)
+	`, entryID, workspaceID, title, body, kind).Scan(&id)
+	if err != nil {
+		return domain.KnowledgeEntry{}, err
+	}
+	return s.KnowledgeEntryByID(ctx, db, workspaceID, id)
+}
+
+func (s *Store) PublishKnowledgeEntry(
+	ctx context.Context, db DB, workspaceID, entryID string,
+) (domain.KnowledgeEntry, error) {
+	var id string
+	err := db.QueryRow(ctx, `
+		UPDATE knowledge_entries
+		SET published_at = COALESCE(published_at, now()), updated_at = now()
+		WHERE id = $1::uuid AND workspace_id = $2::uuid AND archived_at IS NULL
+		RETURNING id::text
+	`, entryID, workspaceID).Scan(&id)
 	if err != nil {
 		return domain.KnowledgeEntry{}, err
 	}
@@ -101,14 +124,23 @@ func (s *Store) ArchiveKnowledgeEntry(
 }
 
 func (s *Store) ListKnowledgeEntries(
-	ctx context.Context, db DB, workspaceID string, limit int,
+	ctx context.Context, db DB, workspaceID, status string, limit int,
 ) ([]domain.KnowledgeEntry, error) {
+	filter := ""
+	switch status {
+	case "draft":
+		filter = " AND e.published_at IS NULL AND e.archived_at IS NULL"
+	case "published":
+		filter = " AND e.published_at IS NOT NULL AND e.archived_at IS NULL"
+	case "archived":
+		filter = " AND e.archived_at IS NOT NULL"
+	}
 	rows, err := db.Query(ctx, `
 		SELECT `+knowledgeColumns+`
 		FROM knowledge_entries e
 		LEFT JOIN users u ON u.id = e.created_by
-		WHERE e.workspace_id = $1::uuid
-		ORDER BY e.archived_at IS NOT NULL, e.created_at DESC
+		WHERE e.workspace_id = $1::uuid`+filter+`
+		ORDER BY e.archived_at IS NOT NULL, e.updated_at DESC
 		LIMIT $2
 	`, workspaceID, limit)
 	if err != nil {
@@ -127,6 +159,20 @@ func (s *Store) ListKnowledgeEntries(
 	return entries, rows.Err()
 }
 
+func (s *Store) KnowledgeCounts(
+	ctx context.Context, db DB, workspaceID string,
+) (domain.KnowledgeCounts, error) {
+	var counts domain.KnowledgeCounts
+	err := db.QueryRow(ctx, `
+		SELECT count(*)::int,
+		       count(*) FILTER (WHERE published_at IS NULL AND archived_at IS NULL)::int,
+		       count(*) FILTER (WHERE published_at IS NOT NULL AND archived_at IS NULL)::int,
+		       count(*) FILTER (WHERE archived_at IS NOT NULL)::int
+		FROM knowledge_entries WHERE workspace_id = $1::uuid
+	`, workspaceID).Scan(&counts.All, &counts.Draft, &counts.Published, &counts.Archived)
+	return counts, err
+}
+
 func (s *Store) KnowledgeEntryByBodyHash(
 	ctx context.Context, db DB, workspaceID, body string,
 ) (domain.KnowledgeEntry, error) {
@@ -137,6 +183,35 @@ func (s *Store) KnowledgeEntryByBodyHash(
 		WHERE e.workspace_id = $1::uuid AND md5(e.body) = md5($2)
 		LIMIT 1
 	`, workspaceID, body))
+}
+
+func (s *Store) KnowledgeEntryCitations(
+	ctx context.Context, db DB, workspaceID, entryID string,
+) ([]domain.KnowledgeCitation, error) {
+	rows, err := db.Query(ctx, `
+		SELECT c.run_id::text, r.issue_id::text, i.title, c.label,
+		       c.score::float8, c.cited, c.created_at
+		FROM run_citations c
+		JOIN runs r ON r.id = c.run_id
+		JOIN issues i ON i.id = r.issue_id
+		JOIN knowledge_entries e ON e.id = c.entry_id
+		WHERE c.entry_id = $1::uuid AND e.workspace_id = $2::uuid
+		ORDER BY c.created_at DESC LIMIT 30
+	`, entryID, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []domain.KnowledgeCitation{}
+	for rows.Next() {
+		var item domain.KnowledgeCitation
+		if err := rows.Scan(&item.RunID, &item.IssueID, &item.IssueTitle,
+			&item.Label, &item.Score, &item.Cited, &item.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
 }
 
 type KnowledgeChunkInput struct {
@@ -171,6 +246,7 @@ func (s *Store) SearchKnowledgeChunks(
 		JOIN knowledge_entries e ON e.id = c.entry_id
 		CROSS JOIN websearch_to_tsquery('simple', $2) AS q(query)
 		WHERE c.workspace_id = $1::uuid
+		  AND e.published_at IS NOT NULL
 		  AND e.archived_at IS NULL
 		  AND c.search @@ q.query
 		ORDER BY ts_rank(c.search, q.query) DESC, e.created_at DESC
@@ -200,11 +276,16 @@ func (s *Store) InsertRunCitations(
 ) error {
 	for _, citation := range citations {
 		if _, err := db.Exec(ctx, `
-			INSERT INTO run_citations (run_id, entry_id, chunk_id, label, score)
-			VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5)
+			INSERT INTO run_citations (
+				run_id, entry_id, chunk_id, label, score, semantic_score, keyword_score, rrf_score
+			)
+			VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8)
 			ON CONFLICT (run_id, entry_id) DO UPDATE
-			SET chunk_id = EXCLUDED.chunk_id, label = EXCLUDED.label, score = EXCLUDED.score
-		`, runID, citation.EntryID, citation.ChunkID, citation.Label, citation.Score); err != nil {
+			SET chunk_id = EXCLUDED.chunk_id, label = EXCLUDED.label, score = EXCLUDED.score,
+			    semantic_score = EXCLUDED.semantic_score, keyword_score = EXCLUDED.keyword_score,
+			    rrf_score = EXCLUDED.rrf_score
+		`, runID, citation.EntryID, citation.ChunkID, citation.Label, citation.Score,
+			citation.SemanticScore, citation.KeywordScore, citation.RRFScore); err != nil {
 			return err
 		}
 	}
@@ -244,9 +325,12 @@ func (s *Store) RunCitations(
 ) ([]domain.RunCitation, error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.entry_id::text, COALESCE(c.chunk_id::text, ''), c.label,
-		       e.title, c.score::float8, c.cited, c.created_at
+		       e.title, c.score::float8, c.semantic_score, c.keyword_score, c.rrf_score::float8,
+		       c.cited, c.review_state, COALESCE(c.reviewed_by::text, ''),
+		       COALESCE(reviewer.display_name, ''), c.reviewed_at, c.created_at
 		FROM run_citations c
 		JOIN knowledge_entries e ON e.id = c.entry_id
+		LEFT JOIN users reviewer ON reviewer.id = c.reviewed_by
 		WHERE c.run_id = $1::uuid
 		ORDER BY c.label ASC, e.created_at DESC
 	`, runID)
@@ -258,11 +342,17 @@ func (s *Store) RunCitations(
 	citations := []domain.RunCitation{}
 	for rows.Next() {
 		var citation domain.RunCitation
+		var reviewedBy string
 		if err := rows.Scan(
 			&citation.EntryID, &citation.ChunkID, &citation.Label,
-			&citation.Title, &citation.Score, &citation.Cited, &citation.CreatedAt,
+			&citation.Title, &citation.Score, &citation.SemanticScore, &citation.KeywordScore,
+			&citation.RRFScore, &citation.Cited, &citation.ReviewState, &reviewedBy,
+			&citation.ReviewedByName, &citation.ReviewedAt, &citation.CreatedAt,
 		); err != nil {
 			return nil, err
+		}
+		if reviewedBy != "" {
+			citation.ReviewedBy = &reviewedBy
 		}
 		citations = append(citations, citation)
 	}

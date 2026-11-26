@@ -86,7 +86,7 @@ function navGroups(slug: string, saas: boolean): NavGroup[] {
     {
       title: "能力",
       items: [
-        { href: `/w/${slug}/knowledge`, label: "团队记忆" },
+        { href: `/w/${slug}/knowledge`, label: "知识库" },
         { href: `/w/${slug}/skills`, label: "技能" },
         { href: `/w/${slug}/mcp`, label: "MCP 服务器" },
         { href: `/w/${slug}/autopilots`, label: "自动派发" },

@@ -143,7 +143,7 @@ fail=0
 if has_component api; then
   api_ok=""
   for _ in $(seq 1 36); do
-    if curl -fsS "http://127.0.0.1:18085/statusz" >/dev/null 2>&1; then
+    if curl --noproxy '*' -fsS "http://127.0.0.1:18085/statusz" >/dev/null 2>&1; then
       api_ok=1; break
     fi
     sleep 5
@@ -152,12 +152,12 @@ if has_component api; then
 fi
 
 if has_component web; then
-  web_code="$(curl -sk -o /dev/null -w "%{http_code}" "https://localhost:18443/" || true)"
+  web_code="$(curl --noproxy '*' -sk -o /dev/null -w "%{http_code}" "https://localhost:18443/" || true)"
   if [ "$web_code" != "200" ]; then
     echo "  … https://localhost:18443 返回 $web_code，重启 nginx 后重试"
     docker restart "$COMPOSE_PROJECT-nginx-1" >/dev/null
     sleep 3
-    web_code="$(curl -sk -o /dev/null -w "%{http_code}" "https://localhost:18443/" || true)"
+    web_code="$(curl --noproxy '*' -sk -o /dev/null -w "%{http_code}" "https://localhost:18443/" || true)"
   fi
   if [ "$web_code" = "200" ]; then echo "  ✓ nginx 18443 正常"; else echo "  ✗ nginx 18443 返回 $web_code" >&2; fail=1; fi
 fi

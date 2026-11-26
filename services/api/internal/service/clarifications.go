@@ -522,6 +522,13 @@ func (c *Clarifications) enqueue(
 		return apperr.Cause(err)
 	}
 	prompt := buildClarifyInvocationPrompt(issue, turn, session, previous)
+	knowledgeNote := ""
+	var knowledgeRetrieval domain.KnowledgeRetrieval
+	if c.Issues.Injections.Knowledge != nil {
+		knowledgeNote, _, knowledgeRetrieval = c.Issues.Injections.Knowledge.RetrieveForRun(
+			ctx, issue, turn, previous, knowledgeBudget,
+		)
+	}
 	ref := fmt.Sprintf("%s:clarify:%d:%d", issue.ID, session.Round, time.Now().UnixNano())
 	var createdBy *string
 	if actorID != "" {
@@ -529,11 +536,16 @@ func (c *Clarifications) enqueue(
 	}
 	invocation, err := c.Invocations.Enqueue(ctx, InvocationRequest{
 		WorkspaceID: workspaceID, IssueID: issue.ID, AgentID: session.AgentID,
-		Prompt: prompt, Source: "clarify", SourceRef: ref,
+		Prompt: prompt, KnowledgeNote: knowledgeNote, Source: "clarify", SourceRef: ref,
 		Intent: IntentClarify, RuntimeID: &session.RuntimeID, CreatedBy: createdBy,
 	})
 	if err != nil {
 		return err
+	}
+	if err := c.Store.SetInvocationKnowledgeRetrieval(
+		ctx, c.Store.Pool, invocation.ID, knowledgeRetrieval,
+	); err != nil {
+		return apperr.Cause(err)
 	}
 	session.InvocationID = invocation.ID
 	session.UpdatedAt = time.Now().UTC()

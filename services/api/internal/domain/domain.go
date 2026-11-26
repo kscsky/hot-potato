@@ -340,19 +340,62 @@ type Skill struct {
 }
 
 type KnowledgeEntry struct {
+	ID             string
+	WorkspaceID    string
+	Title          string
+	Body           string
+	Kind           string
+	SourceKind     string
+	SourceIssueID  *string
+	SourceRunID    *string
+	CreatedBy      *string
+	CreatedByName  string
+	PublishedAt    *time.Time
+	ArchivedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CitationCount  int
+	IndexStatus    string
+	IndexError     string
+	IndexModel     string
+	IndexDims      int
+	IndexChunks    int
+	EmbeddedChunks int
+	IndexedAt      *time.Time
+}
+
+type KnowledgeCounts struct {
+	All       int `json:"all"`
+	Draft     int `json:"draft"`
+	Published int `json:"published"`
+	Archived  int `json:"archived"`
+}
+
+type KnowledgeModelProfile struct {
 	ID            string
 	WorkspaceID   string
-	Title         string
-	Body          string
-	SourceKind    string
-	SourceIssueID *string
-	SourceRunID   *string
+	Provider      string
+	BaseURL       string
+	Model         string
+	Dims          int
+	APIKeyCipher  string
+	APIKeyHint    string
+	Active        bool
+	LastTestedAt  *time.Time
+	LastTestError string
 	CreatedBy     *string
-	CreatedByName string
-	ArchivedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
-	CitationCount int
+}
+
+type KnowledgeCitation struct {
+	RunID      string
+	IssueID    string
+	IssueTitle string
+	Label      string
+	Score      float64
+	Cited      bool
+	CreatedAt  time.Time
 }
 
 type EmbeddingStatus struct {
@@ -361,19 +404,22 @@ type EmbeddingStatus struct {
 	Failed  int
 	Model   string
 	Dims    int
+	Source  string
 }
 
 type ReindexJob struct {
-	ID          string
-	WorkspaceID string
-	Status      string
-	Total       int
-	Processed   int
-	Failed      int
-	Model       string
-	Error       string
-	CreatedAt   time.Time
-	FinishedAt  *time.Time
+	ID                 string
+	WorkspaceID        string
+	ProfileID          *string
+	Status             string
+	Total              int
+	Processed          int
+	Failed             int
+	Model              string
+	ActivateOnComplete bool
+	Error              string
+	CreatedAt          time.Time
+	FinishedAt         *time.Time
 }
 
 type KnowledgeSearchResult struct {
@@ -392,13 +438,20 @@ type KnowledgeHit struct {
 }
 
 type RunCitation struct {
-	EntryID   string
-	ChunkID   string
-	Label     string
-	Title     string
-	Score     float64
-	Cited     bool
-	CreatedAt time.Time
+	EntryID        string
+	ChunkID        string
+	Label          string
+	Title          string
+	Score          float64
+	SemanticScore  *float64
+	KeywordScore   *float64
+	RRFScore       float64
+	Cited          bool
+	ReviewState    string
+	ReviewedBy     *string
+	ReviewedByName string
+	ReviewedAt     *time.Time
+	CreatedAt      time.Time
 }
 
 type Squad struct {
